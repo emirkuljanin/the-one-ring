@@ -90,4 +90,4 @@ Use tag `ble`. Log the operation names and statuses. **Never** log frame payload
 
 ## Testing
 - Host tests use `FakeRingTransport` (`:core-testing`), which replays scripted frames.
-- Real BLE is checked only on the Pixel 7 Pro (the emulator has no BLE), using the `testing` skill's hardware checklist, and only when CLAUDE.md "Hardware state" allows.
+- Real BLE is checked only on the Pixel 7 Pro (the emulator has no BLE), using the `testing` skill's hardware checklist, and only when AGENTS.md "Hardware state" allows.

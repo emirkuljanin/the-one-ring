@@ -10,7 +10,7 @@ To change a default, the owner edits this file. An agent may add new defaults he
 1. Sending a **tier 2 or tier 3** command to the ring, or exporting a new one (`docs/ring-safety.md`).
 2. The **first real `pair()`** on the ring, and anything that depends on the open bonding decision in ADR 0004.
 3. Deleting or overwriting the owner's data on a device (DB restore or wipe, key deletion).
-4. Changing a **non-negotiable** in `CLAUDE.md`, or superseding an accepted ADR.
+4. Changing a **non-negotiable** in `AGENTS.md`, or superseding an accepted ADR. That includes relaxing or deleting an architecture rule in `:architecture-tests` (ADR 0007).
 5. Installing a new tool on the machine, or bumping a pinned toolchain version.
 6. Committing, pushing, tagging or publishing anything.
 
@@ -24,7 +24,7 @@ To change a default, the owner edits this file. An agent may add new defaults he
 State each such decision in one line in the reply.
 
 ## Building ahead of the current phase
-Features often depend on work that isn't built yet. CLAUDE.md → Status → "Built so far" lists what exists.
+Features often depend on work that isn't built yet. AGENTS.md → Status → "Built so far" lists what exists.
 
 **Pure-code prerequisites: build them as part of the request, to their spec.**
 - facade methods, DTOs, repositories
@@ -94,7 +94,7 @@ The screen can be built at any time. **An agent never runs it against the real r
 Errors (not reset, bond refused, not found) map to specific messages with a Retry. If a key is already stored, step 4 offers "re-install the existing key" (`pair(existingKey)`).
 
 ## Diagnostics: "Test connection" (Device → Diagnostics)
-Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no pairing**), then disconnect. It's safe on any ring, including one still provisioned to the official app: the expected result there is the link dropping or `BondRequired`, and nothing changes on the ring. Agents may run it on the owner's phone when CLAUDE.md "Hardware state" says the phone is attached.
+Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no pairing**), then disconnect. It's safe on any ring, including one still provisioned to the official app: the expected result there is the link dropping or `BondRequired`, and nothing changes on the ring. Agents may run it on the owner's phone when AGENTS.md "Hardware state" says the phone is attached.
 
 ## Feature defaults
 - **Battery:** read the value the ring logged, which `summary_json.device.battery_*` returns after a sync. Don't send a live battery command: that would be a new ring interaction.

@@ -1,0 +1,60 @@
+package emirkuljanin.one.ring.architecture
+
+import org.junit.jupiter.api.Test
+
+/** ADR 0003 layering: who may import what. */
+class LayeringTest {
+    private val bindings = "emirkuljanin.one.ring.core.ffi.bindings"
+    private val ffi = "emirkuljanin.one.ring.core.ffi"
+
+    @Test
+    fun `generated bindings are imported only inside core ffi`() {
+        val violations = Repo.scope.files
+            .filter { file -> file.imports.any { it.name.startsWith(bindings) } }
+            .filterNot { it.packagee?.name?.startsWith(ffi) == true }
+            .map { "${it.relativePath} imports $bindings" }
+        assertNoViolations("binding types never leave core/.../ffi", "AGENTS.md -> Layering; docs/adr/0003", violations)
+    }
+
+    @Test
+    fun `only AppContainer and core reach into core ffi`() {
+        val violations = Repo.production
+            .filterNot { it.unixPath.contains("/core/src/") }
+            .filterNot { it.name == "AppContainer" }
+            .filter { file -> file.imports.any { it.name.startsWith(ffi) } }
+            .map { "${it.relativePath} imports $ffi (only AppContainer may wire RustRingCore)" }
+        assertNoViolations("UI and app code depend on RingCore, not its implementation", "architecture skill -> Wiring", violations)
+    }
+
+    @Test
+    fun `common code is platform free`() {
+        val forbidden = listOf("android.", "androidx.activity", "java.", "javax.", "platform.", "kotlinx.cinterop")
+        val violations = Repo.scope.files
+            .filter { it.isCommonMain }
+            .flatMap { file ->
+                file.imports.map { it.name }.filter { name -> forbidden.any(name::startsWith) }
+                    .map { "${file.relativePath} imports $it" }
+            }
+        assertNoViolations("commonMain uses no platform APIs (put them behind a seam)", "kmp-conventions skill -> Source sets", violations)
+    }
+
+    @Test
+    fun `shared UI never touches data DTOs or the Rust core`() {
+        val violations = Repo.production
+            .filter { it.unixPath.contains("/composeApp/src/") && it.name != "AppContainer" }
+            .flatMap { file ->
+                file.imports.map { it.name }
+                    .filter { it.startsWith("emirkuljanin.one.ring.core.data.dto") || it.startsWith(ffi) }
+                    .map { "${file.relativePath} imports $it" }
+            }
+        assertNoViolations("ViewModels and screens use domain models and RingCore only", "compose-ui skill -> Screen pattern", violations)
+    }
+
+    @Test
+    fun `production code never uses test fakes`() {
+        val violations = Repo.production
+            .filter { file -> file.imports.any { it.name.startsWith("emirkuljanin.one.ring.core.testing") } }
+            .map { "${it.relativePath} imports :core-testing" }
+        assertNoViolations("fakes are test-only; production uses Unavailable* stubs", "docs/product.md -> Building ahead", violations)
+    }
+}

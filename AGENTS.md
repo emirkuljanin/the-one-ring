@@ -1,0 +1,163 @@
+# The One Ring: guide for AI coding agents
+
+A personal Kotlin Multiplatform app (Android + iOS) for an Oura Ring 5. It syncs **directly over BLE** with no Oura cloud, stores data locally, and shows sleep, HR, HRV, SpO2, activity and trends with **our own scores**. It is a portfolio piece in a **public** repo, and personal use only (no app stores).
+
+This file is the single source of truth for every AI coding agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot…), following the [AGENTS.md](https://agents.md) convention. `CLAUDE.md` only imports it.
+
+**The owner is learning KMP.** When you make a KMP-specific choice (source sets, interfaces vs `expect`/`actual`, Gradle setup, Kotlin/Native interop, coroutines across FFI), explain it in a sentence or two in your reply.
+
+## How to work here
+- For any "add/build/show/make X" request, start with the **`add-feature` skill**. Skills are plain Markdown playbooks in `.claude/skills/<name>/SKILL.md`. Claude Code loads them as skills; other agents open and follow the file directly.
+- **Don't ask the owner what a request means.** Resolve it with [`docs/product.md`](docs/product.md): screen specs, feature defaults and building ahead. Build it, then list your choices under "Decisions I made" in the reply.
+- **Ask only at the hard stops** listed in `docs/product.md` → "When to ask":
+  - tier 2 or 3 ring commands
+  - the first real pairing, and the ADR 0004 bonding decision
+  - deleting or overwriting device data
+  - changing a non-negotiable or an accepted ADR
+  - new tools or pinned version bumps
+  - commit, push or publish
+
+## Non-negotiables
+1. **Ring safety.** Never call, add or export a factory reset, DFU, firmware, flight-mode, soft-reset or `rdata_clear` command. Tier 2 commands (features, profile, capture modes) need the owner's approval. See `docs/ring-safety.md` and the `ring-safety` skill.
+2. **The auth key** (16 bytes, 32 hex) is the only copy. It lives only in `KeyVault` (Keystore/Keychain).
+   - Never commit, log, print, toast or put it in errors or analytics.
+   - Never keep it in ViewModel state. The key-backup display rule is in the `ring-safety` skill.
+3. **No real health data in git.** No `*.db`, captures, logs or real screenshots. Fixtures and demo data are synthetic. Run `gitleaks git --staged` before committing (`secrets-and-privacy` skill).
+4. **No Oura proprietary assets or names.** No models, firmware, decompiled code or brand assets, and none of Oura's score names. Credit open_oura/open_health and keep their MIT notices.
+5. **Pinned toolchain.** Don't bump Kotlin, AGP, CMP, Gobley, UniFFI, Rust or Gradle except through the `toolchain-upgrade` skill and with the owner's OK. Adding catalog libraries follows `docs/product.md` → Libraries.
+
+## Repo map
+```
+rust/ring-bridge/   The only UniFFI crate (Rust). Ports open_health's oura-core glue. Pinned upstream revs.
+core/               KMP library + Gobley.
+                    RingCore facade; ffi/ is the only place that imports bindings.
+                    ble/, security/, data/ (DTOs, repos, SyncCoordinator),
+                    domain/ (models, trends, scoring), demo/, platform/
+core-testing/       Fakes and synthetic data for tests. Test-only dependency.
+architecture-tests/ Konsist + text rules that enforce this file. They run on every Android build (ADR 0007)
+composeApp/         Compose UI, ViewModels, theme, navigation, AppContainer. iOS framework "ComposeApp"
+androidApp/         Application (owns AppContainer), MainActivity, manifest, Activity-bound seams, workers
+iosApp/             Xcode host. Created on the Mac in phase 4; doesn't exist yet
+docs/               product.md (what to build), architecture.md, adr/, data-model.md (JSON field map),
+                    scores.md (metrics, trends, scores), ring-safety.md, upstream.md, research/
+.github/workflows/  android.yml (ubuntu), ios.yml (macOS compiles the iOS targets)
+```
+Packages:
+- `emirkuljanin.one.ring.core.*` (`:core`)
+- `….core.testing` (`:core-testing`)
+- `emirkuljanin.one.ring.ui.*` (`:composeApp`)
+- `emirkuljanin.one.ring.android` (`:androidApp`)
+
+Generated bindings live in `emirkuljanin.one.ring.core.ffi.bindings`. The app ID is `emirkuljanin.one.ring`.
+
+## Layering (ADR 0003)
+`Composable → ViewModel → Repository / SyncCoordinator → RingCore facade → bindings → Rust`
+- Binding types (`RingSession`, `BleWriter`, `PairReport`, `SyncException`, …) never leave `core/…/ffi`. Map them to our own types there.
+- Platform behaviour goes behind interfaces declared in `core` commonMain:
+  - Context-only implementations go in `core/src/androidMain`.
+  - Activity-bound ones (permissions, file pickers, FLAG_SECURE) go in `:androidApp`.
+  - `expect`/`actual` is only for tiny pure facts.
+- Paths come in as `AppPaths`, injected by the platform entry point.
+- Blocking FFI runs on an injected dispatcher (default `Dispatchers.Default`), never on Main.
+- `commonTest` can't load the native library (host JVM), so tests use fakes from `:core-testing`.
+
+## Toolchain (pinned, see ADR 0002)
+- Kotlin 2.4.21 · AGP 8.13.2 · Gradle 8.14.9 · CMP 1.11.1 (Material3 1.11.0-alpha07)
+- Gobley 0.3.7 · UniFFI =0.29.4 · Rust 1.99.1 (`rust/rust-toolchain.toml`) · NDK 28.2.13676358
+- compile/target SDK 36, minSdk 26 (API 26–30 use the legacy BLE permission path; see the ble-transport skill)
+- JDK 21 for Gradle, downloaded through `gradle/gradle-daemon-jvm.properties`
+- Libraries available in the catalog: coroutines, serialization, kotlinx-datetime, navigation-compose, DataStore Preferences, lifecycle
+
+## Environment
+- Development happens on **Windows 10**, with a **Pixel 7 Pro (Android 16, API 36.1)** and the emulator AVD `Pixel_7_Pro_34` (API 34, for demo mode).
+- iOS is built only by CI (macOS runner) until phase 4, when the owner builds on a MacBook Air. Windows can't compile `iosMain`, Swift or Apple Rust targets, so keep iOS code thin.
+- `local.properties` (gitignored) holds `sdk.dir`. Cargo lives in `%USERPROFILE%\.cargo\bin`. Use PowerShell for Windows commands.
+- The emulator has no BLE, so use **demo mode** there (`docs/product.md`). Real ring work needs the phone.
+- Ask before installing any tool.
+
+## Commands (the standard check, run all of them)
+```powershell
+cd rust; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test; cd ..
+.\gradlew.bat :core:testDebugUnitTest :composeApp:testDebugUnitTest :androidApp:assembleDebug   # also runs :architecture-tests (Konsist)
+.\gradlew.bat :androidApp:installDebug        # then check on the emulator (demo mode) or the phone
+gitleaks git --staged                         # before every commit
+```
+
+## Enforcement (the build checks these rules: ADR 0007)
+- **`:architecture-tests`** (Konsist) runs on every `assembleDebug`. It checks:
+  - layering: bindings only in `core/ffi`, no platform APIs in commonMain, no fakes in production
+  - ViewModel + UiState pairs, DTO shape, a fake for every `:core` interface, `actual` file naming, no `expect class`
+  - logging through `core/log`
+  - ring command tiers in Rust, store-first pairing, key redaction, no Oura score names, no real keys
+  - toolchain pins, DTOs documented, ADR index complete
+- The **module-graph guard** (root `build.gradle.kts`) fails the build on forbidden module dependencies.
+- The **pre-commit hook** (`.githooks/pre-commit`; enable it per clone with `git config core.hooksPath .githooks`) runs gitleaks and blocks data and key files.
+- When a rule fails, **fix the code**. A new rule may be added when it encodes an existing guideline. **Relaxing or deleting a rule, or changing a pin in `ToolchainAndDocsTest`, needs the owner's OK** (hard stop).
+- Rule sources: `architecture-tests/src/test/kotlin/.../architecture/`. Run them alone with `.\gradlew.bat :architecture-tests:test`.
+
+## Definition of done
+- [ ] The standard check passes
+- [ ] Tests added: Rust unit tests; `commonTest` with `:core-testing` fakes; synthetic inline fixtures
+- [ ] Layering respected, and no binding types outside `core/…/ffi`
+- [ ] Docs updated as the change needs:
+  - `data-model.md` for fields used
+  - `scores.md` for metrics, trends and scores
+  - `ring-safety.md` for ring commands
+  - `product.md` for new defaults
+  - an ADR for structural decisions
+  - the README roadmap
+- [ ] Privacy: no key, no real data, gitleaks clean
+- [ ] UI checked on the emulator in demo mode. BLE or ring changes checked on the phone, or flagged as untested on hardware
+- [ ] Reply lists **Decisions I made**, what was verified and what wasn't, and the KMP notes
+
+## Glossary
+- **Key backup:** showing or copying the ring auth key once, so the owner can store it in a password manager.
+- **Data export:** writing `ring.db` to a user-chosen file with `backup_database`. It never includes the key.
+- **Auto Backup:** Android's cloud backup. Disabled (`allowBackup=false`).
+- **Day:** a wake date (`wake_ymd`).
+- **Main sleep:** the longest sleep with 3 h or more in bed for that wake date.
+- **Demo mode:** synthetic data instead of the ring.
+
+## Skills (playbooks in `.claude/skills/<name>/SKILL.md`)
+| Skill | Use when |
+|---|---|
+| `add-feature` | **Start here** for any new feature. It runs the end-to-end checklist |
+| `architecture` | Placing code, seams, wiring, `AppContainer`, writing an ADR |
+| `kmp-conventions` | Shared Kotlin: source sets, coroutines, serialization, time, errors, iOS interop |
+| `rust-ffi-bridge` | Changing `rust/ring-bridge`, ring sessions, regenerating bindings |
+| `ble-transport` | Android BluetoothGatt or iOS CoreBluetooth transport, permissions, bonding |
+| `ring-safety` | Anything that sends a ring command; pairing; key handling |
+| `secrets-and-privacy` | Key storage, logging and redaction, fixtures, screenshots, export |
+| `health-data-and-scoring` | Summary JSON, metrics, trends, scores |
+| `compose-ui` | Screens, nav shell, charts, demo-mode previews, sync UI |
+| `testing` | Fakes, fixtures, commands, CI, the hardware checklist |
+| `toolchain-upgrade` | Pinned version bumps, Gobley issues, Plan B |
+| `release-and-readme` | Versioning, changelog, README, screenshots |
+
+## Status (update when it changes)
+- **Phase 1 is done on Android** (2026-12-18): `core_version()` renders on the emulator. The iOS half is pending the first `ios.yml` run on GitHub.
+- **Next: phase 2.** BLE transport, `KeyVault`, pair + sync through `RingCore`, `SyncCoordinator`, and a basic summary screen. Plus an `enable_measurements` export (tier 2, needs approval).
+- **Built so far** (check this before building prerequisites):
+  - **Exists:**
+    - Rust `ring-bridge`: queries, `mint_key_hex`, `RingSession` (`read_serial`, `pair`, `sync`)
+    - `RingCore` with only `coreVersion()`, and `RustRingCore`
+    - `RingError`, `JsonFormat`, `AppPaths`
+    - `AppContainer(paths, isDebug, demo, ringCore)`, owned by `OneRingApplication` (Android) and `MainViewController` (iOS)
+    - `App(container)` showing `CoreStatusScreen` (the screen template: `ui/status/`)
+    - the `:core-testing` module with `FakeRingCore`
+    - catalog entries for navigation-compose, kotlinx-datetime and DataStore
+    - `:architecture-tests` (Konsist, 20 rules) wired into `preBuild`, the module-graph guard and the gitleaks pre-commit hook (ADR 0007)
+    - the serialization plugin on `:composeApp`
+  - **Not yet:**
+    - `RingCore` query and session members
+    - DTOs, repositories, `SyncCoordinator`, stores, `KeyVault`, `Log`/`Redact`
+    - demo mode (`DemoRingCore`, `SyntheticSummary`), the nav shell
+    - every seam and its `Unavailable*` stub
+    - BLE transport, BLE manifest permissions
+  - The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).
+- **Hardware state:**
+  - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.
+  - The Pixel 7 Pro (API 36.1) is **attached over USB** for testing (adb device `27141FDH30002M`). The app is installed on it. Running "Test connection" (tier 0) on it is allowed.
+  - The Pixel is not bonded to the ring.
+  - On-device sync tests are impossible until the owner resets the ring (official app) and approves the first `pair()`.
+- **Open decision:** how the iPhone gets bonded (ADR 0004, "Open"). This is a hard stop before the first pairing.

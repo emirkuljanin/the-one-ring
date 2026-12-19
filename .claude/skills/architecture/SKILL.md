@@ -99,5 +99,8 @@ To write one:
 2. Add a row to the index table.
 3. Follow the editing rule in `docs/adr/README.md`: amend before the first commit, supersede after it, and fix factual errors any time.
 
+## Enforcement
+The layering, seam, fake and module-graph rules here are checked by the build (`:architecture-tests` and the root module-graph guard, ADR 0007). Keep the rules and this skill in step: a new structural convention gets a rule.
+
 ## Plan B awareness
 Everything above `core/ffi` stays Gobley-agnostic. If Gobley is dropped (ADR 0002), only `ffi/` changes.

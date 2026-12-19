@@ -18,3 +18,4 @@ Before the first commit, ADRs may still be amended in place, with a note in thei
 | [0004](0004-ring-safety-pairing-and-key.md) | Ring safety, pairing and the auth key | Accepted (one item open: iPhone bonding) |
 | [0005](0005-data-ownership.md) | Rust owns the database; Kotlin reads JSON | Accepted |
 | [0006](0006-platform-order-and-ios-ci.md) | Android first, iOS on a Mac later, iOS CI from day one | Accepted |
+| [0007](0007-architecture-enforcement.md) | Enforce the architecture and safety rules in the build | Accepted |

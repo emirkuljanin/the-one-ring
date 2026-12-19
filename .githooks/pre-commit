@@ -1,0 +1,24 @@
+#!/bin/sh
+# Blocks commits that contain secrets (a ring auth key, tokens) or health-data files.
+# Enable once per clone:  git config core.hooksPath .githooks
+set -e
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  for candidate in "$LOCALAPPDATA/Microsoft/WinGet/Packages"/Gitleaks.Gitleaks_*/gitleaks.exe; do
+    [ -x "$candidate" ] && PATH="$(dirname "$candidate"):$PATH" && break
+  done
+fi
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks not found. Install it (winget install Gitleaks.Gitleaks / brew install gitleaks)." >&2
+  exit 1
+fi
+
+gitleaks git --staged --no-banner --redact
+
+# Health data and keys must never be committed, even if .gitignore was bypassed with -f.
+blocked=$(git diff --cached --name-only --diff-filter=ACM | grep -Ei '\.(db|db-wal|db-shm|sqlite3?|key|hex|btsnoop|pcapng?)$' || true)
+if [ -n "$blocked" ]; then
+  echo "pre-commit: refusing to commit data/key files:" >&2
+  echo "$blocked" >&2
+  exit 1
+fi

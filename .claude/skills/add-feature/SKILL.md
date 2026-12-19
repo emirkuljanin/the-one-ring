@@ -8,7 +8,7 @@ description: End-to-end workflow for implementing any new feature in The One Rin
 The owner should be able to say "build me a sleep graph" and get a finished, verified change **without being asked anything**, except at the hard stops.
 
 ## 0. Orient (read, don't ask)
-1. `CLAUDE.md`: the non-negotiables, **Status** (what exists and the hardware state) and the layer rule.
+1. `AGENTS.md`: the non-negotiables, **Status** (what exists and the hardware state) and the layer rule.
 2. [`docs/product.md`](../../../docs/product.md): **what the request means**. Find the screen spec or feature default that matches. If none fits, choose the closest reasonable reading, and add it to `product.md` when the owner is likely to ask for it again.
 3. `docs/data-model.md`: which JSON fields carry the data. If a field isn't listed, read the upstream source (path given there) and **add the field to the table**.
 4. Skim `docs/adr/README.md` for constraints.
@@ -20,7 +20,7 @@ The owner should be able to say "build me a sleep graph" and get a finished, ver
 - **Not a hard stop:** decide. Record each choice for the "Decisions I made" list in your reply, with the doc that justified it.
 
 ## 2. Prerequisites (building ahead)
-Check CLAUDE.md "Built so far". When a prerequisite is missing:
+Check AGENTS.md "Built so far". When a prerequisite is missing:
 - **Pure code:** **build it now**, to its spec in `product.md`, ADR 0003 and the skills. That covers:
   - facade methods, DTOs, repositories
   - `SyncCoordinator`
@@ -53,7 +53,7 @@ Write an ADR first only when the `architecture` skill's ADR triggers apply.
 - Kotlin: `commonTest` with `:core-testing` fakes and inline synthetic JSON. Never load the native library in host tests.
 - Every UI state is reachable in previews: Loading, Empty, Error and Content.
 
-## 5. Verify (the standard check from CLAUDE.md)
+## 5. Verify (the standard check from AGENTS.md)
 ```powershell
 cd rust; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test; cd ..
 .\gradlew.bat :core:testDebugUnitTest :composeApp:testDebugUnitTest :androidApp:assembleDebug
@@ -61,11 +61,11 @@ gitleaks git --staged
 ```
 - UI: install on the emulator `Pixel_7_Pro_34` in **demo mode** and take a screenshot of the feature (`adb exec-out screencap -p`), saved to the session scratchpad. Demo screenshots may go in the PR, but never real data.
 - **Data-gated paths** (export, features that need a real `ring.db` or a paired ring) can't be reached on the emulator yet. For those, the definition of done is: commonTest covers the happy path with fakes; the emulator shows the gated (disabled or empty) state; and the reply says the happy path is untested on device.
-- BLE or ring: test on the Pixel 7 Pro with the `testing` skill's hardware checklist. Only possible when CLAUDE.md "Hardware state" allows; otherwise say it's untested on hardware.
+- BLE or ring: test on the Pixel 7 Pro with the `testing` skill's hardware checklist. Only possible when AGENTS.md "Hardware state" allows; otherwise say it's untested on hardware.
 - iOS: CI (`ios.yml`) compiles it. Keep `iosMain` changes minimal.
 
 ## 6. Finish
-- Update docs: `data-model.md`, `scores.md`, `product.md` (new defaults), `ring-safety.md`, any ADR, the README roadmap, and CLAUDE.md **Status** ("Built so far").
+- Update docs: `data-model.md`, `scores.md`, `product.md` (new defaults), `ring-safety.md`, any ADR, the README roadmap, and AGENTS.md **Status** ("Built so far").
 - Reply with these sections:
   - **What changed**
   - **Decisions I made** (one line each, with source)

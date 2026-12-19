@@ -18,6 +18,9 @@ Kotlin 2.4.21: supports AGP 8.5–9.3, Xcode 26.4. Kotlin 2.5 deprecates android
 Gradle 8.14.9 runs on JDK ≤ 24 → JDK 21 through gradle/gradle-daemon-jvm.properties.
 ```
 
+## Pins are locked by a test
+`architecture-tests/.../ToolchainAndDocsTest.kt` asserts every pinned version. A bump updates that test in the same change, with the owner's OK. When bumping Kotlin, check that Konsist (it bundles its own Kotlin parser) still parses the sources.
+
 ## Before any bump
 1. Check Gobley's releases and the issues above (`gh issue view 298 -R gobley/gobley`, etc.) and Gobley's `docs/docs/docs/3-bindgen.md` (its UniFFI mapping table).
 2. Check the official compatibility tables: Kotlin ↔ AGP ↔ Xcode in the KMP compatibility guide; CMP release notes for its minimum AGP, compileSdk and Kotlin; the AGP release notes for the maximum API and minimum Gradle.
@@ -27,7 +30,7 @@ Gradle 8.14.9 runs on JDK ≤ 24 → JDK 21 through gradle/gradle-daemon-jvm.pro
 1. Work on a branch. Change `gradle/libs.versions.toml` and `rust/rust-toolchain.toml` / `Cargo.toml` together.
 2. Run `cargo test` in `rust/`, `.\gradlew.bat clean :androidApp:assembleDebug :composeApp:testDebugUnitTest`, and install on the emulator. Check `coreVersion()` and a sync on the phone if BLE-related libraries moved.
 3. Push, and let `ios.yml` prove the iOS targets.
-4. Write an ADR (superseding 0002 if the pins change meaningfully). Update `CLAUDE.md` → Toolchain.
+4. Write an ADR (superseding 0002 if the pins change meaningfully). Update `AGENTS.md` → Toolchain.
 
 ## Likely upgrade waves
 - **Gobley 0.4 (AGP 9 support):** this unlocks AGP 9.x, CMP 1.13+, Kotlin 2.5 and maybe a newer UniFFI. Move the KMP modules to `com.android.kotlin.multiplatform.library`. `:androidApp` is already separate.

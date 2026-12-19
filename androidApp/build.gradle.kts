@@ -54,6 +54,9 @@ kotlin {
     }
 }
 
+// Architecture and safety rules (AGENTS.md) are part of every build: a violation fails assemble.
+tasks.named("preBuild") { dependsOn(":architecture-tests:test") }
+
 dependencies {
     implementation(projects.composeApp)
     implementation(projects.core) // to construct core's androidMain implementations (transport, KeyVault, stores)

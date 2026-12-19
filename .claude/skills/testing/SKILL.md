@@ -31,6 +31,13 @@ description: Test strategy for The One Ring, covering the test pyramid (Rust uni
 - Repositories: test the error object, missing fields, unknown keys, empty `nights`, and main-sleep selection with naps.
 - Trends and scores: typical, gaps, cold start (< 5 nights), clamping, monotonicity.
 
+## Architecture tests (`:architecture-tests`, ADR 0007)
+- Konsist rules plus text checks. They run on every `assembleDebug` (through `preBuild`), and alone with `.\gradlew.bat :architecture-tests:test`.
+- When you add a new `:core` interface, add `Fake<Name>` to `:core-testing`, or the build fails.
+- When you add a DTO, mention it in `docs/data-model.md`.
+- A rule may be **added** to encode an existing guideline (put it in the matching `*Test.kt`, with a message naming the rule and its doc). **Relaxing or deleting** one needs the owner's OK.
+- To prove a new rule works, plant a violation, check that it fails, then revert.
+
 ## Commands (the standard check)
 ```powershell
 cd rust; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test; cd ..
@@ -51,7 +58,7 @@ Take screenshots with the Bash tool: `adb exec-out screencap -p > <scratchpad>/s
 - CI never needs secrets or real data.
 
 ## Hardware checklist (Pixel 7 Pro + ring)
-Run it only when CLAUDE.md "Hardware state" allows. Report each step as pass, fail or skipped.
+Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fail or skipped.
 1. Ring on the charger, the official Oura app uninstalled, phone Bluetooth on.
 2. Fresh install. BLE permission rationale shown, permission granted.
 3. Connect: services discovered, all four notify characteristics subscribed (debug log).

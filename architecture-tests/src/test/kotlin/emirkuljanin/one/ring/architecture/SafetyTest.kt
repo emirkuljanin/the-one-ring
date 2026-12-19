@@ -1,0 +1,78 @@
+package emirkuljanin.one.ring.architecture
+
+import org.junit.jupiter.api.Test
+
+/**
+ * Non-negotiables that a compiler can't catch: ring safety (docs/ring-safety.md), key
+ * handling (ring-safety skill) and branding (docs/product.md -> Scores).
+ */
+class SafetyTest {
+    /** Tier 2/3 ring commands. A tier 2 line is allowed only with `ring-safety: tier2-approved <date>`. */
+    private val tier3 = listOf("factory_reset", "FACTORY_RESET", "0x1a, 0x00", "rdata_clear", "flight_mode", "dfu_", "firmware_update", "soft_reset")
+    private val tier2 = listOf("set_feature_mode", "set_feature_subscription", "set_feature_parameters", "set_capture_modes", "exercise_start", "rdata_configure")
+
+    @Test
+    fun `rust bridge exports no tier 3 command and no unapproved tier 2 command`() {
+        val violations = Repo.rustSources().flatMap { file ->
+            file.readLines().mapIndexedNotNull { i, line ->
+                val code = line.substringBefore("//")
+                val where = "rust/ring-bridge/src/${file.name}:${i + 1}"
+                when {
+                    tier3.any { it in code } -> "$where uses a tier 3 command: never allowed without a new ADR and the owner's go-ahead"
+                    tier2.any { it in code } && "ring-safety: tier2-approved" !in line -> "$where uses a tier 2 command without a `// ring-safety: tier2-approved <date>` marker (needs the owner's approval)"
+                    else -> null
+                }
+            }
+        }
+        assertNoViolations("ring command tiers", "docs/ring-safety.md; ring-safety skill", violations)
+    }
+
+    @Test
+    fun `kotlin never calls a destructive ring command`() {
+        val violations = Repo.production
+            .filter { file -> Regex("""\b(factoryReset|factory_reset|rdataClear|flightMode)\b""").containsMatchIn(file.text) }
+            .map { "${it.relativePath} references a destructive ring command" }
+        assertNoViolations("no tier 3 commands in app code", "docs/ring-safety.md", violations)
+    }
+
+    @Test
+    fun `pairing always passes the stored key`() {
+        val violations = Repo.production
+            .filter { file -> Regex("""\.pair\([^)]*\bnull\b""").containsMatchIn(file.text) }
+            .map { "${it.relativePath} calls pair(..., null): mint -> KeyVault.store -> pair(existingKey = key)" }
+        assertNoViolations("store-first pairing", "ring-safety skill -> Key lifecycle", violations)
+    }
+
+    @Test
+    fun `classes holding a key redact it in toString`() {
+        val violations = Repo.production.flatMap { it.classes(includeNested = true) }
+            .filter { cls ->
+                cls.primaryConstructor?.parameters.orEmpty().any { it.name.contains("keyHex", ignoreCase = true) } ||
+                    cls.properties(includeNested = false).any { it.name.contains("keyHex", ignoreCase = true) }
+            }
+            .filterNot { cls -> cls.functions(includeNested = false).any { it.name == "toString" && it.hasOverrideModifier } }
+            .map { "${it.name} holds a key but doesn't override toString()" }
+        assertNoViolations("the auth key never prints", "ring-safety skill -> Key lifecycle", violations)
+    }
+
+    @Test
+    fun `no Oura score names in the app`() {
+        val banned = Regex("""(?i)\b(readiness|sleep score|activity score)\b""")
+        val violations = Repo.production
+            .filter { it.unixPath.contains("/composeApp/") || it.unixPath.contains("/androidApp/") }
+            .flatMap { file -> banned.findAll(file.text).map { "${file.relativePath}: \"${it.value}\"" }.toList() }
+        assertNoViolations("our own names: Recharge, Rest, Motion", "docs/product.md -> Scores", violations)
+    }
+
+    @Test
+    fun `only synthetic test keys appear in code`() {
+        val hexKey = Regex("""\b[0-9a-fA-F]{32}\b""")
+        val allowed = setOf("0123456789abcdef0123456789abcdef", "00000000000000000000000000000000")
+        val kotlin = Repo.scope.files.flatMap { f -> hexKey.findAll(f.text).map { f.relativePath to it.value }.toList() }
+        val rust = Repo.rustSources().flatMap { f -> hexKey.findAll(f.readText()).map { "rust/ring-bridge/src/${f.name}" to it.value }.toList() }
+        val violations = (kotlin + rust)
+            .filterNot { (_, value) -> value.lowercase() in allowed }
+            .map { (path, value) -> "$path contains a 32-hex value ${value.take(4)}...: real keys never go in code" }
+        assertNoViolations("no real auth keys in the repo", "secrets-and-privacy skill -> Repo hygiene", violations)
+    }
+}
