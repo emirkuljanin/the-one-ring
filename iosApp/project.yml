@@ -1,0 +1,54 @@
+# XcodeGen spec for the iOS host app (ADR 0006). The .xcodeproj is generated from this
+# file and is not checked in. Generate it with:
+#   brew install xcodegen && xcodegen generate --spec iosApp/project.yml
+# CI does the same on a macOS runner (.github/workflows/ios.yml).
+name: iosApp
+options:
+  bundleIdPrefix: emirkuljanin.one
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: iosApp
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: The One Ring
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CADisableMinimumFrameDurationOnPhone: true
+        NSBluetoothAlwaysUsageDescription: "The One Ring connects to your Oura ring over Bluetooth to sync your data directly to this phone. Nothing is sent to the cloud."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: emirkuljanin.one.ring
+        PRODUCT_NAME: TheOneRing
+        # The shared Kotlin UI and core, built by Gradle into a static framework (composeApp).
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: ["-framework", "ComposeApp", "-lsqlite3"]
+        # Kotlin/Native and the Rust core are built for arm64 only (Apple silicon simulators and devices).
+        ARCHS: arm64
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        CODE_SIGN_STYLE: Automatic
+    preBuildScripts:
+      - name: Build Kotlin framework (Gradle)
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode
+schemes:
+  iosApp:
+    build:
+      targets:
+        iosApp: all
+    run:
+      config: Debug
+    archive:
+      config: Release

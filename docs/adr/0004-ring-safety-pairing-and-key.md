@@ -36,7 +36,7 @@ Decided: **(d)**. See Updates.
 ## Updates (2026-12-19)
 - **Bonding: option (d).** The ring stays on the official Oura app until **both** the Android and the iOS pairing flows are built. Until then, phases 2–4 are built and verified against demo mode and fakes. The only on-device tests are tier 0 ones, such as "Test connection", and they are expected to be refused while the ring is provisioned to Oura.
   - **Why:** the iPhone is the owner's main phone. Waiting avoids an unverified iPhone bond (a) and a second reset (b, c). The work is expected to move fast.
-  - **Pairing day** (owner present; the MacBook Air is needed to install the iOS build):
+  - **Pairing day** (owner present; the iOS build is sideloaded from the CI `.ipa`, see docs/ios.md):
     1. Optionally sync in the Oura app. Then factory-reset the ring there, and uninstall the Oura app on **both** phones.
     2. On both phones, forget any old Oura Bluetooth entry. With the ring on its charger, **bond both phones while the ring is still freshly reset.** Each app's pairing flow reaches the OS bond step (`BondRequired`) before any key is installed.
     3. Pair from one phone with store-first pairing, then back up the key to a password manager.

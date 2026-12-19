@@ -37,7 +37,7 @@ core-testing/       Fakes and synthetic data for tests. Test-only dependency.
 architecture-tests/ Konsist + text rules that enforce this file. They run on every Android build (ADR 0007)
 composeApp/         Compose UI, ViewModels, theme, navigation, AppContainer. iOS framework "ComposeApp"
 androidApp/         Application (owns AppContainer), MainActivity, manifest, Activity-bound seams, workers
-iosApp/             Xcode host. Created on the Mac in phase 4; doesn't exist yet
+iosApp/             SwiftUI host + XcodeGen spec (project.yml). Built on GitHub Actions; see docs/ios.md
 docs/               product.md (what to build), architecture.md, adr/, data-model.md (JSON field map),
                     scores.md (metrics, trends, scores), ring-safety.md, upstream.md, research/
 .github/workflows/  android.yml (ubuntu), ios.yml (macOS compiles the iOS targets)
@@ -70,7 +70,7 @@ Generated bindings live in `emirkuljanin.one.ring.core.ffi.bindings`. The app ID
 
 ## Environment
 - Development happens on **Windows 10**, with a **Pixel 7 Pro (Android 16, API 36.1)** and the emulator AVD `Pixel_7_Pro_34` (API 34, for demo mode).
-- iOS is built only by CI (macOS runner) until phase 4, when the owner builds on a MacBook Air. Windows can't compile `iosMain`, Swift or Apple Rust targets, so keep iOS code thin.
+- **iOS is built only by CI** (`ios.yml` on a macOS runner): tests, a simulator launch with a screenshot, and an unsigned `.ipa` the owner sideloads from Windows (`docs/ios.md`). Windows can't compile `iosMain`, Swift or Apple Rust targets, so push and read the CI log. Keep iOS code thin. A Mac is optional.
 - `local.properties` (gitignored) holds `sdk.dir`. Cargo lives in `%USERPROFILE%\.cargo\bin`. Use PowerShell for Windows commands.
 - The emulator has no BLE, so use **demo mode** there (`docs/product.md`). Real ring work needs the phone.
 - Ask before installing any tool.

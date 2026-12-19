@@ -17,5 +17,5 @@ Before the first commit, ADRs may still be amended in place, with a note in thei
 | [0003](0003-module-structure-and-layering.md) | Module structure and layering | Accepted |
 | [0004](0004-ring-safety-pairing-and-key.md) | Ring safety, pairing and the auth key | Accepted (updated 2026-12-19: wait for iOS before pairing; store-first) |
 | [0005](0005-data-ownership.md) | Rust owns the database; Kotlin reads JSON | Accepted |
-| [0006](0006-platform-order-and-ios-ci.md) | Android first, iOS on a Mac later, iOS CI from day one | Accepted |
+| [0006](0006-platform-order-and-ios-ci.md) | Android first, then iOS, built on CI (no Mac needed) | Accepted (updated 2026-12-19) |
 | [0007](0007-architecture-enforcement.md) | Enforce the architecture and safety rules in the build | Accepted |
