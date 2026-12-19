@@ -7,7 +7,7 @@
 #   - The owner's own push only gets a warning.
 gate="$(git rev-parse --absolute-git-dir)/qa-gate"
 status=0
-while read -r local_ref local_sha remote_ref remote_sha; do
+while read -r local_ref local_sha remote_ref remote_sha || [ -n "$local_ref" ]; do
   case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
   [ -f "$gate/$local_sha" ] && continue
   short=$(echo "$local_sha" | cut -c1-7)

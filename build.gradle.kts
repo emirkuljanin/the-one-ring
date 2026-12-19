@@ -24,12 +24,12 @@ plugins {
 spotless {
     kotlin {
         target("**/*.kt")
-        targetExclude("**/build/**", "**/.gradle/**", "**/.kotlin/**")
+        targetExclude("**/build/**", "**/.gradle/**", "**/.kotlin/**", "rust/target/**", "iosApp/**")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
         target("**/*.gradle.kts")
-        targetExclude("**/build/**")
+        targetExclude("**/build/**", "**/.gradle/**", "rust/target/**")
         ktlint(libs.versions.ktlint.get())
     }
 }
@@ -38,7 +38,7 @@ detekt {
     source.setFrom(
         fileTree(rootDir) {
             include("**/src/**/*.kt")
-            exclude("**/build/**")
+            exclude("**/build/**", "rust/target/**", "iosApp/**")
         },
     )
     config.setFrom(files("config/detekt/detekt.yml"))

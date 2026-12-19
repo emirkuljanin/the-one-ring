@@ -57,19 +57,25 @@ internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when 
 internal fun Night.toCard(today: LocalDate) = LastNightCard(
     title = if (wakeDate == today) "Last night" else "Night to ${wakeDate.shortLabel()}",
     asleep = asleepMin?.let { formatDuration(it.roundToInt()) } ?: DASH,
-    inBed = inBedHours?.let { formatDuration((it * 60).roundToInt()) } ?: DASH,
+    inBed = inBedHours?.let { formatDuration((it * MINUTES_PER_HOUR).roundToInt()) } ?: DASH,
     efficiency = efficiencyPct?.let { "${it.roundToInt()} %" } ?: DASH,
     restingHr = restingHrBpm?.let { "${it.roundToInt()} bpm" } ?: DASH,
     hrv = hrvRmssdMs?.let { "${it.roundToInt()} ms" } ?: DASH,
 )
 
 private const val DASH = "—"
+private const val MINUTES_PER_HOUR = 60
 
-internal fun formatDuration(totalMinutes: Int): String = "${totalMinutes / 60} h ${totalMinutes % 60} min"
+// "2026-12-14": the day of month starts at index 8. Names are shortened to three letters.
+private const val ISO_DAY_INDEX = 8
+private const val SHORT_NAME_CHARS = 3
+
+internal fun formatDuration(totalMinutes: Int): String =
+    "${totalMinutes / MINUTES_PER_HOUR} h ${totalMinutes % MINUTES_PER_HOUR} min"
 
 /** "Sun 14 Dec", without platform date formatters. */
 internal fun LocalDate.shortLabel(): String {
-    val day = toString().substring(8).toInt()
-    fun String.cap3() = take(3).lowercase().replaceFirstChar { it.uppercase() }
+    val day = toString().substring(ISO_DAY_INDEX).toInt()
+    fun String.cap3() = take(SHORT_NAME_CHARS).lowercase().replaceFirstChar { it.uppercase() }
     return "${dayOfWeek.name.cap3()} $day ${month.name.cap3()}"
 }

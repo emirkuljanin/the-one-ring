@@ -1,23 +1,28 @@
 #!/usr/bin/env bash
-# Regression table for the QA gate hook (scripts/qa-gate.sh hook). Run: bash scripts/qa-gate-test.sh
-# It needs HEAD to have no QA marker, so it uses a throwaway repo.
+# Regression table for the QA gate: layer 1 (scripts/qa-gate.sh hook) and layer 2 (.githooks/pre-push).
+# Run: bash scripts/qa-gate-test.sh   (uses a throwaway repo, so HEAD there has no QA marker)
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git -C "$tmp" init -q && git -C "$tmp" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+sha="$(git -C "$tmp" rev-parse HEAD)"
+zeros=0000000000000000000000000000000000000000
 export CLAUDE_PROJECT_DIR="$tmp"
 fail=0
 
-check() { # expected-exit json-command label
-  local json out
-  json="$(perl -MJSON::PP -e 'print encode_json({tool_name => "Bash", tool_input => {command => $ARGV[0], description => $ARGV[1]}})' "$2" "${4:-}")"
-  (cd "$here/../rust" 2>/dev/null || cd /; printf '%s' "$json" | bash "$here/qa-gate.sh" hook >/dev/null 2>&1)
-  out=$?
-  if [[ "$out" == "$1" ]]; then echo "ok   $out  $3"; else echo "FAIL $out (want $1)  $3"; fail=1; fi
+json() { perl -MJSON::PP -e 'print encode_json({tool_name => "Bash", tool_input => {command => $ARGV[0], description => $ARGV[1]}})' "$1" "${2:-}"; }
+expect() { # want got label
+  if [[ "$2" == "$1" ]]; then echo "ok   $2  $3"; else echo "FAIL $2 (want $1)  $3"; fail=1; fi
 }
+hook() { # json [env...] -> exit code, run from another directory
+  local j="$1"; shift
+  (cd "$here/../rust" 2>/dev/null || cd /; printf '%s' "$j" | env "$@" bash "$here/qa-gate.sh" hook >/dev/null 2>&1)
+  echo $?
+}
+check() { expect "$1" "$(hook "$(json "$2" "${4:-}")")" "$3"; }
 
-# Blocked (2)
+echo "-- layer 1: pushes are blocked"
 check 2 'git push' 'plain'
 check 2 'git push origin main' 'with remote'
 check 2 $'git add -A\ngit push' 'second line'
@@ -30,17 +35,65 @@ check 2 '(git push)' 'subshell'
 check 2 'cd C:\x; git push' 'PowerShell chain'
 check 2 '/usr/bin/git push' 'absolute path'
 check 2 '& "C:\Program Files\Git\cmd\git.exe" push' 'PowerShell exe path'
+check 2 'GIT push' 'upper case'
+check 2 'Git.EXE push' 'mixed-case exe'
+check 2 'git "push"' 'quoted subcommand'
+check 2 $'git \\\npush' 'bash line continuation'
+check 2 $'git `\npush' 'PowerShell line continuation'
 check 2 'git -C repo push' '-C dir'
 check 2 'git -C "/c/my dir" push' '-C quoted dir'
+check 2 'git -C my\ dir push' '-C escaped space'
 check 2 'git -c core.x=y push origin' '-c k=v'
+check 2 'git --no-pager push' 'option without value'
 check 2 'git push --dry-run && git push' 'dry run then real push'
 check 2 'git commit -am x && git push' 'commit then push'
-# Allowed (0)
+check 2 'git commit -m "$(git push)"' 'push in a $( ) message'
+check 2 'git commit -m "`git push`"' 'push in a backtick message'
+
+echo "-- layer 1: switching off the git hooks is blocked"
+check 2 'git commit --no-verify -m x' '--no-verify'
+check 2 'git commit -nm x' 'commit -n'
+check 2 'git config core.hooksPath /dev/null' 'set core.hooksPath'
+check 2 'git -c core.hooksPath=x commit -m y' '-c core.hooksPath='
+check 2 'git config --unset core.hooksPath' 'unset core.hooksPath'
+check 2 'CLAUDECODE= git status' 'blank CLAUDECODE'
+check 2 '$env:CLAUDECODE = ""' 'PowerShell CLAUDECODE'
+check 2 'Remove-Item env:CLAUDECODE' 'Remove-Item CLAUDECODE'
+check 2 'unset CLAUDECODE' 'unset CLAUDECODE'
+check 2 'env -u CLAUDECODE git status' 'env -u CLAUDECODE'
+check 2 'env -i git status' 'env -i'
+check 2 'git -c alias.p=push p' 'push alias'
+
+echo "-- layer 1: everything else is allowed"
 check 0 'git status && git log' 'no push'
 check 0 'git commit -m "Gate git push behind QA"' 'push only in -m message'
 check 0 'git status' 'push only in description' 'Check state before git push'
 check 0 'git log --oneline | grep push' 'grep push'
+check 0 'git config --get core.hooksPath' 'read core.hooksPath'
 check 0 'gh pr create' 'gh'
 check 0 'git pushx' 'other word'
+
+echo "-- layer 1: errors fail closed"
+expect 2 "$(hook '{"tool_input":{"command":"cd x\ngit push"')" 'truncated JSON'
+expect 2 "$(hook '{"tool_input":{}}')" 'no command field'
+expect 2 "$(hook "$(json 'git status')" PERL5OPT=-MNoSuchModule)" 'perl fails'
+mkdir -p "$tmp/fakebin" && printf '#!/bin/sh\nexit 127\n' > "$tmp/fakebin/perl" && chmod +x "$tmp/fakebin/perl"
+expect 2 "$(hook "$(json 'git status')" PATH="$tmp/fakebin:$PATH")" 'perl missing'
+expect 2 "$(hook "$(json 'git push')" CLAUDE_PROJECT_DIR=/)" 'HEAD unreadable'
+
+echo "-- layer 1: a recorded pass unlocks the push"
+printf 'QA RESULT: PASS\n' > "$tmp/report.md"
+(cd "$tmp" && bash "$here/qa-gate.sh" record "$tmp/report.md" >/dev/null)
+expect 0 "$(hook "$(json 'git push')")" 'marked HEAD'
+
+echo "-- layer 2: .githooks/pre-push"
+git -C "$tmp" -c user.email=t@t -c user.name=t commit -q --allow-empty -m next
+new="$(git -C "$tmp" rev-parse HEAD)"
+prepush() { (cd "$tmp" && printf "$1" | env "${@:2}" sh "$here/../.githooks/pre-push" origin x >/dev/null 2>&1); echo $?; }
+expect 1 "$(prepush "refs/heads/main $new refs/heads/main $sha\n" CLAUDECODE=1)" 'agent, unmarked tip'
+expect 0 "$(prepush "refs/heads/main $new refs/heads/main $sha\n" -u CLAUDECODE)" 'owner, unmarked tip (warns)'
+expect 0 "$(prepush "refs/heads/main $sha refs/heads/main $zeros\n" CLAUDECODE=1)" 'agent, marked tip'
+expect 0 "$(prepush "(delete) $zeros refs/heads/old $sha\n" CLAUDECODE=1)" 'agent, branch deletion'
+expect 1 "$(prepush "refs/heads/main $new refs/heads/main $sha" CLAUDECODE=1)" 'agent, no trailing newline'
 
 exit $fail

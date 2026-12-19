@@ -19,10 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 /** UI behaviour and screenshots of the Today screen, from [TodayPreviewData]. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(
-    sdk = [UiTestSupport.SCREENSHOT_SDK],
-    qualifiers = "w411dp-h914dp-normal-long-notround-any-560dpi-keyshidden-nonav",
-)
+@Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = UiTestSupport.PIXEL_7_PRO)
 class TodayScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -47,9 +44,10 @@ class TodayScreenTest {
     }
 
     @Test
-    fun errorRetryCallsBack() {
+    fun errorShowsTheReasonAndRetryCallsBack() {
         var retries = 0
         show(TodayPreviewData.error) { retries++ }
+        compose.onNodeWithText("couldn't decode the summary", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Retry").performClick()
         assertEquals(1, retries)
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)

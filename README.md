@@ -27,10 +27,15 @@ Gradle downloads the JDK 21 it runs on by itself.
 ```sh
 ./gradlew :androidApp:installDebug   # build + install on a connected device/emulator
 cd rust && cargo test                # Rust unit tests
-./gradlew :core:testDebugUnitTest :composeApp:testDebugUnitTest
+./gradlew spotlessCheck detekt :androidApp:lintDebug   # formatting and static analysis
+./gradlew :core:testDebugUnitTest :composeApp:verifyRoborazziDebug   # unit, UI and screenshot tests
 ```
 
-iOS builds need macOS and Xcode. CI compiles the iOS targets on every push.
+iOS builds need macOS and Xcode. CI builds the iOS app on every push.
+
+**Quality gates** (ADR 0008):
+- CI runs static analysis, unit tests and UI + screenshot tests first, and builds only if they all pass.
+- Before an AI agent pushes, two review agents (QA and code analysis) check the change. Critical and major findings must be fixed first ([docs/qa.md](docs/qa.md)).
 
 ## Roadmap
 1. ✅ Scaffold, plus a Rust ↔ Kotlin round trip (`core_version()`) on Android and iOS (built on CI)

@@ -15,8 +15,10 @@ naming:
 
 style:
   MagicNumber:
-    # Synthetic data, formatting and tests are full of literal numbers by nature.
-    excludes: ['**/test/**', '**/commonTest/**', '**/androidUnitTest/**', '**/demo/**', '**/ui/**']
+    # Tests and synthetic data are full of literal numbers by nature. In UI code, only composables
+    # (dp, sizes, layout) and preview data may use them: ViewModels and mappers name their numbers.
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidUnitTest/**', '**/demo/**', '**/PreviewData.kt', '**/theme/**']
+    ignoreAnnotated: ['Composable', 'Preview']
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
   UnusedPrivateMember:
@@ -25,7 +27,8 @@ style:
   ReturnCount:
     max: 4
   MaxLineLength:
-    maxLineLength: 140
+    # Same limit as ktlint (.editorconfig max_line_length).
+    maxLineLength: 120
 
 complexity:
   LongParameterList:
@@ -37,7 +40,3 @@ complexity:
   TooManyFunctions:
     excludes: ['**/test/**', '**/commonTest/**']
 
-exceptions:
-  TooGenericExceptionCaught:
-    # Error boundaries in ViewModels catch Throwable via runCatching; real code catches specific types.
-    active: true

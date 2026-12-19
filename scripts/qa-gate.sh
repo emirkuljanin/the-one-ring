@@ -24,25 +24,46 @@ cmd="${1:-}"
 case "$cmd" in
   hook)
     # First layer: it stops an agent before the push runs. The second layer is .githooks/pre-push,
-    # which checks the commits actually being pushed.
+    # which checks the commits actually being pushed. Only exit code 2 stops a tool call, so every
+    # error path below exits 2 (fail closed).
+    trap 'echo "QA gate: internal error; command blocked" >&2; exit 2' ERR
     input="$(cat)"
-    # Look only at tool_input.command, not the description. If the JSON can't be parsed, match
-    # the raw input, which fails closed.
-    cmdline="$(perl -MJSON::PP -0777 -e 'binmode STDOUT, ":encoding(UTF-8)"; my $in = do { local $/; <STDIN> };
-      my $c = eval { decode_json($in)->{tool_input}{command} }; print defined $c ? $c : $in' <<<"$input")" \
-      || cmdline="$input"
-    # A git push anywhere: on any line, after any separator, via any git path (/usr/bin/git,
-    # "C:\...\git.exe"), after options such as -C <dir> or -c k=v. The text of -m messages is
-    # ignored. Other mentions of "git push" inside strings block (fail closed), so keep it out of
-    # heredoc commit messages.
-    if ! perl -0777 -e 'my $s = do { local $/; <STDIN> };
-      $s =~ s/(?:-m|--message)(?:\s+|=)(?:"(?:[^"\\]|\\.)*"|\x27[^\x27]*\x27)//g;
-      exit($s =~ /(?:^|[^\w.-])git(?:\.exe)?["\x27]?\s+(?:-\S+(?:\s+(?:"[^"]*"|\x27[^\x27]*\x27|[^-\s]\S*))?\s+)*push\b/ ? 0 : 1)' \
-      <<<"$cmdline"; then
-      exit 0
-    fi
-    # From here on, any failure blocks: only exit code 2 stops the tool call.
-    trap 'echo "QA gate: internal error; push blocked" >&2; exit 2' ERR
+    # One perl pass over tool_input.command. Exit codes:
+    #   42 = no push (allow), 10 = push (check the marker), 11 = would disable the git hooks (block)
+    # Any other exit (bad JSON, no command field, perl missing or failing) blocks.
+    rc=0
+    perl -MJSON::PP -0777 -e '
+      my $in = do { local $/; <STDIN> };
+      my $s = eval { decode_json($in)->{tool_input}{command} };
+      exit 3 unless defined $s;
+      $s =~ s/\\\r?\n/ /g;      # bash line continuation
+      $s =~ s/`\r?\n/ /g;       # PowerShell line continuation
+      # Ignore -m message text, unless it can run a command ($(...) or a backtick).
+      $s =~ s{(?:-m|--message)(?:\s+|=)(?:"((?:[^"\\]|\\.)*)"|\x27([^\x27]*)\x27)}
+             { my ($all, $msg) = ($&, $1); (defined $msg && $msg =~ /\$\(|`/) ? $all : "" }ge;
+      # Anything that would switch off layer 2 or the pre-commit hook.
+      exit 11 if $s =~ /--no-verify\b/
+        || $s =~ /(?i:\bcommit\b)[^;&|\n]*\s-(?!-)[A-Za-z]*n[A-Za-z]*\b/
+        || $s =~ /core\.hooksPath(?:=|\s+[^\s;&|)-])/i
+        || $s =~ /--unset\S*\s+core\.hooksPath/i
+        || $s =~ /CLAUDECODE\s*=|unset\s+(?:-v\s+)?CLAUDECODE|-u\s*CLAUDECODE|Remove-Item\s+(?:-Path\s+)?env:\\?CLAUDECODE|SetEnvironmentVariable\(\s*["\x27]CLAUDECODE/i
+        || $s =~ /\benv\s+(?:-i\b|--ignore-environment)/
+        || $s =~ /alias\.\S*=.*push/i;
+      my $opt = q{-\S+(?:\s+(?:"[^"]*"|\x27[^\x27]*\x27|[^-\s](?:\\\\\s|\S)*))?};
+      exit 10 if $s =~ /(?:^|[^\w.-])(?i:git)(?i:\.exe)?["\x27]?\s+(?:$opt\s+)*["\x27]?(?i:push)\b/;
+      exit 42;
+    ' <<<"$input" || rc=$?
+    case "$rc" in
+      42) exit 0 ;;
+      10) ;;
+      11)
+        echo "QA gate: agents may not skip or disable git hooks (--no-verify, commit -n, core.hooksPath," >&2
+        echo "CLAUDECODE, env -i, push aliases). See AGENTS.md → Git workflow." >&2
+        exit 2 ;;
+      *)
+        echo "QA gate: couldn't check the command (detector exit $rc); command blocked" >&2
+        exit 2 ;;
+    esac
     root="${CLAUDE_PROJECT_DIR:-$PWD}"
     sha="$(git -C "$root" rev-parse HEAD 2>/dev/null)" || { echo "QA gate: can't read HEAD in $root; push blocked" >&2; exit 2; }
     gate="$(git -C "$root" rev-parse --absolute-git-dir)/qa-gate"
@@ -62,7 +83,7 @@ case "$cmd" in
     report="${2:?usage: qa-gate.sh record <report.md>}"
     [[ -f "$report" ]] || { echo "report not found: $report" >&2; exit 1; }
     grep -q '^QA RESULT: PASS' "$report" || { echo "report has no 'QA RESULT: PASS' line; not recording" >&2; exit 1; }
-    if git status --porcelain --untracked-files=no | grep -q .; then
+    if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
       echo "working tree has uncommitted changes; commit the QA fixes first, then record" >&2
       exit 1
     fi
@@ -83,7 +104,8 @@ case "$cmd" in
     base="${2:-$(default_base)}"
     files="$(git diff --name-only "$base"..HEAD)"
     if [[ -z "$files" ]]; then echo none; exit 0; fi
-    if grep -Evq '(\.md$)|(^docs/images/)' <<<"$files"; then echo code; else echo docs; fi
+    # docs-only = Markdown anywhere, or images under docs/ (docs/qa.md → What runs)
+    if grep -Eivq '(\.md$)|(^docs/.*\.(png|jpe?g|gif|svg|webp)$)' <<<"$files"; then echo code; else echo docs; fi
     ;;
 
   *)

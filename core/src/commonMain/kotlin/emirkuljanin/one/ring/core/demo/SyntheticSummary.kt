@@ -114,7 +114,10 @@ object SyntheticSummary {
         }
     }
 
-    /** A plausible hypnogram: ~90-min cycles, deep early, REM later, brief awakenings. Codes: 1 deep, 2 light, 3 REM, 4 awake. */
+    /**
+     * A plausible hypnogram: ~90-min cycles, deep early, REM later, brief awakenings.
+     * Codes: 1 deep, 2 light, 3 REM, 4 awake.
+     */
     private fun stages(epochs: Int, random: Random): List<Int> = List(epochs) { i ->
         val minute = i * EPOCH_S / 60
         val progress = i.toDouble() / epochs
@@ -122,9 +125,9 @@ object SyntheticSummary {
         when {
             minute < 12 -> if (random.nextInt(4) == 0) 4 else 2
 
+            // brief awakenings: about 90 % efficiency
             random.nextInt(30) == 0 -> 4
 
-            // brief awakenings: about 90 % efficiency
             inCycle < 20 && progress < 0.55 -> 1
 
             inCycle in 62..89 && progress > 0.25 -> 3

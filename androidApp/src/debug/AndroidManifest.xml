@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- composeApp's Robolectric tests need androidx ui-test-manifest, which declares an exported, empty
+     ComponentActivity. The app hosts no Compose tests, so drop it from the debug APK (ADR 0008). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity
+            android:name="androidx.activity.ComponentActivity"
+            tools:node="remove" />
+    </application>
+</manifest>

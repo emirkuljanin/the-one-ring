@@ -16,8 +16,8 @@ Code is now being written, mostly by AI agents. The build already enforces the a
    - Docs-only pushes get a light review.
 2. **Enforcement:**
    - A Claude Code `PreToolUse` hook (`.claude/settings.json` → `scripts/qa-gate.sh hook`) blocks an agent's `git push` until HEAD has a pass marker. The marker is in `.git/qa-gate/`, so it's never committed.
-   - The hook fails closed on internal errors, and its regression table is `scripts/qa-gate-test.sh`.
-   - A second layer, the git `.githooks/pre-push` hook, checks the commits actually being pushed. It blocks agent shells (`CLAUDECODE=1`), and only warns the owner on their own pushes.
+   - The hook fails closed on every error path. It also blocks commands that would switch the git hooks off (`--no-verify`, `core.hooksPath`, `CLAUDECODE` changes). The regression table for both layers is `scripts/qa-gate-test.sh`.
+   - A second layer, the git `.githooks/pre-push` hook, checks the commits actually being pushed. It blocks agent shells (`CLAUDECODE=1`), and only warns the owner on their own pushes. It's active once per clone after `git config core.hooksPath .githooks`.
    - Agents other than Claude Code follow the same rule through AGENTS.md.
 3. **Static analysis** (root build):
    - **Spotless with ktlint 1.8** (style `intellij_idea`) for formatting.
@@ -26,7 +26,7 @@ Code is now being written, mostly by AI agents. The build already enforces the a
 4. **UI and screenshot tests:**
    - Compose UI tests run on **Robolectric** in `composeApp/src/androidUnitTest`.
    - **Roborazzi 1.82** compares screenshots with goldens committed in `composeApp/src/androidUnitTest/screenshots`.
-   - The goldens come from synthetic preview data or demo mode only, rendered as a Pixel 7 Pro on SDK 35 with native graphics.
+   - The goldens come from synthetic preview data or demo mode only, rendered as a Pixel 7 Pro (`RobolectricDeviceQualifiers.Pixel7Pro`) on SDK 36 with native graphics.
    - The tolerance is 0.5 %, to absorb Windows/Linux anti-aliasing differences.
 5. **CI order:**
    - `android.yml` runs `static`, `unit` and `ui` in parallel, and then `build` (`needs` all three).

@@ -29,18 +29,15 @@ class ToolchainAndDocsTest {
         }.toMutableList()
         val rustToolchain = Repo.file("rust/rust-toolchain.toml").readText()
         if (!rustToolchain.contains("channel = \"1.99.1\"")) {
-            violations +=
-                "rust-toolchain.toml channel isn't 1.99.1 (gobley#298)"
+            violations.add("rust-toolchain.toml channel isn't 1.99.1 (gobley#298)")
         }
         val bridge = Repo.file("rust/ring-bridge/Cargo.toml").readText()
         if (!bridge.contains("version = \"=0.29.4\"")) {
-            violations +=
-                "ring-bridge uniffi isn't pinned to =0.29.4 (Gobley 0.3.7 bindgen)"
+            violations.add("ring-bridge uniffi isn't pinned to =0.29.4 (Gobley 0.3.7 bindgen)")
         }
         val workspace = Repo.file("rust/Cargo.toml").readText()
         if (Regex("""(?m)^\s*strip\s*=\s*true""").containsMatchIn(workspace)) {
-            violations +=
-                "rust/Cargo.toml has strip = true (erases UniFFI metadata)"
+            violations.add("rust/Cargo.toml has strip = true (erases UniFFI metadata)")
         }
         val gradle = Repo.file("gradle/wrapper/gradle-wrapper.properties").readText()
         if (!gradle.contains("gradle-8.14.9-bin.zip")) violations += "Gradle wrapper isn't 8.14.9"

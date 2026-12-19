@@ -48,7 +48,9 @@ class SummaryRepositoryTest {
         val core = FakeRingCore()
         val repository = repo(core, dbExists = false)
 
-        repository.refresh()
+        val result = repository.refresh()
+
+        assertIs<RingError.NotPaired>(result.exceptionOrNull())
 
         assertEquals(SummaryState.NoData(NoDataReason.NotPaired), repository.state.value)
         assertTrue(core.summaryCalls.isEmpty(), "Rust must not be asked to open a missing DB")
@@ -59,7 +61,9 @@ class SummaryRepositoryTest {
         val core = FakeRingCore(summary = """{"error":"no decoded events in /data/ring.db — run oura sync first"}""")
         val repository = repo(core)
 
-        repository.refresh()
+        val result = repository.refresh()
+
+        assertEquals("no data synced yet", assertIs<RingError.Query>(result.exceptionOrNull()).message)
 
         assertEquals(SummaryState.NoData(NoDataReason.NotSynced), repository.state.value)
     }
@@ -70,20 +74,25 @@ class SummaryRepositoryTest {
         val core = FakeRingCore(summary = """{"error":"database is locked in $path"}""")
         val repository = repo(core)
 
-        repository.refresh()
+        val result = repository.refresh()
 
         val failed = assertIs<SummaryState.Failed>(repository.state.value)
+        assertEquals(failed.error, result.exceptionOrNull())
         assertIs<RingError.Query>(failed.error)
         assertTrue("/data/" !in failed.error.message.orEmpty(), failed.error.message)
     }
 
     @Test
-    fun brokenJsonFails() = runTest {
-        val repository = repo(FakeRingCore(summary = "not json"))
+    fun brokenJsonFailsWithoutQuotingTheInput() = runTest {
+        val input = """{"nights":[{"wake_ymd":"2026-12-18","in_bed_h":"seven point five"}]}"""
+        val repository = repo(FakeRingCore(summary = input))
 
-        repository.refresh()
+        val result = repository.refresh()
 
-        assertIs<SummaryState.Failed>(repository.state.value)
+        val failed = assertIs<SummaryState.Failed>(repository.state.value)
+        assertEquals("couldn't decode the summary", failed.error.message)
+        assertEquals(failed.error, result.exceptionOrNull())
+        assertTrue("seven" !in failed.error.message.orEmpty(), "the JSON input must not reach the UI")
     }
 
     @Test

@@ -68,17 +68,9 @@ class DefaultSummaryRepository(
         _state.value = next
         return when (next) {
             is SummaryState.Ready -> Result.success(next.summary)
-
             is SummaryState.Failed -> Result.failure(next.error)
-
-            is SummaryState.NoData -> Result.failure(
-                RingError.NotPaired.takeIf {
-                    next.reason == NoDataReason.NotPaired
-                }
-                    ?: RingError.Query("no data synced yet"),
-            )
-
-            SummaryState.Loading -> Result.failure(RingError.Query("still loading"))
+            is SummaryState.NoData -> Result.failure(next.reason.toError())
+            SummaryState.Loading -> error("load() never returns Loading")
         }
     }
 
@@ -88,10 +80,9 @@ class DefaultSummaryRepository(
         val json = ringCore.summaryJson(dbPath, offsetHours)
         val dto = try {
             withContext(dispatcher) { JsonFormat.decodeFromString<SummaryDto>(json) }
-        } catch (e: IllegalArgumentException) { // SerializationException is an IllegalArgumentException
-            return SummaryState.Failed(
-                RingError.Query("couldn't decode the summary: ${e.message?.take(MAX_DETAIL_CHARS)}"),
-            )
+        } catch (_: IllegalArgumentException) { // SerializationException is an IllegalArgumentException
+            // A fixed message: kotlinx messages quote the JSON input, which is health data.
+            return SummaryState.Failed(RingError.Query(DECODE_FAILED))
         }
         val error = dto.error ?: return SummaryState.Ready(dto.toDomain())
         return if (error.startsWith(NO_DECODED_EVENTS)) {
@@ -104,10 +95,16 @@ class DefaultSummaryRepository(
         }
     }
 
+    private fun NoDataReason.toError(): RingError = when (this) {
+        NoDataReason.NotPaired -> RingError.NotPaired
+        NoDataReason.NotSynced -> RingError.Query("no data synced yet")
+    }
+
     private companion object {
         /** Upstream's message for a missing or empty DB (oura-summary build_summary). */
         const val NO_DECODED_EVENTS = "no decoded events"
         const val SECONDS_PER_HOUR = 3600.0
         const val MAX_DETAIL_CHARS = 160
+        const val DECODE_FAILED = "couldn't decode the summary"
     }
 }

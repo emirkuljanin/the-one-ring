@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.ui.shell
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -24,10 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(
-    sdk = [UiTestSupport.SCREENSHOT_SDK],
-    qualifiers = "w411dp-h914dp-normal-long-notround-any-560dpi-keyshidden-nonav",
-)
+@Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = UiTestSupport.PIXEL_7_PRO)
 class AppShellTest {
     @get:Rule val compose = createComposeRule()
 
@@ -53,7 +51,15 @@ class AppShellTest {
     @Test
     fun comingSoonTabsSayWhatsComing() {
         compose.setContent { App(UiTestSupport.demoContainer()) }
-        compose.onNodeWithText("Sleep").performClick()
-        compose.onNodeWithText("Hypnogram and a 14-night chart").assertIsDisplayed()
+        val tabs = mapOf(
+            "Sleep" to "Hypnogram and a 14-night chart",
+            "Heart" to "Resting HR and HRV trends",
+            "SpO2" to "Overnight curve and a 30-night trend",
+            "Activity" to "Steps and calories",
+        )
+        for ((tab, whatsComing) in tabs) {
+            compose.onNode(hasText(tab) and hasClickAction()).performClick()
+            compose.onNodeWithText(whatsComing).assertIsDisplayed()
+        }
     }
 }

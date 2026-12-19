@@ -67,7 +67,8 @@ Generated bindings live in `emirkuljanin.one.ring.core.ffi.bindings`. The app ID
 - Gobley 0.3.7 · UniFFI =0.29.4 · Rust 1.99.1 (`rust/rust-toolchain.toml`) · NDK 28.2.13676358
 - compile/target SDK 36, minSdk 26 (API 26–30 use the legacy BLE permission path; see the ble-transport skill)
 - JDK 21 for Gradle, downloaded through `gradle/gradle-daemon-jvm.properties`
-- Libraries available in the catalog: coroutines, serialization, kotlinx-datetime, navigation-compose, DataStore Preferences, lifecycle
+- Libraries available in the catalog: coroutines, serialization, kotlinx-datetime, navigation-compose, DataStore Preferences, lifecycle, kotlinx-io
+- Test and analysis tools in the catalog (ADR 0008): junit4, Robolectric, Roborazzi, compose ui-test, androidx ui-test-manifest; plugins detekt, Spotless (ktlint), Roborazzi
 
 ## Environment
 - Development happens on **Windows 10**, with a **Pixel 7 Pro (Android 16, API 36.1)** and the emulator AVD `Pixel_7_Pro_34` (API 34, for demo mode).

@@ -13,11 +13,8 @@ class ConventionsTest {
         }.toSet()
         val violations = productionClasses.filter { it.name.endsWith("ViewModel") }.flatMap { vm ->
             buildList {
-                if (vm.packagee?.name?.startsWith("emirkuljanin.one.ring.ui.") !=
-                    true
-                ) {
-                    add("${vm.name} is not in emirkuljanin.one.ring.ui.<feature>")
-                }
+                val inUi = vm.packagee?.name?.startsWith("emirkuljanin.one.ring.ui.") == true
+                if (!inUi) add("${vm.name} is not in emirkuljanin.one.ring.ui.<feature>")
                 if (!vm.hasParentWithName("ViewModel")) add("${vm.name} doesn't extend androidx.lifecycle.ViewModel")
                 val state = vm.name.removeSuffix("ViewModel") + "UiState"
                 if (state !in uiStates) add("${vm.name} has no $state (one sealed UiState per screen)")
@@ -76,9 +73,8 @@ class ConventionsTest {
                 file.unixPath.endsWith(".$platform.kt")
             }
             .map {
-                "${it.relativePath} has `actual` declarations but isn't named Foo.${it.sourceSetName.removeSuffix(
-                    "Main",
-                )}.kt"
+                val platform = it.sourceSetName.removeSuffix("Main")
+                "${it.relativePath} has `actual` declarations but isn't named Foo.$platform.kt"
             }
         assertNoViolations(
             "expect/actual file naming",

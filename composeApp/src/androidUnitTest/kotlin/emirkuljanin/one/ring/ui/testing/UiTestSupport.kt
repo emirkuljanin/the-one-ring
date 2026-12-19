@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.ui.testing
 
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import emirkuljanin.one.ring.core.demo.DemoRingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
@@ -16,12 +17,16 @@ import kotlin.time.Instant
 
 /**
  * Shared setup for Robolectric UI and screenshot tests (testing skill → UI and screenshots).
- * - Tests use `@Config(sdk = [SCREENSHOT_SDK], qualifiers = Pixel 7 Pro)` and native graphics,
- *   so golden images look like the owner's phone.
+ * - Tests use `@Config(sdk = [SCREENSHOT_SDK], qualifiers = PIXEL_7_PRO)` and native graphics,
+ *   so golden images look like the owner's phone: a Pixel 7 Pro (1440 × 3120 px) on API 36.
  * - The goldens come from synthetic preview data or demo mode only, never real data.
  */
 object UiTestSupport {
-    const val SCREENSHOT_SDK = 35
+    /** The owner's phone runs API 36 (AGENTS.md → Environment). */
+    const val SCREENSHOT_SDK = 36
+
+    /** 411 × 891 dp at 560 dpi. */
+    const val PIXEL_7_PRO = RobolectricDeviceQualifiers.Pixel7Pro
 
     /**
      * Allows tiny anti-aliasing differences between Windows and Linux renders. A real layout

@@ -7,12 +7,17 @@ Every push from an AI agent goes through the **pre-push QA** first (`.claude/ski
 4. the owner's decision on the rest
 
 Agent pushes are refused by two layers until the commit has a passing QA record:
-1. A Claude Code hook (`.claude/settings.json` → `scripts/qa-gate.sh hook`) stops push commands before they run. It fails closed on errors, and `bash scripts/qa-gate-test.sh` is its regression table.
-2. The git `pre-push` hook (`.githooks/pre-push`) checks the commits actually being pushed. It blocks when `CLAUDECODE=1`, which Claude Code sets in its shells.
+1. **A Claude Code hook** (`.claude/settings.json` → `scripts/qa-gate.sh hook`) stops push commands before they run.
+   - It also blocks anything that would switch off layer 2 or the pre-commit hook: `--no-verify`, `commit -n`, setting or unsetting `core.hooksPath`, changing `CLAUDECODE`, `env -i`, and push aliases.
+   - Every error path blocks.
+   - `bash scripts/qa-gate-test.sh` is the regression table for both layers.
+2. **The git `pre-push` hook** (`.githooks/pre-push`) checks the commits actually being pushed. It blocks when `CLAUDECODE=1`, which Claude Code sets in its shells.
+   - It's active once per clone, after `git config core.hooksPath .githooks`, the same step that enables the pre-commit hook.
+   - The pre-push-qa skill checks this.
 
 The owner's own pushes only get a warning.
 
-Because the first layer fails closed, a shell command whose text contains the words "git" then "push" (for example a heredoc) is blocked even if it doesn't push. Agents write such text with the file-edit tools instead.
+The first layer fails closed. So a shell command whose text contains the words "git" then "push" (for example in a heredoc) is blocked even if it doesn't push. Agents write such text with the file-edit tools instead.
 
 ## Current handling of minor findings and suggestions
 **Mode: `ask`.** Before pushing, the agent lists every minor finding and suggestion with its recommendation, and the owner decides for each one: fix now, defer, or drop.
@@ -41,7 +46,7 @@ Rules for findings:
 | `qa-reviewer` agent (behaviour, tests, specs, safety, docs) | Light docs pass | Full |
 | `code-analyzer` agent (code quality, KMP, architecture, performance, security) | — | Full |
 
-**Docs-only** means the changed files are only `*.md`, images under `docs/`, or `.claude/` playbooks (Markdown). Anything else counts as code.
+**Docs-only** means the changed files are only `*.md`, images under `docs/` (png, jpg, gif, svg, webp), or `.claude/` playbooks (Markdown). Anything else counts as code.
 
 ## Records
 - Each run writes its report to `.git/qa-gate/reports/<sha>.md` and a pass marker `.git/qa-gate/<sha>`. They live inside `.git/`, so they're never committed.
