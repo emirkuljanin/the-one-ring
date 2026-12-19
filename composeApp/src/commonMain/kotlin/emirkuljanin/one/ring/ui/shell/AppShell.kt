@@ -43,7 +43,7 @@ private val tabs = listOf(
     Tab(HeartRoute, "Heart", "♥\uFE0E"), // \uFE0E = text style, not the red emoji
     Tab(Spo2Route, "SpO2", "O₂"),
     Tab(ActivityRoute, "Activity", "↗"),
-    Tab(DeviceRoute, "Device", "⚙"),
+    Tab(DeviceRoute, "Device", "⚙\uFE0E"),
 )
 
 /** The bottom-nav app shell. Tabs that aren't built yet show a "Coming soon" placeholder. */
