@@ -1,0 +1,32 @@
+[package]
+name = "ring-bridge"
+description = "UniFFI bridge between The One Ring (Kotlin Multiplatform) and the open_oura / open_health Rust crates"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "ring_bridge"
+# lib: cargo test; cdylib: Android/JVM (JNA) and library-mode bindgen; staticlib: iOS.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+# Upstream revisions are pinned as a PAIR: oura-summary (open_health) depends on the
+# open_oura crates at exactly this open_oura rev, so ours must match for the types
+# to unify. Bump both together, following docs/upstream.md.
+[dependencies]
+oura-link = { git = "https://github.com/Th0rgal/open_oura", rev = "ef5d6c3ac1b22e320a096dcfe4480fc10907ef6f", default-features = false }
+oura-protocol = { git = "https://github.com/Th0rgal/open_oura", rev = "ef5d6c3ac1b22e320a096dcfe4480fc10907ef6f" }
+oura-store = { git = "https://github.com/Th0rgal/open_oura", rev = "ef5d6c3ac1b22e320a096dcfe4480fc10907ef6f" }
+oura-analysis = { git = "https://github.com/Th0rgal/open_oura", rev = "ef5d6c3ac1b22e320a096dcfe4480fc10907ef6f" }
+oura-summary = { git = "https://github.com/Th0rgal/open_health", rev = "febcdf314a4ddd637ac9791cf35692c5dc9f1a77" }
+
+# Must match the bindgen bundled with Gobley 0.3.7 (docs/adr/0002).
+uniffi = { version = "=0.29.4", features = ["tokio"] }
+tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros", "time"] }
+async-trait = "0.1"
+getrandom = "0.2"
+thiserror = "1"
+serde_json = "1"
+# Same version oura-store links, so there is only one SQLite in the binary.
+rusqlite = "0.31"

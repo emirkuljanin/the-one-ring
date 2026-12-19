@@ -1,0 +1,12 @@
+# Pinned for Gobley 0.3.7: Rust 1.100+ changed Cargo's build-dir layout, which
+# breaks Gobley's Kotlin/Native cargo tasks (gobley/gobley#298). See docs/adr/0002.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+targets = [
+  "aarch64-linux-android",
+  "x86_64-linux-android",
+  "aarch64-apple-ios",
+  "aarch64-apple-ios-sim",
+]
+profile = "minimal"

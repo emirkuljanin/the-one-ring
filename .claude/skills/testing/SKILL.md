@@ -1,0 +1,68 @@
+---
+name: testing
+description: Test strategy for The One Ring, covering the test pyramid (Rust unit tests, commonTest with :core-testing fakes, demo-mode emulator checks, instrumented tests, the manual hardware checklist), how to write fakes and inline synthetic fixtures, the standard Gradle and cargo commands, the CI workflows, and the Pixel 7 Pro hardware and background-sync checklists. Use when adding tests, debugging CI, or verifying a change on the emulator or the ring.
+---
+
+# Testing
+
+## Pyramid
+| Level | Where | Runs on | Covers |
+|---|---|---|---|
+| Rust unit | `rust/ring-bridge/src/*.rs` `#[cfg(test)]` | `cargo test` | Protocol handling with a scripted `BleWriter`, DB queries, keys |
+| Shared logic | `core`, `composeApp` `src/commonTest` | Host JVM (`testDebugUnitTest`), plus the iOS simulator in CI | Repositories, mappers, trends, scores and ViewModels, **with `:core-testing` fakes** |
+| Demo-mode UI | Emulator `Pixel_7_Pro_34` | Manual / Claude via adb | Screens render each state with synthetic data |
+| Instrumented | `androidApp/src/androidTest` (add when needed) | Emulator or phone | Real bindings load (`coreVersion()`), Keystore |
+| Hardware | Checklist below | Pixel 7 Pro + ring | BLE, pairing, sync |
+
+## Fakes and fixtures
+- **Shared fakes live in `:core-testing`** (`core-testing/src/commonMain/.../core/testing/`). Every module's `commonTest` depends on it (`implementation(projects.coreTesting)`).
+- One fake per `:core` interface: `FakeRingCore`, `FakeRingTransport` (scripted frames), `FakeKeyVault`, `FakePairedRingStore`, `FakeSummaryRepository`, `FakeBlePermissions`, `FakeFileExporter`, … Add or extend the fake whenever you add or extend an interface.
+- **Fixtures are inline and synthetic.** Use builder functions in `:core-testing` (for example `syntheticSummaryJson(nights = 30, seed = 1, today = LocalDate(2026, 12, 18))`, which shares a generator with demo mode) or inline JSON strings. **No resource files**, because they don't load on Kotlin/Native.
+- Why host tests use fakes:
+  - Gobley does build a host copy of the Rust library for Android unit tests (`cargoBuildWindowsX64Debug`).
+  - But calling async or callback FFI on a desktop JVM risks gobley#259.
+  - commonTest also runs on iOS.
+  
+  So `commonTest` never calls `RustRingCore`. Real FFI is covered by `cargo test` and on-device runs.
+
+## Writing tests
+- Coroutines: `runTest(StandardTestDispatcher())`, with `Dispatchers.setMain(dispatcher)` for ViewModels (see `CoreStatusViewModelTest`). Inject dispatchers, `Clock` and `TimeZone`.
+- Name tests after behaviour: `startsLoadingThenShowsCoreVersion`.
+- Repositories: test the error object, missing fields, unknown keys, empty `nights`, and main-sleep selection with naps.
+- Trends and scores: typical, gaps, cold start (< 5 nights), clamping, monotonicity.
+
+## Commands (the standard check)
+```powershell
+cd rust; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test; cd ..
+.\gradlew.bat :core:testDebugUnitTest :composeApp:testDebugUnitTest :androidApp:assembleDebug
+```
+Emulator (demo mode):
+```powershell
+Start-Process "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -ArgumentList "-avd","Pixel_7_Pro_34","-no-snapshot-save"
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" wait-for-device
+.\gradlew.bat :androidApp:installDebug
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" shell am start -n emirkuljanin.one.ring/emirkuljanin.one.ring.android.MainActivity
+```
+Take screenshots with the Bash tool: `adb exec-out screencap -p > <scratchpad>/shot.png`. PowerShell redirection corrupts binary output.
+
+## CI (`.github/workflows`)
+- `android.yml` (ubuntu): fmt, clippy, cargo test, unit tests, `assembleDebug`, gitleaks.
+- `ios.yml` (macos-latest): links the iOS simulator framework, runs `:composeApp:iosSimulatorArm64Test`, and compiles `iosArm64`.
+- CI never needs secrets or real data.
+
+## Hardware checklist (Pixel 7 Pro + ring)
+Run it only when CLAUDE.md "Hardware state" allows. Report each step as pass, fail or skipped.
+1. Ring on the charger, the official Oura app uninstalled, phone Bluetooth on.
+2. Fresh install. BLE permission rationale shown, permission granted.
+3. Connect: services discovered, all four notify characteristics subscribed (debug log).
+4. (Pairing only, **with the owner's approval**) `pair()`: key stored in `KeyVault`, the backup screen shown with FLAG_SECURE, the ring remembered in `PairedRingStore`.
+5. Sync: stages auth → setup → time → sync, event count rises, the second sync is incremental.
+6. Kill the app mid-sync, then sync again: it resumes, with no duplicate events.
+7. Summary screens render. Empty panels are explained (measurement off, not enough nights).
+8. Logs contain no key, no full peripheral ID and no payload dumps (release build).
+
+## Background sync checklist (Android)
+1. `adb shell dumpsys jobscheduler | findstr emirkuljanin`: the periodic job is scheduled.
+2. Force-run it: `adb shell cmd jobscheduler run -f emirkuljanin.one.ring <jobId>`. Check that the sync status updates.
+3. Doze: `adb shell dumpsys deviceidle force-idle`, then `unforce`. The job runs in the next maintenance window.
+4. With no ring in range, the job records a "skipped / not found" status and retries with backoff, without crashing or spinning.

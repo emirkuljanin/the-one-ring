@@ -1,0 +1,52 @@
+---
+name: secrets-and-privacy
+description: Keeping the public repo and the app free of secrets and personal health data, covering KeyVault (Android Keystore, iOS Keychain), PairedRingStore, key display rules, logging and redaction (Redact.kt, isDebug), Auto Backup vs data export vs key backup, gitignore and gitleaks, inline synthetic fixtures, demo data and screenshot policy. Use when storing anything sensitive, adding logs, adding test or demo data or screenshots, exporting data, or before any commit.
+---
+
+# Secrets and privacy
+
+The repo is **public**. Treat everything committed as published.
+
+## What is sensitive
+| Data | Where it may live | Never |
+|---|---|---|
+| Ring auth key | `KeyVault` only (display rules: `ring-safety` skill) | git, logs, DB, files, analytics, crash reports, ViewModel state |
+| Ring DB (`ring.db`) | App-private files dir (`AppPaths.dbPath`) | git, Auto Backup, shared storage. It leaves the device only through a user-initiated **data export** |
+| Serial, peripheral ID (MAC/UUID) | `PairedRingStore` (DataStore), memory | Unredacted logs, screenshots, issues. Show the serial as its last 4 characters only |
+| Real metrics or screenshots | The owner's phone | git (`docs/images/` is synthetic or demo only) |
+
+## Storage implementations
+```kotlin
+interface KeyVault {                       // core commonMain, security/
+    suspend fun store(serial: String, keyHex: String)
+    suspend fun load(serial: String): String?
+    suspend fun delete(serial: String)     // hard stop 3: only with the owner's OK
+}
+```
+- **Android** (`core/src/androidMain`): an AES-256-GCM key in `AndroidKeyStore` (alias `one_ring_key_wrap`, non-exportable) encrypts the hex key. The ciphertext and IV go in a private SharedPreferences file `key_vault`. Don't use `EncryptedSharedPreferences`; it's deprecated.
+- **iOS** (`core/src/iosMain`): Keychain generic password, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, service `emirkuljanin.one.ring`, account `<serial>`.
+- **PairedRingStore** (`core/settings`): DataStore Preferences (KMP, in the catalog) holding serial, peripheral ID, `pairedAtUnix` and the demo-mode flag. It holds nothing secret.
+- Uninstalling wipes the Keystore and Keychain entries. That's why key backup and import exist.
+
+## The three kinds of "backup" (don't mix them up)
+- **Key backup:** the one-time display or copy of the auth key (`ring-safety` skill).
+- **Data export:** the user-initiated `backup_database` → `FileExporter` seam → a file the user picks. Never includes the key, and the UI says so.
+- **Auto Backup:** Android's cloud backup. `allowBackup="false"`. Enabling it needs an ADR and exclusion rules.
+
+## Logging
+- Logger: the `core/…/log/Log.kt` interface, with an Android `Log` implementation and an iOS `NSLog` implementation. The first feature that logs creates it.
+- `security/Redact.kt` provides `redactKey()` (`<key>`), `redactId()` (keeps the last 2 bytes) and `redactSerial()` (keeps the last 4).
+- Frame payloads and raw JSON are logged only when `AppContainer.isDebug` is true. Debug builds set it from `BuildConfig.DEBUG` in `:androidApp`.
+- Rust errors never include the key (enforced in `ring-bridge`).
+
+## Repo hygiene
+- `.gitignore` covers keys, DBs, captures, logs, `local.properties` and signing files. Never force-add them.
+- `.gitleaks.toml` adds a ring-key rule. Before every commit, run `gitleaks git --staged`. For a whole-tree audit, run `gitleaks dir .`.
+- The only keys allowed in code are the test keys `0123456789abcdef0123456789abcdef` (any case) and all zeros, which are allowlisted.
+
+## Fixtures, demo data and screenshots
+- Fixtures and demo data are **synthetic**:
+  - Use builders in `:core-testing` (and `core/demo/SyntheticSummary`), or inline JSON strings in tests.
+  - **Don't** use resource files, because they don't load on Kotlin/Native.
+  - Never trim a real DB or summary into a fixture.
+- Screenshots come from demo mode on the emulator, never from the owner's real data. Check them for serials and IDs before committing.

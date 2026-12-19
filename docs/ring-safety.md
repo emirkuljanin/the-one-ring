@@ -1,0 +1,44 @@
+# Ring safety
+
+This page covers what this app may send to the ring, and when. The decision behind it is [ADR 0004](adr/0004-ring-safety-pairing-and-key.md).
+
+## Command tiers
+
+| Tier | Meaning | Examples (oura-link `OuraClient`) | Rule |
+|---|---|---|---|
+| **0, read-only** | Reads state; the ring is unchanged | `serial` (no auth needed); `firmware`, `battery`, `hardware_id`, `capabilities`, `feature_status`, `feature_latest`, `rdata_state` (these need auth) | Free to use, but anything that needs auth runs only inside a `RingSession` method that authenticates first |
+| **1, benign state** | Normal sync housekeeping | `authenticate`, `setup_app_stream`, `sync_time(_app)`, `check_sleep_analysis`, `drain_events` (ACKs the history cursor) | Only inside `RingSession` methods. Manual, pull-to-refresh and unattended background syncs are all allowed |
+| **2, configuration** | Changes what or how the ring measures | `set_feature_mode`, `set_feature_subscription`, `set_feature_parameters`, `set_capture_modes`, profile writes, `exercise_start/stop`, `rdata_configure/stop` | Export only with explicit user approval in chat. In the app, only behind a confirm dialog. Run once and log it |
+| **3, destructive / irreversible** | Erases data or bricks the link | factory reset (`1a 00`), DFU, firmware update, flight mode, soft reset, `rdata_clear`, `set_auth_key` on a provisioned ring | **Never.** Not exported from `ring-bridge`. Adding one needs a new ADR and the user's explicit go-ahead |
+
+`pair()` installs a key with `set_auth_key`. That is safe **only** on a factory-reset ring: a provisioned ring rejects it without changing anything.
+
+## What each `ring-bridge` call sends
+- `core_version`, `rmssd`, `summary_json`, `hourly_hr_json`, `quick_summary_json`, `events_json`, `database_integrity`, `backup_database`: **nothing.** These are local SQLite reads.
+- `mint_key_hex()`: **nothing** (a local CSPRNG).
+- `RingSession.read_serial()`: `serial` (tier 0, no auth). Safe on any ring.
+- `RingSession.pair(existing_key?)`: `serial` (0), `set_auth_key` (reset ring only), `authenticate` (1). App code always passes the key it already stored (`ring-safety` skill → Key lifecycle).
+- `RingSession.sync(db, key, progress)`:
+  1. `authenticate`
+  2. `setup_app_stream`
+  3. `sync_time_app`, falling back to `sync_time`
+  4. `check_sleep_analysis(false)`
+  5. `serial` and `firmware`
+  6. `drain_events`, plus a cursor-probe drain if needed
+
+  Steps 1–4 and 6 are tier 1; step 5 is tier 0.
+
+## Auth key rules
+- `pair()` returns the only copy. Persist it to `KeyVault` before doing anything else, then show the one-time backup screen.
+- Never log, print, toast, send to analytics, write to the database, write to files or commit the key. Redact it in `toString()` and `Debug` output.
+- Uninstalling the app wipes Keystore and Keychain data. The user's backup is the recovery path, through the import-key screen.
+
+## Bonding
+- OS-level BLE bonding is not a ring command. It happens through the phone's pairing dialog when the ring demands encryption.
+- A freshly reset ring accepts bonds from any host. Once provisioned, it drops hosts that are not bonded. So bond every phone that needs access during the post-reset window, as part of the owner-approved first pairing.
+- The open question about the iPhone is in ADR 0004.
+
+## Before touching hardware
+- Tests never talk to a real ring. Use the scripted `BleWriter` in Rust or a fake `RingTransport` in Kotlin.
+- Manual device checks follow [`testing` skill → hardware checklist](../.claude/skills/testing/SKILL.md).
+- If a ring stops answering: put it on the charger, restart Bluetooth, then retry. Never "fix" it with a reset.

@@ -1,0 +1,20 @@
+# gitleaks config: the default rules plus a rule for the ring's 16-byte auth key.
+# Before committing:  gitleaks git --staged      Whole tree:  gitleaks dir .
+[extend]
+useDefault = true
+
+[[rules]]
+id = "oura-ring-auth-key"
+description = "Possible Oura ring auth key (32 hex chars near a key-like name)"
+regex = '''(?i)(?:key_?hex|auth_?key|ring_?key)["'\s:=(]+["']?([0-9a-f]{32})\b'''
+secretGroup = 1
+keywords = ["key_hex", "keyhex", "auth_key", "authkey", "ring_key", "ringkey"]
+
+# The synthetic test keys used in unit tests: the only keys allowed in the repo (any rule).
+[[allowlists]]
+regexTarget = "match"
+regexes = ['''(?i)0123456789abcdef0123456789abcdef''', '''\b0{32}\b''']
+
+# Build output is never committed (and contains generated code).
+[[allowlists]]
+paths = ['''(^|/)build/''', '''(^|/)target/''', '''(^|/)\.gradle/''', '''(^|/)\.kotlin/''']

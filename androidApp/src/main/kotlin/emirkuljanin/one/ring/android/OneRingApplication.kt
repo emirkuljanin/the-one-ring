@@ -1,0 +1,27 @@
+package emirkuljanin.one.ring.android
+
+import android.app.Application
+import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.ui.AppContainer
+import java.io.File
+
+/**
+ * Owns the single, app-scoped [AppContainer], so Activities and (later) WorkManager
+ * workers share one object graph and one `SyncCoordinator`.
+ *
+ * Android-only services (WorkManager scheduling, notification channels) are set up here or
+ * in `:androidApp`. Implementations that need only a `Context` (transport, KeyVault, stores)
+ * live in `core/src/androidMain`, and are constructed here and passed into [AppContainer].
+ */
+class OneRingApplication : Application() {
+    val container: AppContainer by lazy {
+        AppContainer(
+            paths = AppPaths(
+                dbPath = File(filesDir, "ring.db").path,
+                settingsDir = File(filesDir, "settings").apply { mkdirs() }.path,
+                cacheDir = cacheDir.path,
+            ),
+            isDebug = BuildConfig.DEBUG,
+        )
+    }
+}

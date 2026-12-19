@@ -1,0 +1,93 @@
+---
+name: ble-transport
+description: Implementing or debugging the platform BLE byte transport between the phone and the Oura Ring 5, covering the RingTransport/ConnectedRing contract, Android BluetoothGatt and iOS CoreBluetooth, GATT UUIDs, ring vs charging-case detection, notify subscriptions, write-with-response, MTU, Android permissions (modern on 31+, legacy location-based on 26–30) through the BlePermissions seam, OS bonding, reconnects, background constraints and redacted logging. Use for anything in core/src/{androidMain,iosMain}/.../ble, or for connection problems.
+---
+
+# BLE transport
+
+The transport **only moves bytes**. Auth, sync and storage all live in Rust (`RingSession`), and the bridging lives in `core/…/ffi/RingSessionAdapter` (`architecture` skill → Ring sessions).
+
+References (MIT-licensed; port them with a credit header):
+- Android: open_health `apps/android/app/src/main/java/md/thomas/openoura/ble/BleTransport.kt`, `BlePermissions.kt`, `RingSyncWorker.kt`
+- iOS: open_health `apps/ios/OuraApp/BLETransport.swift`
+- Protocol notes: open_oura `docs/ring-5-observations.md`, `docs/factory-reset.md`
+
+Clone them read-only into the session scratchpad when needed (`git clone --depth 1 https://github.com/Th0rgal/open_health`). Don't vendor them into the repo.
+
+## The contract (`core/src/commonMain/.../core/ble/`)
+```kotlin
+interface RingTransport {
+    /** Scan (or connect directly to the remembered ring), connect, MTU, discover, subscribe. */
+    suspend fun connect(target: RingTarget = RingTarget.Remembered): ConnectedRing
+}
+sealed interface RingTarget { data object Remembered : RingTarget; data object AnyResetRing : RingTarget }
+interface ConnectedRing : AutoCloseable {
+    val peripheralId: String                        // Android MAC / iOS UUID. Sensitive: log redacted only
+    val frames: Flow<ByteArray>                     // every notification from 0003..0006, in arrival order
+    suspend fun write(frame: ByteArray)             // write-with-response to 0002, serialized
+}
+sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, LocationOff, NotFound, BondRequired, Timeout(op), Gatt(op, status)
+```
+- **Timeouts:** scan 20 s (gives `NotFound`), connect 15 s, each GATT operation 10 s (gives `Timeout`). Reconnects use the 133 rule below.
+- **Error mapping:** the session adapter and repositories map every `TransportError` to `RingError.Transport(kind, message)`, which has the same kind names. Only `:core` sees `TransportError`. The UI sees `RingError`.
+- `RingTarget.Remembered` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore).
+- `AnyResetRing` (pairing only) scans for a ring.
+- The transport **never** builds a `BleWriter` or talks to `RingSession`. `RingSessionAdapter` in `ffi/` does that.
+
+## GATT layout (Ring 5)
+| What | UUID |
+|---|---|
+| Oura service | `98ED0001-A541-11E4-B6A0-0002A5D5C51B` |
+| Write (requests) | `98ED0002-…`, written with **response** (`WRITE_TYPE_DEFAULT`) |
+| Notify | `98ED0003-…`, `98ED0004-…`, `98ED0005-…`, `98ED0006-…`. **Subscribe to all four**; 0003 is the main channel |
+| CCCD | `00002902-0000-1000-8000-00805f9b34fb` (a characteristic without a CCCD needs only `setCharacteristicNotification`) |
+| Charging case service (**skip**) | `8BC5888F-C577-4F5D-857F-377354093F13` |
+
+One notification can carry several events. Pass it through untouched. MTU: request 517 and expect about 247.
+
+## Recognising the ring while scanning
+Accept a device that advertises the Oura **service UUID**, **or** whose name contains "Oura". The name lives in the scan response, and a reset ring may advertise no name. **Reject** anything that advertises the charging-case service or has "charging case" in its name: it can win the scan race and reject the auth key. Log the first few non-matching devices (redacted) for diagnostics.
+
+## Permissions (minSdk 26; two models, one seam)
+- **Manifest:**
+  - API 31+: `BLUETOOTH_SCAN` with `android:usesPermissionFlags="neverForLocation"`, and `BLUETOOTH_CONNECT`.
+  - API 26–30 (legacy): `BLUETOOTH` and `BLUETOOTH_ADMIN` with `android:maxSdkVersion="30"`, plus `ACCESS_FINE_LOCATION` with `android:maxSdkVersion="30"`.
+  - Always: `<uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>`.
+
+  This mirrors open_health's manifest.
+- **Runtime:** through the **`BlePermissions` seam** (`suspend fun ensureGranted(): PermissionResult`, where `PermissionResult` is `Granted | Denied(permanently: Boolean) | LocationOff | BluetoothOff`), implemented in `:androidApp` with an `ActivityResultLauncher` registered in `MainActivity`. The API-level branch lives **only here**.
+  - On 31+, request SCAN and CONNECT.
+  - On 26–30, request FINE_LOCATION, and also check that Location services are on: on those versions scans return nothing when Location is off. In that case, return `PermissionResult.LocationOff`.
+- Shared UI shows the rationale text, and the ViewModel calls the seam. Without permission, the transport throws `TransportError.PermissionMissing`.
+- The owner's phone is API 36.1, so the legacy path can only be checked on an API 26–30 emulator. That needs a system image that isn't installed, so installing it is a hard stop: ask first, or flag the path as untested.
+
+## Android (BluetoothGatt), in `core/src/androidMain/.../ble/AndroidRingTransport.kt`
+- `connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)`.
+- **One GATT operation at a time.** A `GattQueue` (Mutex plus `CompletableDeferred` per operation) runs MTU → discover → each CCCD write → each characteristic write. Retry `ERROR_GATT_WRITE_REQUEST_BUSY` up to 3 times with 50, 100 and 200 ms backoff. On API 33+, use the `writeCharacteristic(c, value, type)` and `writeDescriptor(d, value)` overloads. On API 26–32, use the deprecated `c.value = …` / `writeCharacteristic(c)` and `d.value = …` / `writeDescriptor(d)`. Put both behind one `if (Build.VERSION.SDK_INT >= 33)` helper.
+- **Bonding is OS-level, not a ring command.** Don't call `createBond()` proactively. The ring demands encryption, and Android shows its pairing dialog.
+  - If a CCCD write fails with `GATT_INSUFFICIENT_AUTHENTICATION` or `GATT_INSUFFICIENT_ENCRYPTION`, throw `TransportError.BondRequired`. The UI then asks the user to accept the pairing prompt, and retries once.
+  - Bonding a new phone only works while the ring is factory-reset (ADR 0004), so it's part of the approved first-pairing flow.
+- Status 133 or `GATT_ERROR`: close the GATT, wait about 1 s, reconnect (at most 3 tries). Always call `gatt.close()` on disconnect or close.
+- `frames`: a `callbackFlow`/`Channel` fed from `onCharacteristicChanged`. Override both the API 33+ `(gatt, c, value)` overload and the deprecated `(gatt, c)` one, which reads `c.value`, for 26–32. Buffer is unlimited, because frames must not drop.
+
+## iOS (CoreBluetooth, phase 4), in `core/src/iosMain/.../ble/IosRingTransport.kt`
+- `CBCentralManager` plus a delegate class extending `NSObject`. Mirror `BLETransport.swift`.
+- Info.plist needs `NSBluetoothAlwaysUsageDescription`.
+- Write `.withResponse`. Call `setNotifyValue(true)` on all four notify characteristics. `NSData` ↔ `ByteArray` at the boundary.
+- CoreBluetooth hides MACs. `peripheralId` is `CBPeripheral.identifier`, stored in `PairedRingStore`.
+
+## Background (Android)
+- Background sync (WorkManager, `docs/product.md`) connects with `RingTarget.Remembered` directly. **It doesn't scan in the background.** Connecting to a bonded device with the screen off is allowed.
+- Keep a link well under WorkManager's 10-minute limit. Sync is resumable, so it doesn't need a foreground service. If one is ever needed, it's type `connectedDevice` and needs an ADR.
+
+## Logging
+Use tag `ble`. Log the operation names and statuses. **Never** log frame payloads in release builds (`isDebug` from `AppContainer`). Always redact the peripheral ID with `redactId()` (`security/Redact.kt`), which keeps the last 2 bytes.
+
+## Reliability
+- The ring sleeps off the charger, and BLE is much more reliable when it's on the charger. Say so in the pairing and first-sync UI.
+- Only one central at a time: after the reset, the official app must be uninstalled.
+- A dropped link means reconnecting and calling `sync` again, because the cursor is checkpointed per batch.
+
+## Testing
+- Host tests use `FakeRingTransport` (`:core-testing`), which replays scripted frames.
+- Real BLE is checked only on the Pixel 7 Pro (the emulator has no BLE), using the `testing` skill's hardware checklist, and only when CLAUDE.md "Hardware state" allows.

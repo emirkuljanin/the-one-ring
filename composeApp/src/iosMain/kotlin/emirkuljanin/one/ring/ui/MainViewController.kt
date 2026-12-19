@@ -1,0 +1,38 @@
+package emirkuljanin.one.ring.ui
+
+import androidx.compose.ui.window.ComposeUIViewController
+import emirkuljanin.one.ring.core.platform.AppPaths
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSCachesDirectory
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSSearchPathDirectory
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSUserDomainMask
+import platform.UIKit.UIViewController
+import kotlin.experimental.ExperimentalNativeApi
+
+/** Built once per process: the iOS side of "AppContainer is app-scoped". */
+@OptIn(ExperimentalNativeApi::class)
+private val container: AppContainer by lazy {
+    val support = directory(NSApplicationSupportDirectory)
+    AppContainer(
+        paths = AppPaths(
+            dbPath = "$support/ring.db",
+            settingsDir = "$support/settings",
+            cacheDir = directory(NSCachesDirectory),
+        ),
+        isDebug = Platform.isDebugBinary,
+    )
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun directory(kind: NSSearchPathDirectory): String {
+    val path = NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
+    NSFileManager.defaultManager.createDirectoryAtPath(path, withIntermediateDirectories = true, attributes = null, error = null)
+    return path
+}
+
+/** iOS entry point. The SwiftUI host in iosApp/ (phase 4) wraps this view controller. */
+@Suppress("FunctionName", "unused")
+fun MainViewController(): UIViewController = ComposeUIViewController { App(container) }

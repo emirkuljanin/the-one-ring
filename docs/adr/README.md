@@ -1,0 +1,20 @@
+# Architecture Decision Records
+
+An ADR records one decision: the context, what we chose, and what it costs. Write a new ADR when a change:
+- adds or removes a module, a layer or a major dependency
+- changes a pinned toolchain version
+- changes how the app talks to the ring
+- changes where data or secrets live
+
+Copy [`0000-template.md`](0000-template.md) and use the next free number.
+
+Before the first commit, ADRs may still be amended in place, with a note in their Status line. Factual corrections (a wrong package name, a typo) are always fine. After that, don't rewrite an accepted decision: write a new ADR that supersedes the old one, and mark the old one `Superseded by NNNN`.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-rust-core-bridge-crate.md) | Rust core through our own `ring-bridge` crate | Accepted |
+| [0002](0002-gobley-and-pinned-toolchain.md) | Gobley for bindings, with a pinned toolchain | Accepted |
+| [0003](0003-module-structure-and-layering.md) | Module structure and layering | Accepted |
+| [0004](0004-ring-safety-pairing-and-key.md) | Ring safety, pairing and the auth key | Accepted (one item open: iPhone bonding) |
+| [0005](0005-data-ownership.md) | Rust owns the database; Kotlin reads JSON | Accepted |
+| [0006](0006-platform-order-and-ios-ci.md) | Android first, iOS on a Mac later, iOS CI from day one | Accepted |

@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["ring-bridge"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+lto = true
+codegen-units = 1
+# NOT `strip = true`: stripping symbols erases the UNIFFI_META_* metadata the
+# bindgen reads in library mode, and it then silently generates no bindings.
+strip = "debuginfo"

@@ -1,0 +1,53 @@
+# ── Secrets and personal health data: NEVER commit ─────────────────────────────
+# Ring auth keys (16-byte key, usually stored as 32 hex chars)
+*.key
+*.hex
+*key*.txt
+# Synced ring databases and exports (real health data)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.zip
+profile.json
+# BLE captures, logs, raw frame dumps
+captures/
+*.btsnoop
+*.pcap
+*.pcapng
+*.log
+# Real-data screenshots (synthetic ones go in docs/images/)
+screenshots/
+# Local env / signing
+.env
+.env.*
+local.properties
+*.jks
+*.keystore
+keystore.properties
+
+# ── Build output ──────────────────────────────────────────────────────────────
+**/target/
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+
+# ── IDEs / OS ─────────────────────────────────────────────────────────────────
+.idea/
+*.iml
+.vscode/
+.fleet/
+.DS_Store
+Thumbs.db
+
+# ── Xcode ─────────────────────────────────────────────────────────────────────
+xcuserdata/
+DerivedData/
+*.xcuserstate
+iosApp/Pods/
+
+# ── Claude Code local-only settings ───────────────────────────────────────────
+.claude/settings.local.json

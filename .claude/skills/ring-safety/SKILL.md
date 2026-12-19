@@ -1,0 +1,57 @@
+---
+name: ring-safety
+description: Rules for anything that sends a command to the Oura ring or handles pairing, bonding or the 16-byte auth key, covering command tiers, what each RingCore/RingSession call sends, unattended sync, the approval wording to use with the owner, the key lifecycle (store-first, one-time backup display, import), and the factory-reset policy. Use before adding or calling any ring command, changing pair or sync, or touching key storage or display.
+---
+
+# Ring safety
+
+The full table is in `docs/ring-safety.md`, and the decisions are in ADR 0004. This skill covers how to act on them.
+
+## Hard stops: ask the owner in chat first, every time
+- Any **tier 3** action: factory reset (`1a 00`), DFU, firmware, flight mode, soft reset, `rdata_clear`. These are not exported. Exporting one needs a new ADR **and** the owner's go-ahead.
+- Any **tier 2** action: features (`set_feature_mode` and others), capture modes, profile writes, exercise start/stop, rdata configure. Ask before exporting it, and again before running it on the real ring.
+- The **first real `pair()`**, plus the open ADR 0004 bonding decision. Check CLAUDE.md "Hardware state" first: if the ring hasn't been reset, pairing is impossible, so say so.
+
+Approval wording (one action, its target and its effect, in plain words):
+> I'd like to run **enable HR + SpO2 measurement** on your ring (serial …1234). It changes what the ring measures (tier 2), and the same command reverses it. OK to run it once now?
+
+An approval covers that one action on that one occasion.
+
+## Not hard stops (go ahead)
+- **Tier 0/1 inside a session:**
+  - `sync`: auth, time sync, sleep-analysis trigger, drain and ACK
+  - reads such as `battery`, `firmware` and `feature_status`
+  
+  These need auth, so they run only inside a `RingSession` call that authenticates first. Manual, pull-to-refresh and **unattended background** sync are all fine.
+- **OS bonding** during the approved pairing flow, and reconnecting to an already bonded ring.
+- Reading the database (no ring I/O at all).
+
+## Factory-reset policy
+Only the official Oura app resets the ring (the owner's decision). After the first self-pairing, the official app can't reach the ring. Any later reset path is an open decision in ADR 0004. Raise it; never improvise one.
+
+## Key lifecycle
+1. **Store first, then pair.**
+   1. `serial = RingCore.readSerial(ring)` (tier 0).
+   2. `key = RingCore.mintKeyHex()`.
+   3. **`keyVault.store(serial, key)`**, then `pairedRingStore.save(serial, peripheralId)`.
+   4. **Only then** `RingCore.pair(ring, existingKeyHex = key)`. Never `pair(ring, null)`.
+
+   This way a verification failure after the ring accepted the key can never lose the only copy. The result is our `PairResult(serial, keyHex, minted)`, whose `toString()` redacts the key. The generated `PairReport` never leaves `ffi/`.
+2. If pairing fails *after* storing, keep the stored key. The ring may hold it, and retrying with the same key is safe.
+3. **One-time key backup display:**
+   - The pairing repository puts the key in the app-scoped **`KeyBackupTicket`** (`core/security`). It's an in-memory holder owned by `AppContainer`, so it survives Activity recreation and rotation, but **not** process death. It's never persisted, never in a `StateFlow`, never in `SavedStateHandle`.
+   - `KeyBackupViewModel` exposes only `hasKey: Boolean` and the actions. The **composable** reads `ticket.peek()` directly when it draws the key text, and shows a Copy button. While the screen is visible it turns on `SecureScreen` (FLAG_SECURE).
+   - "I've saved it" calls `ticket.clear()` and turns `SecureScreen` off.
+   - Process death before confirming is harmless in the normal case, because the key is in `KeyVault` and the Device → "Back up ring key" entry shows it again.
+   - If `keyVault.store` failed, the same screen appears with a "storage failed: copy it now" warning.
+4. Re-show it later only through Device → "Back up ring key", which loads it from `KeyVault` behind a confirm step, with the same display rules.
+5. **Import:** validate with `RingCore.isValidKeyHex()`, then `keyVault.store`. Used after a reinstall, or on the second phone.
+6. Every `sync` loads the key from `KeyVault` in the `SyncCoordinator` call and passes it straight to `RingCore.sync`. Keep it only in a local variable.
+
+Never: log it, put it in exceptions, `toString`, analytics, the DB, files, persistent clipboard history, screenshots or git. Any class holding a key overrides `toString()`.
+
+## Tests and tools never touch the real ring
+Unit tests use the scripted `BleWriter` (Rust) and `FakeRingTransport`/`FakeRingCore` (Kotlin). Debug tools that touch hardware are manual and opt-in, tier 0/1 only.
+
+## If the ring misbehaves
+Charger on → toggle Bluetooth → force-stop the app → retry sync. Never suggest a reset as a fix. Escalate to the owner with redacted logs.

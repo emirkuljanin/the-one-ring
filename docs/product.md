@@ -1,0 +1,157 @@
+# Product spec and default decisions
+
+This is the owner's standing answer to "what should it do?". If a request is ambiguous, **pick the default here, build it, and list it under "Decisions I made" in your reply.** The owner prefers that to being asked (they review and redirect afterwards).
+
+To change a default, the owner edits this file. An agent may add new defaults here when it decides something the owner is likely to ask about again.
+
+## When to ask, and when to decide
+
+**Ask the owner first (hard stops), and only for these:**
+1. Sending a **tier 2 or tier 3** command to the ring, or exporting a new one (`docs/ring-safety.md`).
+2. The **first real `pair()`** on the ring, and anything that depends on the open bonding decision in ADR 0004.
+3. Deleting or overwriting the owner's data on a device (DB restore or wipe, key deletion).
+4. Changing a **non-negotiable** in `CLAUDE.md`, or superseding an accepted ADR.
+5. Installing a new tool on the machine, or bumping a pinned toolchain version.
+6. Committing, pushing, tagging or publishing anything.
+
+**Decide yourself for everything else**, including:
+- what a vague request means (use the screen specs below)
+- the UI layout and the metrics shown
+- whether to build ahead of the current phase (see "Building ahead")
+- new pure-Kotlin code, and catalog libraries under the "Libraries" policy
+- score formulas, which ship as **Proposed** (see Scores)
+
+State each such decision in one line in the reply.
+
+## Building ahead of the current phase
+Features often depend on work that isn't built yet. CLAUDE.md → Status → "Built so far" lists what exists.
+
+**Pure-code prerequisites: build them as part of the request, to their spec.**
+- facade methods, DTOs, repositories
+- `SyncCoordinator`
+- `KeyVault` implementations (Keystore/Keychain code)
+- `PairedRingStore`, `SyncStatusStore` (DataStore)
+- the nav shell, demo mode, `Log`/`Redact`
+
+**Hardware prerequisites: build only when the request is about them.** That means the real BLE transport implementation, running pairing against a ring, and enabling measurements.
+- Otherwise, code against the interface.
+- In **production wiring**, use the `Unavailable*` stub from `:core` (for example `UnavailableRingTransport`). It throws `RingError.NotBuiltYet`, and the UI shows "Coming in a later phase".
+- `:core-testing` fakes are only for tests.
+
+**Minimum slice:** build what the request names, fully: data → domain → UI → tests → demo data. Then build only the frame it needs: the screen it lives on and the nav shell. Other sections of that screen's spec don't get built; at most they appear as a "Coming soon" card. "Show battery" builds the Device screen's battery card, not the whole Device screen.
+
+**Verify** on the emulator in demo mode (below). Say plainly what wasn't verified on the ring.
+
+## Demo mode (synthetic data)
+- `AppContainer(demo = true)` swaps `RingCore` for `DemoRingCore` (`core/src/commonMain/.../core/demo/`).
+  - **Queries** return the JSON from `SyntheticSummary`. It's deterministic and seeded, covers **60 nights ending at `today`** from the injected `Clock` and `TimeZone` (so calendar windows are always full), and includes naps, gaps and a measurement-off stretch.
+  - **`sync`** ignores the transport. It emits the stages `auth → setup → time → sync` with short delays, then returns a fake `SyncResult`.
+  - **`pair`** isn't available.
+- **When demo is on:** `isDebug && no ring paired`. Before `PairedRingStore` exists, that means simply `isDebug`. A "Demo data" toggle on the Device screen overrides it, and is stored in `PairedRingStore`.
+- **Runtime switching:** `AppContainer` holds `demoMode: StateFlow<Boolean>` (its initial value is the constructor `demo`; once `PairedRingStore` exists, it's read from there). `ringCore` is a `SwitchingRingCore(real, demo, demoMode)` that delegates per call, so the toggle applies without a restart. `DemoRingCore.coreVersion()` delegates to the real `RustRingCore`, so Diagnostics still proves the FFI works. `SyntheticSummary` fills `nights[].stages_full`, `series_t.{hr,hrv,spo2}`, `device.battery_*` and `measuring`, with SpO2 `on: false` for a 5-night stretch.
+- **In demo mode:**
+  - background sync is skipped (outcome `Skipped(demo)`)
+  - data export is disabled, with the note "Not available with demo data"
+  - pairing shows "Turn off demo data to pair"
+- **Where the generator lives:** `core/demo/SyntheticSummary` is the canonical generator. `:core-testing` re-exports it as `syntheticSummaryJson(nights, seed, today)` for fixtures.
+- Demo mode is used for emulator checks, previews and README screenshots.
+
+## App shell
+- Bottom navigation (JetBrains `navigation-compose`, in the catalog) with the destinations **Today · Sleep · Heart · SpO2 · Activity · Device**.
+- The first feature that adds a second screen creates this shell. Unbuilt tabs show a "Coming soon" placeholder.
+- The phase 1 `CoreStatusScreen` moves to Device → "Diagnostics". The Device tab is a real screen from the start: whatever sections exist, "Coming soon" cards for the others, and a Diagnostics row at the bottom.
+- Pull-to-refresh (which runs a sync) is on **Today** and **Device**. Other screens refresh from the same shared sync state.
+
+## Screen specs (the default meaning of a request)
+
+| Screen | Shows by default | "X graph" / "X trend" means |
+|---|---|---|
+| **Today** | Last night's sleep summary card, a resting-HR and HRV vs baseline card, last night's SpO2, today's steps and active kcal, our scores (once they exist), last sync time | — |
+| **Sleep** | Last night's **hypnogram** (stages over time), totals (asleep, in bed, efficiency, deep/REM/light %), bedtime and wake time. Below that, a **14-night** bar chart of asleep time, stacked by stage. A night picker covers the previous nights | "sleep graph" = the hypnogram, plus the 14-night chart below it |
+| **Heart** | Resting HR (lowest overnight HR) and HRV (overnight RMSSD): 30-night line, 14-night median baseline band, last value vs baseline. Today's hourly HR bars from `hourly_hr_json` | "HR trend" = 30-night resting-HR line with the baseline band |
+| **SpO2** | Last night's average SpO2 and overnight curve, plus a 30-night trend with a baseline band. If SpO2 measurement is off, an explainer instead of an empty chart | "SpO2 graph" = the overnight curve |
+| **Activity** | Today's steps, active and total kcal, distance; a 14-day steps bar chart; the activity profile | "steps graph" = the 14-day bars |
+| **Device** | Ring serial (redacted to its last 4), firmware, **battery** (last value recorded at sync, its age and the history chart), last sync, event counts, sync button and progress, the Demo data toggle, data export, key backup/import, Diagnostics | "battery" = the last synced reading |
+
+Every window is in **nights** keyed by **wake date** (one main sleep per wake date, see `docs/data-model.md`).
+- Windows end at **today's** wake date, and missing nights are gaps.
+- "Last night" means the newest main sleep. If that night isn't yesterday's, label it with its date ("Sun 14 Dec").
+- The night picker covers the 60 nights the summary holds.
+- Units: bpm, ms, %, °C deviation, min/h.
+
+## Pairing flow (Device → "Pair ring")
+The screen can be built at any time. **An agent never runs it against the real ring without the owner's approval** (hard stop 2). The button stays enabled in the app, behind its own checklist and confirm step.
+1. **Checklist (must tick all):**
+   - "Ring was factory-reset in the official Oura app"
+   - "Official app uninstalled"
+   - "Ring is on its charger"
+   - "Every phone that needs access gets paired now" (ADR 0004 bonding note)
+2. **Permissions:** the `BlePermissions` seam, with a rationale.
+3. **Scan:** `RingTarget.AnyResetRing`, 20 s timeout. Then **Bond:** the OS dialog ("accept the pairing request").
+4. **Confirm:** `RingCore.readSerial`, then "Install a new key on ring …1234?". Then follow the store-first order (`ring-safety` skill): mint → `KeyVault.store` → `pair(existingKey = key)`.
+5. **Key backup:** the `ring-safety` display rule. After that, **Done** offers "Sync now".
+
+Errors (not reset, bond refused, not found) map to specific messages with a Retry. If a key is already stored, step 4 offers "re-install the existing key" (`pair(existingKey)`).
+
+## Diagnostics: "Test connection" (Device → Diagnostics)
+Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no pairing**), then disconnect. It's safe on any ring, including one still provisioned to the official app: the expected result there is the link dropping or `BondRequired`, and nothing changes on the ring. Agents may run it on the owner's phone when CLAUDE.md "Hardware state" says the phone is attached.
+
+## Feature defaults
+- **Battery:** read the value the ring logged, which `summary_json.device.battery_*` returns after a sync. Don't send a live battery command: that would be a new ring interaction.
+  - **Recorded at** = the timestamp of the newest `battery_history` point (exact). Fall back to `generated_at − battery_fresh_hours × 3600` when the history is empty. **Age** = `clock.now() − recordedAt`. Show it as "14:05 · 3 h ago".
+  - Show a stale badge when the age is over 12 h or unknown.
+  - The history chart shows `battery_history` as given: upstream keeps 14 days before the newest reading. Draw it as a single line, with a gap where two readings are more than 2 h apart.
+- **Sync (foreground):** a single app-scoped `SyncCoordinator` with a mutex, so only one sync runs at a time.
+  - The UI shows the stage and progress. Known stages map to labels (`auth` "Connecting", `setup` "Preparing", `time` "Setting clock", `sync` "Downloading", `rebase` "Recovering history"). Other progress strings are debug-log only.
+  - "Last sync" comes from `quick_summary_json.device.last_sync_unix`, which persists across restarts.
+  - Sync is resumable after the link drops.
+- **Background sync (Android):**
+  - WorkManager unique periodic work `ring-sync`, roughly every **4 h** with a 1 h flex, battery-not-low, exponential backoff.
+  - Up to 3 retries for retryable outcomes, then it waits for the next period.
+  - Each run has a timeout of 8 min, under WorkManager's 10-minute limit.
+  - It connects to the bonded ring directly and never scans. There is no notification.
+  - It's skipped when demo mode is on or no ring is paired. If permission is missing, the outcome is `PermissionMissing` and there's no retry.
+  - The outcome and time go to `SyncStatusStore` (DataStore), shown in Device → Diagnostics.
+  - **Scheduling:** enqueue it in `OneRingApplication.onCreate` with `ExistingPeriodicWorkPolicy.UPDATE`. Always schedule; the run itself skips when demo mode is on or nothing is paired.
+  - **`SyncOutcome`** (`core/data`): `Success(inserted, eventsSynced)`, `Skipped(reason: Demo | NotPaired | Busy)`, `PermissionMissing`, `Failed(error: RingError, retryable: Boolean)`. Manual and background sync share it.
+  - **`SyncState`** (`core/data`, the `StateFlow` that `SyncCoordinator` exposes): `isSyncing: Boolean`, `stage: SyncStage?` (`Connecting | Preparing | SettingClock | Downloading | Recovering`), `eventsSynced: Int`, `lastOutcome: SyncOutcome?`, `lastSyncAt: Instant?`. On start, `lastSyncAt` comes from `quick_summary_json.device.last_sync_unix`, and a finished sync updates it in memory. A pull while a sync runs **joins** the running sync and doesn't start a second one.
+  - **Demo:** in demo mode `SyncCoordinator` skips the transport, KeyVault and the paired check, and calls `DemoRingCore.sync` with a `DemoConnectedRing`.
+  - iOS waits for phase 4 (`BGAppRefreshTask`, best effort).
+- **Data export:** "Export data" on the Device screen.
+  - `backup_database` writes to `AppPaths.cacheDir/export-tmp.db`, then the `FileExporter` seam saves it (Android SAF `CreateDocument("application/vnd.sqlite3")`; iOS document picker). The temp file is deleted in `finally`.
+  - The suggested name is `one-ring-YYYY-MM-DD.db`.
+  - It is a plain, unencrypted `.db`, compatible with open_health tools. It **never** includes the key, and the screen says so.
+  - It's disabled when there's no `ring.db` yet ("Sync first") or in demo mode.
+  - **`ExportOutcome`**: `Saved(bytes: Long)` ("Saved (2.3 MB)"), `Cancelled` (silent), `Failed(message)` (Error with Retry).
+  - File checks and deletes in commonMain use **kotlinx-io** (`SystemFileSystem`), which is allowed by the Libraries policy.
+  - Import and restore are not built by default (that is hard stop 3).
+- **Key backup:** shown once, right after pairing. Re-showing it is behind "Back up ring key" on the Device screen, with a confirm step. Import is accepted there too.
+- **Enable measurements:** HR and SpO2 are off after self-pairing. The Device screen shows "Measurements off" with an "Enable" button that sends a tier 2 command, so the owner must approve adding and running it.
+- **Notifications:** none by default.
+- **Units:** metric, 24-hour clock. Follow the device locale for number formats.
+
+## Scores
+- Our scores, with our own names:
+  - **Recharge**: recovery, the answer to "how recovered am I?"
+  - **Rest**: sleep quality and quantity
+  - **Motion**: activity
+- Never use Oura's terms ("Readiness", "Sleep Score", "Activity Score", "Contributors" as a branded term).
+- **Process:** write the formula into `docs/scores.md` with status **Proposed**, implement it with tests, and show it in the UI with a "beta" label. Then list it in the reply for the owner's review. The owner flips the status to **Accepted**. This is not a blocking question.
+- **Inputs:** use upstream's per-night metrics (`rhr`, `hrv_ms`, stages, `asleep_min`, `skin_temp`, `breath_rate`, `spo2_mean`) as raw inputs. `sleep_debt.need_h` (personal sleep need) is also allowed, as the asleep-time target. Compute **our own** baselines in Kotlin, which keeps them transparent and testable. Don't present upstream's `sleep_score`, `digest`, `symptoms` or `vitals.*.baseline` as ours. They may appear only in Diagnostics, labelled "upstream reference".
+
+## Libraries
+- **Allowed without asking** (add to `gradle/libs.versions.toml` at a version compatible with the pins, and mention it in the reply):
+  - kotlinx-* libraries
+  - JetBrains KMP AndroidX ports (lifecycle, navigation)
+  - AndroidX KMP libraries (DataStore)
+  - AndroidX Android-only libraries used in `androidMain` / `:androidApp` (WorkManager, activity, core-ktx)
+- **Write an ADR first** for a library that:
+  - adds a Gradle plugin
+  - adds native code
+  - replaces an approach an ADR chose (for example Koin replacing manual DI, or a chart library replacing Canvas)
+  - touches ring I/O, crypto or storage of health data
+- **Applying a plugin that is already in the catalog** to another module (for example `kotlin-serialization` in `:composeApp`) is not "adding a Gradle plugin". No ADR is needed.
+- **Ask the owner** before changing a pinned toolchain version, or installing anything on the machine (an SDK system image or emulator AVD counts) (hard stop 5).
+
+## Out of scope unless asked
+Apple Health / Health Connect export, a local LLM, ML sleep models, cloud anything, app-store release, multiple rings, accounts.
