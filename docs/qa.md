@@ -8,8 +8,8 @@ Every push from an AI agent goes through the **pre-push QA** first (`.claude/ski
 
 Agent pushes are refused by two layers until the commit has a passing QA record:
 1. **A Claude Code hook** (`.claude/settings.json` → `scripts/qa-gate.sh hook`) stops push commands before they run.
-   - It also blocks the common ways to switch off layer 2 or the pre-commit hook: `--no-verify` (and its abbreviations), `commit -n`, setting, unsetting or removing `core.hooksPath`, any mention of `CLAUDECODE`, `env -i`, and push aliases.
-   - It also checks the real state: every git commit or push is blocked unless the repo's `core.hooksPath` is `.githooks`. So however the hooks were switched off, commits and pushes stop until the owner turns them back on.
+   - It also blocks the common ways to switch off layer 2 or the pre-commit hook: `--no-verify` (and its abbreviations), `commit -n`, setting, unsetting or removing `core.hooksPath`, any mention of `CLAUDECODE` or `GIT_CONFIG_*`, `env -i`, and aliases for commit or push.
+   - It also checks the real state. Any command that mentions "commit" or "push" is blocked unless the repo's `core.hooksPath` is `.githooks` and `.githooks/pre-commit` and `.githooks/pre-push` exist. So in a clone where the owner hasn't enabled the hooks, agents can't commit at all.
    - A block list can't be complete. The real-state check, layer 2 and the review agents are the backstop, and deliberately getting around the gate breaks a non-negotiable.
    - Every error path blocks.
    - `bash scripts/qa-gate-test.sh` is the regression table for both layers.
@@ -19,12 +19,12 @@ Agent pushes are refused by two layers until the commit has a passing QA record:
 
 The owner's own pushes only get a warning.
 
-The first layer reads the whole command text and fails closed. So a shell command is blocked, even if it does nothing wrong, when its text contains:
-- "git" followed by "push", outside a plain `-m "…"` message
-- `--no-veri…`
-- `CLAUDECODE` or `GIT_CONFIG_KEY_…`
+The first layer reads the whole command text and fails closed. So a shell command can be blocked even if it does nothing wrong. For example, when its text contains:
+- "git" followed by "push", outside the `-m`/`-am`/`--message "…"` text of a git commit or tag
+- `--no-veri…`, `CLAUDECODE` or `GIT_CONFIG_…`
+- `core.hooksPath` with a value, unset or remove-section of `core`, `env -i`, or an `alias.` definition
 
-This includes heredoc commit bodies and searches. Write such commit messages to a file with the file-edit tools and commit with `git commit -F <file>`. Search for those words with the Grep tool, not shell `grep`.
+The full list is the `exit 11` rules in `scripts/qa-gate.sh`. This includes heredoc commit bodies and searches. Write such commit messages to a file with the file-edit tools and commit with `git commit -F <file>`. Search for those words with the Grep tool, not shell `grep`.
 
 ## Current handling of minor findings and suggestions
 **Mode: `ask`.** Before pushing, the agent lists every minor finding and suggestion with its recommendation, and the owner decides for each one: fix now, defer, or drop.

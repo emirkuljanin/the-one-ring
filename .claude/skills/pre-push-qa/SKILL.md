@@ -9,11 +9,13 @@ The rubric, modes and records are in [`docs/qa.md`](../../../docs/qa.md), and th
 
 ## 0. Commit first
 Everything to push must be committed in house style (AGENTS.md → Git workflow). QA reviews the committed range.
+- The gate blocks commits too while the git hooks are off. If a commit is refused with "the git hooks are off", stop and ask the owner to run `git config core.hooksPath .githooks` once for this clone.
+- Write commit messages to a file and use `git commit -F <file>`. A heredoc that mentions the gate's trigger words is blocked (docs/qa.md).
 
 ## 1. Scope
 ```bash
 # Must print .githooks. If it doesn't, STOP and ask the owner to enable the hooks once per clone
-# (the gate blocks agents from changing core.hooksPath). Without them, layer 2 and gitleaks are off.
+# (the gate blocks agents from changing core.hooksPath). Without them, commits and pushes are blocked.
 git config --get core.hooksPath
 git fetch -q origin
 bash scripts/qa-gate.sh classify      # none | docs | code, for merge-base(origin/main)..HEAD

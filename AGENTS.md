@@ -118,6 +118,7 @@ gitleaks git --staged                         # before every commit
 ## Git workflow
 - **Commits:** a precise title line, then a blank line and a few short `- ` bullets of what was added or changed. **No `Co-Authored-By` or other attribution trailers.** The author is `Emir Kuljanin <emirkuljanin@gmail.com>` (set in this repo's local git config). Never use another email.
 - **Pre-push QA is mandatory for agents** (`pre-push-qa` skill, `docs/qa.md`, ADR 0008). It runs the checks, then the `qa-reviewer` and `code-analyzer` agents; fixes critical and major findings; and asks the owner about minor findings and suggestions (mode `ask`). A Claude Code hook blocks `git push` until HEAD has a recorded pass. Never bypass it.
+- **Commits need the git hooks on.** In Claude Code, any command that mentions commit or push is blocked unless `core.hooksPath` is `.githooks`. Enabling it is a one-time owner step per clone: `git config core.hooksPath .githooks`. If it's off, stop and ask the owner.
 - **Pushing to `main` is allowed** once QA has passed. The gitleaks pre-commit hook must pass too. Never use `--no-verify`, force-push or rewrite pushed history.
 - **Fixing a failing GitHub build is in scope, with no need to ask.** Read the failed job log (`gh run view <id> --log-failed`), fix the root cause, push, and confirm the next run. Don't relax an architecture rule or a pin to make it pass (hard stop).
 - Repo: https://github.com/emirkuljanin/the-one-ring (public). CI: `android.yml` (ubuntu) and `ios.yml` (macOS).

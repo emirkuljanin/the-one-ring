@@ -38,15 +38,18 @@ case "$cmd" in
       exit 3 unless defined $s;
       $s =~ s/\\\r?\n/ /g;      # bash line continuation
       $s =~ s/`\r?\n/ /g;       # PowerShell line continuation
-      # Ignore -m / -am / --message text, unless it can run a command ($(...) or a backtick).
-      # Only exactly -m, -am and --message, and the flag stays, so clusters such as -nm keep their -n.
-      $s =~ s{(?<![\w-])(-a?m|--message)(\s+|=)(?:"((?:[^"\\]|\\.)*)"|\x27([^\x27]*)\x27)}
-             { my ($all, $flag, $sep, $msg) = ($&, $1, $2, $3);
-               (defined $msg && $msg =~ /\$\(|`|\\"/) ? $all : "$flag$sep\"\"" }ge;
-      # (A \" keeps the text: in PowerShell a backslash doesn\x27t escape, so "a\" ; git push" runs it.)
       # "git <options>", with any path, case and quoting, as it starts a subcommand.
       my $opt = q{-\S+(?:\s+(?:"[^"]*"|\x27[^\x27]*\x27|[^-\s](?:\\\\\s|\S)*))?};
       my $git = qr/(?:^|[^\w.-])(?i:git)(?i:\.exe)?["\x27]?\s+(?:$opt\s+)*["\x27]?/;
+      # Any command that mentions commit or push gets the real hooks check, whatever parsing says.
+      my $mentions = $s =~ /\b(?:commit|push)\b/i;
+      # Inside a git commit or tag only, drop the text of exactly -m, -am or --message. The flag
+      # stays, so -nm keeps its -n. Double-quoted text with $(...), a backtick or \" is kept: it can
+      # run a command (in PowerShell a backslash does not escape, so "a\" ; git push" runs).
+      1 while $s =~ s{(${git}(?i:commit|tag)\b[^;&|\n]*?)(?<![\w-])(-a?m|--message)(\s+|=)(?:"((?:[^"\\]|\\.)*)"|\x27([^\x27]*)\x27)}
+        { my ($pre, $flag, $sep, $dq) = ($1, $2, $3, defined $4);
+          my $msg = $dq ? $4 : $5;
+          ($dq && $msg =~ /\$\(|`|\\"/) ? "$pre$flag$sep\x01$msg\x01" : "$pre$flag${sep}MSG" }e;
       # Anything that would switch off layer 2 or the pre-commit hook. git accepts abbreviated
       # long options, hence --no-veri. Any mention of CLAUDECODE blocks: agents never need it.
       exit 11 if $s =~ /--no-veri/i
@@ -58,9 +61,10 @@ case "$cmd" in
         || $s =~ /CLAUDECODE/i
         || $s =~ /GIT_CONFIG_(?:COUNT|KEY_\d+|PARAMETERS)/i
         || $s =~ /\benv\s+(?:-i\b|--ignore-environment)/
-        || $s =~ /alias\.\S*=.*push/i;
+        || $s =~ /alias\.\S*=.*push/i
+        || $s =~ /alias\.\S*?[=\s]+["\x27]?!?\s*(?:git\s+)?(?:commit|push)\b/i;
       exit 10 if $s =~ /${git}(?i:push)\b/;
-      exit 12 if $s =~ /${git}(?i:commit)\b/;
+      exit 12 if $mentions;
       exit 42;
     ' <<<"$input" || rc=$?
     case "$rc" in
@@ -68,7 +72,7 @@ case "$cmd" in
       10 | 12) ;;
       11)
         echo "QA gate: agents may not skip or disable git hooks (--no-verify, commit -n, core.hooksPath," >&2
-        echo "CLAUDECODE, env -i, push aliases). See AGENTS.md → Git workflow." >&2
+        echo "CLAUDECODE, GIT_CONFIG_*, env -i, commit/push aliases). See docs/qa.md → layer 1." >&2
         exit 2 ;;
       *)
         echo "QA gate: couldn't check the command (detector exit $rc); command blocked" >&2
@@ -76,11 +80,16 @@ case "$cmd" in
     esac
     root="${CLAUDE_PROJECT_DIR:-$PWD}"
     # The real state, whatever the command looks like: commits and pushes need the repo's hooks
-    # (gitleaks pre-commit, layer 2 pre-push) to be on.
+    # (gitleaks pre-commit, layer 2 pre-push) to be on, and their files to be there.
     hooks="$(git -C "$root" config --get core.hooksPath 2>/dev/null || true)"
     if [[ "$hooks" != ".githooks" ]]; then
       echo "QA gate: the git hooks are off (core.hooksPath is '${hooks:-unset}', not .githooks)." >&2
       echo "Commits and pushes are blocked until the owner runs: git config core.hooksPath .githooks" >&2
+      exit 2
+    fi
+    top="$(git -C "$root" rev-parse --show-toplevel 2>/dev/null || true)"
+    if [[ -z "$top" || ! -s "$top/.githooks/pre-commit" || ! -s "$top/.githooks/pre-push" ]]; then
+      echo "QA gate: .githooks/pre-commit or .githooks/pre-push is missing or empty; command blocked." >&2
       exit 2
     fi
     [[ "$rc" == 12 ]] && exit 0
