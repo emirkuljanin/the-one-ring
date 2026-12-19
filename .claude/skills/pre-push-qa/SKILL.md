@@ -12,8 +12,9 @@ Everything to push must be committed in house style (AGENTS.md → Git workflow)
 
 ## 1. Scope
 ```bash
-git config --get core.hooksPath       # must print .githooks; otherwise run the next line once per clone
-# git config core.hooksPath .githooks  (the owner's step: the gate blocks agents from changing it)
+# Must print .githooks. If it doesn't, STOP and ask the owner to enable the hooks once per clone
+# (the gate blocks agents from changing core.hooksPath). Without them, layer 2 and gitleaks are off.
+git config --get core.hooksPath
 git fetch -q origin
 bash scripts/qa-gate.sh classify      # none | docs | code, for merge-base(origin/main)..HEAD
 git diff --stat origin/main..HEAD

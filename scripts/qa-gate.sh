@@ -38,19 +38,25 @@ case "$cmd" in
       exit 3 unless defined $s;
       $s =~ s/\\\r?\n/ /g;      # bash line continuation
       $s =~ s/`\r?\n/ /g;       # PowerShell line continuation
-      # Ignore -m message text, unless it can run a command ($(...) or a backtick).
-      $s =~ s{(?:-m|--message)(?:\s+|=)(?:"((?:[^"\\]|\\.)*)"|\x27([^\x27]*)\x27)}
-             { my ($all, $msg) = ($&, $1); (defined $msg && $msg =~ /\$\(|`/) ? $all : "" }ge;
-      # Anything that would switch off layer 2 or the pre-commit hook.
-      exit 11 if $s =~ /--no-verify\b/
-        || $s =~ /(?i:\bcommit\b)[^;&|\n]*\s-(?!-)[A-Za-z]*n[A-Za-z]*\b/
-        || $s =~ /core\.hooksPath(?:=|\s+[^\s;&|)-])/i
-        || $s =~ /--unset\S*\s+core\.hooksPath/i
-        || $s =~ /CLAUDECODE\s*=|unset\s+(?:-v\s+)?CLAUDECODE|-u\s*CLAUDECODE|Remove-Item\s+(?:-Path\s+)?env:\\?CLAUDECODE|SetEnvironmentVariable\(\s*["\x27]CLAUDECODE/i
+      # Ignore -m / -am / --message text, unless it can run a command ($(...) or a backtick).
+      $s =~ s{(?<![\w-])(?:-[A-Za-z]*m|--message)(?:\s+|=)(?:"((?:[^"\\]|\\.)*)"|\x27([^\x27]*)\x27)}
+             { my ($all, $msg) = ($&, $1); (defined $msg && $msg =~ /\$\(|`|\\"/) ? $all : "" }ge;
+      # (A \" keeps the text: in PowerShell a backslash doesn\x27t escape, so "a\" ; git push" runs it.)
+      # "git <options>", with any path, case and quoting, as it starts a subcommand.
+      my $opt = q{-\S+(?:\s+(?:"[^"]*"|\x27[^\x27]*\x27|[^-\s](?:\\\\\s|\S)*))?};
+      my $git = qr/(?:^|[^\w.-])(?i:git)(?i:\.exe)?["\x27]?\s+(?:$opt\s+)*["\x27]?/;
+      # Anything that would switch off layer 2 or the pre-commit hook. git accepts abbreviated
+      # long options, hence --no-veri. Any mention of CLAUDECODE blocks: agents never need it.
+      exit 11 if $s =~ /--no-veri/i
+        || $s =~ /${git}(?i:commit)\b[^;&|\n]*\s-(?!-)[A-Za-z]*n[A-Za-z]*\b/
+        || $s =~ /core\.hooksPath\s*=/i
+        || $s =~ /${git}config\b[^;&|\n]*\bcore\.hooksPath["\x27]?\s+(?!\d*[<>]|#)[^\s;&|)<>-]/i
+        || $s =~ /(?:--unset\S*|\bunset)\b[^;&|\n]*core\.hooksPath/i
+        || $s =~ /(?:--)?(?:remove|rename)-section\b[^;&|\n]*\bcore\b/i
+        || $s =~ /CLAUDECODE/i
         || $s =~ /\benv\s+(?:-i\b|--ignore-environment)/
         || $s =~ /alias\.\S*=.*push/i;
-      my $opt = q{-\S+(?:\s+(?:"[^"]*"|\x27[^\x27]*\x27|[^-\s](?:\\\\\s|\S)*))?};
-      exit 10 if $s =~ /(?:^|[^\w.-])(?i:git)(?i:\.exe)?["\x27]?\s+(?:$opt\s+)*["\x27]?(?i:push)\b/;
+      exit 10 if $s =~ /${git}(?i:push)\b/;
       exit 42;
     ' <<<"$input" || rc=$?
     case "$rc" in
@@ -83,7 +89,8 @@ case "$cmd" in
     report="${2:?usage: qa-gate.sh record <report.md>}"
     [[ -f "$report" ]] || { echo "report not found: $report" >&2; exit 1; }
     grep -q '^QA RESULT: PASS' "$report" || { echo "report has no 'QA RESULT: PASS' line; not recording" >&2; exit 1; }
-    if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    st="$(git status --porcelain --untracked-files=no)" || { echo "git status failed; not recording" >&2; exit 1; }
+    if [[ -n "$st" ]]; then
       echo "working tree has uncommitted changes; commit the QA fixes first, then record" >&2
       exit 1
     fi

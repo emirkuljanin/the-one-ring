@@ -8,7 +8,8 @@ Every push from an AI agent goes through the **pre-push QA** first (`.claude/ski
 
 Agent pushes are refused by two layers until the commit has a passing QA record:
 1. **A Claude Code hook** (`.claude/settings.json` → `scripts/qa-gate.sh hook`) stops push commands before they run.
-   - It also blocks anything that would switch off layer 2 or the pre-commit hook: `--no-verify`, `commit -n`, setting or unsetting `core.hooksPath`, changing `CLAUDECODE`, `env -i`, and push aliases.
+   - It also blocks the common ways to switch off layer 2 or the pre-commit hook: `--no-verify` (and its abbreviations), `commit -n`, setting, unsetting or removing `core.hooksPath`, any mention of `CLAUDECODE`, `env -i`, and push aliases.
+   - A block list can't be complete. Layer 2 and the review agents are the backstop, and deliberately getting around the gate breaks a non-negotiable.
    - Every error path blocks.
    - `bash scripts/qa-gate-test.sh` is the regression table for both layers.
 2. **The git `pre-push` hook** (`.githooks/pre-push`) checks the commits actually being pushed. It blocks when `CLAUDECODE=1`, which Claude Code sets in its shells.

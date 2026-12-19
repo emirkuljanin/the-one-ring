@@ -66,8 +66,7 @@ internal fun Night.toCard(today: LocalDate) = LastNightCard(
 private const val DASH = "—"
 private const val MINUTES_PER_HOUR = 60
 
-// "2026-12-14": the day of month starts at index 8. Names are shortened to three letters.
-private const val ISO_DAY_INDEX = 8
+// Day and month names are shortened to three letters.
 private const val SHORT_NAME_CHARS = 3
 
 internal fun formatDuration(totalMinutes: Int): String =
@@ -75,7 +74,6 @@ internal fun formatDuration(totalMinutes: Int): String =
 
 /** "Sun 14 Dec", without platform date formatters. */
 internal fun LocalDate.shortLabel(): String {
-    val day = toString().substring(ISO_DAY_INDEX).toInt()
     fun String.cap3() = take(SHORT_NAME_CHARS).lowercase().replaceFirstChar { it.uppercase() }
     return "${dayOfWeek.name.cap3()} $day ${month.name.cap3()}"
 }
