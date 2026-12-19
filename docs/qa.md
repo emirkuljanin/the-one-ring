@@ -9,7 +9,8 @@ Every push from an AI agent goes through the **pre-push QA** first (`.claude/ski
 Agent pushes are refused by two layers until the commit has a passing QA record:
 1. **A Claude Code hook** (`.claude/settings.json` → `scripts/qa-gate.sh hook`) stops push commands before they run.
    - It also blocks the common ways to switch off layer 2 or the pre-commit hook: `--no-verify` (and its abbreviations), `commit -n`, setting, unsetting or removing `core.hooksPath`, any mention of `CLAUDECODE`, `env -i`, and push aliases.
-   - A block list can't be complete. Layer 2 and the review agents are the backstop, and deliberately getting around the gate breaks a non-negotiable.
+   - It also checks the real state: every git commit or push is blocked unless the repo's `core.hooksPath` is `.githooks`. So however the hooks were switched off, commits and pushes stop until the owner turns them back on.
+   - A block list can't be complete. The real-state check, layer 2 and the review agents are the backstop, and deliberately getting around the gate breaks a non-negotiable.
    - Every error path blocks.
    - `bash scripts/qa-gate-test.sh` is the regression table for both layers.
 2. **The git `pre-push` hook** (`.githooks/pre-push`) checks the commits actually being pushed. It blocks when `CLAUDECODE=1`, which Claude Code sets in its shells.
@@ -18,7 +19,12 @@ Agent pushes are refused by two layers until the commit has a passing QA record:
 
 The owner's own pushes only get a warning.
 
-The first layer fails closed. So a shell command whose text contains the words "git" then "push" (for example in a heredoc) is blocked even if it doesn't push. Agents write such text with the file-edit tools instead.
+The first layer reads the whole command text and fails closed. So a shell command is blocked, even if it does nothing wrong, when its text contains:
+- "git" followed by "push", outside a plain `-m "…"` message
+- `--no-veri…`
+- `CLAUDECODE` or `GIT_CONFIG_KEY_…`
+
+This includes heredoc commit bodies and searches. Write such commit messages to a file with the file-edit tools and commit with `git commit -F <file>`. Search for those words with the Grep tool, not shell `grep`.
 
 ## Current handling of minor findings and suggestions
 **Mode: `ask`.** Before pushing, the agent lists every minor finding and suggestion with its recommendation, and the owner decides for each one: fix now, defer, or drop.

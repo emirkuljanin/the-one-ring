@@ -6,6 +6,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git -C "$tmp" init -q && git -C "$tmp" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+git -C "$tmp" config core.hooksPath .githooks   # hooks "on", as in a set-up clone
 sha="$(git -C "$tmp" rev-parse HEAD)"
 zeros=0000000000000000000000000000000000000000
 export CLAUDE_PROJECT_DIR="$tmp"
@@ -77,6 +78,12 @@ check 2 'git config --unset --local core.hooksPath' '--unset after flags'
 check 2 'git config --remove-section core' 'remove the core section'
 check 2 'rm env:CLAUDECODE' 'PowerShell rm alias'
 check 2 'git commit -m "a\" ; git push ; echo \"b"' 'PowerShell quote trick'
+check 2 'git commit -nm "x"' 'commit -n, quoted message'
+check 2 "git commit -anm 'x'" 'commit -an, quoted message'
+check 2 "git commit -nam 'x'" 'commit -na, quoted message'
+check 2 'pwsh -Com "git push origin main"' 'push behind pwsh -Com'
+check 2 'bash -cm "git push"' 'push behind -cm'
+check 2 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=x git commit -m y' 'env-var config'
 
 echo "-- layer 1: everything else is allowed"
 check 0 'git status && git log' 'no push'
@@ -102,6 +109,17 @@ expect 2 "$(hook "$(json 'git status')" PERL5OPT=-MNoSuchModule)" 'perl fails'
 mkdir -p "$tmp/fakebin" && printf '#!/bin/sh\nexit 127\n' > "$tmp/fakebin/perl" && chmod +x "$tmp/fakebin/perl"
 expect 2 "$(hook "$(json 'git status')" PATH="$tmp/fakebin:$PATH")" 'perl missing'
 expect 2 "$(hook "$(json 'git push')" CLAUDE_PROJECT_DIR=/)" 'HEAD unreadable'
+
+echo "-- layer 1: commits and pushes need the hooks on (real config, not the command text)"
+off="$(mktemp -d)"
+git -C "$off" init -q && git -C "$off" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+expect 2 "$(hook "$(json 'git commit -F m.txt')" CLAUDE_PROJECT_DIR="$off")" 'commit, hooks off'
+expect 2 "$(hook "$(json 'git push')" CLAUDE_PROJECT_DIR="$off")" 'push, hooks off'
+expect 0 "$(hook "$(json 'git status')" CLAUDE_PROJECT_DIR="$off")" 'status, hooks off'
+git -C "$off" config core.hooksPath /dev/null
+expect 2 "$(hook "$(json 'git commit -F m.txt')" CLAUDE_PROJECT_DIR="$off")" 'commit, hooks pointed elsewhere'
+rm -rf "$off"
+check 0 'git commit -F m.txt' 'commit, hooks on'
 
 echo "-- layer 1: a recorded pass unlocks the push"
 printf 'QA RESULT: PASS\n' > "$tmp/report.md"

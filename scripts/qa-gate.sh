@@ -29,7 +29,7 @@ case "$cmd" in
     trap 'echo "QA gate: internal error; command blocked" >&2; exit 2' ERR
     input="$(cat)"
     # One perl pass over tool_input.command. Exit codes:
-    #   42 = no push (allow), 10 = push (check the marker), 11 = would disable the git hooks (block)
+    #   42 = allow, 10 = push (hooks on + marker), 12 = commit (hooks on), 11 = disables hooks (block)
     # Any other exit (bad JSON, no command field, perl missing or failing) blocks.
     rc=0
     perl -MJSON::PP -0777 -e '
@@ -39,8 +39,10 @@ case "$cmd" in
       $s =~ s/\\\r?\n/ /g;      # bash line continuation
       $s =~ s/`\r?\n/ /g;       # PowerShell line continuation
       # Ignore -m / -am / --message text, unless it can run a command ($(...) or a backtick).
-      $s =~ s{(?<![\w-])(?:-[A-Za-z]*m|--message)(?:\s+|=)(?:"((?:[^"\\]|\\.)*)"|\x27([^\x27]*)\x27)}
-             { my ($all, $msg) = ($&, $1); (defined $msg && $msg =~ /\$\(|`|\\"/) ? $all : "" }ge;
+      # Only exactly -m, -am and --message, and the flag stays, so clusters such as -nm keep their -n.
+      $s =~ s{(?<![\w-])(-a?m|--message)(\s+|=)(?:"((?:[^"\\]|\\.)*)"|\x27([^\x27]*)\x27)}
+             { my ($all, $flag, $sep, $msg) = ($&, $1, $2, $3);
+               (defined $msg && $msg =~ /\$\(|`|\\"/) ? $all : "$flag$sep\"\"" }ge;
       # (A \" keeps the text: in PowerShell a backslash doesn\x27t escape, so "a\" ; git push" runs it.)
       # "git <options>", with any path, case and quoting, as it starts a subcommand.
       my $opt = q{-\S+(?:\s+(?:"[^"]*"|\x27[^\x27]*\x27|[^-\s](?:\\\\\s|\S)*))?};
@@ -54,14 +56,16 @@ case "$cmd" in
         || $s =~ /(?:--unset\S*|\bunset)\b[^;&|\n]*core\.hooksPath/i
         || $s =~ /(?:--)?(?:remove|rename)-section\b[^;&|\n]*\bcore\b/i
         || $s =~ /CLAUDECODE/i
+        || $s =~ /GIT_CONFIG_(?:COUNT|KEY_\d+|PARAMETERS)/i
         || $s =~ /\benv\s+(?:-i\b|--ignore-environment)/
         || $s =~ /alias\.\S*=.*push/i;
       exit 10 if $s =~ /${git}(?i:push)\b/;
+      exit 12 if $s =~ /${git}(?i:commit)\b/;
       exit 42;
     ' <<<"$input" || rc=$?
     case "$rc" in
       42) exit 0 ;;
-      10) ;;
+      10 | 12) ;;
       11)
         echo "QA gate: agents may not skip or disable git hooks (--no-verify, commit -n, core.hooksPath," >&2
         echo "CLAUDECODE, env -i, push aliases). See AGENTS.md → Git workflow." >&2
@@ -71,6 +75,15 @@ case "$cmd" in
         exit 2 ;;
     esac
     root="${CLAUDE_PROJECT_DIR:-$PWD}"
+    # The real state, whatever the command looks like: commits and pushes need the repo's hooks
+    # (gitleaks pre-commit, layer 2 pre-push) to be on.
+    hooks="$(git -C "$root" config --get core.hooksPath 2>/dev/null || true)"
+    if [[ "$hooks" != ".githooks" ]]; then
+      echo "QA gate: the git hooks are off (core.hooksPath is '${hooks:-unset}', not .githooks)." >&2
+      echo "Commits and pushes are blocked until the owner runs: git config core.hooksPath .githooks" >&2
+      exit 2
+    fi
+    [[ "$rc" == 12 ]] && exit 0
     sha="$(git -C "$root" rev-parse HEAD 2>/dev/null)" || { echo "QA gate: can't read HEAD in $root; push blocked" >&2; exit 2; }
     gate="$(git -C "$root" rev-parse --absolute-git-dir)/qa-gate"
     if [[ -f "$gate/$sha" ]]; then
