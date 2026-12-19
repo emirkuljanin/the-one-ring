@@ -1,0 +1,59 @@
+package emirkuljanin.one.ring.ui.shell
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import com.github.takahirom.roborazzi.captureRoboImage
+import emirkuljanin.one.ring.ui.App
+import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The whole app in demo mode: real navigation, ViewModels and the SummaryRepository, over
+ * synthetic data pinned to a fixed date. This is the closest JVM test to "open the app".
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(
+    sdk = [UiTestSupport.SCREENSHOT_SDK],
+    qualifiers = "w411dp-h914dp-normal-long-notround-any-560dpi-keyshidden-nonav",
+)
+class AppShellTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun opensOnTodayWithDemoData() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.waitUntilAtLeastOneExists(hasText("Last night"), timeoutMillis = 10_000)
+        compose.onNodeWithText("Demo data").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+    }
+
+    @Test
+    fun deviceTabLeadsToDiagnostics() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.onNodeWithText("Device").performClick()
+        compose.onNodeWithText("Diagnostics").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+
+        compose.onNodeWithText("Diagnostics").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("ring-bridge 0.1.0"), timeoutMillis = 10_000)
+    }
+
+    @Test
+    fun comingSoonTabsSayWhatsComing() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.onNodeWithText("Sleep").performClick()
+        compose.onNodeWithText("Hypnogram and a 14-night chart").assertIsDisplayed()
+    }
+}

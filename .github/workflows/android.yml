@@ -1,9 +1,12 @@
 name: android
 
+# Checks first, build last (ADR 0008): "build" runs only when "static", "unit" and "ui" pass.
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -13,38 +16,117 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  static:
+    name: static analysis
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
-      # Gradle itself runs on JDK 21, provisioned through gradle/gradle-daemon-jvm.properties.
-      # This JDK only launches the wrapper.
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-
       - uses: gradle/actions/setup-gradle@v4
-
-      # rust/rust-toolchain.toml installs the pinned toolchain + targets on first use.
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
-
-      - name: Rust tests, clippy, fmt
+      - name: Rust fmt, clippy, tests
         working-directory: rust
         run: |
           cargo fmt --check
           cargo clippy --all-targets -- -D warnings
           cargo test
-
-      - name: Unit tests + debug APK
-        run: ./gradlew :core:testDebugUnitTest :composeApp:testDebugUnitTest :androidApp:assembleDebug --console=plain
-
+      - name: Formatting, detekt, Android Lint, architecture rules
+        run: ./gradlew --console=plain --continue spotlessCheck detekt :androidApp:lintDebug :architecture-tests:test
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
         env:
           GITLEAKS_VERSION: 8.30.1 # match local; .gitleaks.toml uses [[allowlists]] (8.25+)
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload analysis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-reports
+          path: |
+            build/reports/detekt/
+            androidApp/build/reports/lint-results-debug.*
+            architecture-tests/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  unit:
+    name: unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Core unit tests
+        run: ./gradlew --console=plain :core:testDebugUnitTest
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: core/build/reports/tests/
+          retention-days: 14
+
+  ui:
+    name: UI + screenshot tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      # Runs composeApp's commonTest plus the Robolectric UI tests, and compares every screenshot
+      # with the committed goldens in composeApp/src/androidUnitTest/screenshots.
+      - name: UI tests and screenshot verification
+        run: ./gradlew --console=plain :composeApp:verifyRoborazziDebug
+      - name: Upload screenshot diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-diffs
+          path: |
+            composeApp/build/outputs/roborazzi/
+            composeApp/build/reports/tests/
+          retention-days: 14
+
+  build:
+    name: build debug APK
+    needs: [static, unit, ui]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Assemble debug APK
+        run: ./gradlew --console=plain :androidApp:assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 14

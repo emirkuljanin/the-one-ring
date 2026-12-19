@@ -18,7 +18,11 @@ sealed class RingError(message: String) : Exception(message) {
      * SQLite failed (`SyncException.Storage`). [retryable] is true for BUSY/LOCKED.
      * [checkpoint] is the last cursor that was durably committed.
      */
-    class Storage(message: String, val retryable: Boolean, val checkpoint: Long) : RingError(message)
+    class Storage(
+        message: String,
+        val retryable: Boolean,
+        val checkpoint: Long,
+    ) : RingError(message)
 
     /** A ring session was cancelled (`SyncException.Interrupted`). */
     class Interrupted(val reason: String) : RingError("interrupted: $reason")
@@ -27,7 +31,10 @@ sealed class RingError(message: String) : Exception(message) {
     data object NotPaired : RingError("no ring is paired")
 
     /** Bluetooth/permission/link problems, mapped from the transport's error. */
-    class Transport(val kind: Kind, message: String) : RingError(message) {
+    class Transport(
+        val kind: Kind,
+        message: String,
+    ) : RingError(message) {
         enum class Kind { PermissionMissing, BluetoothOff, LocationOff, NotFound, BondRequired, Timeout, Gatt }
     }
 

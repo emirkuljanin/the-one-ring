@@ -25,6 +25,16 @@ description: Test strategy for The One Ring, covering the test pyramid (Rust uni
   
   So `commonTest` never calls `RustRingCore`. Real FFI is covered by `cargo test` and on-device runs.
 
+## UI and screenshot tests (Robolectric + Roborazzi, ADR 0008)
+- They live in `composeApp/src/androidUnitTest/`. Annotate them with `@RunWith(RobolectricTestRunner::class)`, `@GraphicsMode(NATIVE)` and `@Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = <Pixel 7 Pro>)` (copy `ui/today/TodayScreenTest`).
+- Use `createComposeRule()`, and set content with `OneRingTheme(darkTheme = false) { <Feature>Content(<PreviewData>) }`. Assert behaviour (`onNodeWithText`, `performClick`), then `onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)`.
+- Whole-app tests use `App(UiTestSupport.demoContainer())`: demo mode pinned to `FIXTURE_TODAY`. Use `waitUntilAtLeastOneExists`, because the repository loads off the main thread.
+- Every new screen gets screenshots of its Content, Empty and Error states. Goldens are committed in `composeApp/src/androidUnitTest/screenshots/`:
+  - record with `:composeApp:recordRoborazziDebug`
+  - verify with `:composeApp:verifyRoborazziDebug` (that's what CI runs)
+  - look at every changed PNG before committing it
+- Only synthetic preview or demo data goes into goldens.
+
 ## Writing tests
 - Coroutines: `runTest(StandardTestDispatcher())`, with `Dispatchers.setMain(dispatcher)` for ViewModels (see `CoreStatusViewModelTest`). Inject dispatchers, `Clock` and `TimeZone`.
 - Name tests after behaviour: `startsLoadingThenShowsCoreVersion`.
@@ -53,8 +63,8 @@ Start-Process "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -ArgumentLis
 Take screenshots with the Bash tool: `adb exec-out screencap -p > <scratchpad>/shot.png`. PowerShell redirection corrupts binary output.
 
 ## CI (`.github/workflows`)
-- `android.yml` (ubuntu): fmt, clippy, cargo test, unit tests, `assembleDebug`, gitleaks.
-- `ios.yml` (macos-latest): links the iOS simulator framework, runs `:composeApp:iosSimulatorArm64Test`, and compiles `iosArm64`.
+- `android.yml` (ubuntu): `static` (fmt, clippy, cargo test, spotless, detekt, lint, architecture rules, gitleaks), `unit` (core tests) and `ui` (composeApp tests + screenshot verify) in parallel, then `build` (APK artifact) only if all three pass.
+- `ios.yml` (macos-latest): `test` (core + composeApp commonTest on the iOS simulator), then `build` (Xcode app, simulator screenshot, unsigned `.ipa`).
 - CI never needs secrets or real data.
 
 ## Hardware checklist (Pixel 7 Pro + ring)

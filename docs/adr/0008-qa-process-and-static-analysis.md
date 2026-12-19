@@ -1,0 +1,46 @@
+# 0008. Pre-push QA, static analysis, and UI and screenshot tests
+
+- Status: Accepted
+- Date: 2026-12-19
+
+## Context
+Code is now being written, mostly by AI agents. The build already enforces the architecture rules (ADR 0007). The owner wants every push reviewed first, with blocking issues fixed automatically and the rest decided by them. They also want CI to run unit, UI and screenshot tests, and to build only when those pass.
+
+## Decision
+1. **Pre-push QA for agent pushes** (`docs/qa.md`, `.claude/skills/pre-push-qa/SKILL.md`):
+   - The automated checks run first.
+   - Then two read-only review agents run in parallel: `qa-reviewer` for behaviour, tests, specs, safety and docs, and `code-analyzer` for quality, KMP, architecture, performance and security. Their definitions are in `.claude/agents/`.
+   - Findings are rated **Critical / Major / Minor / Suggestion** on one shared rubric.
+   - Critical and major findings are fixed automatically and re-reviewed (at most 3 rounds).
+   - Minor findings and suggestions are put to the owner (mode `ask`). Once the app works, they become GitHub issues (mode `issues`).
+   - Docs-only pushes get a light review.
+2. **Enforcement:**
+   - A Claude Code `PreToolUse` hook (`.claude/settings.json` → `scripts/qa-gate.sh hook`) blocks an agent's `git push` until HEAD has a pass marker. The marker is in `.git/qa-gate/`, so it's never committed.
+   - The owner's own pushes get only a warning, from the `.githooks/pre-push` hook.
+   - Agents other than Claude Code follow the same rule through AGENTS.md.
+3. **Static analysis** (root build):
+   - **Spotless with ktlint 1.8** (style `intellij_idea`) for formatting.
+   - **detekt 1.23.8** for code smells and complexity. Its config is `config/detekt/detekt.yml`, with every relaxation commented.
+   - **Android Lint** across the app and its modules. Errors fail the build. The pinned-version warnings are disabled, because ADR 0002 pins those versions on purpose.
+4. **UI and screenshot tests:**
+   - Compose UI tests run on **Robolectric** in `composeApp/src/androidUnitTest`.
+   - **Roborazzi 1.82** compares screenshots with goldens committed in `composeApp/src/androidUnitTest/screenshots`.
+   - The goldens come from synthetic preview data or demo mode only, rendered as a Pixel 7 Pro on SDK 35 with native graphics.
+   - The tolerance is 0.5 %, to absorb Windows/Linux anti-aliasing differences.
+5. **CI order:**
+   - `android.yml` runs `static`, `unit` and `ui` in parallel, and then `build` (`needs` all three).
+   - `ios.yml` runs `test` (commonTest on the iOS simulator), and then `build` (the app, a simulator screenshot and the `.ipa`).
+   - Failing jobs upload their reports and screenshot diffs.
+
+## Consequences
+- Each code push costs two review-agent runs and a few minutes of checks. Docs-only pushes cost one light pass.
+- Pushes are slower but reviewed. The owner sees every non-blocking finding until the mode switches to `issues`.
+- detekt 1.23 parses sources without type resolution, so it doesn't catch type-aware issues. The review agents cover that gap. Re-check detekt 2.0 when it's stable.
+- Android Lint in AGP 8.13 bundles a Kotlin 2.2 analyzer, so it prints "incompatible version of Kotlin" metadata messages for our Kotlin 2.4 classes. They are noise: they don't fail the task, and Lint still checks the Android resources, manifest and Java/Kotlin APIs it can read. A later AGP fixes this (through `toolchain-upgrade`).
+- When a UI change is intended, its screenshot goldens must be re-recorded (`recordRoborazziDebug`) and committed in the same change.
+
+## Alternatives considered
+- **Paparazzi:** Android-only layoutlib, with weaker Compose Multiplatform support than Roborazzi.
+- **Google's Compose Preview Screenshot Testing:** still experimental, and tied to AGP versions we can't use (ADR 0002).
+- **A single review agent:** less independent. Two lenses catch more, and they run in parallel.
+- **Blocking the owner's pushes too:** the owner chose a warning instead.

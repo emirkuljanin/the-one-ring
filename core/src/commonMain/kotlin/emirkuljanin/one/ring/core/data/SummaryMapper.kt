@@ -12,7 +12,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 internal fun SummaryDto.toDomain(): Summary = Summary(
     nights = nights.orEmpty().mapNotNull { it.toDomain() }.sortedBy { it.startUnixS ?: 0 },
-    generatedAt = generatedAt?.let { Instant.fromEpochMilliseconds((it * 1000).toLong()) },
+    generatedAt = generatedAt?.let { Instant.fromEpochMilliseconds((it * MILLIS_PER_SECOND).toLong()) },
 )
 
 private fun NightDto.toDomain(): Night? {
@@ -29,3 +29,5 @@ private fun NightDto.toDomain(): Night? {
         spo2Percent = spo2Mean,
     )
 }
+
+private const val MILLIS_PER_SECOND = 1000.0

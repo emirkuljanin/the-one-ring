@@ -67,7 +67,10 @@ object SyntheticSummary {
 
     private fun mainSleep(wakeDate: LocalDate, tz: TimeZone, random: Random, spo2Measured: Boolean): JsonObject {
         val inBedMin = 390 + random.nextInt(0, 110) // 6.5–8.3 h
-        val wake = LocalDateTime(wakeDate, LocalTime(6 + random.nextInt(0, 2), random.nextInt(0, 60))).toInstant(tz).epochSeconds
+        val wake = LocalDateTime(
+            wakeDate,
+            LocalTime(6 + random.nextInt(0, 2), random.nextInt(0, 60)),
+        ).toInstant(tz).epochSeconds
         val start = wake - inBedMin * 60L
         val stages = stages(inBedMin * 60 / EPOCH_S, random)
         val counts = (1..4).associateWith { code -> stages.count { it == code } }
@@ -80,7 +83,10 @@ object SyntheticSummary {
             put("in_bed_h", (inBedMin / 6.0).roundToInt() / 10.0)
             put("rhr", 50.0 + random.nextInt(0, 9))
             put("hrv_ms", 38.0 + random.nextInt(0, 26))
-            put("spo2_mean", if (spo2Measured) JsonPrimitive(95.0 + random.nextInt(0, 4)) else JsonPrimitive(null as Double?))
+            put(
+                "spo2_mean",
+                if (spo2Measured) JsonPrimitive(95.0 + random.nextInt(0, 4)) else JsonPrimitive(null as Double?),
+            )
             put("skin_temp", (335 + random.nextInt(0, 12)) / 10.0)
             put("breath_rate", (138 + random.nextInt(0, 20)) / 10.0)
             put("efficiency", (asleepEpochs * 1000.0 / stages.size).roundToInt() / 10.0)
@@ -115,9 +121,14 @@ object SyntheticSummary {
         val inCycle = minute % 90
         when {
             minute < 12 -> if (random.nextInt(4) == 0) 4 else 2
-            random.nextInt(30) == 0 -> 4 // brief awakenings: about 90 % efficiency
+
+            random.nextInt(30) == 0 -> 4
+
+            // brief awakenings: about 90 % efficiency
             inCycle < 20 && progress < 0.55 -> 1
+
             inCycle in 62..89 && progress > 0.25 -> 3
+
             else -> 2
         }
     }

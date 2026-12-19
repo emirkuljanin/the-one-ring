@@ -42,9 +42,8 @@ const val MAIN_SLEEP_MIN_IN_BED_HOURS: Double = 3.0
  * For each wake date, the longest night with at least [MAIN_SLEEP_MIN_IN_BED_HOURS] in bed.
  * Naps never become a main sleep.
  */
-fun selectMainSleeps(nights: List<Night>): List<Night> =
-    nights
-        .filter { (it.inBedHours ?: 0.0) >= MAIN_SLEEP_MIN_IN_BED_HOURS }
-        .groupBy { it.wakeDate }
-        .map { (_, sameDay) -> sameDay.maxBy { it.inBedHours ?: 0.0 } }
-        .sortedBy { it.wakeDate }
+fun selectMainSleeps(nights: List<Night>): List<Night> = nights
+    .filter { (it.inBedHours ?: 0.0) >= MAIN_SLEEP_MIN_IN_BED_HOURS }
+    .groupBy { it.wakeDate }
+    .map { (_, sameDay) -> sameDay.maxBy { it.inBedHours ?: 0.0 } }
+    .sortedBy { it.wakeDate }

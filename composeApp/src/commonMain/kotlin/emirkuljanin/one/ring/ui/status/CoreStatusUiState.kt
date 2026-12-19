@@ -7,6 +7,9 @@ package emirkuljanin.one.ring.ui.status
  */
 sealed interface CoreStatusUiState {
     data object Loading : CoreStatusUiState
-    data class Content(val coreVersion: String, val platform: String) : CoreStatusUiState
+    data class Content(
+        val coreVersion: String,
+        val platform: String,
+    ) : CoreStatusUiState
     data class Error(val message: String) : CoreStatusUiState
 }

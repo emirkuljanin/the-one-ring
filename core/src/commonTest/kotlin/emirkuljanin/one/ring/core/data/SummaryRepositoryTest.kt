@@ -66,7 +66,8 @@ class SummaryRepositoryTest {
 
     @Test
     fun otherErrorsFailWithoutLeakingThePath() = runTest {
-        val core = FakeRingCore(summary = """{"error":"database is locked in /data/user/0/emirkuljanin.one.ring/files/ring.db"}""")
+        val path = "/data/user/0/emirkuljanin.one.ring/files/ring.db"
+        val core = FakeRingCore(summary = """{"error":"database is locked in $path"}""")
         val repository = repo(core)
 
         repository.refresh()
@@ -87,7 +88,9 @@ class SummaryRepositoryTest {
 
     @Test
     fun unknownKeysAndMissingFieldsAreTolerated() = runTest {
-        val core = FakeRingCore(summary = """{"brand_new":1,"nights":[{"wake_ymd":"2026-12-18","in_bed_h":7.5,"future":{"x":1}},{"in_bed_h":8}]}""")
+        val json = """{"brand_new":1,"nights":[""" +
+            """{"wake_ymd":"2026-12-18","in_bed_h":7.5,"future":{"x":1}},{"in_bed_h":8}]}"""
+        val core = FakeRingCore(summary = json)
         val summary = repo(core).refresh().getOrThrow()
 
         assertEquals(1, summary.nights.size, "a night without a wake date is dropped")

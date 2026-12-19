@@ -50,3 +50,4 @@ interface KeyVault {                       // core commonMain, security/
   - **Don't** use resource files, because they don't load on Kotlin/Native.
   - Never trim a real DB or summary into a fixture.
 - Screenshots come from demo mode on the emulator, never from the owner's real data. Check them for serials and IDs before committing.
+- Screenshot-test goldens (`composeApp/src/androidUnitTest/screenshots/`, the only `screenshots/` folder git accepts) are rendered from preview data or `UiTestSupport.demoContainer()` only. Never point a screenshot test at a real `ring.db`.

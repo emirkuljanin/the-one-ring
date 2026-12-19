@@ -44,11 +44,14 @@ fun TodayContent(state: TodayUiState, isDemo: Boolean, onRetry: () -> Unit, modi
         }
         when (state) {
             TodayUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+
             is TodayUiState.Empty -> Text(state.message, style = MaterialTheme.typography.bodyLarge)
+
             is TodayUiState.Error -> {
                 Text(state.message, color = MaterialTheme.colorScheme.error)
                 Button(onClick = onRetry) { Text("Retry") }
             }
+
             is TodayUiState.Content -> LastNight(state.lastNight)
         }
         ComingSoonCard("Heart and HRV vs usual", "resting HR and HRV against your baseline")
@@ -69,7 +72,10 @@ private fun LastNight(card: LastNightCard) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(card.title, style = MaterialTheme.typography.titleMedium)
             Text(card.asleep, style = MaterialTheme.typography.displaySmall)
-            Text("asleep · ${card.inBed} in bed · ${card.efficiency} efficiency", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "asleep · ${card.inBed} in bed · ${card.efficiency} efficiency",
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Metric("Resting HR", card.restingHr)
                 Metric("HRV", card.hrv)

@@ -1,0 +1,43 @@
+# QA process
+
+Every push from an AI agent goes through the **pre-push QA** first (`.claude/skills/pre-push-qa/SKILL.md`, ADR 0008):
+1. automated checks
+2. two independent review agents
+3. fixes for whatever blocks
+4. the owner's decision on the rest
+
+A Claude Code hook refuses `git push` until the current commit has a passing QA record. The owner's own terminal pushes get a warning instead.
+
+## Current handling of minor findings and suggestions
+**Mode: `ask`.** Before pushing, the agent lists every minor finding and suggestion with its recommendation, and the owner decides for each one: fix now, defer, or drop.
+
+> The owner will switch this to **`issues`** once the app works end to end. In `issues` mode, minors and suggestions become GitHub issues (labels `qa:minor` / `qa:suggestion`), the push goes ahead, and agents pick them up only when the owner asks. To switch, change the mode line above. Nothing else changes.
+
+## Severity rubric (shared by both review agents)
+
+| Severity | Meaning | Examples in this project | Before pushing |
+|---|---|---|---|
+| **Critical** | Harms the owner, the ring, or the repo, or breaks the app | A tier 2/3 ring command without approval. The auth key logged, stored outside `KeyVault`, or committed. Real health data in git. A crash on launch. Data loss or a corrupted `ring.db`. A broken build or CI. A security hole | **Must be fixed.** The agent fixes it automatically |
+| **Major** | Wrong behaviour, or a clear violation of our guidelines | Logic bugs, wrong units or main-sleep selection. Missing error, empty or loading states. Blocking FFI on Main. Coroutine or resource leaks. Layering violations the rules missed. Public logic without tests. A spec (`product.md`) not followed. Docs that the Definition of done requires but are missing | **Must be fixed.** The agent fixes it automatically |
+| **Minor** | Correct but worse than it should be | Unclear naming, small duplication, a weak test assertion, a missing edge-case test, slightly stale docs, an accessibility gap | **Mode `ask`:** the owner decides. **Mode `issues`:** a GitHub issue |
+| **Suggestion** | Optional improvement | A refactor idea, a nicer API, a performance idea, a future test | Same as Minor |
+
+Rules for findings:
+- Every finding cites `path:line`, gives **evidence** (a quote or the exact behaviour), explains **why** it matters against a named rule or spec, proposes a **fix**, and says **how to verify** it.
+- A finding without evidence is dropped.
+- Don't report what a tool already enforces and passed. Do report tool output that failed, and triage tool *warnings*.
+- When in doubt between two severities, pick the lower one and say why. Ring safety and key handling are the exception: when in doubt, rate them **Critical**.
+
+## What runs
+| Step | Docs-only push | Code push |
+|---|---|---|
+| Automated checks: `spotlessCheck`, `detekt`, Android Lint, `cargo fmt`/`clippy`/`test`, unit tests, UI + screenshot tests (`verifyRoborazziDebug`), `assembleDebug` (+ architecture tests), gitleaks | gitleaks + architecture tests | All |
+| `qa-reviewer` agent (behaviour, tests, specs, safety, docs) | Light docs pass | Full |
+| `code-analyzer` agent (code quality, KMP, architecture, performance, security) | — | Full |
+
+**Docs-only** means the changed files are only `*.md`, images under `docs/`, or `.claude/` playbooks (Markdown). Anything else counts as code.
+
+## Records
+- Each run writes its report to `.git/qa-gate/reports/<sha>.md` and a pass marker `.git/qa-gate/<sha>`. They live inside `.git/`, so they're never committed.
+- The pass marker is written **only** by `scripts/qa-gate.sh record`, and only after a PASS verdict with every critical and major finding resolved, and (in `ask` mode) the owner's answers applied.
+- Writing a marker by hand, or bypassing the hook, breaks a non-negotiable.

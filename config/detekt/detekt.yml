@@ -1,0 +1,43 @@
+# detekt config: the defaults (buildUponDefaultConfig = true) plus project tweaks.
+# Every relaxation here is deliberate. Comment why, and keep the list short (ADR 0008).
+
+naming:
+  FunctionNaming:
+    # @Composable functions are PascalCase by convention; backtick test names are fine in tests.
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidUnitTest/**']
+  TopLevelPropertyNaming:
+    # `val JsonFormat = Json {}` reads like a type on purpose.
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+  MatchingDeclarationName:
+    # One file can hold a sealed UiState plus its card models.
+    active: false
+
+style:
+  MagicNumber:
+    # Synthetic data, formatting and tests are full of literal numbers by nature.
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidUnitTest/**', '**/demo/**', '**/ui/**']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+  UnusedPrivateMember:
+    # @Preview-style private composables are used by tooling.
+    ignoreAnnotated: ['Preview']
+  ReturnCount:
+    max: 4
+  MaxLineLength:
+    maxLineLength: 140
+
+complexity:
+  LongParameterList:
+    # Composables and domain records take many parameters by design.
+    ignoreAnnotated: ['Composable']
+    constructorThreshold: 12
+  LongMethod:
+    ignoreAnnotated: ['Composable', 'Test']
+  TooManyFunctions:
+    excludes: ['**/test/**', '**/commonTest/**']
+
+exceptions:
+  TooGenericExceptionCaught:
+    # Error boundaries in ViewModels catch Throwable via runCatching; real code catches specific types.
+    active: true

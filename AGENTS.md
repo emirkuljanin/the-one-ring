@@ -40,7 +40,8 @@ androidApp/         Application (owns AppContainer), MainActivity, manifest, Act
 iosApp/             SwiftUI host + XcodeGen spec (project.yml). Built on GitHub Actions; see docs/ios.md
 docs/               product.md (what to build), architecture.md, adr/, data-model.md (JSON field map),
                     scores.md (metrics, trends, scores), ring-safety.md, upstream.md, research/
-.github/workflows/  android.yml (ubuntu), ios.yml (macOS compiles the iOS targets)
+.github/workflows/  android.yml: static, unit, ui, then build. ios.yml: test, then build (ADR 0008)
+config/detekt/     detekt rules. scripts/: qa-gate.sh (QA gate). .claude/agents/: the review agents
 ```
 Packages:
 - `emirkuljanin.one.ring.core.*` (`:core`)
@@ -78,7 +79,9 @@ Generated bindings live in `emirkuljanin.one.ring.core.ffi.bindings`. The app ID
 ## Commands (the standard check, run all of them)
 ```powershell
 cd rust; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test; cd ..
-.\gradlew.bat :core:testDebugUnitTest :composeApp:testDebugUnitTest :androidApp:assembleDebug   # also runs :architecture-tests (Konsist)
+.\gradlew.bat spotlessCheck detekt :androidApp:lintDebug :core:testDebugUnitTest :composeApp:verifyRoborazziDebug :androidApp:assembleDebug   # assemble also runs :architecture-tests
+.\gradlew.bat spotlessApply                  # fix formatting
+.\gradlew.bat :composeApp:recordRoborazziDebug   # re-record screenshot goldens after an intended UI change
 .\gradlew.bat :androidApp:installDebug        # then check on the emulator (demo mode) or the phone
 gitleaks git --staged                         # before every commit
 ```
@@ -91,6 +94,7 @@ gitleaks git --staged                         # before every commit
   - ring command tiers in Rust, store-first pairing, key redaction, no Oura score names, no real keys
   - toolchain pins, DTOs documented, ADR index complete
 - The **module-graph guard** (root `build.gradle.kts`) fails the build on forbidden module dependencies.
+- **Static analysis and UI tests** (ADR 0008): `spotlessCheck` (ktlint), `detekt`, Android Lint (`:androidApp:lintDebug`), and Compose UI and Roborazzi screenshot tests (`:composeApp:verifyRoborazziDebug`). CI runs them before building.
 - The **pre-commit hook** (`.githooks/pre-commit`; enable it per clone with `git config core.hooksPath .githooks`) runs gitleaks and blocks data and key files.
 - When a rule fails, **fix the code**. A new rule may be added when it encodes an existing guideline. **Relaxing or deleting a rule, or changing a pin in `ToolchainAndDocsTest`, needs the owner's OK** (hard stop).
 - Rule sources: `architecture-tests/src/test/kotlin/.../architecture/`. Run them alone with `.\gradlew.bat :architecture-tests:test`.
@@ -112,7 +116,8 @@ gitleaks git --staged                         # before every commit
 
 ## Git workflow
 - **Commits:** a precise title line, then a blank line and a few short `- ` bullets of what was added or changed. **No `Co-Authored-By` or other attribution trailers.** The author is `Emir Kuljanin <emirkuljanin@gmail.com>` (set in this repo's local git config). Never use another email.
-- **Pushing to `main` is allowed.** Run the standard check and let the gitleaks pre-commit hook pass first. Never use `--no-verify`, force-push or rewrite pushed history.
+- **Pre-push QA is mandatory for agents** (`pre-push-qa` skill, `docs/qa.md`, ADR 0008). It runs the checks, then the `qa-reviewer` and `code-analyzer` agents; fixes critical and major findings; and asks the owner about minor findings and suggestions (mode `ask`). A Claude Code hook blocks `git push` until HEAD has a recorded pass. Never bypass it.
+- **Pushing to `main` is allowed** once QA has passed. The gitleaks pre-commit hook must pass too. Never use `--no-verify`, force-push or rewrite pushed history.
 - **Fixing a failing GitHub build is in scope, with no need to ask.** Read the failed job log (`gh run view <id> --log-failed`), fix the root cause, push, and confirm the next run. Don't relax an architecture rule or a pin to make it pass (hard stop).
 - Repo: https://github.com/emirkuljanin/the-one-ring (public). CI: `android.yml` (ubuntu) and `ios.yml` (macOS).
 
@@ -128,6 +133,7 @@ gitleaks git --staged                         # before every commit
 | Skill | Use when |
 |---|---|
 | `add-feature` | **Start here** for any new feature. It runs the end-to-end checklist |
+| `pre-push-qa` | **Before every push**: checks, the two review agents, fixes, owner decisions, the gate record |
 | `architecture` | Placing code, seams, wiring, `AppContainer`, writing an ADR |
 | `kmp-conventions` | Shared Kotlin: source sets, coroutines, serialization, time, errors, iOS interop |
 | `rust-ffi-bridge` | Changing `rust/ring-bridge`, ring sessions, regenerating bindings |
@@ -155,6 +161,7 @@ gitleaks git --staged                         # before every commit
     - the `:core-testing` module: `FakeRingCore`, `FakeSummaryRepository`, `syntheticSummaryJson`, `FIXTURE_TODAY`
     - catalog entries for navigation-compose (in use), kotlinx-datetime and kotlinx-io (in use), and DataStore
     - `:architecture-tests` (Konsist, 20 rules) wired into `preBuild`, the module-graph guard and the gitleaks pre-commit hook (ADR 0007)
+    - the QA process (ADR 0008): `pre-push-qa` skill, `.claude/agents/qa-reviewer.md` and `code-analyzer.md`, the gate hook (`scripts/qa-gate.sh`), Spotless/ktlint, detekt, Android Lint, and Robolectric + Roborazzi UI and screenshot tests (`composeApp/src/androidUnitTest`)
     - the serialization plugin on `:composeApp`
   - **Not yet:**
     - more `RingCore` members (sessions, `hourlyHrJson`, `quickSummaryJson`), `SyncCoordinator`, stores, `KeyVault`, `Log`/`Redact`

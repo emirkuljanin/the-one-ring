@@ -29,7 +29,12 @@ private val container: AppContainer by lazy {
 @OptIn(ExperimentalForeignApi::class)
 private fun directory(kind: NSSearchPathDirectory): String {
     val path = NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
-    NSFileManager.defaultManager.createDirectoryAtPath(path, withIntermediateDirectories = true, attributes = null, error = null)
+    NSFileManager.defaultManager.createDirectoryAtPath(
+        path,
+        withIntermediateDirectories = true,
+        attributes = null,
+        error = null,
+    )
     return path
 }
 

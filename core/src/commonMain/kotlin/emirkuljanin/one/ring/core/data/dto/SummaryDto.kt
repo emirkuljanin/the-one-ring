@@ -30,6 +30,4 @@ data class NightDto(
 
 /** `nights[].metrics`. */
 @Serializable
-data class NightMetricsDto(
-    @SerialName("asleep_min") val asleepMin: Double? = null,
-)
+data class NightMetricsDto(@SerialName("asleep_min") val asleepMin: Double? = null)

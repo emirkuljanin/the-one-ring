@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.ui.shell
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -7,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.padding
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -27,14 +27,24 @@ import kotlinx.serialization.Serializable
 // Type-safe navigation routes (navigation-compose 2.9, KMP). Destinations follow
 // docs/product.md → App shell. Diagnostics lives under Device.
 @Serializable object TodayRoute
+
 @Serializable object SleepRoute
+
 @Serializable object HeartRoute
+
 @Serializable object Spo2Route
+
 @Serializable object ActivityRoute
+
 @Serializable object DeviceRoute
+
 @Serializable object DiagnosticsRoute
 
-private data class Tab(val route: Any, val label: String, val glyph: String)
+private data class Tab(
+    val route: Any,
+    val label: String,
+    val glyph: String,
+)
 
 // Text glyphs stand in for icons until the design tokens and icon set land in phase 3.
 private val tabs = listOf(
@@ -75,13 +85,20 @@ fun AppShell(container: AppContainer) {
     ) { padding ->
         NavHost(navController, startDestination = TodayRoute, modifier = Modifier.padding(padding)) {
             composable<TodayRoute> {
-                TodayScreen(viewModel { TodayViewModel(container.summaryRepository, container::today) }, isDemo = container.demo)
+                TodayScreen(
+                    viewModel {
+                        TodayViewModel(container.summaryRepository, container::today)
+                    },
+                    isDemo = container.demo,
+                )
             }
             composable<SleepRoute> { ComingSoonScreen("Sleep", "Hypnogram and a 14-night chart") }
             composable<HeartRoute> { ComingSoonScreen("Heart", "Resting HR and HRV trends") }
             composable<Spo2Route> { ComingSoonScreen("SpO2", "Overnight curve and a 30-night trend") }
             composable<ActivityRoute> { ComingSoonScreen("Activity", "Steps and calories") }
-            composable<DeviceRoute> { DeviceScreen(isDemo = container.demo, onDiagnostics = { navController.navigate(DiagnosticsRoute) }) }
+            composable<DeviceRoute> {
+                DeviceScreen(isDemo = container.demo, onDiagnostics = { navController.navigate(DiagnosticsRoute) })
+            }
             composable<DiagnosticsRoute> { CoreStatusScreen(viewModel { CoreStatusViewModel(container.ringCore) }) }
         }
     }

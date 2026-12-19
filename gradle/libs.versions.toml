@@ -17,6 +17,12 @@ androidx-datastore = "1.1.7"             # KMP DataStore Preferences: small sett
 kotlinx-io = "0.9.3"                     # file exists/delete in commonMain (no java.io)
 konsist = "0.18.1"                      # architecture tests (:architecture-tests). Parses Kotlin sources, so KMP source sets work
 junit = "6.1.3"
+detekt = "1.23.8"                       # static analysis (stable line; 2.0 is alpha). No type resolution: parses sources
+spotless = "8.9.0"                      # formatting gate, runs ktlint
+ktlint = "1.8.0"
+roborazzi = "1.82.0"                    # screenshot tests on Robolectric (JVM)
+robolectric = "4.18.1"
+junit4 = "4.13.2"                       # Robolectric + Compose UI test rules are JUnit 4
 
 android-compileSdk = "36"
 android-targetSdk = "36"
@@ -37,6 +43,15 @@ androidx-navigation-compose = { module = "org.jetbrains.androidx.navigation:navi
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
+junit4 = { module = "junit:junit", version.ref = "junit4" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi" }
+compose-ui-test-junit4 = { module = "org.jetbrains.compose.ui:ui-test-junit4", version.ref = "compose-multiplatform" }
+# Jetpack artifact (no CMP equivalent): declares the ComponentActivity that Compose UI tests host in.
+# 1.11.0 is the Jetpack version CMP 1.11.1 pins (see its ui-test-junit4 module metadata).
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version = "1.11.0" }
 
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
@@ -60,3 +75,6 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 gobley-cargo = { id = "dev.gobley.cargo", version.ref = "gobley" }
 gobley-uniffi = { id = "dev.gobley.uniffi", version.ref = "gobley" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }

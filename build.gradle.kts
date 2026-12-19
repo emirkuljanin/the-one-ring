@@ -12,6 +12,49 @@ plugins {
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.gobley.cargo) apply false
     alias(libs.plugins.gobley.uniffi) apply false
+    alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.spotless)
+    alias(libs.plugins.detekt)
+}
+
+// ── Static analysis (ADR 0008) ─────────────────────────────────────────────────
+// spotlessCheck: ktlint formatting for every Kotlin source and build script. `spotlessApply` fixes it.
+// detekt: code smells and complexity, using config/detekt/detekt.yml on top of the defaults.
+// Both run in CI's "static" job and in the pre-push QA (pre-push-qa skill).
+spotless {
+    kotlin {
+        target("**/*.kt")
+        targetExclude("**/build/**", "**/.gradle/**", "**/.kotlin/**")
+        ktlint(libs.versions.ktlint.get())
+    }
+    kotlinGradle {
+        target("**/*.gradle.kts")
+        targetExclude("**/build/**")
+        ktlint(libs.versions.ktlint.get())
+    }
+}
+
+detekt {
+    source.setFrom(
+        fileTree(rootDir) {
+            include("**/src/**/*.kt")
+            exclude("**/build/**")
+        },
+    )
+    config.setFrom(files("config/detekt/detekt.yml"))
+    buildUponDefaultConfig = true
+    parallel = true
+}
+
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    jvmTarget = libs.versions.jvmTarget.get()
+    reports {
+        html.required.set(true)
+        sarif.required.set(true)
+        xml.required.set(false)
+        txt.required.set(false)
+        md.required.set(true)
+    }
 }
 
 // ── Module-graph guard (ADR 0003) ───────────────────────────────────────────────
@@ -29,7 +72,9 @@ subprojects {
             val isTestConfiguration = configuration.name.contains("test", ignoreCase = true)
             configuration.dependencies.withType(ProjectDependency::class.java).forEach { dependency ->
                 val target = dependency.path
-                if (target in forbiddenModuleDependencies[path].orEmpty() && !(target == ":core-testing" && isTestConfiguration)) {
+                if (target in forbiddenModuleDependencies[path].orEmpty() &&
+                    !(target == ":core-testing" && isTestConfiguration)
+                ) {
                     throw GradleException(
                         "Architecture rule broken: $path must not depend on $target " +
                             "(configuration '${configuration.name}'). See docs/adr/0003-module-structure-and-layering.md.",

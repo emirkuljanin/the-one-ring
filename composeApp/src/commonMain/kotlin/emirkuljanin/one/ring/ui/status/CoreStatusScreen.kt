@@ -36,10 +36,12 @@ fun CoreStatusContent(state: CoreStatusUiState, onRetry: () -> Unit, modifier: M
             Text("The One Ring", style = MaterialTheme.typography.headlineMedium)
             when (state) {
                 CoreStatusUiState.Loading -> CircularProgressIndicator()
+
                 is CoreStatusUiState.Content -> {
                     Text(state.coreVersion, style = MaterialTheme.typography.titleMedium)
                     Text("Rust core reachable on ${state.platform}", style = MaterialTheme.typography.bodyMedium)
                 }
+
                 is CoreStatusUiState.Error -> {
                     Text("Rust core unreachable: ${state.message}", color = MaterialTheme.colorScheme.error)
                     Button(onClick = onRetry) { Text("Retry") }

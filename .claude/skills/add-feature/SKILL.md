@@ -65,6 +65,7 @@ gitleaks git --staged
 - iOS: CI (`ios.yml`) compiles it. Keep `iosMain` changes minimal.
 
 ## 6. Finish
+- **Before pushing, run the `pre-push-qa` skill.** The gate blocks the push without it.
 - Update docs: `data-model.md`, `scores.md`, `product.md` (new defaults), `ring-safety.md`, any ADR, the README roadmap, and AGENTS.md **Status** ("Built so far").
 - Reply with these sections:
   - **What changed**

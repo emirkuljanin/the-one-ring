@@ -1,0 +1,13 @@
+#!/bin/sh
+# Warns, but doesn't block, when a pushed commit hasn't passed the pre-push QA (docs/qa.md).
+# Agent pushes are blocked earlier by the Claude Code hook (.claude/settings.json). The owner's
+# own pushes only get this reminder.
+gate="$(git rev-parse --git-dir)/qa-gate"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+  if [ ! -f "$gate/$local_sha" ]; then
+    echo "warning: $(echo "$local_sha" | cut -c1-7) ($local_ref) hasn't passed the pre-push QA." >&2
+    echo "         Ask your agent to run the pre-push-qa skill, or ignore this for a quick fix." >&2
+  fi
+done
+exit 0

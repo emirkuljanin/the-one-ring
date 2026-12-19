@@ -19,6 +19,8 @@ captures/
 *.log
 # Real-data screenshots (synthetic ones go in docs/images/)
 screenshots/
+# Exception: screenshot-test goldens, rendered only from synthetic preview/demo data (ADR 0008)
+!composeApp/src/androidUnitTest/screenshots/
 # Local env / signing
 .env
 .env.*

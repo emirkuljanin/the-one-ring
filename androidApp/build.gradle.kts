@@ -46,6 +46,19 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+
+    // Android Lint across the app and its library modules (ADR 0008). Errors fail the build;
+    // warnings are reported to the QA agents.
+    lint {
+        checkDependencies = true
+        abortOnError = true
+        warningsAsErrors = false
+        sarifReport = true
+        htmlReport = true
+        xmlReport = false
+        // Versions are pinned on purpose (ADR 0002); the toolchain-upgrade skill handles bumps.
+        disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion", "OldTargetApi")
+    }
 }
 
 kotlin {

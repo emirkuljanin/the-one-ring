@@ -13,13 +13,21 @@ class ConventionsTest {
         }.toSet()
         val violations = productionClasses.filter { it.name.endsWith("ViewModel") }.flatMap { vm ->
             buildList {
-                if (vm.packagee?.name?.startsWith("emirkuljanin.one.ring.ui.") != true) add("${vm.name} is not in emirkuljanin.one.ring.ui.<feature>")
+                if (vm.packagee?.name?.startsWith("emirkuljanin.one.ring.ui.") !=
+                    true
+                ) {
+                    add("${vm.name} is not in emirkuljanin.one.ring.ui.<feature>")
+                }
                 if (!vm.hasParentWithName("ViewModel")) add("${vm.name} doesn't extend androidx.lifecycle.ViewModel")
                 val state = vm.name.removeSuffix("ViewModel") + "UiState"
                 if (state !in uiStates) add("${vm.name} has no $state (one sealed UiState per screen)")
             }
         }
-        assertNoViolations("one ViewModel + UiState per screen, in ui/<feature>/", "compose-ui skill -> Screen pattern", violations)
+        assertNoViolations(
+            "one ViewModel + UiState per screen, in ui/<feature>/",
+            "compose-ui skill -> Screen pattern",
+            violations,
+        )
     }
 
     @Test
@@ -36,15 +44,26 @@ class ConventionsTest {
                     }
                 }
             }
-        assertNoViolations("DTO fields are all nullable and default to null", "docs/data-model.md -> Conventions", violations)
+        assertNoViolations(
+            "DTO fields are all nullable and default to null",
+            "docs/data-model.md -> Conventions",
+            violations,
+        )
     }
 
     @Test
     fun `no expect classes, only tiny expect functions and values`() {
-        val violations = Repo.scope.files.flatMap { it.classes(includeNested = true) + it.interfaces(includeNested = true) }
+        val violations = Repo.scope.files.flatMap {
+            it.classes(includeNested = true) +
+                it.interfaces(includeNested = true)
+        }
             .filter { it.hasExpectModifier }
             .map { "${it.name} is an expect class/interface: use an interface + injected implementation" }
-        assertNoViolations("behaviour goes behind interfaces, not expect classes", "AGENTS.md -> Layering; ADR 0003", violations)
+        assertNoViolations(
+            "behaviour goes behind interfaces, not expect classes",
+            "AGENTS.md -> Layering; ADR 0003",
+            violations,
+        )
     }
 
     @Test
@@ -56,8 +75,16 @@ class ConventionsTest {
                 val platform = file.sourceSetName.removeSuffix("Main")
                 file.unixPath.endsWith(".$platform.kt")
             }
-            .map { "${it.relativePath} has `actual` declarations but isn't named Foo.${it.sourceSetName.removeSuffix("Main")}.kt" }
-        assertNoViolations("expect/actual file naming", "kmp-conventions skill -> Interfaces over expect/actual", violations)
+            .map {
+                "${it.relativePath} has `actual` declarations but isn't named Foo.${it.sourceSetName.removeSuffix(
+                    "Main",
+                )}.kt"
+            }
+        assertNoViolations(
+            "expect/actual file naming",
+            "kmp-conventions skill -> Interfaces over expect/actual",
+            violations,
+        )
     }
 
     @Test
@@ -83,9 +110,18 @@ class ConventionsTest {
             .flatMap { file ->
                 buildList {
                     if (Regex("""\bprintln\(""").containsMatchIn(file.text)) add("${file.relativePath} calls println")
-                    if (file.imports.any { it.name == "android.util.Log" }) add("${file.relativePath} imports android.util.Log")
+                    if (file.imports.any {
+                            it.name == "android.util.Log"
+                        }
+                    ) {
+                        add("${file.relativePath} imports android.util.Log")
+                    }
                 }
             }
-        assertNoViolations("log through core/log (redaction, isDebug gating)", "secrets-and-privacy skill -> Logging", violations)
+        assertNoViolations(
+            "log through core/log (redaction, isDebug gating)",
+            "secrets-and-privacy skill -> Logging",
+            violations,
+        )
     }
 }

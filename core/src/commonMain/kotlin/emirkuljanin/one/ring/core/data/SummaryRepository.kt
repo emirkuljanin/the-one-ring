@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
-import kotlinx.serialization.SerializationException
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -65,39 +64,50 @@ class DefaultSummaryRepository(
 
     override suspend fun refresh(): Result<Summary> {
         if (_state.value !is SummaryState.Ready) _state.value = SummaryState.Loading
-        if (!databaseExists()) {
-            _state.value = SummaryState.NoData(NoDataReason.NotPaired)
-            return Result.failure(RingError.NotPaired)
+        val next = load()
+        _state.value = next
+        return when (next) {
+            is SummaryState.Ready -> Result.success(next.summary)
+
+            is SummaryState.Failed -> Result.failure(next.error)
+
+            is SummaryState.NoData -> Result.failure(
+                RingError.NotPaired.takeIf {
+                    next.reason == NoDataReason.NotPaired
+                }
+                    ?: RingError.Query("no data synced yet"),
+            )
+
+            SummaryState.Loading -> Result.failure(RingError.Query("still loading"))
         }
-        val offsetHours = timeZone.offsetAt(clock.now()).totalSeconds / 3600.0
+    }
+
+    private suspend fun load(): SummaryState {
+        if (!databaseExists()) return SummaryState.NoData(NoDataReason.NotPaired)
+        val offsetHours = timeZone.offsetAt(clock.now()).totalSeconds / SECONDS_PER_HOUR
         val json = ringCore.summaryJson(dbPath, offsetHours)
         val dto = try {
             withContext(dispatcher) { JsonFormat.decodeFromString<SummaryDto>(json) }
-        } catch (e: SerializationException) {
-            return fail(RingError.Query("couldn't decode the summary: ${e.message?.take(120)}"))
-        } catch (e: IllegalArgumentException) {
-            return fail(RingError.Query("couldn't decode the summary: ${e.message?.take(120)}"))
+        } catch (e: IllegalArgumentException) { // SerializationException is an IllegalArgumentException
+            return SummaryState.Failed(
+                RingError.Query("couldn't decode the summary: ${e.message?.take(MAX_DETAIL_CHARS)}"),
+            )
         }
-        dto.error?.let { message ->
-            if (message.startsWith(NO_DECODED_EVENTS)) {
-                _state.value = SummaryState.NoData(NoDataReason.NotSynced)
-                return Result.failure(RingError.Query("no data synced yet"))
-            }
+        val error = dto.error ?: return SummaryState.Ready(dto.toDomain())
+        return if (error.startsWith(NO_DECODED_EVENTS)) {
+            SummaryState.NoData(NoDataReason.NotSynced)
+        } else {
             // Upstream errors can include the DB path, so keep only the first clause.
-            return fail(RingError.Query(message.substringBefore(" in /").substringBefore(" — ").take(160)))
+            SummaryState.Failed(
+                RingError.Query(error.substringBefore(" in /").substringBefore(" — ").take(MAX_DETAIL_CHARS)),
+            )
         }
-        val summary = dto.toDomain()
-        _state.value = SummaryState.Ready(summary)
-        return Result.success(summary)
-    }
-
-    private fun fail(error: RingError): Result<Summary> {
-        _state.value = SummaryState.Failed(error)
-        return Result.failure(error)
     }
 
     private companion object {
         /** Upstream's message for a missing or empty DB (oura-summary build_summary). */
         const val NO_DECODED_EVENTS = "no decoded events"
+        const val SECONDS_PER_HOUR = 3600.0
+        const val MAX_DETAIL_CHARS = 160
     }
 }

@@ -38,16 +38,20 @@ class TodayViewModel(
 
 internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when (this) {
     SummaryState.Loading -> TodayUiState.Loading
+
     is SummaryState.NoData -> TodayUiState.Empty(
         when (reason) {
             NoDataReason.NotPaired -> "Not paired yet: pair your ring on the Device tab"
             NoDataReason.NotSynced -> "No data yet: sync your ring"
         },
     )
+
     is SummaryState.Failed -> TodayUiState.Error(error.message ?: "Something went wrong")
-    is SummaryState.Ready -> summary.lastNight
-        ?.let { TodayUiState.Content(it.toCard(today)) }
-        ?: TodayUiState.Empty("No nights yet: wear your ring to sleep, then sync")
+
+    is SummaryState.Ready ->
+        summary.lastNight
+            ?.let { TodayUiState.Content(it.toCard(today)) }
+            ?: TodayUiState.Empty("No nights yet: wear your ring to sleep, then sync")
 }
 
 internal fun Night.toCard(today: LocalDate) = LastNightCard(

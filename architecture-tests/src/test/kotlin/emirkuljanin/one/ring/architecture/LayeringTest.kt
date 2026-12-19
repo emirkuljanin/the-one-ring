@@ -23,7 +23,11 @@ class LayeringTest {
             .filterNot { it.name == "AppContainer" }
             .filter { file -> file.imports.any { it.name.startsWith(ffi) } }
             .map { "${it.relativePath} imports $ffi (only AppContainer may wire RustRingCore)" }
-        assertNoViolations("UI and app code depend on RingCore, not its implementation", "architecture skill -> Wiring", violations)
+        assertNoViolations(
+            "UI and app code depend on RingCore, not its implementation",
+            "architecture skill -> Wiring",
+            violations,
+        )
     }
 
     @Test
@@ -35,7 +39,11 @@ class LayeringTest {
                 file.imports.map { it.name }.filter { name -> forbidden.any(name::startsWith) }
                     .map { "${file.relativePath} imports $it" }
             }
-        assertNoViolations("commonMain uses no platform APIs (put them behind a seam)", "kmp-conventions skill -> Source sets", violations)
+        assertNoViolations(
+            "commonMain uses no platform APIs (put them behind a seam)",
+            "kmp-conventions skill -> Source sets",
+            violations,
+        )
     }
 
     @Test
@@ -47,7 +55,11 @@ class LayeringTest {
                     .filter { it.startsWith("emirkuljanin.one.ring.core.data.dto") || it.startsWith(ffi) }
                     .map { "${file.relativePath} imports $it" }
             }
-        assertNoViolations("ViewModels and screens use domain models and RingCore only", "compose-ui skill -> Screen pattern", violations)
+        assertNoViolations(
+            "ViewModels and screens use domain models and RingCore only",
+            "compose-ui skill -> Screen pattern",
+            violations,
+        )
     }
 
     @Test
@@ -55,6 +67,10 @@ class LayeringTest {
         val violations = Repo.production
             .filter { file -> file.imports.any { it.name.startsWith("emirkuljanin.one.ring.core.testing") } }
             .map { "${it.relativePath} imports :core-testing" }
-        assertNoViolations("fakes are test-only; production uses Unavailable* stubs", "docs/product.md -> Building ahead", violations)
+        assertNoViolations(
+            "fakes are test-only; production uses Unavailable* stubs",
+            "docs/product.md -> Building ahead",
+            violations,
+        )
     }
 }

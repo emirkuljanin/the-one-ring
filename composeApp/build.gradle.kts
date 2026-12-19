@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization) // type-safe navigation routes (@Serializable)
+    alias(libs.plugins.roborazzi) // screenshot tests (ADR 0008)
 }
 
 val isMacHost = System.getProperty("os.name").startsWith("Mac")
@@ -46,6 +47,15 @@ kotlin {
             implementation(projects.coreTesting)
             implementation(libs.kotlin.test)
         }
+        // UI and screenshot tests: Compose on Robolectric, in the JVM (testing skill).
+        androidUnitTest.dependencies {
+            implementation(libs.junit4)
+            implementation(libs.robolectric)
+            implementation(libs.compose.ui.test.junit4)
+            implementation(libs.roborazzi)
+            implementation(libs.roborazzi.compose)
+            implementation(libs.roborazzi.junit.rule)
+        }
     }
 }
 
@@ -61,4 +71,19 @@ android {
         sourceCompatibility = JavaVersion.toVersion(libs.versions.jvmTarget.get())
         targetCompatibility = JavaVersion.toVersion(libs.versions.jvmTarget.get())
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true // Robolectric needs merged resources for Compose
+    }
+}
+
+// Golden images live next to the tests and are committed. They come from synthetic preview data only.
+// Record: ./gradlew :composeApp:recordRoborazziDebug   Verify (CI): ./gradlew :composeApp:verifyRoborazziDebug
+roborazzi {
+    outputDir.set(file("src/androidUnitTest/screenshots"))
+}
+
+dependencies {
+    // Compose UI tests on Robolectric need a host ComponentActivity in the debug manifest.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
