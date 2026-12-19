@@ -141,7 +141,7 @@ gitleaks git --staged                         # before every commit
 | `release-and-readme` | Versioning, changelog, README, screenshots |
 
 ## Status (update when it changes)
-- **Phase 1 is done on Android** (2026-12-18): `core_version()` renders on the emulator. The iOS half is pending the first `ios.yml` run on GitHub.
+- **Phase 1 is done on Android and iOS.** `core_version()` renders on the Android emulator (2026-12-18) and on the iOS simulator in CI (2026-12-19). Both CI workflows are green.
 - **Next: phase 2.** BLE transport, `KeyVault`, pair + sync through `RingCore`, `SyncCoordinator`, and a basic summary screen. Plus an `enable_measurements` export (tier 2, needs approval).
 - **Built so far** (check this before building prerequisites):
   - **Exists:**

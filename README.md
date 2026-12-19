@@ -2,7 +2,9 @@
 
 A personal **Kotlin Multiplatform** app (Android + iOS) for the Oura Ring 5. It syncs **directly from the ring over Bluetooth LE**, with no Oura cloud and no subscription. It keeps all data on the phone and shows sleep, heart rate, HRV, SpO2, activity and long-term trends, with its own transparent scores.
 
-> **Status:** phase 1 of 5. The project scaffold works, and Kotlin calls the Rust core on Android. See the [roadmap](#roadmap).
+> **Status:** phase 1 of 5 is done. Kotlin calls the Rust core on Android and iOS, and CI is green. See the [roadmap](#roadmap).
+
+[![android](https://github.com/emirkuljanin/the-one-ring/actions/workflows/android.yml/badge.svg)](https://github.com/emirkuljanin/the-one-ring/actions/workflows/android.yml) [![ios](https://github.com/emirkuljanin/the-one-ring/actions/workflows/ios.yml/badge.svg)](https://github.com/emirkuljanin/the-one-ring/actions/workflows/ios.yml)
 
 > Not affiliated with, endorsed by or connected to Oura Health Oy. "Oura" is their trademark and is used here only to describe compatible hardware. This is a personal project, not a medical device, and nothing it shows is medical advice.
 
@@ -31,7 +33,7 @@ cd rust && cargo test                # Rust unit tests
 iOS builds need macOS and Xcode. CI compiles the iOS targets on every push.
 
 ## Roadmap
-1. ✅ Scaffold, plus a Rust ↔ Kotlin round trip (`core_version()`)
+1. ✅ Scaffold, plus a Rust ↔ Kotlin round trip (`core_version()`) on Android and iOS (built on CI)
 2. Android BLE transport, pair and sync, a basic summary screen, and enabling HR/SpO2 measurement (with approval)
 3. The real UI: Today, Sleep, Heart/HRV, SpO2, Activity, Device/Sync
 4. iOS: CoreBluetooth transport, Keychain and the Xcode host
