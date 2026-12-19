@@ -8,7 +8,7 @@ To change a default, the owner edits this file. An agent may add new defaults he
 
 **Ask the owner first (hard stops), and only for these:**
 1. Sending a **tier 2 or tier 3** command to the ring, or exporting a new one (`docs/ring-safety.md`).
-2. The **first real `pair()`** on the ring, and anything that depends on the open bonding decision in ADR 0004.
+2. The **first real `pair()`** on the ring. Pairing day waits until both the Android and the iOS pairing flows are built (ADR 0004), and runs only with the owner present.
 3. Deleting or overwriting the owner's data on a device (DB restore or wipe, key deletion).
 4. Changing a **non-negotiable** in `AGENTS.md`, or superseding an accepted ADR. That includes relaxing or deleting an architecture rule in `:architecture-tests` (ADR 0007).
 5. Installing a new tool on the machine, or bumping a pinned toolchain version.
@@ -85,7 +85,7 @@ The screen can be built at any time. **An agent never runs it against the real r
    - "Ring was factory-reset in the official Oura app"
    - "Official app uninstalled"
    - "Ring is on its charger"
-   - "Every phone that needs access gets paired now" (ADR 0004 bonding note)
+   - "Both phones are bonding now: Pixel and iPhone" (ADR 0004 pairing day)
 2. **Permissions:** the `BlePermissions` seam, with a rationale.
 3. **Scan:** `RingTarget.AnyResetRing`, 20 s timeout. Then **Bond:** the OS dialog ("accept the pairing request").
 4. **Confirm:** `RingCore.readSerial`, then "Install a new key on ring …1234?". Then follow the store-first order (`ring-safety` skill): mint → `KeyVault.store` → `pair(existingKey = key)`.

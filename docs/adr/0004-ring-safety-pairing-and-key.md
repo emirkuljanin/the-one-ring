@@ -1,6 +1,6 @@
 # 0004. Ring safety, pairing and the auth key
 
-- Status: Accepted (one item still open, listed below)
+- Status: Accepted. Updated 2026-12-19: the bonding question is decided, and pairing is store-first (see "Updates")
 - Date: 2026-12-18
 
 ## Context
@@ -22,16 +22,27 @@
    - The app then forces a one-time "back up your key" step, so the user can copy it to a password manager.
    - An import-key flow restores it after a reinstall.
    - The key never appears in logs, crash reports, analytics, git or the database.
-4. **Pairing order:** pair a freshly reset ring with `pair(None)`. Re-pairing a reset ring with a key we already hold uses `pair(existing_key)`, so the history stays attributable.
+4. **Pairing order:** ~~pair a freshly reset ring with `pair(None)`~~. Replaced by store-first pairing, see Updates. Re-pairing a reset ring with a key we already hold uses `pair(existing_key)`, so the history stays attributable.
 
-## Open: bonding the iPhone
+## Bonding the iPhone (was open; decided 2026-12-19, see Updates)
 The iPhone is the user's main phone, but the iOS app is built later on a Mac. After the first self-pairing, the official app can no longer talk to the ring, so it cannot reset it again. Adding the iPhone later then needs one of these:
 - **(a)** Bond the iPhone in the same post-reset window, using a generic BLE tool, before the iOS app exists. This is not verified to work.
 - **(b)** Later, reset with the dock procedure. This is documented only for Ring 4 docks.
 - **(c)** Later, run a one-off reset through our own code, which needs a Tier 3 approval.
 - **(d)** Delay the first self-pairing until the iOS transport exists.
 
-Decide before phase 2 pairing.
+Decided: **(d)**. See Updates.
+
+## Updates (2026-12-19)
+- **Bonding: option (d).** The ring stays on the official Oura app until **both** the Android and the iOS pairing flows are built. Until then, phases 2–4 are built and verified against demo mode and fakes. The only on-device tests are tier 0 ones, such as "Test connection", and they are expected to be refused while the ring is provisioned to Oura.
+  - **Why:** the iPhone is the owner's main phone. Waiting avoids an unverified iPhone bond (a) and a second reset (b, c). The work is expected to move fast.
+  - **Pairing day** (owner present; the MacBook Air is needed to install the iOS build):
+    1. Optionally sync in the Oura app. Then factory-reset the ring there, and uninstall the Oura app on **both** phones.
+    2. On both phones, forget any old Oura Bluetooth entry. With the ring on its charger, **bond both phones while the ring is still freshly reset.** Each app's pairing flow reaches the OS bond step (`BondRequired`) before any key is installed.
+    3. Pair from one phone with store-first pairing, then back up the key to a password manager.
+    4. On the other phone, use the key-import flow (no new key, no second reset).
+    5. Sync both, then enable measurements (tier 2, approved on the day).
+- **Store-first pairing replaces decision 4:** `readSerial` → `mintKeyHex` → `KeyVault.store` → `pair(existingKey = key)`. Never `pair(None)`: a verification failure after `set_auth_key` would otherwise lose the only copy of the key. `:architecture-tests` enforces this (ADR 0007).
 
 ## Consequences
 - Normal sync and display never require a dangerous command.

@@ -11,7 +11,7 @@ This file is the single source of truth for every AI coding agent (Claude Code, 
 - **Don't ask the owner what a request means.** Resolve it with [`docs/product.md`](docs/product.md): screen specs, feature defaults and building ahead. Build it, then list your choices under "Decisions I made" in the reply.
 - **Ask only at the hard stops** listed in `docs/product.md` → "When to ask":
   - tier 2 or 3 ring commands
-  - the first real pairing, and the ADR 0004 bonding decision
+  - the first real pairing (pairing day waits until both Android and iOS pairing are built: ADR 0004)
   - deleting or overwriting device data
   - changing a non-negotiable or an accepted ADR
   - new tools or pinned version bumps
@@ -159,5 +159,5 @@ gitleaks git --staged                         # before every commit
   - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.
   - The Pixel 7 Pro (API 36.1) is **attached over USB** for testing (adb device `27141FDH30002M`). The app is installed on it. Running "Test connection" (tier 0) on it is allowed.
   - The Pixel is not bonded to the ring.
-  - On-device sync tests are impossible until the owner resets the ring (official app) and approves the first `pair()`.
-- **Open decision:** how the iPhone gets bonded (ADR 0004, "Open"). This is a hard stop before the first pairing.
+  - On-device sync tests are impossible until pairing day. Never suggest resetting the ring before then.
+- **Pairing day is deferred** (ADR 0004, decision d). The ring stays on the official Oura app until both the Android and the iOS pairing flows exist. Build and verify everything against demo mode and fakes. On pairing day the owner resets the ring, both phones bond, one pairs, and the other imports the key.

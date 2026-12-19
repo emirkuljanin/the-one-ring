@@ -10,7 +10,7 @@ The full table is in `docs/ring-safety.md`, and the decisions are in ADR 0004. T
 ## Hard stops: ask the owner in chat first, every time
 - Any **tier 3** action: factory reset (`1a 00`), DFU, firmware, flight mode, soft reset, `rdata_clear`. These are not exported. Exporting one needs a new ADR **and** the owner's go-ahead.
 - Any **tier 2** action: features (`set_feature_mode` and others), capture modes, profile writes, exercise start/stop, rdata configure. Ask before exporting it, and again before running it on the real ring.
-- The **first real `pair()`**, plus the open ADR 0004 bonding decision. Check AGENTS.md "Hardware state" first: if the ring hasn't been reset, pairing is impossible, so say so.
+- The **first real `pair()`**. It happens only on pairing day (ADR 0004 → Updates), after both the Android and the iOS pairing flows exist, with the owner present. Before that, never suggest resetting the ring.
 
 Approval wording (one action, its target and its effect, in plain words):
 > I'd like to run **enable HR + SpO2 measurement** on your ring (serial …1234). It changes what the ring measures (tier 2), and the same command reverses it. OK to run it once now?
@@ -27,7 +27,7 @@ An approval covers that one action on that one occasion.
 - Reading the database (no ring I/O at all).
 
 ## Factory-reset policy
-Only the official Oura app resets the ring (the owner's decision). After the first self-pairing, the official app can't reach the ring. Any later reset path is an open decision in ADR 0004. Raise it; never improvise one.
+Only the official Oura app resets the ring (the owner's decision). After the first self-pairing, the official app can't reach the ring. The plan is to bond both phones in the single reset window (ADR 0004 → Updates), so no later reset is planned. Never improvise one.
 
 ## Key lifecycle
 1. **Store first, then pair.**

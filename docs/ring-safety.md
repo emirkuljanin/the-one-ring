@@ -36,7 +36,7 @@ This page covers what this app may send to the ring, and when. The decision behi
 ## Bonding
 - OS-level BLE bonding is not a ring command. It happens through the phone's pairing dialog when the ring demands encryption.
 - A freshly reset ring accepts bonds from any host. Once provisioned, it drops hosts that are not bonded. So bond every phone that needs access during the post-reset window, as part of the owner-approved first pairing.
-- The open question about the iPhone is in ADR 0004.
+- Pairing day (ADR 0004 → Updates): both phones bond in the same post-reset window, one pairs, and the other imports the key.
 
 ## Before touching hardware
 - Tests never talk to a real ring. Use the scripted `BleWriter` in Rust or a fake `RingTransport` in Kotlin.
