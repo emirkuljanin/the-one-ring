@@ -12,7 +12,7 @@ To change a default, the owner edits this file. An agent may add new defaults he
 3. Deleting or overwriting the owner's data on a device (DB restore or wipe, key deletion).
 4. Changing a **non-negotiable** in `AGENTS.md`, or superseding an accepted ADR. That includes relaxing or deleting an architecture rule in `:architecture-tests` (ADR 0007).
 5. Installing a new tool on the machine, or bumping a pinned toolchain version.
-6. Committing, pushing, tagging or publishing anything.
+6. Tagging, creating releases, or publishing anywhere other than this GitHub repo. Commits and pushes to `main` are allowed (AGENTS.md → Git workflow).
 
 **Decide yourself for everything else**, including:
 - what a vague request means (use the screen specs below)

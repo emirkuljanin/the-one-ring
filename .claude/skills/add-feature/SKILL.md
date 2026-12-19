@@ -72,4 +72,4 @@ gitleaks git --staged
   - **Verified** / **Not verified**
   - **KMP notes** (1–3 sentences)
   - any hard-stop question, last
-- Don't commit or push unless asked.
+- Commit and push following AGENTS.md → Git workflow: run the standard check first, then check that CI goes green.

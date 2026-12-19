@@ -16,11 +16,6 @@ pluginManagement {
     }
 }
 
-plugins {
-    // Lets Gradle download the JDK it needs (gradle/gradle-daemon-jvm.properties).
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-}
-
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -35,6 +30,9 @@ dependencyResolutionManagement {
     }
 }
 
+// The JDK Gradle runs on (21) is described in gradle/gradle-daemon-jvm.properties, which includes
+// download URLs, so Gradle can provision it without any resolver plugin. To regenerate it:
+// `./gradlew updateDaemonJvm --jvm-version=21` (temporarily add the foojay-resolver-convention plugin).
 include(":core")
 include(":core-testing")
 include(":composeApp")

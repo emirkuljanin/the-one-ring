@@ -15,7 +15,7 @@ This file is the single source of truth for every AI coding agent (Claude Code, 
   - deleting or overwriting device data
   - changing a non-negotiable or an accepted ADR
   - new tools or pinned version bumps
-  - commit, push or publish
+  - tags, releases, or publishing anywhere other than this repo (commits and pushes to `main` are allowed: see "Git workflow")
 
 ## Non-negotiables
 1. **Ring safety.** Never call, add or export a factory reset, DFU, firmware, flight-mode, soft-reset or `rdata_clear` command. Tier 2 commands (features, profile, capture modes) need the owner's approval. See `docs/ring-safety.md` and the `ring-safety` skill.
@@ -109,6 +109,12 @@ gitleaks git --staged                         # before every commit
 - [ ] Privacy: no key, no real data, gitleaks clean
 - [ ] UI checked on the emulator in demo mode. BLE or ring changes checked on the phone, or flagged as untested on hardware
 - [ ] Reply lists **Decisions I made**, what was verified and what wasn't, and the KMP notes
+
+## Git workflow
+- **Commits:** a precise title line, then a blank line and a few short `- ` bullets of what was added or changed. **No `Co-Authored-By` or other attribution trailers.** The author is `Emir Kuljanin <emirkuljanin@gmail.com>` (set in this repo's local git config). Never use another email.
+- **Pushing to `main` is allowed.** Run the standard check and let the gitleaks pre-commit hook pass first. Never use `--no-verify`, force-push or rewrite pushed history.
+- **Fixing a failing GitHub build is in scope, with no need to ask.** Read the failed job log (`gh run view <id> --log-failed`), fix the root cause, push, and confirm the next run. Don't relax an architecture rule or a pin to make it pass (hard stop).
+- Repo: https://github.com/emirkuljanin/the-one-ring (public). CI: `android.yml` (ubuntu) and `ios.yml` (macOS).
 
 ## Glossary
 - **Key backup:** showing or copying the ring auth key once, so the owner can store it in a password manager.
