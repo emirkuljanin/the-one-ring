@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash scripts/qa-gate.sh hook"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/qa-gate.sh\" hook"
           }
         ]
       }

@@ -1,13 +1,23 @@
 #!/bin/sh
-# Warns, but doesn't block, when a pushed commit hasn't passed the pre-push QA (docs/qa.md).
-# Agent pushes are blocked earlier by the Claude Code hook (.claude/settings.json). The owner's
-# own pushes only get this reminder.
-gate="$(git rev-parse --git-dir)/qa-gate"
+# Second layer of the pre-push QA gate (docs/qa.md, ADR 0008). It checks the commits actually
+# being pushed, so it can't be fooled by how the command was written, or by a commit made in the
+# same command.
+#   - An AI agent push (CLAUDECODE=1, set by Claude Code in its shells) is BLOCKED unless each
+#     pushed tip has a QA pass marker.
+#   - The owner's own push only gets a warning.
+gate="$(git rev-parse --absolute-git-dir)/qa-gate"
+status=0
 while read -r local_ref local_sha remote_ref remote_sha; do
   case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
-  if [ ! -f "$gate/$local_sha" ]; then
-    echo "warning: $(echo "$local_sha" | cut -c1-7) ($local_ref) hasn't passed the pre-push QA." >&2
+  [ -f "$gate/$local_sha" ] && continue
+  short=$(echo "$local_sha" | cut -c1-7)
+  if [ "${CLAUDECODE:-}" = "1" ]; then
+    echo "QA gate: agent push refused. $short ($local_ref) has no passing QA record." >&2
+    echo "         Run the pre-push-qa skill, then record the pass (scripts/qa-gate.sh record)." >&2
+    status=1
+  else
+    echo "warning: $short ($local_ref) hasn't passed the pre-push QA." >&2
     echo "         Ask your agent to run the pre-push-qa skill, or ignore this for a quick fix." >&2
   fi
 done
-exit 0
+exit $status

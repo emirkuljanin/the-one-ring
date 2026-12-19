@@ -23,14 +23,30 @@ default_base() {
 cmd="${1:-}"
 case "$cmd" in
   hook)
+    # First layer: it stops an agent before the push runs. The second layer is .githooks/pre-push,
+    # which checks the commits actually being pushed.
     input="$(cat)"
-    # Only `git push` matters. Other commands, including ones that merely mention pushing, pass.
-    if ! grep -Eq '(^|[[:space:];&|(`"])git(\.exe)?[[:space:]]+(-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?[[:space:]]+)*push([[:space:]"]|$)' <<<"$input"; then
+    # Look only at tool_input.command, not the description. If the JSON can't be parsed, match
+    # the raw input, which fails closed.
+    cmdline="$(perl -MJSON::PP -0777 -e 'binmode STDOUT, ":encoding(UTF-8)"; my $in = do { local $/; <STDIN> };
+      my $c = eval { decode_json($in)->{tool_input}{command} }; print defined $c ? $c : $in' <<<"$input")" \
+      || cmdline="$input"
+    # A git push anywhere: on any line, after any separator, via any git path (/usr/bin/git,
+    # "C:\...\git.exe"), after options such as -C <dir> or -c k=v. The text of -m messages is
+    # ignored. Other mentions of "git push" inside strings block (fail closed), so keep it out of
+    # heredoc commit messages.
+    if ! perl -0777 -e 'my $s = do { local $/; <STDIN> };
+      $s =~ s/(?:-m|--message)(?:\s+|=)(?:"(?:[^"\\]|\\.)*"|\x27[^\x27]*\x27)//g;
+      exit($s =~ /(?:^|[^\w.-])git(?:\.exe)?["\x27]?\s+(?:-\S+(?:\s+(?:"[^"]*"|\x27[^\x27]*\x27|[^-\s]\S*))?\s+)*push\b/ ? 0 : 1)' \
+      <<<"$cmdline"; then
       exit 0
     fi
-    grep -q -- '--dry-run' <<<"$input" && exit 0
-    sha="$(head_sha)"
-    if [[ -f "$(gate_dir)/$sha" ]]; then
+    # From here on, any failure blocks: only exit code 2 stops the tool call.
+    trap 'echo "QA gate: internal error; push blocked" >&2; exit 2' ERR
+    root="${CLAUDE_PROJECT_DIR:-$PWD}"
+    sha="$(git -C "$root" rev-parse HEAD 2>/dev/null)" || { echo "QA gate: can't read HEAD in $root; push blocked" >&2; exit 2; }
+    gate="$(git -C "$root" rev-parse --absolute-git-dir)/qa-gate"
+    if [[ -f "$gate/$sha" ]]; then
       exit 0
     fi
     {
