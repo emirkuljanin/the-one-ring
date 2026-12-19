@@ -106,4 +106,6 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 
 | JSON | DTO | Domain model | Status |
 |---|---|---|---|
-| `summary_json` | `SummaryDto` (partial) | — | to create (first data feature) |
+| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights` | `Summary` (`mainSleeps`, `lastNight`) | built (phase 2, step 1) |
+| `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `efficiency` | `Night` | built |
+| `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |

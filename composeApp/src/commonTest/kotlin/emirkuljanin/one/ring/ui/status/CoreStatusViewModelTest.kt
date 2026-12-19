@@ -43,6 +43,8 @@ class CoreStatusViewModelTest {
         val core = object : RingCore {
             override suspend fun coreVersion(): String =
                 if (fail) error("native library missing") else "ring-bridge 1.2.3"
+
+            override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String = "{}"
         }
         val viewModel = CoreStatusViewModel(core)
         advanceUntilIdle()

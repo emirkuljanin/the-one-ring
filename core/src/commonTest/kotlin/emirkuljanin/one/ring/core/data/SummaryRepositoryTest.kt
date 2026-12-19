@@ -1,0 +1,104 @@
+package emirkuljanin.one.ring.core.data
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
+import emirkuljanin.one.ring.core.testing.FakeRingCore
+import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.toInstant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+@OptIn(ExperimentalTime::class)
+class SummaryRepositoryTest {
+    private val zone: TimeZone = TimeZone.UTC
+    private val fixedClock = object : Clock {
+        override fun now(): Instant = LocalDateTime(FIXTURE_TODAY, LocalTime(9, 0)).toInstant(zone)
+    }
+
+    private fun repo(core: FakeRingCore, dbExists: Boolean = true, timeZone: TimeZone = zone) =
+        DefaultSummaryRepository(core, "/data/ring.db", { dbExists }, fixedClock, timeZone, Dispatchers.Unconfined)
+
+    @Test
+    fun decodesSyntheticSummaryIntoMainSleeps() = runTest {
+        val core = FakeRingCore(summary = syntheticSummaryJson(nights = 30))
+        val repository = repo(core)
+
+        val summary = repository.refresh().getOrThrow()
+
+        assertIs<SummaryState.Ready>(repository.state.value)
+        assertEquals(29, summary.mainSleeps.size, "30 nights minus the generated gap 17 days ago")
+        assertEquals(FIXTURE_TODAY, summary.lastNight?.wakeDate)
+        assertTrue(summary.nights.size > summary.mainSleeps.size, "naps are kept but aren't main sleeps")
+    }
+
+    @Test
+    fun missingDatabaseIsNotPairedNotAnError() = runTest {
+        val core = FakeRingCore()
+        val repository = repo(core, dbExists = false)
+
+        repository.refresh()
+
+        assertEquals(SummaryState.NoData(NoDataReason.NotPaired), repository.state.value)
+        assertTrue(core.summaryCalls.isEmpty(), "Rust must not be asked to open a missing DB")
+    }
+
+    @Test
+    fun upstreamNoDecodedEventsIsNotSynced() = runTest {
+        val core = FakeRingCore(summary = """{"error":"no decoded events in /data/ring.db — run oura sync first"}""")
+        val repository = repo(core)
+
+        repository.refresh()
+
+        assertEquals(SummaryState.NoData(NoDataReason.NotSynced), repository.state.value)
+    }
+
+    @Test
+    fun otherErrorsFailWithoutLeakingThePath() = runTest {
+        val core = FakeRingCore(summary = """{"error":"database is locked in /data/user/0/emirkuljanin.one.ring/files/ring.db"}""")
+        val repository = repo(core)
+
+        repository.refresh()
+
+        val failed = assertIs<SummaryState.Failed>(repository.state.value)
+        assertIs<RingError.Query>(failed.error)
+        assertTrue("/data/" !in failed.error.message.orEmpty(), failed.error.message)
+    }
+
+    @Test
+    fun brokenJsonFails() = runTest {
+        val repository = repo(FakeRingCore(summary = "not json"))
+
+        repository.refresh()
+
+        assertIs<SummaryState.Failed>(repository.state.value)
+    }
+
+    @Test
+    fun unknownKeysAndMissingFieldsAreTolerated() = runTest {
+        val core = FakeRingCore(summary = """{"brand_new":1,"nights":[{"wake_ymd":"2026-12-18","in_bed_h":7.5,"future":{"x":1}},{"in_bed_h":8}]}""")
+        val summary = repo(core).refresh().getOrThrow()
+
+        assertEquals(1, summary.nights.size, "a night without a wake date is dropped")
+        assertEquals(null, summary.lastNight?.restingHrBpm)
+    }
+
+    @Test
+    fun passesFractionalTimeZoneOffsets() = runTest {
+        val core = FakeRingCore()
+        repo(core, timeZone = UtcOffset(hours = 5, minutes = 30).asTimeZone()).refresh()
+
+        assertEquals(5.5, core.summaryCalls.single().second)
+    }
+}

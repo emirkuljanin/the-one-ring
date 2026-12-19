@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.core.ffi
 
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.ffi.bindings.coreVersion as ffiCoreVersion
+import emirkuljanin.one.ring.core.ffi.bindings.summaryJson as ffiSummaryJson
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,4 +18,7 @@ class RustRingCore(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : RingCore {
     override suspend fun coreVersion(): String = withContext(dispatcher) { ffiCoreVersion() }
+
+    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
+        withContext(dispatcher) { ffiSummaryJson(dbPath, tzOffsetHours) }
 }

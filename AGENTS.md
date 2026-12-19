@@ -146,18 +146,19 @@ gitleaks git --staged                         # before every commit
 - **Built so far** (check this before building prerequisites):
   - **Exists:**
     - Rust `ring-bridge`: queries, `mint_key_hex`, `RingSession` (`read_serial`, `pair`, `sync`)
-    - `RingCore` with only `coreVersion()`, and `RustRingCore`
+    - `RingCore` (`coreVersion`, `summaryJson`), `RustRingCore`, and `DemoRingCore` + `SyntheticSummary` (demo mode; debug builds start in it)
+    - the data path: `SummaryDto`/`NightDto`/`NightMetricsDto`, `Summary`/`Night` with main-sleep selection, and `SummaryRepository` (`SummaryState`, missing-DB and no-data handling)
+    - the nav shell (`ui/shell/AppShell`, 6 tabs, type-safe routes): Today has the "last night" card, Device has Coming soon cards + Diagnostics, and the other tabs are Coming soon
     - `RingError`, `JsonFormat`, `AppPaths`
     - `AppContainer(paths, isDebug, demo, ringCore)`, owned by `OneRingApplication` (Android) and `MainViewController` (iOS)
-    - `App(container)` showing `CoreStatusScreen` (the screen template: `ui/status/`)
-    - the `:core-testing` module with `FakeRingCore`
-    - catalog entries for navigation-compose, kotlinx-datetime and DataStore
+    - `App(container)` hosting `AppShell`. The screen templates are `ui/status/` and `ui/today/`
+    - the `:core-testing` module: `FakeRingCore`, `FakeSummaryRepository`, `syntheticSummaryJson`, `FIXTURE_TODAY`
+    - catalog entries for navigation-compose (in use), kotlinx-datetime and kotlinx-io (in use), and DataStore
     - `:architecture-tests` (Konsist, 20 rules) wired into `preBuild`, the module-graph guard and the gitleaks pre-commit hook (ADR 0007)
     - the serialization plugin on `:composeApp`
   - **Not yet:**
-    - `RingCore` query and session members
-    - DTOs, repositories, `SyncCoordinator`, stores, `KeyVault`, `Log`/`Redact`
-    - demo mode (`DemoRingCore`, `SyntheticSummary`), the nav shell
+    - more `RingCore` members (sessions, `hourlyHrJson`, `quickSummaryJson`), `SyncCoordinator`, stores, `KeyVault`, `Log`/`Redact`
+    - the runtime demo toggle (`SwitchingRingCore`) and real tab icons (text glyphs for now)
     - every seam and its `Unavailable*` stub
     - BLE transport, BLE manifest permissions
   - The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).

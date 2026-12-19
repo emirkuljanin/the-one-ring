@@ -1,8 +1,17 @@
 package emirkuljanin.one.ring.ui
 
 import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
+import emirkuljanin.one.ring.core.data.SummaryRepository
+import emirkuljanin.one.ring.core.demo.DemoRingCore
 import emirkuljanin.one.ring.core.ffi.RustRingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.core.platform.fileExists
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /**
  * Manual dependency injection: the app's single object graph, **app-scoped**.
@@ -16,17 +25,29 @@ import emirkuljanin.one.ring.core.platform.AppPaths
  *   constructor parameters. Until a seam's real implementation exists, its default is the
  *   `Unavailable*` stub from `:core`, which throws `RingError.NotBuiltYet`. Never use a
  *   `:core-testing` fake here.
- * - Demo mode: when [demo] is true, [ringCore] becomes `DemoRingCore` (synthetic data; see
- *   docs/product.md "Demo mode"). The first feature that needs demo data creates `DemoRingCore`.
  *
  * @param isDebug true in debug builds (Android `BuildConfig.DEBUG`, iOS `Platform.isDebugBinary`).
  *   It gates payload logging and the demo default.
- * @param demo synthetic data instead of the ring. Defaults to [isDebug] until a ring is paired
- *   (`PairedRingStore` decides once it exists).
+ * @param demo synthetic data instead of the ring (docs/product.md → Demo mode). It defaults
+ *   to [isDebug] until a ring is paired; `PairedRingStore` decides once it exists.
  */
+@OptIn(ExperimentalTime::class)
 class AppContainer(
     val paths: AppPaths,
     val isDebug: Boolean,
     val demo: Boolean = isDebug,
-    val ringCore: RingCore = RustRingCore(),
-)
+    val clock: Clock = Clock.System,
+    val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    val ringCore: RingCore = if (demo) DemoRingCore(RustRingCore(), clock, timeZone) else RustRingCore(),
+) {
+    val summaryRepository: SummaryRepository = DefaultSummaryRepository(
+        ringCore = ringCore,
+        dbPath = paths.dbPath,
+        databaseExists = { demo || fileExists(paths.dbPath) },
+        clock = clock,
+        timeZone = timeZone,
+    )
+
+    /** Today's local date, the anchor for "last night" and every trend window. */
+    fun today(): LocalDate = clock.todayIn(timeZone)
+}

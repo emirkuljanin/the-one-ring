@@ -80,6 +80,7 @@ kotlin {
             api(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
             api(libs.kotlinx.datetime) // api: domain models expose LocalDate/Instant
+            implementation(libs.kotlinx.io.core)
         }
         commonTest.dependencies {
             implementation(projects.coreTesting)

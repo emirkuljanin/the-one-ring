@@ -1,0 +1,91 @@
+package emirkuljanin.one.ring.ui.today
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.NoDataReason
+import emirkuljanin.one.ring.core.data.SummaryState
+import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
+import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.ExperimentalTime
+
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
+class TodayViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun night(date: LocalDate) = Night(
+        wakeDate = date, startUnixS = 0, endUnixS = 0, inBedHours = 7.8, asleepMin = 432.0,
+        efficiencyPct = 92.4, restingHrBpm = 51.6, hrvRmssdMs = 47.5, spo2Percent = 96.0,
+    )
+
+    @Test
+    fun showsLastNightCard() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(nextRefresh = SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
+        val vm = TodayViewModel(repo) { FIXTURE_TODAY }
+        advanceUntilIdle()
+
+        val card = assertIs<TodayUiState.Content>(vm.state.value).lastNight
+        assertEquals("Last night", card.title)
+        assertEquals("7 h 12 min", card.asleep)
+        assertEquals("7 h 48 min", card.inBed)
+        assertEquals("92 %", card.efficiency)
+        assertEquals("52 bpm", card.restingHr)
+        assertEquals("48 ms", card.hrv)
+        assertEquals(1, repo.refreshCalls)
+    }
+
+    @Test
+    fun labelsAnOlderNightWithItsDate() {
+        val older = night(LocalDate(2026, 12, 14))
+        assertEquals("Night to Mon 14 Dec", older.toCard(FIXTURE_TODAY).title)
+    }
+
+    @Test
+    fun notPairedIsAnExplainedEmptyState() = runTest(dispatcher) {
+        val vm = TodayViewModel(FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired))) { FIXTURE_TODAY }
+        advanceUntilIdle()
+        assertEquals(TodayUiState.Empty("Not paired yet: pair your ring on the Device tab"), vm.state.value)
+    }
+
+    @Test
+    fun errorShowsRetryWhichRefreshesAgain() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(SummaryState.Failed(RingError.Query("boom")))
+        val vm = TodayViewModel(repo) { FIXTURE_TODAY }
+        advanceUntilIdle()
+        assertEquals(TodayUiState.Error("boom"), vm.state.value)
+
+        repo.nextRefresh = SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY.minus(DatePeriod(days = 1)))), null))
+        vm.retry()
+        advanceUntilIdle()
+        assertIs<TodayUiState.Content>(vm.state.value)
+        assertEquals(2, repo.refreshCalls)
+    }
+
+    @Test
+    fun noMainSleepIsEmptyNotError() {
+        val nap = night(FIXTURE_TODAY).copy(inBedHours = 0.5)
+        val state = SummaryState.Ready(Summary(listOf(nap), null)).toTodayUiState(FIXTURE_TODAY)
+        assertIs<TodayUiState.Empty>(state)
+    }
+}
