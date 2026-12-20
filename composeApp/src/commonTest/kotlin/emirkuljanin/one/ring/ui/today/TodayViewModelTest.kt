@@ -3,10 +3,14 @@ package emirkuljanin.one.ring.ui.today
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
+import emirkuljanin.one.ring.core.data.SyncOutcome
+import emirkuljanin.one.ring.core.data.SyncState
+import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
+import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -42,7 +46,7 @@ class TodayViewModelTest {
     @Test
     fun showsLastNightCard() = runTest(dispatcher) {
         val repo = FakeSummaryRepository(nextRefresh = SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
-        val vm = TodayViewModel(repo) { FIXTURE_TODAY }
+        val vm = TodayViewModel(repo, FakeSyncCoordinator()) { FIXTURE_TODAY }
         advanceUntilIdle()
 
         val card = assertIs<TodayUiState.Content>(vm.state.value).lastNight
@@ -63,7 +67,10 @@ class TodayViewModelTest {
 
     @Test
     fun notPairedIsAnExplainedEmptyState() = runTest(dispatcher) {
-        val vm = TodayViewModel(FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired))) { FIXTURE_TODAY }
+        val vm =
+            TodayViewModel(FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired)), FakeSyncCoordinator()) {
+                FIXTURE_TODAY
+            }
         advanceUntilIdle()
         assertEquals(TodayUiState.Empty("Not paired yet: pair your ring on the Device tab"), vm.state.value)
     }
@@ -71,7 +78,7 @@ class TodayViewModelTest {
     @Test
     fun errorShowsRetryWhichRefreshesAgain() = runTest(dispatcher) {
         val repo = FakeSummaryRepository(SummaryState.Failed(RingError.Query("boom")))
-        val vm = TodayViewModel(repo) { FIXTURE_TODAY }
+        val vm = TodayViewModel(repo, FakeSyncCoordinator()) { FIXTURE_TODAY }
         advanceUntilIdle()
         assertEquals(TodayUiState.Error("boom"), vm.state.value)
 
@@ -80,6 +87,45 @@ class TodayViewModelTest {
         advanceUntilIdle()
         assertIs<TodayUiState.Content>(vm.state.value)
         assertEquals(2, repo.refreshCalls)
+    }
+
+    @Test
+    fun pullToRefreshSyncsAndReloadsWhenTheSyncDidNotRun() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired))
+        val sync = FakeSyncCoordinator(outcome = SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired))
+        val vm = TodayViewModel(repo, sync) { FIXTURE_TODAY }
+        advanceUntilIdle()
+        val before = repo.refreshCalls
+
+        vm.refresh()
+        advanceUntilIdle()
+
+        assertEquals(listOf(SyncTrigger.Manual), sync.triggers)
+        assertEquals(before + 1, repo.refreshCalls, "a skipped sync still reloads what's on disk")
+    }
+
+    @Test
+    fun aSuccessfulSyncLeavesTheReloadToTheCoordinator() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotSynced))
+        val vm = TodayViewModel(repo, FakeSyncCoordinator()) { FIXTURE_TODAY }
+        advanceUntilIdle()
+        val before = repo.refreshCalls
+
+        vm.refresh()
+        advanceUntilIdle()
+
+        assertEquals(before, repo.refreshCalls)
+    }
+
+    @Test
+    fun refreshingFollowsTheSharedSyncState() = runTest(dispatcher) {
+        val sync = FakeSyncCoordinator()
+        val vm = TodayViewModel(FakeSummaryRepository(SummaryState.Loading), sync) { FIXTURE_TODAY }
+
+        sync.mutableState.value = SyncState(isSyncing = true)
+        advanceUntilIdle()
+
+        assertEquals(true, vm.isRefreshing.value)
     }
 
     @Test

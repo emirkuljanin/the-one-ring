@@ -1,12 +1,22 @@
 package emirkuljanin.one.ring.ui
 
 import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.ble.RingTransport
+import emirkuljanin.one.ring.core.ble.UnavailableRingTransport
 import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
+import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
 import emirkuljanin.one.ring.core.data.SummaryRepository
+import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.demo.DemoRingCore
 import emirkuljanin.one.ring.core.ffi.RustRingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.fileExists
+import emirkuljanin.one.ring.core.security.KeyVault
+import emirkuljanin.one.ring.core.security.UnavailableKeyVault
+import emirkuljanin.one.ring.core.settings.SettingsStores
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -29,7 +39,9 @@ import kotlin.time.ExperimentalTime
  * @param isDebug true in debug builds (Android `BuildConfig.DEBUG`, iOS `Platform.isDebugBinary`).
  *   It gates payload logging and the demo default.
  * @param demo synthetic data instead of the ring (docs/product.md → Demo mode). It defaults
- *   to [isDebug] until a ring is paired; `PairedRingStore` decides once it exists.
+ *   to [isDebug] until a ring is paired; `PairedRingStore` decides once pairing exists.
+ * @param ringTransport the BLE link: `UnavailableRingTransport` until the platform transports exist.
+ * @param keyVault `AndroidKeyVault` / `IosKeyVault`, passed in by the platform entry point.
  */
 @OptIn(ExperimentalTime::class)
 class AppContainer(
@@ -39,13 +51,34 @@ class AppContainer(
     val clock: Clock = Clock.System,
     val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     val ringCore: RingCore = if (demo) DemoRingCore(RustRingCore(), clock, timeZone) else RustRingCore(),
+    val ringTransport: RingTransport = UnavailableRingTransport(),
+    val keyVault: KeyVault = UnavailableKeyVault(),
 ) {
+    /** Lives as long as the process: syncs and DataStore writes outlive any one screen. */
+    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val settings = SettingsStores(paths.settingsDir, appScope)
+
     val summaryRepository: SummaryRepository = DefaultSummaryRepository(
         ringCore = ringCore,
         dbPath = paths.dbPath,
         databaseExists = { demo || fileExists(paths.dbPath) },
         clock = clock,
         timeZone = timeZone,
+    )
+
+    val syncCoordinator: SyncCoordinator = DefaultSyncCoordinator(
+        ringCore = ringCore,
+        transport = ringTransport,
+        keyVault = keyVault,
+        pairedRingStore = settings.pairedRing,
+        statusStore = settings.syncStatus,
+        dbPath = paths.dbPath,
+        isDemo = { demo },
+        databaseExists = { fileExists(paths.dbPath) },
+        clock = clock,
+        scope = appScope,
+        afterSync = { summaryRepository.refresh() },
     )
 
     /** Today's local date, the anchor for "last night" and every trend window. */

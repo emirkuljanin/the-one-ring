@@ -18,6 +18,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import emirkuljanin.one.ring.ui.AppContainer
 import emirkuljanin.one.ring.ui.device.DeviceScreen
+import emirkuljanin.one.ring.ui.device.DeviceViewModel
 import emirkuljanin.one.ring.ui.status.CoreStatusScreen
 import emirkuljanin.one.ring.ui.status.CoreStatusViewModel
 import emirkuljanin.one.ring.ui.today.TodayScreen
@@ -87,7 +88,7 @@ fun AppShell(container: AppContainer) {
             composable<TodayRoute> {
                 TodayScreen(
                     viewModel {
-                        TodayViewModel(container.summaryRepository, container::today)
+                        TodayViewModel(container.summaryRepository, container.syncCoordinator, container::today)
                     },
                     isDemo = container.demo,
                 )
@@ -97,7 +98,12 @@ fun AppShell(container: AppContainer) {
             composable<Spo2Route> { ComingSoonScreen("SpO2", "Overnight curve and a 30-night trend") }
             composable<ActivityRoute> { ComingSoonScreen("Activity", "Steps and calories") }
             composable<DeviceRoute> {
-                DeviceScreen(isDemo = container.demo, onDiagnostics = { navController.navigate(DiagnosticsRoute) })
+                DeviceScreen(
+                    viewModel {
+                        DeviceViewModel(container.syncCoordinator, container.demo, container.clock, container.timeZone)
+                    },
+                    onDiagnostics = { navController.navigate(DiagnosticsRoute) },
+                )
             }
             composable<DiagnosticsRoute> { CoreStatusScreen(viewModel { CoreStatusViewModel(container.ringCore) }) }
         }

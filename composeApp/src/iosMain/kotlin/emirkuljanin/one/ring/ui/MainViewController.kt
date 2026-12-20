@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.ui
 
 import androidx.compose.ui.window.ComposeUIViewController
 import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.core.security.IosKeyVault
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
@@ -19,16 +20,18 @@ private val container: AppContainer by lazy {
     AppContainer(
         paths = AppPaths(
             dbPath = "$support/ring.db",
-            settingsDir = "$support/settings",
+            settingsDir = directory(NSApplicationSupportDirectory, "settings"),
             cacheDir = directory(NSCachesDirectory),
         ),
         isDebug = Platform.isDebugBinary,
+        keyVault = IosKeyVault(),
     )
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun directory(kind: NSSearchPathDirectory): String {
-    val path = NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
+private fun directory(kind: NSSearchPathDirectory, child: String? = null): String {
+    val base = NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
+    val path = if (child == null) base else "$base/$child"
     NSFileManager.defaultManager.createDirectoryAtPath(
         path,
         withIntermediateDirectories = true,

@@ -154,22 +154,26 @@ gitleaks git --staged                         # before every commit
 - **Built so far** (check this before building prerequisites):
   - **Exists:**
     - Rust `ring-bridge`: queries, `mint_key_hex`, `RingSession` (`read_serial`, `pair`, `sync`)
-    - `RingCore` (`coreVersion`, `summaryJson`), `RustRingCore`, and `DemoRingCore` + `SyntheticSummary` (demo mode; debug builds start in it)
+    - `RingCore`: `coreVersion`, `summaryJson`, `quickSummaryJson`, `mintKeyHex`, `isValidKeyHex`, and the session members `readSerial`, `pair(ring, existingKeyHex: String)` (non-null: store-first by type), `sync`. `RustRingCore` bridges sessions through `ffi/RingSessionAdapter` (`runRingSession`, `SyncException` → `RingError`)
+    - `DemoRingCore` + `SyntheticSummary` (demo mode; debug builds start in it): demo `sync` walks the stages, demo `pair` refuses, `DemoConnectedRing`
     - the data path: `SummaryDto`/`NightDto`/`NightMetricsDto`, `Summary`/`Night` with main-sleep selection, and `SummaryRepository` (`SummaryState`, missing-DB and no-data handling)
-    - the nav shell (`ui/shell/AppShell`, 6 tabs, type-safe routes): Today has the "last night" card, Device has Coming soon cards + Diagnostics, and the other tabs are Coming soon
+    - sync: `SyncCoordinator` / `DefaultSyncCoordinator` (`core/data`: mutex, join, `SyncState`, `SyncOutcome`, `SyncStage`, `SyncTrigger`, last sync from `quick_summary_json`), refreshing the summary after a success
+    - seams: `ble/RingTransport` + `ConnectedRing` + `TransportError` (`UnavailableRingTransport` in production), `security/KeyVault` (`AndroidKeyVault`: Keystore AES-GCM; `IosKeyVault`: Keychain), `security/Redact.kt`
+    - settings: `settings/SettingsStores` (DataStore files under `AppPaths.settingsDir`): `PairedRingStore` (ring + demo override) and `SyncStatusStore` (last run)
+    - the nav shell (`ui/shell/AppShell`, 6 tabs, type-safe routes): Today has the "last night" card and pull-to-refresh; Device has the Sync card (button, stage, last sync, last result, pull-to-refresh), Coming soon cards and Diagnostics; the other tabs are Coming soon
     - `RingError`, `JsonFormat`, `AppPaths`
-    - `AppContainer(paths, isDebug, demo, ringCore)`, owned by `OneRingApplication` (Android) and `MainViewController` (iOS)
-    - `App(container)` hosting `AppShell`. The screen templates are `ui/status/` and `ui/today/`
-    - the `:core-testing` module: `FakeRingCore`, `FakeSummaryRepository`, `syntheticSummaryJson`, `FIXTURE_TODAY`
-    - catalog entries for navigation-compose (in use), kotlinx-datetime and kotlinx-io (in use), and DataStore
+    - `AppContainer(paths, isDebug, demo, clock, timeZone, ringCore, ringTransport, keyVault)` with `appScope`, `settings`, `summaryRepository`, `syncCoordinator`; owned by `OneRingApplication` (passes `AndroidKeyVault`) and `MainViewController` (passes `IosKeyVault`)
+    - `App(container)` hosting `AppShell`. The screen templates are `ui/status/`, `ui/today/` and `ui/device/`
+    - the `:core-testing` module: `FakeRingCore`, `FakeRingTransport`/`FakeConnectedRing`, `FakeKeyVault`, `FakePairedRingStore`, `FakeSyncStatusStore`, `FakeSyncCoordinator`, `FakeSummaryRepository`, `syntheticSummaryJson`, `FIXTURE_TODAY`
+    - catalog entries for navigation-compose, kotlinx-datetime, kotlinx-io and DataStore (all in use)
     - `:architecture-tests` (Konsist, 20 rules) wired into `preBuild`, the module-graph guard and the gitleaks pre-commit hook (ADR 0007)
     - the QA process (ADR 0008): `pre-push-qa` skill, `.claude/agents/qa-reviewer.md` and `code-analyzer.md`, the gate hook (`scripts/qa-gate.sh`), Spotless/ktlint, detekt, Android Lint, and Robolectric + Roborazzi UI and screenshot tests (`composeApp/src/androidUnitTest`)
     - the serialization plugin on `:composeApp`
   - **Not yet:**
-    - more `RingCore` members (sessions, `hourlyHrJson`, `quickSummaryJson`), `SyncCoordinator`, stores, `KeyVault`, `Log`/`Redact`
-    - the runtime demo toggle (`SwitchingRingCore`) and real tab icons (text glyphs for now)
-    - every seam and its `Unavailable*` stub
-    - BLE transport, BLE manifest permissions
+    - `hourlyHrJson`, `Log` (unknown sync progress tags are dropped until it exists), `KeyBackupTicket`
+    - the runtime demo toggle (`SwitchingRingCore`; `PairedRingStore` already stores the override) and real tab icons (text glyphs for now)
+    - the other seams (`BlePermissions`, `FileExporter`, `SecureScreen`) and their `Unavailable*` stubs
+    - BLE transport implementations (Android `BluetoothGatt`, iOS CoreBluetooth), BLE manifest permissions, the pairing flow, background sync (WorkManager)
   - The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).
 - **Hardware state:**
   - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.

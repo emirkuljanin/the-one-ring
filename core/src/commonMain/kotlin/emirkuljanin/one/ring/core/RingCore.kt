@@ -1,5 +1,7 @@
 package emirkuljanin.one.ring.core
 
+import emirkuljanin.one.ring.core.ble.ConnectedRing
+
 /**
  * The app's only door into the Rust core. Everything above `:core` (repositories,
  * ViewModels, UI) depends on this interface, never on the generated bindings.
@@ -9,7 +11,7 @@ package emirkuljanin.one.ring.core
  * implementation changes.
  *
  * Every member is `suspend`: the implementation moves blocking FFI calls off the
- * main thread.
+ * main thread. Session members throw [RingError] (never a binding type).
  */
 interface RingCore {
     /** Version string of the Rust bridge, e.g. "ring-bridge 0.1.0". */
@@ -21,4 +23,37 @@ interface RingCore {
      * back as `{"error": "…"}`, and the repository maps them.
      */
     suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String
+
+    /**
+     * Device and data-health JSON for the Device screen and "last sync" (docs/data-model.md).
+     * It never throws: failures come back as `{"error": "…"}`.
+     */
+    suspend fun quickSummaryJson(dbPath: String): String
+
+    /** A fresh auth key from the system CSPRNG. Store it in `KeyVault` before pairing. */
+    suspend fun mintKeyHex(): String
+
+    /** Whether [hex] is a well-formed auth key (32 hex chars), for the key import screen. */
+    suspend fun isValidKeyHex(hex: String): Boolean
+
+    /** The ring's serial over [ring]. **Tier 0**: no auth, changes nothing on the ring. */
+    suspend fun readSerial(ring: ConnectedRing): String
+
+    /**
+     * Installs [existingKeyHex] on a **factory-reset** ring and verifies it. Always pass the key
+     * that was already stored in `KeyVault` (store-first, ring-safety skill). Hard stop: the first
+     * real pairing needs the owner (ADR 0004).
+     */
+    suspend fun pair(ring: ConnectedRing, existingKeyHex: String): PairResult
+
+    /**
+     * Authenticates and drains the ring's history into the database at [dbPath] (tier 1).
+     * Resumable: after a dropped link, reconnect and call again.
+     */
+    suspend fun sync(
+        ring: ConnectedRing,
+        dbPath: String,
+        keyHex: String,
+        onProgress: (SyncProgress) -> Unit,
+    ): SyncResult
 }

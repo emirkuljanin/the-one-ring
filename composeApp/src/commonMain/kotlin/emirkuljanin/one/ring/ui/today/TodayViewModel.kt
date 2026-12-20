@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SummaryState
+import emirkuljanin.one.ring.core.data.SyncCoordinator
+import emirkuljanin.one.ring.core.data.SyncOutcome
+import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.domain.model.Night
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,15 +20,21 @@ import kotlin.math.roundToInt
 /**
  * Today tab. Phase 2 shows the "last night" card. The other cards from docs/product.md come
  * with their features. It observes the shared [SummaryRepository], and asks for a refresh if
- * nothing is loaded yet.
+ * nothing is loaded yet. Pull to refresh runs a sync through the shared [SyncCoordinator].
  */
 class TodayViewModel(
     private val summaryRepository: SummaryRepository,
+    private val syncCoordinator: SyncCoordinator,
     private val today: () -> LocalDate,
 ) : ViewModel() {
     val state: StateFlow<TodayUiState> = summaryRepository.state
         .map { it.toTodayUiState(today()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, TodayUiState.Loading)
+
+    /** True while any sync runs, whoever started it. */
+    val isRefreshing: StateFlow<Boolean> = syncCoordinator.state
+        .map { it.isSyncing }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, syncCoordinator.state.value.isSyncing)
 
     init {
         if (summaryRepository.state.value is SummaryState.Loading) retry()
@@ -33,6 +42,13 @@ class TodayViewModel(
 
     fun retry() {
         viewModelScope.launch { summaryRepository.refresh() }
+    }
+
+    /** Pull to refresh: sync, then reload. A successful sync already reloads the summary. */
+    fun refresh() {
+        viewModelScope.launch {
+            if (syncCoordinator.syncNow(SyncTrigger.Manual) !is SyncOutcome.Success) summaryRepository.refresh()
+        }
     }
 }
 

@@ -90,6 +90,8 @@ QA RESULT: PASS
 bash scripts/qa-gate.sh record "<scratchpad>/qa-report.md"
 git push
 ```
+Run `record` and the push as **two separate commands**. The gate checks HEAD before a command runs, so a push in the same command as `record` is still blocked.
+
 After pushing, watch CI (`gh run list`, `gh run watch <id>`). Fixing a red build goes through this same skill.
 
 ## Reply to the owner

@@ -12,8 +12,10 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,14 +30,36 @@ import emirkuljanin.one.ring.ui.shell.ComingSoonCard
 @Composable
 fun TodayScreen(viewModel: TodayViewModel, isDemo: Boolean) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TodayContent(state = state, isDemo = isDemo, onRetry = viewModel::retry)
+    val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    TodayContent(
+        state = state,
+        isDemo = isDemo,
+        onRetry = viewModel::retry,
+        isRefreshing = refreshing,
+        onRefresh = viewModel::refresh,
+    )
 }
 
-/** Stateless content: previewable from [TodayPreviewData]. */
+/** Stateless content: previewable from [TodayPreviewData]. Pull to refresh runs a sync. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TodayContent(state: TodayUiState, isDemo: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun TodayContent(
+    state: TodayUiState,
+    isDemo: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+) {
+    PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
+        TodayColumn(state, isDemo, onRetry)
+    }
+}
+
+@Composable
+private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Unit) {
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

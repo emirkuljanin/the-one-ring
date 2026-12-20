@@ -40,11 +40,10 @@ class CoreStatusViewModelTest {
     @Test
     fun failureIsShownAndRetryRecovers() = runTest(dispatcher) {
         var fail = true
-        val core = object : RingCore {
+        // Every other member comes from the shared fake (interface delegation).
+        val core = object : RingCore by FakeRingCore() {
             override suspend fun coreVersion(): String =
                 if (fail) error("native library missing") else "ring-bridge 1.2.3"
-
-            override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String = "{}"
         }
         val viewModel = CoreStatusViewModel(core)
         advanceUntilIdle()

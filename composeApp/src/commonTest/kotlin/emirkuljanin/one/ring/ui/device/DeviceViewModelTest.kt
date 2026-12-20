@@ -1,0 +1,106 @@
+package emirkuljanin.one.ring.ui.device
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.SyncOutcome
+import emirkuljanin.one.ring.core.data.SyncStage
+import emirkuljanin.one.ring.core.data.SyncState
+import emirkuljanin.one.ring.core.data.SyncTrigger
+import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
+class DeviceViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val now = Instant.parse("2026-12-18T09:00:00Z")
+    private val clock = object : Clock {
+        override fun now(): Instant = now
+    }
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun syncingShowsTheStageAndProgress() = runTest(dispatcher) {
+        val sync = FakeSyncCoordinator()
+        val vm = DeviceViewModel(sync, isDemo = true, clock, TimeZone.UTC)
+
+        sync.mutableState.value = SyncState(isSyncing = true, stage = SyncStage.Downloading, eventsSynced = 120)
+        advanceUntilIdle()
+
+        val card = vm.state.value.sync
+        assertTrue(card.isSyncing)
+        assertEquals("Downloading · 120 events", card.progress)
+        assertEquals("Never", card.lastSync)
+    }
+
+    @Test
+    fun syncNowIsAManualSync() = runTest(dispatcher) {
+        val sync = FakeSyncCoordinator()
+        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC)
+
+        vm.syncNow()
+        advanceUntilIdle()
+
+        assertEquals(listOf(SyncTrigger.Manual), sync.triggers)
+        assertEquals("Synced 12 events", vm.state.value.sync.result)
+        assertFalse(vm.state.value.sync.resultIsError)
+    }
+
+    @Test
+    fun lastSyncShowsLocalTimeAndAge() {
+        assertEquals("06:00 · 3 h ago", lastSyncLabel(now - 3.hours, now, TimeZone.UTC))
+        assertEquals("08:55 · 5 min ago", lastSyncLabel(now - 5.minutes, now, TimeZone.UTC))
+        assertEquals("08:59 · just now", lastSyncLabel(now - 30.seconds, now, TimeZone.UTC))
+        assertEquals("09:00 · 3 days ago", lastSyncLabel(now - 3.days, now, TimeZone.UTC))
+    }
+
+    @Test
+    fun outcomesReadAsPlainWords() {
+        assertEquals("No ring paired yet", outcomeMessage(SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)))
+        assertEquals(
+            "Coming in a later phase: the bluetooth link",
+            outcomeMessage(SyncOutcome.Failed(RingError.NotBuiltYet("The Bluetooth link"), retryable = false)),
+        )
+        assertEquals(
+            "Sync failed: timed out: connect (try again)",
+            outcomeMessage(
+                SyncOutcome.Failed(RingError.Transport(RingError.Transport.Kind.Timeout, "timed out: connect"), true),
+            ),
+        )
+    }
+
+    @Test
+    fun failuresAreShownAsErrors() = runTest(dispatcher) {
+        val sync = FakeSyncCoordinator(outcome = SyncOutcome.PermissionMissing)
+        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC)
+
+        vm.syncNow()
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.sync.resultIsError)
+        assertEquals("Bluetooth permission is needed to sync", vm.state.value.sync.result)
+    }
+}

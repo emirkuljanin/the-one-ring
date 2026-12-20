@@ -1,0 +1,74 @@
+package emirkuljanin.one.ring.core.data
+
+import emirkuljanin.one.ring.core.RingError
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/** Who asked for a sync. Manual covers the button and pull-to-refresh. */
+enum class SyncTrigger { Manual, Background }
+
+/** The stages the UI shows (docs/product.md → Sync). Other progress strings are ignored. */
+enum class SyncStage(val label: String) {
+    Connecting("Connecting"),
+    Preparing("Preparing"),
+    SettingClock("Setting clock"),
+    Downloading("Downloading"),
+    Recovering("Recovering history"),
+    ;
+
+    companion object {
+        /** The core's progress tag → a stage, or null for free-text diagnostics. */
+        fun fromTag(tag: String): SyncStage? = when (tag) {
+            "auth" -> Connecting
+            "setup" -> Preparing
+            "time" -> SettingClock
+            "sync" -> Downloading
+            "rebase" -> Recovering
+            else -> null
+        }
+    }
+}
+
+/** How a sync run ended. Manual and background sync share it (docs/product.md → Background sync). */
+sealed interface SyncOutcome {
+    data class Success(
+        val inserted: Int,
+        val eventsSynced: Int,
+    ) : SyncOutcome
+
+    data class Skipped(val reason: SkipReason) : SyncOutcome
+
+    data object PermissionMissing : SyncOutcome
+
+    data class Failed(
+        val error: RingError,
+        val retryable: Boolean,
+    ) : SyncOutcome
+
+    enum class SkipReason { Demo, NotPaired, Busy }
+}
+
+/** What `SyncCoordinator` exposes to the UI. */
+@OptIn(ExperimentalTime::class)
+data class SyncState(
+    val isSyncing: Boolean = false,
+    val stage: SyncStage? = null,
+    val eventsSynced: Int = 0,
+    val lastOutcome: SyncOutcome? = null,
+    val lastSyncAt: Instant? = null,
+)
+
+/** A short, key-free description for `SyncStatusStore` and Diagnostics. */
+fun SyncOutcome.describe(): String = when (this) {
+    is SyncOutcome.Success -> "Synced $eventsSynced events"
+
+    is SyncOutcome.Skipped -> when (reason) {
+        SyncOutcome.SkipReason.Demo -> "Skipped: demo data"
+        SyncOutcome.SkipReason.NotPaired -> "Skipped: no ring paired"
+        SyncOutcome.SkipReason.Busy -> "Skipped: a sync was already running"
+    }
+
+    SyncOutcome.PermissionMissing -> "Bluetooth permission missing"
+
+    is SyncOutcome.Failed -> "Failed: ${error.message}"
+}

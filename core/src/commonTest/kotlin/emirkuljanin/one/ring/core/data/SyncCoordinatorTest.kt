@@ -1,0 +1,224 @@
+package emirkuljanin.one.ring.core.data
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.ble.RingTarget
+import emirkuljanin.one.ring.core.ble.TransportError
+import emirkuljanin.one.ring.core.demo.DemoConnectedRing
+import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.testing.FakeConnectedRing
+import emirkuljanin.one.ring.core.testing.FakeKeyVault
+import emirkuljanin.one.ring.core.testing.FakePairedRingStore
+import emirkuljanin.one.ring.core.testing.FakeRingCore
+import emirkuljanin.one.ring.core.testing.FakeRingTransport
+import emirkuljanin.one.ring.core.testing.FakeSyncStatusStore
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+@OptIn(ExperimentalTime::class)
+class SyncCoordinatorTest {
+    private val now = Instant.fromEpochSeconds(1_800_000_000)
+    private val clock = object : Clock {
+        override fun now(): Instant = now
+    }
+    private val serial = "FAKE00001234"
+    private val paired = PairedRing(serial, "00:11:22:33:44:55", Instant.fromEpochSeconds(1_799_000_000))
+
+    private val core = FakeRingCore()
+    private val ring = FakeConnectedRing()
+    private val transport = FakeRingTransport(ring)
+    private val vault = FakeKeyVault()
+    private val pairedStore = FakePairedRingStore()
+    private val status = FakeSyncStatusStore()
+    private var refreshed = 0
+
+    private fun coordinator(scope: CoroutineScope, demo: Boolean = false, dbExists: Boolean = true) =
+        DefaultSyncCoordinator(
+            ringCore = core,
+            transport = transport,
+            keyVault = vault,
+            pairedRingStore = pairedStore,
+            statusStore = status,
+            dbPath = "/data/ring.db",
+            isDemo = { demo },
+            databaseExists = { dbExists },
+            clock = clock,
+            scope = scope,
+            afterSync = { refreshed++ },
+        )
+
+    private suspend fun pairWithKey() {
+        pairedStore.save(paired)
+        vault.store(serial, FakeRingCore.SYNTHETIC_KEY)
+    }
+
+    @Test
+    fun pairedSyncConnectsToTheRememberedRingAndSucceeds() = runTest {
+        pairWithKey()
+        val sync = coordinator(backgroundScope)
+
+        val outcome = sync.syncNow(SyncTrigger.Manual)
+
+        assertEquals(SyncOutcome.Success(inserted = 10, eventsSynced = 12), outcome)
+        assertEquals(listOf<RingTarget>(RingTarget.Remembered), transport.connectTargets)
+        assertSame(ring, core.syncCalls.single().first)
+        assertEquals(true, core.lastSyncHadKey)
+        assertTrue(ring.closed, "the link is closed after the sync")
+        assertEquals(1, refreshed, "the summary refreshes after a successful sync")
+        val state = sync.state.value
+        assertFalse(state.isSyncing)
+        assertNull(state.stage)
+        assertEquals(outcome, state.lastOutcome)
+        assertEquals(now, state.lastSyncAt)
+        assertEquals("Manual" to "Synced 12 events", status.records.single().let { it.trigger to it.outcome })
+    }
+
+    @Test
+    fun demoManualSyncSkipsTheLinkTheKeyAndThePairedCheck() = runTest {
+        val sync = coordinator(backgroundScope, demo = true)
+
+        val outcome = sync.syncNow(SyncTrigger.Manual)
+
+        assertIs<SyncOutcome.Success>(outcome)
+        assertSame(DemoConnectedRing, core.syncCalls.single().first)
+        assertEquals(false, core.lastSyncHadKey)
+        assertTrue(transport.connectTargets.isEmpty())
+    }
+
+    @Test
+    fun demoBackgroundSyncIsSkipped() = runTest {
+        val outcome = coordinator(backgroundScope, demo = true).syncNow(SyncTrigger.Background)
+
+        assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Demo), outcome)
+        assertTrue(core.syncCalls.isEmpty())
+        assertEquals("Background", status.records.single().trigger)
+    }
+
+    @Test
+    fun withoutAPairedRingTheSyncIsSkipped() = runTest {
+        val sync = coordinator(backgroundScope)
+
+        assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired), sync.syncNow(SyncTrigger.Manual))
+        assertFalse(sync.state.value.isSyncing)
+        assertTrue(transport.connectTargets.isEmpty())
+    }
+
+    @Test
+    fun aPairedRingWithoutAKeyFailsWithoutRetrying() = runTest {
+        pairedStore.save(paired)
+
+        val outcome = coordinator(backgroundScope).syncNow(SyncTrigger.Manual)
+
+        assertEquals(SyncOutcome.Failed(RingError.NotPaired, retryable = false), outcome)
+        assertTrue(transport.connectTargets.isEmpty(), "no key, no connection")
+    }
+
+    @Test
+    fun missingPermissionIsItsOwnOutcome() = runTest {
+        pairWithKey()
+        transport.connectError = TransportError.PermissionMissing()
+
+        assertEquals(SyncOutcome.PermissionMissing, coordinator(backgroundScope).syncNow(SyncTrigger.Background))
+    }
+
+    @Test
+    fun linkErrorsAreRetryableButSetupErrorsAreNot() = runTest {
+        pairWithKey()
+        val sync = coordinator(backgroundScope)
+
+        transport.connectError = TransportError.Timeout("connect")
+        val timeout = assertIs<SyncOutcome.Failed>(sync.syncNow(SyncTrigger.Background))
+        assertTrue(timeout.retryable)
+        assertEquals(RingError.Transport.Kind.Timeout, assertIs<RingError.Transport>(timeout.error).kind)
+
+        transport.connectError = TransportError.BluetoothOff()
+        assertFalse(assertIs<SyncOutcome.Failed>(sync.syncNow(SyncTrigger.Background)).retryable)
+    }
+
+    @Test
+    fun storageErrorsKeepTheirRetryFlagAndCloseTheLink() = runTest {
+        pairWithKey()
+        core.syncError = RingError.Storage("storage commit failed", retryable = true, checkpoint = 42)
+
+        val outcome = assertIs<SyncOutcome.Failed>(coordinator(backgroundScope).syncNow(SyncTrigger.Manual))
+
+        assertTrue(outcome.retryable)
+        assertTrue(ring.closed)
+        assertEquals(0, refreshed, "no refresh after a failed sync")
+        assertTrue(status.records.single().outcome.startsWith("Failed: "))
+    }
+
+    @Test
+    fun progressTagsBecomeStagesAndDiagnosticsAreIgnored() = runTest {
+        pairWithKey()
+        core.syncStages = listOf("auth", "free-text diagnostic", "sync")
+        core.syncGate = CompletableDeferred()
+        val sync = coordinator(backgroundScope)
+
+        val run = async { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+
+        assertTrue(sync.state.value.isSyncing)
+        assertEquals(SyncStage.Downloading, sync.state.value.stage)
+        assertEquals(12, sync.state.value.eventsSynced)
+        core.syncGate?.complete(Unit)
+        run.await()
+        assertFalse(sync.state.value.isSyncing)
+    }
+
+    @Test
+    fun aManualPullJoinsTheRunningSyncAndABackgroundRunIsSkipped() = runTest {
+        pairWithKey()
+        core.syncGate = CompletableDeferred()
+        val sync = coordinator(backgroundScope)
+
+        val first = async { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+        val pull = async { sync.syncNow(SyncTrigger.Manual) }
+        val background = sync.syncNow(SyncTrigger.Background)
+        core.syncGate?.complete(Unit)
+
+        assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy), background)
+        assertEquals(first.await(), pull.await())
+        assertEquals(1, core.syncCalls.size, "only one link at a time")
+    }
+
+    @Test
+    fun lastSyncTimeComesFromTheDatabaseOnStart() = runTest {
+        core.quickSummary = """{"device":{"serial":"$serial","last_sync_unix":1799990000}}"""
+
+        val sync = startedCoordinator(dbExists = true)
+
+        assertEquals(Instant.fromEpochSeconds(1_799_990_000), sync.state.value.lastSyncAt)
+    }
+
+    @Test
+    fun withoutADatabaseThereIsNoLastSyncTime() = runTest {
+        core.quickSummary = """{"device":{"last_sync_unix":1799990000}}"""
+
+        assertNull(startedCoordinator(dbExists = false).state.value.lastSyncAt)
+    }
+
+    @Test
+    fun aMalformedQuickSummaryIsIgnored() = runTest {
+        core.quickSummary = """{"error":"no such table"}"""
+
+        assertNull(startedCoordinator(dbExists = true).state.value.lastSyncAt)
+    }
+
+    private fun TestScope.startedCoordinator(dbExists: Boolean): DefaultSyncCoordinator =
+        coordinator(backgroundScope, dbExists = dbExists).also { runCurrent() }
+}

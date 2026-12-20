@@ -1,17 +1,30 @@
 package emirkuljanin.one.ring.core.demo
 
+import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.SyncProgress
+import emirkuljanin.one.ring.core.SyncResult
+import emirkuljanin.one.ring.core.ble.ConnectedRing
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 
 /**
  * Demo-mode [RingCore] (docs/product.md → Demo mode).
  * - Queries return [SyntheticSummary] data ending today, so the app looks alive on the
  *   emulator, in previews and in the iOS CI screenshot, without a ring.
- * - [coreVersion] still asks the real core, so Device → Diagnostics keeps proving the Rust
- *   bridge works.
+ * - [sync] ignores the link: it walks the stages `auth → setup → time → sync` with short
+ *   delays and returns a synthetic result.
+ * - [pair] isn't available in demo mode.
+ * - [coreVersion], [mintKeyHex] and [isValidKeyHex] still ask the real core, so Device →
+ *   Diagnostics keeps proving the Rust bridge works.
  */
 @OptIn(ExperimentalTime::class)
 class DemoRingCore(
@@ -23,4 +36,61 @@ class DemoRingCore(
 
     override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
         SyntheticSummary.json(today = clock.todayIn(timeZone), timeZone = timeZone)
+
+    override suspend fun quickSummaryJson(dbPath: String): String {
+        val lastSync = (clock.now() - DEMO_LAST_SYNC_AGE).epochSeconds
+        return """{"serials":["$DEMO_SERIAL"],"device":{"serial":"$DEMO_SERIAL","firmware":"demo",""" +
+            """"last_sync_unix":$lastSync},"total_events":$DEMO_EVENTS}"""
+    }
+
+    override suspend fun mintKeyHex(): String = real.mintKeyHex()
+
+    override suspend fun isValidKeyHex(hex: String): Boolean = real.isValidKeyHex(hex)
+
+    override suspend fun readSerial(ring: ConnectedRing): String = DEMO_SERIAL
+
+    override suspend fun pair(ring: ConnectedRing, existingKeyHex: String): PairResult =
+        throw RingError.Failed("Turn off demo data to pair")
+
+    override suspend fun sync(
+        ring: ConnectedRing,
+        dbPath: String,
+        keyHex: String,
+        onProgress: (SyncProgress) -> Unit,
+    ): SyncResult {
+        for (stage in listOf("auth", "setup", "time")) {
+            onProgress(SyncProgress(stage, bytesLeft = 0, eventsSynced = 0))
+            delay(STEP)
+        }
+        for (batch in 1..BATCHES) {
+            val synced = batch * DEMO_EVENTS / BATCHES
+            onProgress(SyncProgress("sync", bytesLeft = (BATCHES - batch) * BYTES_PER_BATCH, eventsSynced = synced))
+            delay(STEP)
+        }
+        return SyncResult(
+            DEMO_SERIAL,
+            eventsSynced = DEMO_EVENTS,
+            inserted = DEMO_EVENTS,
+            nextCursor = DEMO_EVENTS.toLong(),
+        )
+    }
+
+    companion object {
+        const val DEMO_SERIAL = "DEMO00000001"
+        private const val DEMO_EVENTS = 240
+        private const val BATCHES = 4
+        private const val BYTES_PER_BATCH = 4096L
+        private val STEP = 350.milliseconds
+        private val DEMO_LAST_SYNC_AGE = 3.hours
+    }
+}
+
+/** The link used for demo syncs: no frames, writes go nowhere. */
+object DemoConnectedRing : ConnectedRing {
+    override val peripheralId: String = "demo"
+    override val frames: Flow<ByteArray> = emptyFlow()
+
+    override suspend fun write(frame: ByteArray) = Unit
+
+    override fun close() = Unit
 }

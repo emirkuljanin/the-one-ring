@@ -1,6 +1,12 @@
 package emirkuljanin.one.ring.core.testing
 
+import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.SyncProgress
+import emirkuljanin.one.ring.core.SyncResult
+import emirkuljanin.one.ring.core.ble.ConnectedRing
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * Test double for [RingCore], shared by every module's tests.
@@ -13,12 +19,27 @@ import emirkuljanin.one.ring.core.RingCore
 class FakeRingCore(
     var version: String = "ring-bridge 0.0.0-fake",
     var summary: String = "{\"nights\":[]}",
+    var quickSummary: String = "{\"device\":null}",
+    var serial: String = "FAKE00001234",
+    var syncResult: SyncResult = SyncResult(serial = "FAKE00001234", eventsSynced = 12, inserted = 10, nextCursor = 12),
+    /** Thrown by [sync] instead of returning [syncResult]. */
+    var syncError: RingError? = null,
+    /** Progress tags [sync] reports before finishing. */
+    var syncStages: List<String> = listOf("auth", "setup", "time", "sync"),
 ) : RingCore {
     var coreVersionCalls = 0
         private set
 
     /** Every `summaryJson` call as (dbPath, tzOffsetHours). */
     val summaryCalls = mutableListOf<Pair<String, Double>>()
+
+    /** Every `sync` call as (ring, dbPath). The key is recorded only as "was it non-empty". */
+    val syncCalls = mutableListOf<Pair<ConnectedRing, String>>()
+    var lastSyncHadKey: Boolean? = null
+        private set
+
+    /** When set, [sync] suspends until it's completed (to test joining a running sync). */
+    var syncGate: CompletableDeferred<Unit>? = null
 
     override suspend fun coreVersion(): String {
         coreVersionCalls++
@@ -28,5 +49,37 @@ class FakeRingCore(
     override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String {
         summaryCalls += dbPath to tzOffsetHours
         return summary
+    }
+
+    override suspend fun quickSummaryJson(dbPath: String): String = quickSummary
+
+    override suspend fun mintKeyHex(): String = SYNTHETIC_KEY
+
+    override suspend fun isValidKeyHex(hex: String): Boolean = hex.length == KEY_HEX_CHARS && hex.all { it in HEX }
+
+    override suspend fun readSerial(ring: ConnectedRing): String = serial
+
+    override suspend fun pair(ring: ConnectedRing, existingKeyHex: String): PairResult =
+        PairResult(serial = serial, keyHex = existingKeyHex, minted = false)
+
+    override suspend fun sync(
+        ring: ConnectedRing,
+        dbPath: String,
+        keyHex: String,
+        onProgress: (SyncProgress) -> Unit,
+    ): SyncResult {
+        syncCalls += ring to dbPath
+        lastSyncHadKey = keyHex.isNotEmpty()
+        syncStages.forEach { onProgress(SyncProgress(it, bytesLeft = 0, eventsSynced = syncResult.eventsSynced)) }
+        syncGate?.await()
+        syncError?.let { throw it }
+        return syncResult
+    }
+
+    companion object {
+        /** The only key value tests use (allowed by the architecture rule on synthetic keys). */
+        const val SYNTHETIC_KEY = "0123456789abcdef0123456789abcdef"
+        private const val KEY_HEX_CHARS = 32
+        private const val HEX = "0123456789abcdefABCDEF"
     }
 }

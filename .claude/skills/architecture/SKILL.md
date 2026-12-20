@@ -65,7 +65,7 @@ emirkuljanin.one.ring.core
 ## Ring sessions (pair and sync)
 `RingCore` gets session-level members whose signatures use only our types:
 ```kotlin
-suspend fun pair(ring: ConnectedRing, existingKeyHex: String?): PairResult          // PairResult.toString() redacts
+suspend fun pair(ring: ConnectedRing, existingKeyHex: String): PairResult  // non-null: store-first by type; toString() redacts
 suspend fun sync(ring: ConnectedRing, dbPath: String, keyHex: String,
                  onProgress: (SyncProgress) -> Unit): SyncResult
 ```

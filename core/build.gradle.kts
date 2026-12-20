@@ -81,10 +81,16 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             api(libs.kotlinx.datetime) // api: domain models expose LocalDate/Instant
             implementation(libs.kotlinx.io.core)
+            implementation(libs.androidx.datastore.preferences.core) // PairedRingStore, SyncStatusStore
         }
         commonTest.dependencies {
             implementation(projects.coreTesting)
             implementation(libs.kotlin.test)
+        }
+        // androidUnitTest: JVM tests that need Android classes (Robolectric), e.g. AndroidKeyVault.
+        androidUnitTest.dependencies {
+            implementation(libs.junit4)
+            implementation(libs.robolectric)
         }
     }
 }

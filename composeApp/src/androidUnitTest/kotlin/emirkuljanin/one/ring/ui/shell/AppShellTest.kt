@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.App
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
@@ -40,12 +41,26 @@ class AppShellTest {
     @Test
     fun deviceTabLeadsToDiagnostics() {
         compose.setContent { App(UiTestSupport.demoContainer()) }
-        compose.onNodeWithText("Device").performClick()
-        compose.onNodeWithText("Diagnostics").assertIsDisplayed()
+        compose.onNode(hasText("Device") and hasClickAction()).performClick()
+        // "Last sync" loads from the (demo) database in the background: wait so the golden is stable.
+        compose.waitUntilAtLeastOneExists(hasText("Last sync: 06:00 · 3 h ago"), timeoutMillis = 10_000)
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
 
-        compose.onNodeWithText("Diagnostics").performClick()
+        compose.onNodeWithText("Diagnostics").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("ring-bridge 0.1.0"), timeoutMillis = 10_000)
+    }
+
+    @Test
+    fun syncNowRunsADemoSyncThroughTheCoordinator() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.onNode(hasText("Device") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Last sync: 06:00 · 3 h ago"), timeoutMillis = 10_000)
+
+        compose.onNodeWithText("Sync now").performClick()
+
+        // DemoRingCore walks auth → setup → time → sync with short real delays.
+        compose.waitUntilAtLeastOneExists(hasText("Synced 240 events"), timeoutMillis = 15_000)
+        compose.onNodeWithText("Last sync: 09:00 · just now").assertIsDisplayed()
     }
 
     @Test

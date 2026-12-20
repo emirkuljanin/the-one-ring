@@ -14,6 +14,8 @@ This page covers what this app may send to the ring, and when. The decision behi
 `pair()` installs a key with `set_auth_key`. That is safe **only** on a factory-reset ring: a provisioned ring rejects it without changing anything.
 
 ## What each `ring-bridge` call sends
+Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair` and `RingCore.sync`, which call exactly the `RingSession` methods below (`core/ffi/RingSessionAdapter`). `RingCore.pair` takes a non-null key, so `pair(None)` can't be called from app code. Only `SyncCoordinator` calls `sync`. Demo mode sends nothing.
+
 - `core_version`, `rmssd`, `summary_json`, `hourly_hr_json`, `quick_summary_json`, `events_json`, `database_integrity`, `backup_database`: **nothing.** These are local SQLite reads.
 - `mint_key_hex()`: **nothing** (a local CSPRNG).
 - `RingSession.read_serial()`: `serial` (tier 0, no auth). Safe on any ring.

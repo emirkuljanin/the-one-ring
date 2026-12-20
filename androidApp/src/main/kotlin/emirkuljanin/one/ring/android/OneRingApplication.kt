@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.android
 
 import android.app.Application
 import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.core.security.AndroidKeyVault
 import emirkuljanin.one.ring.ui.AppContainer
 import java.io.File
 
@@ -22,6 +23,7 @@ class OneRingApplication : Application() {
                 cacheDir = cacheDir.path,
             ),
             isDebug = BuildConfig.DEBUG,
+            keyVault = AndroidKeyVault(this),
         )
     }
 }
