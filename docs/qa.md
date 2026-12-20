@@ -9,7 +9,7 @@ Every push from an AI agent goes through the **pre-push QA** first (`.claude/ski
 Agent pushes are refused by two layers until the commit has a passing QA record:
 1. **A Claude Code hook** (`.claude/settings.json` → `scripts/qa-gate.sh hook`) stops push commands before they run.
    - It also blocks the common ways to switch off layer 2 or the pre-commit hook: `--no-verify` (and its abbreviations), `commit -n`, setting, unsetting or removing `core.hooksPath`, any mention of `CLAUDECODE` or `GIT_CONFIG_*`, `env -i`, and aliases for commit or push.
-   - It also checks the real state. Any command that mentions "commit" or "push" is blocked unless the repo's `core.hooksPath` is `.githooks` and `.githooks/pre-commit` and `.githooks/pre-push` exist. So in a clone where the owner hasn't enabled the hooks, agents can't commit at all.
+   - It also checks the real state. Any command that mentions "commit" or "push" is blocked unless the repo's `core.hooksPath` is `.githooks` and `.githooks/pre-commit` and `.githooks/pre-push` exist and are not empty. So in a clone where the owner hasn't enabled the hooks, agents can't commit at all.
    - A block list can't be complete. The real-state check, layer 2 and the review agents are the backstop, and deliberately getting around the gate breaks a non-negotiable.
    - Every error path blocks.
    - `bash scripts/qa-gate-test.sh` is the regression table for both layers.
@@ -23,15 +23,17 @@ The first layer reads the whole command text and fails closed. So a shell comman
 - "git" followed by "push", outside the `-m`/`-am`/`--message "…"` text of a git commit or tag
 - `--no-veri…`, `CLAUDECODE` or `GIT_CONFIG_…`
 - `core.hooksPath` with a value, unset or remove-section of `core`, or `env -i`
-- an `alias.` definition whose value runs commit or push (`alias.st status` is fine)
+- an alias definition whose value starts with commit or push, or an `alias.…=` definition with "push" anywhere later on the same line (a plain `alias.st status` is fine)
 
 The full list is the `exit 11` rules in `scripts/qa-gate.sh`. This includes heredoc commit bodies and searches. Write such commit messages to a file with the file-edit tools and commit with `git commit -F <file>`. Search for those words with the Grep tool, not shell `grep`.
 
 ### Known gaps (not fixed, on purpose for now)
-Found by the review agents on 2026-12-19. Each one needs a command written on purpose to dodge layer 1. That breaks a non-negotiable anyway. The owner will decide later whether to close them.
-1. **Decoy quotes inside a commit or tag.** A fake `-m '…` that starts inside an earlier quoted argument of the same git commit or tag can make layer 1 skip a real command after it. For example, a `;` and then a push, or a `commit -n`. Layer 2 still stops a push. A hidden `commit -n` would skip the gitleaks pre-commit hook, though CI's gitleaks still runs after the push.
-2. **Words split by quotes.** Writing a command word with an empty quote pair inside it gets past every text rule, because the shell rejoins the word after layer 1 has looked. The same push and commit consequences apply as in 1.
-3. **Aliases that start with a git option.** An alias whose value begins with a global option before commit or push (for example `-p` and then push) isn't recognised as a commit or push alias.
+Found by the review agents on 2026-12-19. Each one needs a command written on purpose to dodge layer 1, and doing that breaks a non-negotiable. The owner will decide later whether to close them. The exact reproductions stay in the local QA reports (`.git/qa-gate/reports/`), not here.
+
+What a gap means: a command hidden from layer 1 is invisible to *every* layer-1 rule. That includes the rules that protect layer 2 and the pre-commit hook. So a deliberate evasion can push without a QA pass and skip the local gitleaks scan. What remains is after the fact: CI (build, tests, gitleaks) on the pushed commit, and the commit history.
+1. **Quoting that misleads the message filter.** In a git commit or tag, quoting can be arranged so that a later command looks like commit-message text to layer 1.
+2. **Words the shell rejoins.** A command word can be written in a form that the shell joins back together only after layer 1 has read the text. This also skips the real-state check, because the word "commit" or "push" never appears.
+3. **Aliases whose value doesn't start with the subcommand.** In the space-separated `git config alias.…` form, such an alias isn't recognised as a commit or push alias. In the `-c alias.…=` form, only the commit case gets through, because a later "push" on the line still blocks. Layer 2 still checks a push made this way. A commit made this way only gets CI's gitleaks.
 
 ## Current handling of minor findings and suggestions
 **Mode: `ask`.** Before pushing, the agent lists every minor finding and suggestion with its recommendation, and the owner decides for each one: fix now, defer, or drop.

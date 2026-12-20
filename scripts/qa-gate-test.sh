@@ -5,8 +5,10 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # Every temp folder is listed here and removed on exit, even if a check fails partway.
 temps=()
-trap 'rm -rf "${temps[@]}"' EXIT
-tmp="$(mktemp -d)"; temps+=("$tmp")
+trap 'rm -rf ${temps[@]+"${temps[@]}"}' EXIT
+# A failed mktemp must stop the script: git -C "" would act on the current (real) repo.
+tmp="$(mktemp -d)" && [[ -d "$tmp" ]] || { echo "mktemp failed" >&2; exit 1; }
+temps+=("$tmp")
 git -C "$tmp" init -q && git -C "$tmp" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 git -C "$tmp" config core.hooksPath .githooks   # hooks "on", as in a set-up clone
 stub_hooks() { mkdir -p "$1/.githooks" && for h in pre-commit pre-push; do printf '#!/bin/sh\nexit 0\n' > "$1/.githooks/$h"; done; }
@@ -119,14 +121,14 @@ expect 2 "$(hook '{"tool_input":{}}')" 'no command field'
 expect 2 "$(hook "$(json 'git status')" PERL5OPT=-MNoSuchModule)" 'perl fails'
 mkdir -p "$tmp/fakebin" && printf '#!/bin/sh\nexit 127\n' > "$tmp/fakebin/perl" && chmod +x "$tmp/fakebin/perl"
 expect 2 "$(hook "$(json 'git status')" PATH="$tmp/fakebin:$PATH")" 'perl missing'
-unborn="$(mktemp -d)"; temps+=("$unborn")   # hooks on and present, but no commit yet: only HEAD can't be read
+unborn="$(mktemp -d)" && [[ -d "$unborn" ]] || { echo "mktemp failed" >&2; exit 1; }; temps+=("$unborn")   # hooks on and present, but no commit yet: only HEAD can't be read
 git -C "$unborn" init -q && git -C "$unborn" config core.hooksPath .githooks && stub_hooks "$unborn"
 err="$( (printf '%s' "$(json 'git push')" | CLAUDE_PROJECT_DIR="$unborn" bash "$here/qa-gate.sh" hook) 2>&1 >/dev/null)"; rc=$?
 expect 2 "$rc" 'HEAD unreadable'
 expect yes "$([[ "$err" == *"can't read HEAD"* ]] && echo yes || echo no)" 'HEAD unreadable hits its own branch'
 
 echo "-- layer 1: commits and pushes need the hooks on (real config, not the command text)"
-off="$(mktemp -d)"; temps+=("$off")
+off="$(mktemp -d)" && [[ -d "$off" ]] || { echo "mktemp failed" >&2; exit 1; }; temps+=("$off")
 git -C "$off" init -q && git -C "$off" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 expect 2 "$(hook "$(json 'git commit -F m.txt')" CLAUDE_PROJECT_DIR="$off")" 'commit, hooks off'
 expect 2 "$(hook "$(json 'git push')" CLAUDE_PROJECT_DIR="$off")" 'push, hooks off'
@@ -139,6 +141,9 @@ mv "$tmp/.githooks/pre-commit" "$tmp/pre-commit.bak"
 check 2 'git commit -F m.txt' 'commit, pre-commit file missing'
 check 2 "echo '-m \"' ; git commit -m x ; echo '\"'" 'hidden commit, pre-commit file missing'
 mv "$tmp/pre-commit.bak" "$tmp/.githooks/pre-commit"
+: > "$tmp/.githooks/pre-push"
+check 2 'git commit -F m.txt' 'commit, pre-push file empty'
+stub_hooks "$tmp"
 
 echo "-- layer 1: a recorded pass unlocks the push"
 printf 'QA RESULT: PASS\n' > "$tmp/report.md"
