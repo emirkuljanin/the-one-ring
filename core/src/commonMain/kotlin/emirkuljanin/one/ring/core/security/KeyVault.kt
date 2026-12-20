@@ -13,7 +13,11 @@ interface KeyVault {
     /** Stores (or replaces) the key for [serial]. Throws [RingError.Failed] if the platform store fails. */
     suspend fun store(serial: String, keyHex: String)
 
-    /** The stored key for [serial], or null if there is none. */
+    /**
+     * The stored key for [serial], or null if there is none. Throws [RingError.Failed] when an
+     * entry exists but can't be read (tampered, or the platform key was invalidated: import the
+     * key again), or when the platform store doesn't respond (try again).
+     */
     suspend fun load(serial: String): String?
 
     /** Deletes the key for [serial]. Hard stop 3: only with the owner's OK. */

@@ -28,7 +28,7 @@ import kotlin.time.Instant
  * Device tab. Phase 2 builds its Sync section on the shared [SyncCoordinator].
  *
  * @param ticks recomputes the state, so "3 h ago" stays true while the screen is open. Once a
- *   minute in the app; tests drive it by hand.
+ *   minute in the app, and only while the screen observes [state]; tests drive it by hand.
  */
 @OptIn(ExperimentalTime::class)
 class DeviceViewModel(
@@ -40,7 +40,12 @@ class DeviceViewModel(
 ) : ViewModel() {
     val state: StateFlow<DeviceUiState> = combine(syncCoordinator.state, ticks) { sync, _ -> sync }
         .map { toUiState(it) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUiState(syncCoordinator.state.value))
+        // WhileSubscribed: the minute ticker runs only while the screen observes the state.
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            toUiState(syncCoordinator.state.value),
+        )
 
     /** The button and pull-to-refresh. A pull during a sync joins it (SyncCoordinator). */
     fun syncNow() {
@@ -85,6 +90,7 @@ private fun ageLabel(age: Duration): String = when {
 }
 
 private const val HOURS_SHOWN_AS_HOURS = 48
+private const val STOP_TIMEOUT_MS = 5_000L
 
 /** The last run's outcome in words (docs/product.md → Sync). Never includes the key. */
 internal fun outcomeMessage(outcome: SyncOutcome): String = when (outcome) {

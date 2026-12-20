@@ -10,7 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -44,10 +46,16 @@ class DeviceViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    /** Like the screen: the state is only live while observed (WhileSubscribed). */
+    private fun TestScope.observe(vm: DeviceViewModel) {
+        backgroundScope.launch { vm.state.collect {} }
+    }
+
     @Test
     fun syncingShowsTheStageAndProgress() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator()
         val vm = DeviceViewModel(sync, isDemo = true, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        observe(vm)
 
         sync.mutableState.value = SyncState(isSyncing = true, stage = SyncStage.Downloading, eventsSynced = 120)
         advanceUntilIdle()
@@ -62,6 +70,7 @@ class DeviceViewModelTest {
     fun syncNowIsAManualSync() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator()
         val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        observe(vm)
 
         vm.syncNow()
         advanceUntilIdle()
@@ -76,6 +85,7 @@ class DeviceViewModelTest {
         val sync = FakeSyncCoordinator(initial = SyncState(lastSyncAt = now))
         val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
         val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks)
+        observe(vm)
         advanceUntilIdle()
         assertEquals("09:00 · just now", vm.state.value.sync.lastSync)
 
@@ -113,6 +123,7 @@ class DeviceViewModelTest {
     fun failuresAreShownAsErrors() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator(outcome = SyncOutcome.PermissionMissing)
         val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        observe(vm)
 
         vm.syncNow()
         advanceUntilIdle()

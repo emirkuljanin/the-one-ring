@@ -24,6 +24,7 @@ sealed interface RingTarget { data object Remembered : RingTarget; data object A
 interface ConnectedRing : AutoCloseable {
     val peripheralId: String                        // Android MAC / iOS UUID. Sensitive: log redacted only
     val frames: Flow<ByteArray>                     // every notification from 0003..0006, in arrival order
+                                                    // completes on disconnect, or fails with a TransportError
     suspend fun write(frame: ByteArray)             // write-with-response to 0002, serialized
 }
 sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, LocationOff, NotFound, BondRequired, Timeout(op), Gatt(op, status)
@@ -68,7 +69,7 @@ Accept a device that advertises the Oura **service UUID**, **or** whose name con
   - If a CCCD write fails with `GATT_INSUFFICIENT_AUTHENTICATION` or `GATT_INSUFFICIENT_ENCRYPTION`, throw `TransportError.BondRequired`. The UI then asks the user to accept the pairing prompt, and retries once.
   - Bonding a new phone only works while the ring is factory-reset (ADR 0004), so it's part of the approved first-pairing flow.
 - Status 133 or `GATT_ERROR`: close the GATT, wait about 1 s, reconnect (at most 3 tries). Always call `gatt.close()` on disconnect or close.
-- `frames`: a `callbackFlow`/`Channel` fed from `onCharacteristicChanged`. Override both the API 33+ `(gatt, c, value)` overload and the deprecated `(gatt, c)` one, which reads `c.value`, for 26–32. Buffer is unlimited, because frames must not drop.
+- `frames`: a `callbackFlow`/`Channel` fed from `onCharacteristicChanged`. **Close the channel on `STATE_DISCONNECTED` and on `close()`**, or fail it with the `TransportError`: `RingSessionAdapter` stops the Rust session as soon as `frames` ends. A `callbackFlow` that only `awaitClose`s never ends, so a dropped link would wait for Rust's reply timeouts. Override both the API 33+ `(gatt, c, value)` overload and the deprecated `(gatt, c)` one, which reads `c.value`, for 26–32. Buffer is unlimited, because frames must not drop.
 
 ## iOS (CoreBluetooth, phase 4), in `core/src/iosMain/.../ble/IosRingTransport.kt`
 - `CBCentralManager` plus a delegate class extending `NSObject`. Mirror `BLETransport.swift`.

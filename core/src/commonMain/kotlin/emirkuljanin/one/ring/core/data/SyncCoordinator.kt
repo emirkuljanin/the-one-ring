@@ -97,32 +97,37 @@ class DefaultSyncCoordinator(
 
     /**
      * Every run ends in a [SyncOutcome], never an exception (except cancellation): callers and
-     * the UI only handle outcomes. `isSyncing` resets in `finally`, so even a JVM `Error` (for
-     * example a native library that fails to load) can't leave the spinner running.
+     * the UI only handle outcomes. The end of a run is **one** state update in `finally`, so the
+     * spinner always stops (even after a JVM `Error`, such as a native library that fails to
+     * load) and nobody sees "not syncing" next to the previous run's result.
      */
     @Suppress("TooGenericExceptionCaught") // the last line of defence: DataStore IO, platform runtime errors
     private suspend fun runSync(trigger: SyncTrigger): SyncOutcome {
-        val outcome = try {
-            attempt(trigger)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // A fixed message with the type only: an unexpected message could carry a path.
-            SyncOutcome.Failed(RingError.Internal("unexpected error (${e::class.simpleName ?: "unknown"})"), false)
+        var outcome: SyncOutcome? = null
+        try {
+            outcome = try {
+                attempt(trigger)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A fixed message with the type only: an unexpected message could carry a path.
+                SyncOutcome.Failed(RingError.Internal("unexpected error (${e::class.simpleName ?: "unknown"})"), false)
+            }
         } finally {
-            _state.update { it.copy(isSyncing = false, stage = null) }
+            val done = outcome // null when cancelled or after an Error: keep the previous result
+            _state.update {
+                it.copy(
+                    isSyncing = false,
+                    stage = null,
+                    lastOutcome = done ?: it.lastOutcome,
+                    lastSyncAt = if (done is SyncOutcome.Success) clock.now() else it.lastSyncAt,
+                )
+            }
         }
-        _state.update {
-            it.copy(
-                isSyncing = false,
-                stage = null,
-                lastOutcome = outcome,
-                lastSyncAt = if (outcome is SyncOutcome.Success) clock.now() else it.lastSyncAt,
-            )
-        }
-        record(trigger, outcome)
-        if (outcome is SyncOutcome.Success) quietly { afterSync() }
-        return outcome
+        val result = checkNotNull(outcome) // set: the try completed normally
+        record(trigger, result)
+        if (result is SyncOutcome.Success) quietly { afterSync() }
+        return result
     }
 
     /** The record is for Diagnostics only: failing to write it must not fail the sync. */

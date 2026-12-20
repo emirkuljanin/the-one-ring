@@ -40,7 +40,9 @@ object UiTestSupport {
 
     /** A fresh temp folder per container: tests never write outside the build machine's temp dir. */
     private fun tempPaths(): AppPaths {
-        val dir = Files.createTempDirectory("one-ring-ui-test").toFile().apply { deleteOnExit() }
+        val dir = Files.createTempDirectory("one-ring-ui-test").toFile()
+        // deleteOnExit only removes empty folders: delete the whole tree when the test JVM exits.
+        Runtime.getRuntime().addShutdownHook(Thread { dir.deleteRecursively() })
         val settings = File(dir, "settings").apply { mkdirs() }
         return AppPaths(dbPath = File(dir, "ring.db").path, settingsDir = settings.path, cacheDir = dir.path)
     }

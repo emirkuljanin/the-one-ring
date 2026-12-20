@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -52,7 +53,8 @@ class AndroidKeyVaultTest {
             AndroidKeyVault(prefs, { throw ProviderException("keystore unavailable") }, Dispatchers.Unconfined)
 
         assertFailsWith<RingError.Failed> { failing.store("OTHER0000000", key) }
-        assertFailsWith<RingError.Failed> { failing.load("FAKE00001234") }
+        val busy = assertFailsWith<RingError.Failed> { failing.load("FAKE00001234") }
+        assertTrue("a Keystore glitch isn't a broken key", busy.message.orEmpty().contains("try again"))
         assertNull("a failed store writes nothing", vault.load("OTHER0000000"))
     }
 

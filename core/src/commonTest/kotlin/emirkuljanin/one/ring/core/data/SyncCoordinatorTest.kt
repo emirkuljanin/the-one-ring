@@ -15,7 +15,10 @@ import emirkuljanin.one.ring.core.testing.FakeRingTransport
 import emirkuljanin.one.ring.core.testing.FakeSyncStatusStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -176,6 +179,37 @@ class SyncCoordinatorTest {
         assertIs<RingError.Internal>(outcome.error)
         assertFalse(sync.state.value.isSyncing)
         assertEquals("Background", status.records.single().trigger)
+    }
+
+    @Test
+    fun aCancelledSyncStopsTheSpinnerAndKeepsThePreviousResult() = runTest {
+        pairWithKey()
+        val appScope = CoroutineScope(backgroundScope.coroutineContext + Job())
+        val sync = coordinator(appScope)
+        sync.syncNow(SyncTrigger.Manual)
+        val previous = sync.state.value.lastOutcome
+        core.syncGate = CompletableDeferred()
+
+        appScope.launch { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+        assertTrue(sync.state.value.isSyncing)
+        appScope.cancel()
+        runCurrent()
+
+        assertFalse(sync.state.value.isSyncing, "the spinner stops when the app scope is cancelled")
+        assertNull(sync.state.value.stage)
+        assertEquals(previous, sync.state.value.lastOutcome)
+    }
+
+    @Test
+    fun aPanicInTheCoreIsNeverRetried() = runTest {
+        pairWithKey()
+        core.syncError = RingError.Internal()
+
+        val outcome = assertIs<SyncOutcome.Failed>(coordinator(backgroundScope).syncNow(SyncTrigger.Background))
+
+        assertFalse(outcome.retryable)
+        assertIs<RingError.Internal>(outcome.error)
     }
 
     @Test

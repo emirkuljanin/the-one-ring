@@ -48,9 +48,13 @@ class AndroidKeyVault internal constructor(
     override suspend fun load(serial: String): String? = withContext(dispatcher) {
         val iv = prefs.getString(ivName(serial), null) ?: return@withContext null
         val ciphertext = prefs.getString(dataName(serial), null) ?: return@withContext null
+        val plain = try {
+            decrypt(iv, ciphertext)
+        } catch (_: ProviderException) { // a Keystore glitch: the entry itself is fine
+            throw RingError.Failed("the phone's key store didn't respond: try again")
+        }
         // A tampered entry, or a Keystore key that was invalidated: never return a wrong key.
-        decrypt(iv, ciphertext)
-            ?: throw RingError.Failed("couldn't read the stored ring key: import it from your backup")
+        plain ?: throw RingError.Failed("couldn't read the stored ring key: import it from your backup")
     }
 
     override suspend fun delete(serial: String): Unit = withContext(dispatcher) {
@@ -69,14 +73,12 @@ class AndroidKeyVault internal constructor(
         null
     }
 
-    /** The plain key, or null if the entry can't be decrypted. */
+    /** The plain key, or null if the entry can't be decrypted. A Keystore glitch ([ProviderException]) is thrown. */
     private fun decrypt(iv: String, ciphertext: String): String? = try {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, wrappingKey(), GCMParameterSpec(GCM_TAG_BITS, decoder.decode(iv)))
         cipher.doFinal(decoder.decode(ciphertext)).decodeToString()
     } catch (_: GeneralSecurityException) {
-        null
-    } catch (_: ProviderException) {
         null
     } catch (_: IllegalArgumentException) { // not valid Base64
         null

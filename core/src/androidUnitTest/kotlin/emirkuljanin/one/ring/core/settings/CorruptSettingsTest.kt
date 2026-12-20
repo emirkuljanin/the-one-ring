@@ -14,8 +14,9 @@ import kotlin.test.assertNull
 
 /**
  * A corrupt settings file is replaced with empty settings instead of failing every read.
- * JVM-only, and skipped on a Windows host: replacing the file there fails in DataStore's JVM
- * storage (`File.renameTo`), which Android and iOS don't use. Linux CI runs it.
+ * JVM-only, and skipped on a Windows host: DataStore replaces the file by renaming a temp file
+ * over it, and Windows refuses to rename over an existing file. That's Windows file semantics,
+ * not a different code path: Android and iOS (and Linux CI, which runs this test) allow it.
  */
 class CorruptSettingsTest {
     @Test
