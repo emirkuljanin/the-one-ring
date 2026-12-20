@@ -5,6 +5,7 @@ import emirkuljanin.one.ring.core.ble.ConnectedRing
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.ble.toRingError
 import emirkuljanin.one.ring.core.ffi.bindings.BleWriter
+import emirkuljanin.one.ring.core.ffi.bindings.InternalException
 import emirkuljanin.one.ring.core.ffi.bindings.RingSession
 import emirkuljanin.one.ring.core.ffi.bindings.SyncException
 import kotlinx.coroutines.CoroutineStart
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
  * If the link fails (a [TransportError] from `ring.write` or `ring.frames`), the whole session
  * scope is cancelled and the error is rethrown as [RingError.Transport].
  */
+@Suppress("TooGenericExceptionCaught") // maps the known error types, rethrows everything else unchanged
 internal suspend fun <T> runRingSession(ring: ConnectedRing, block: suspend (RingSession) -> T): T {
     val writes = Channel<ByteArray>(Channel.UNLIMITED)
     val session = RingSession(
@@ -42,15 +44,31 @@ internal suspend fun <T> runRingSession(ring: ConnectedRing, block: suspend (Rin
             coroutineContext.cancelChildren()
             result
         }
-    } catch (e: SyncException) {
-        throw e.toRingError()
-    } catch (e: TransportError) {
-        throw e.toRingError()
+    } catch (e: Exception) {
+        throw e.toSessionError()
     } finally {
         session.cancel("session ended")
         writes.close()
         session.close()
     }
+}
+
+/** The message for a panic inside the Rust core. */
+internal const val INTERNAL_ERROR = "internal error in the ring core"
+
+/**
+ * Binding and transport errors → [RingError], so no binding type leaves `ffi`. Anything else
+ * (including cancellation) passes through unchanged.
+ */
+private fun Exception.toSessionError(): Exception = when (this) {
+    is SyncException -> toRingError()
+
+    is TransportError -> toRingError()
+
+    // A panic inside Rust. A fixed message: the panic text could contain anything.
+    is InternalException -> RingError.Failed(INTERNAL_ERROR)
+
+    else -> this
 }
 
 /** Binding error → our error. Messages from Rust never contain the key (enforced in ring-bridge). */

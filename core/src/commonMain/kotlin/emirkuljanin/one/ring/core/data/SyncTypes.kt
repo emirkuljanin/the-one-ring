@@ -72,3 +72,28 @@ fun SyncOutcome.describe(): String = when (this) {
 
     is SyncOutcome.Failed -> "Failed: ${error.message}"
 }
+
+private val RETRYABLE_LINK_ERRORS = setOf(
+    RingError.Transport.Kind.NotFound,
+    RingError.Transport.Kind.Timeout,
+    RingError.Transport.Kind.Gatt,
+)
+
+/**
+ * A sync failure → its outcome (docs/product.md → Sync, "Retry classification"). Retryable means a
+ * later background run may succeed: link hiccups, busy storage, an interrupted or failed session.
+ * Setup problems (no key, Bluetooth off, not bonded, not built yet) wait for the user instead.
+ * A key that can't be read is classified by the coordinator itself (never retryable).
+ */
+internal fun RingError.toSyncOutcome(): SyncOutcome {
+    if (this is RingError.Transport && kind == RingError.Transport.Kind.PermissionMissing) {
+        return SyncOutcome.PermissionMissing
+    }
+    val retryable = when (this) {
+        is RingError.Transport -> kind in RETRYABLE_LINK_ERRORS
+        is RingError.Storage -> retryable
+        is RingError.Interrupted, is RingError.Failed -> true
+        is RingError.Query, is RingError.NotPaired, is RingError.NotBuiltYet -> false
+    }
+    return SyncOutcome.Failed(this, retryable)
+}

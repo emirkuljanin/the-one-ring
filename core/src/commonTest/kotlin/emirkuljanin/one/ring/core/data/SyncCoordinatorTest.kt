@@ -4,7 +4,9 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.ble.RingTarget
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.demo.DemoConnectedRing
+import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
@@ -45,20 +47,25 @@ class SyncCoordinatorTest {
     private val status = FakeSyncStatusStore()
     private var refreshed = 0
 
-    private fun coordinator(scope: CoroutineScope, demo: Boolean = false, dbExists: Boolean = true) =
-        DefaultSyncCoordinator(
-            ringCore = core,
-            transport = transport,
-            keyVault = vault,
-            pairedRingStore = pairedStore,
-            statusStore = status,
-            dbPath = "/data/ring.db",
-            isDemo = { demo },
-            databaseExists = { dbExists },
-            clock = clock,
-            scope = scope,
-            afterSync = { refreshed++ },
-        )
+    private fun coordinator(
+        scope: CoroutineScope,
+        demo: Boolean = false,
+        dbExists: Boolean = true,
+        keyVault: KeyVault = vault,
+        pairedRingStore: PairedRingStore = pairedStore,
+    ) = DefaultSyncCoordinator(
+        ringCore = core,
+        transport = transport,
+        keyVault = keyVault,
+        pairedRingStore = pairedRingStore,
+        statusStore = status,
+        dbPath = "/data/ring.db",
+        isDemo = { demo },
+        databaseExists = { dbExists },
+        clock = clock,
+        scope = scope,
+        afterSync = { refreshed++ },
+    )
 
     private suspend fun pairWithKey() {
         pairedStore.save(paired)
@@ -124,6 +131,47 @@ class SyncCoordinatorTest {
 
         assertEquals(SyncOutcome.Failed(RingError.NotPaired, retryable = false), outcome)
         assertTrue(transport.connectTargets.isEmpty(), "no key, no connection")
+    }
+
+    @Test
+    fun aKeyThatCannotBeReadFailsWithoutRetryingOrConnecting() = runTest {
+        pairWithKey()
+        val broken = object : KeyVault by vault {
+            override suspend fun load(serial: String): String? =
+                throw RingError.Failed("couldn't read the stored ring key: import it from your backup")
+        }
+
+        val outcome =
+            assertIs<SyncOutcome.Failed>(coordinator(backgroundScope, keyVault = broken).syncNow(SyncTrigger.Manual))
+
+        assertFalse(outcome.retryable, "a broken key needs an import, not a retry")
+        assertTrue(transport.connectTargets.isEmpty())
+    }
+
+    @Test
+    fun anUnexpectedErrorIsAFailedOutcomeAndTheStateResets() = runTest {
+        pairWithKey()
+        core.syncError = IllegalStateException("/data/user/0/secret/path exploded")
+        val sync = coordinator(backgroundScope)
+
+        val outcome = assertIs<SyncOutcome.Failed>(sync.syncNow(SyncTrigger.Manual))
+
+        assertFalse(outcome.retryable)
+        assertFalse("/data/" in outcome.error.message.orEmpty(), "unexpected messages aren't shown")
+        assertFalse(sync.state.value.isSyncing, "the spinner always stops")
+        assertTrue(ring.closed)
+        assertEquals(1, status.records.size)
+    }
+
+    @Test
+    fun aBrokenSettingsStoreIsAFailedOutcome() = runTest {
+        val broken = object : PairedRingStore by pairedStore {
+            override suspend fun current(): PairedRing? = error("corrupt settings file")
+        }
+
+        val outcome = coordinator(backgroundScope, pairedRingStore = broken).syncNow(SyncTrigger.Background)
+
+        assertIs<SyncOutcome.Failed>(outcome)
     }
 
     @Test

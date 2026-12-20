@@ -27,6 +27,7 @@ import platform.Foundation.dataUsingEncoding
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
+import platform.Security.SecItemUpdate
 import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
@@ -50,16 +51,44 @@ import platform.Security.kSecValueData
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class IosKeyVault(private val service: String = "emirkuljanin.one.ring") : KeyVault {
+    /**
+     * Updates the entry in place, and adds it only when none exists. It never deletes first:
+     * if the write fails, the previous key is still there (it may be the only copy).
+     */
     override suspend fun store(serial: String, keyHex: String): Unit = withContext(Dispatchers.Default) {
-        deleteItem(serial)
         val data = NSString.create(string = keyHex).dataUsingEncoding(NSUTF8StringEncoding)
             ?: throw RingError.Failed("couldn't encode the ring key")
         val dataRef = CFBridgingRetain(data)
         val status = try {
             withQuery(serial) { query ->
-                CFDictionaryAddValue(query, kSecValueData, dataRef)
-                CFDictionaryAddValue(query, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
-                SecItemAdd(query, null)
+                val attributes = CFDictionaryCreateMutable(
+                    null,
+                    0,
+                    kCFTypeDictionaryKeyCallBacks.ptr,
+                    kCFTypeDictionaryValueCallBacks.ptr,
+                )
+                try {
+                    CFDictionaryAddValue(attributes, kSecValueData, dataRef)
+                    CFDictionaryAddValue(
+                        attributes,
+                        kSecAttrAccessible,
+                        kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+                    )
+                    val updated = SecItemUpdate(query, attributes)
+                    if (updated == errSecItemNotFound) {
+                        CFDictionaryAddValue(query, kSecValueData, dataRef)
+                        CFDictionaryAddValue(
+                            query,
+                            kSecAttrAccessible,
+                            kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+                        )
+                        SecItemAdd(query, null)
+                    } else {
+                        updated
+                    }
+                } finally {
+                    CFRelease(attributes)
+                }
             }
         } finally {
             CFRelease(dataRef)

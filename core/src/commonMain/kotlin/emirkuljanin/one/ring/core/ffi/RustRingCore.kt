@@ -2,9 +2,11 @@ package emirkuljanin.one.ring.core.ffi
 
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
+import emirkuljanin.one.ring.core.ffi.bindings.InternalException
 import emirkuljanin.one.ring.core.ffi.bindings.SyncException
 import emirkuljanin.one.ring.core.ffi.bindings.SyncProgressListener
 import kotlinx.coroutines.CoroutineDispatcher
@@ -37,6 +39,8 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
             ffiMintKeyHex()
         } catch (e: SyncException) {
             throw e.toRingError()
+        } catch (_: InternalException) {
+            throw RingError.Failed(INTERNAL_ERROR)
         }
     }
 

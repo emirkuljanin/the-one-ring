@@ -105,6 +105,11 @@ Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no p
   - The UI shows the stage and progress. Known stages map to labels (`auth` "Connecting", `setup` "Preparing", `time` "Setting clock", `sync` "Downloading", `rebase` "Recovering history"). Other progress strings are debug-log only.
   - "Last sync" comes from `quick_summary_json.device.last_sync_unix`, which persists across restarts.
   - Sync is resumable after the link drops.
+  - **Retry classification** (`SyncOutcome.Failed.retryable`, used by background retries):
+    - Retryable: link hiccups (not found, timeout, GATT error), busy or locked storage, an interrupted session, and a failed session (`RingError.Failed` from the core).
+    - Not retryable: no key or an unreadable key (the fix is importing it), Bluetooth or Location off, bonding required, a feature not built yet, and any unexpected error.
+    - A missing permission is its own outcome, `PermissionMissing`.
+  - Every run ends in a `SyncOutcome`, never a crash. An unexpected error shows only its type, never its message, which might hold a path.
 - **Background sync (Android):**
   - WorkManager unique periodic work `ring-sync`, roughly every **4 h** with a 1 h flex, battery-not-low, exponential backoff.
   - Up to 3 retries for retryable outcomes, then it waits for the next period.

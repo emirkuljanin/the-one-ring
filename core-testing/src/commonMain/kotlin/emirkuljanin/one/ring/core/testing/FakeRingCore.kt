@@ -2,7 +2,6 @@ package emirkuljanin.one.ring.core.testing
 
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
-import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
@@ -23,7 +22,7 @@ class FakeRingCore(
     var serial: String = "FAKE00001234",
     var syncResult: SyncResult = SyncResult(serial = "FAKE00001234", eventsSynced = 12, inserted = 10, nextCursor = 12),
     /** Thrown by [sync] instead of returning [syncResult]. */
-    var syncError: RingError? = null,
+    var syncError: Exception? = null,
     /** Progress tags [sync] reports before finishing. */
     var syncStages: List<String> = listOf("auth", "setup", "time", "sync"),
 ) : RingCore {

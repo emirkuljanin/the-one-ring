@@ -89,12 +89,20 @@ class DefaultSyncCoordinator(
         return run.await()
     }
 
+    /**
+     * Every run ends in a [SyncOutcome], never an exception (except cancellation): callers and
+     * the UI only handle outcomes, and `isSyncing` always resets.
+     */
+    @Suppress("TooGenericExceptionCaught") // the last line of defence: DataStore IO, platform runtime errors
     private suspend fun runSync(trigger: SyncTrigger): SyncOutcome {
         val outcome = try {
             attempt(trigger)
         } catch (e: CancellationException) {
             _state.update { it.copy(isSyncing = false, stage = null) }
             throw e
+        } catch (e: Exception) {
+            // A fixed message with the type only: an unexpected message could carry a path.
+            SyncOutcome.Failed(RingError.Failed("unexpected error (${e::class.simpleName})"), retryable = false)
         }
         _state.update {
             it.copy(
@@ -104,22 +112,14 @@ class DefaultSyncCoordinator(
                 lastSyncAt = if (outcome is SyncOutcome.Success) clock.now() else it.lastSyncAt,
             )
         }
-        recordQuietly(SyncRecord(clock.now(), trigger.name, outcome.describe()))
-        if (outcome is SyncOutcome.Success) afterSync()
+        record(trigger, outcome)
+        if (outcome is SyncOutcome.Success) quietly { afterSync() }
         return outcome
     }
 
     /** The record is for Diagnostics only: failing to write it must not fail the sync. */
-    @Suppress("TooGenericExceptionCaught") // DataStore surfaces platform IO errors of several types
-    private suspend fun recordQuietly(record: SyncRecord) {
-        try {
-            statusStore.record(record)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Nothing to do: the in-memory state already has the outcome.
-        }
-    }
+    private suspend fun record(trigger: SyncTrigger, outcome: SyncOutcome) =
+        quietly { statusStore.record(SyncRecord(clock.now(), trigger.name, outcome.describe())) }
 
     private suspend fun attempt(trigger: SyncTrigger): SyncOutcome = if (isDemo()) demoSync(trigger) else ringSync()
 
@@ -134,17 +134,22 @@ class DefaultSyncCoordinator(
     private suspend fun ringSync(): SyncOutcome {
         val paired = pairedRingStore.current() ?: return SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)
         begin()
+        // The key stays in this local variable: never in state, logs or errors. A key that can't be
+        // read is a setup problem (import it again), so retrying won't help.
+        val key = try {
+            keyVault.load(paired.serial)
+        } catch (e: RingError) {
+            return SyncOutcome.Failed(e, retryable = false)
+        } ?: return SyncOutcome.Failed(RingError.NotPaired, retryable = false)
         return try {
-            // The key stays in this local variable: never in state, logs or errors.
-            val key = keyVault.load(paired.serial) ?: return failed(RingError.NotPaired)
             transport.connect(RingTarget.Remembered).use { ring ->
                 val result = ringCore.sync(ring, dbPath, key, ::onProgress)
                 SyncOutcome.Success(result.inserted, result.eventsSynced)
             }
         } catch (e: TransportError) {
-            failed(e.toRingError())
+            e.toRingError().toSyncOutcome()
         } catch (e: RingError) {
-            failed(e)
+            e.toSyncOutcome()
         }
     }
 
@@ -155,20 +160,6 @@ class DefaultSyncCoordinator(
     private fun onProgress(progress: SyncProgress) {
         val stage = SyncStage.fromTag(progress.stage) ?: return // free-text diagnostics
         _state.update { it.copy(stage = stage, eventsSynced = progress.eventsSynced) }
-    }
-
-    /** Whether retrying later can help: the link and storage hiccups yes, setup problems no. */
-    private fun failed(error: RingError): SyncOutcome {
-        if (error is RingError.Transport && error.kind == RingError.Transport.Kind.PermissionMissing) {
-            return SyncOutcome.PermissionMissing
-        }
-        val retryable = when (error) {
-            is RingError.Transport -> error.kind in RETRYABLE_LINK_ERRORS
-            is RingError.Storage -> error.retryable
-            is RingError.Interrupted, is RingError.Failed -> true
-            is RingError.Query, is RingError.NotPaired, is RingError.NotBuiltYet -> false
-        }
-        return SyncOutcome.Failed(error, retryable)
     }
 
     /** "Last sync" survives restarts: it comes from the database (`quick_summary_json`). */
@@ -186,12 +177,16 @@ class DefaultSyncCoordinator(
         } ?: return
         _state.update { if (it.lastSyncAt == null) it.copy(lastSyncAt = Instant.fromEpochSeconds(unix)) else it }
     }
+}
 
-    private companion object {
-        val RETRYABLE_LINK_ERRORS = setOf(
-            RingError.Transport.Kind.NotFound,
-            RingError.Transport.Kind.Timeout,
-            RingError.Transport.Kind.Gatt,
-        )
+/** Runs a best-effort step whose failure must not change the sync's outcome. */
+@Suppress("TooGenericExceptionCaught") // DataStore and repositories surface IO errors of several types
+private suspend fun quietly(block: suspend () -> Unit) {
+    try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // Nothing to do: the in-memory state already has the outcome.
     }
 }
