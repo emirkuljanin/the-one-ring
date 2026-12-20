@@ -48,6 +48,7 @@ The owner is learning KMP. When one of these rules drives a decision, say so in 
   - `RingError.Failed(message)`
   - `Storage(retryable, checkpoint)`
   - `Interrupted(reason)`
+  - the binding's `InternalException` (a Rust panic) → `RingError.Internal` with a fixed message. JSON queries return an `{"error": …}` body instead, keeping their "never throws" contract
   - plus app-level variants such as `NotPaired` and `BluetoothOff`
 - JSON queries return `{"error": …}`. The repository maps that to `Result.failure(RingError.Query(message))`.
 - Repositories return `Result<T>` or a sealed outcome. ViewModels turn failures into the Error UI state with a Retry action. Never put a key or MAC in an error message.

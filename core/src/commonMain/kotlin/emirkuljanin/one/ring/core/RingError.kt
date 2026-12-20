@@ -15,6 +15,12 @@ sealed class RingError(message: String) : Exception(message) {
     class Failed(message: String) : RingError(message)
 
     /**
+     * A panic inside the Rust core (the binding's `InternalException`), or an error nothing
+     * expected. The message is fixed: the original text could contain anything. Never retried.
+     */
+    class Internal(message: String = "internal error in the ring core") : RingError(message)
+
+    /**
      * SQLite failed (`SyncException.Storage`). [retryable] is true for BUSY/LOCKED.
      * [checkpoint] is the last cursor that was durably committed.
      */

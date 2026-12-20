@@ -82,7 +82,8 @@ private val RETRYABLE_LINK_ERRORS = setOf(
 /**
  * A sync failure → its outcome (docs/product.md → Sync, "Retry classification"). Retryable means a
  * later background run may succeed: link hiccups, busy storage, an interrupted or failed session.
- * Setup problems (no key, Bluetooth off, not bonded, not built yet) wait for the user instead.
+ * Setup problems (no key, Bluetooth off, not bonded, not built yet) and internal errors (a Rust panic,
+ * anything unexpected) wait for the user instead.
  * A key that can't be read is classified by the coordinator itself (never retryable).
  */
 internal fun RingError.toSyncOutcome(): SyncOutcome {
@@ -93,7 +94,7 @@ internal fun RingError.toSyncOutcome(): SyncOutcome {
         is RingError.Transport -> kind in RETRYABLE_LINK_ERRORS
         is RingError.Storage -> retryable
         is RingError.Interrupted, is RingError.Failed -> true
-        is RingError.Query, is RingError.NotPaired, is RingError.NotBuiltYet -> false
+        is RingError.Query, is RingError.NotPaired, is RingError.NotBuiltYet, is RingError.Internal -> false
     }
     return SyncOutcome.Failed(this, retryable)
 }

@@ -37,8 +37,12 @@ internal suspend fun <T> runRingSession(ring: ConnectedRing, block: suspend (Rin
     )
     return try {
         coroutineScope {
-            // UNDISPATCHED: subscribe to frames before Rust sends its first request.
-            launch(start = CoroutineStart.UNDISPATCHED) { ring.frames.collect { session.pushFrame(it) } }
+            // UNDISPATCHED: subscribe to frames before Rust sends its first request. If the link closes
+            // (frames completes), stop Rust at once instead of waiting for its reply timeouts.
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                ring.frames.collect { session.pushFrame(it) }
+                session.cancel("link closed")
+            }
             launch { for (frame in writes) ring.write(frame) }
             val result = block(session)
             coroutineContext.cancelChildren()
@@ -53,9 +57,6 @@ internal suspend fun <T> runRingSession(ring: ConnectedRing, block: suspend (Rin
     }
 }
 
-/** The message for a panic inside the Rust core. */
-internal const val INTERNAL_ERROR = "internal error in the ring core"
-
 /**
  * Binding and transport errors → [RingError], so no binding type leaves `ffi`. Anything else
  * (including cancellation) passes through unchanged.
@@ -66,7 +67,7 @@ private fun Exception.toSessionError(): Exception = when (this) {
     is TransportError -> toRingError()
 
     // A panic inside Rust. A fixed message: the panic text could contain anything.
-    is InternalException -> RingError.Failed(INTERNAL_ERROR)
+    is InternalException -> RingError.Internal()
 
     else -> this
 }

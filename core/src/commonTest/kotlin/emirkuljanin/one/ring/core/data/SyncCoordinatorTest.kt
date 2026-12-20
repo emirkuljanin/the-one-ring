@@ -169,9 +169,13 @@ class SyncCoordinatorTest {
             override suspend fun current(): PairedRing? = error("corrupt settings file")
         }
 
-        val outcome = coordinator(backgroundScope, pairedRingStore = broken).syncNow(SyncTrigger.Background)
+        val sync = coordinator(backgroundScope, pairedRingStore = broken)
+        val outcome = assertIs<SyncOutcome.Failed>(sync.syncNow(SyncTrigger.Background))
 
-        assertIs<SyncOutcome.Failed>(outcome)
+        assertFalse(outcome.retryable)
+        assertIs<RingError.Internal>(outcome.error)
+        assertFalse(sync.state.value.isSyncing)
+        assertEquals("Background", status.records.single().trigger)
     }
 
     @Test
@@ -212,7 +216,8 @@ class SyncCoordinatorTest {
     @Test
     fun progressTagsBecomeStagesAndDiagnosticsAreIgnored() = runTest {
         pairWithKey()
-        core.syncStages = listOf("auth", "free-text diagnostic", "sync")
+        // The diagnostic comes last: it must not clear or change the stage.
+        core.syncStages = listOf("auth", "sync", "time_sync skipped: older firmware")
         core.syncGate = CompletableDeferred()
         val sync = coordinator(backgroundScope)
 
@@ -228,6 +233,16 @@ class SyncCoordinatorTest {
     }
 
     @Test
+    fun everyKnownTagHasAStage() {
+        assertEquals(SyncStage.Connecting, SyncStage.fromTag("auth"))
+        assertEquals(SyncStage.Preparing, SyncStage.fromTag("setup"))
+        assertEquals(SyncStage.SettingClock, SyncStage.fromTag("time"))
+        assertEquals(SyncStage.Downloading, SyncStage.fromTag("sync"))
+        assertEquals(SyncStage.Recovering, SyncStage.fromTag("rebase"))
+        assertNull(SyncStage.fromTag("anything else"))
+    }
+
+    @Test
     fun aManualPullJoinsTheRunningSyncAndABackgroundRunIsSkipped() = runTest {
         pairWithKey()
         core.syncGate = CompletableDeferred()
@@ -240,6 +255,10 @@ class SyncCoordinatorTest {
         core.syncGate?.complete(Unit)
 
         assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy), background)
+        assertTrue(
+            status.records.any { it.trigger == "Background" && it.outcome == "Skipped: a sync was already running" },
+            "the busy background run is recorded for Diagnostics",
+        )
         assertEquals(first.await(), pull.await())
         assertEquals(1, core.syncCalls.size, "only one link at a time")
     }

@@ -12,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.security.ProviderException
 import javax.crypto.KeyGenerator
 import kotlin.test.assertFailsWith
 
@@ -42,6 +43,17 @@ class AndroidKeyVaultTest {
         assertNull(vault.load("OTHER0000000"))
         vault.delete("FAKE00001234")
         assertNull(vault.load("FAKE00001234"))
+    }
+
+    @Test
+    fun keystoreRuntimeFailuresBecomeRingErrors() = runTest {
+        vault.store("FAKE00001234", key)
+        val failing =
+            AndroidKeyVault(prefs, { throw ProviderException("keystore unavailable") }, Dispatchers.Unconfined)
+
+        assertFailsWith<RingError.Failed> { failing.store("OTHER0000000", key) }
+        assertFailsWith<RingError.Failed> { failing.load("FAKE00001234") }
+        assertNull("a failed store writes nothing", vault.load("OTHER0000000"))
     }
 
     @Test

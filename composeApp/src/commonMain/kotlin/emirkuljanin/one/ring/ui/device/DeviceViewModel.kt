@@ -7,8 +7,12 @@ import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -16,18 +20,25 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** Device tab. Phase 2 builds its Sync section on the shared [SyncCoordinator]. */
+/**
+ * Device tab. Phase 2 builds its Sync section on the shared [SyncCoordinator].
+ *
+ * @param ticks recomputes the state, so "3 h ago" stays true while the screen is open. Once a
+ *   minute in the app; tests drive it by hand.
+ */
 @OptIn(ExperimentalTime::class)
 class DeviceViewModel(
     private val syncCoordinator: SyncCoordinator,
     private val isDemo: Boolean,
     private val clock: Clock,
     private val timeZone: TimeZone,
+    ticks: Flow<Unit> = everyMinute(),
 ) : ViewModel() {
-    val state: StateFlow<DeviceUiState> = syncCoordinator.state
+    val state: StateFlow<DeviceUiState> = combine(syncCoordinator.state, ticks) { sync, _ -> sync }
         .map { toUiState(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, toUiState(syncCoordinator.state.value))
 
@@ -48,6 +59,14 @@ class DeviceViewModel(
             resultIsError = sync.lastOutcome is SyncOutcome.Failed || sync.lastOutcome is SyncOutcome.PermissionMissing,
         ),
     )
+}
+
+/** Emits now and then once a minute, for labels that show an age. */
+private fun everyMinute(): Flow<Unit> = flow {
+    while (true) {
+        emit(Unit)
+        delay(1.minutes)
+    }
 }
 
 /** "06:00 · 3 h ago": the local time of the last sync and its age. */

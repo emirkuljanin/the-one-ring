@@ -11,6 +11,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import java.io.File
+import java.nio.file.Files
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -36,6 +38,13 @@ object UiTestSupport {
         compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f),
     )
 
+    /** A fresh temp folder per container: tests never write outside the build machine's temp dir. */
+    private fun tempPaths(): AppPaths {
+        val dir = Files.createTempDirectory("one-ring-ui-test").toFile().apply { deleteOnExit() }
+        val settings = File(dir, "settings").apply { mkdirs() }
+        return AppPaths(dbPath = File(dir, "ring.db").path, settingsDir = settings.path, cacheDir = dir.path)
+    }
+
     /** A demo-mode container pinned to [FIXTURE_TODAY] 09:00 UTC, so the whole app renders deterministically. */
     @OptIn(ExperimentalTime::class)
     fun demoContainer(): AppContainer {
@@ -44,7 +53,7 @@ object UiTestSupport {
             override fun now(): Instant = LocalDateTime(FIXTURE_TODAY, LocalTime(9, 0)).toInstant(zone)
         }
         return AppContainer(
-            paths = AppPaths(dbPath = "/unused/ring.db", settingsDir = "/unused", cacheDir = "/unused"),
+            paths = tempPaths(),
             isDebug = true,
             demo = true,
             clock = clock,

@@ -28,7 +28,10 @@ interface ConnectedRing : AutoCloseable {
     /** Android MAC or iOS UUID. Sensitive: log it only through `redactId`. */
     val peripheralId: String
 
-    /** Every notification from the notify characteristics 0003–0006, in arrival order. */
+    /**
+     * Every notification from the notify characteristics 0003–0006, in arrival order. It completes
+     * when the link closes, or fails with a [TransportError]; the session then stops at once.
+     */
     val frames: Flow<ByteArray>
 
     /** One write-with-response to characteristic 0002. Calls are serialized by the caller. */

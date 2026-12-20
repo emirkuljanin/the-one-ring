@@ -150,7 +150,7 @@ gitleaks git --staged                         # before every commit
 
 ## Status (update when it changes)
 - **Phase 1 is done on Android and iOS.** `core_version()` renders on the Android emulator (2026-12-18) and on the iOS simulator in CI (2026-12-19). Both CI workflows are green.
-- **Next: phase 2.** BLE transport, `KeyVault`, pair + sync through `RingCore`, `SyncCoordinator`, and a basic summary screen. Plus an `enable_measurements` export (tier 2, needs approval).
+- **Next: the rest of phase 2.** The Android and iOS BLE transports (with BLE manifest permissions and the `BlePermissions` seam), the pairing flow (Device → "Pair ring", built now, run only on pairing day: ADR 0004), background sync (WorkManager), and an `enable_measurements` export (tier 2, needs approval). The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
 - **Built so far** (check this before building prerequisites):
   - **Exists:**
     - Rust `ring-bridge`: queries, `mint_key_hex`, `RingSession` (`read_serial`, `pair`, `sync`)

@@ -26,25 +26,23 @@ import emirkuljanin.one.ring.core.ffi.bindings.summaryJson as ffiSummaryJson
  * package may import `...ffi.bindings`. Map binding types to our own types here.
  */
 class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Default) : RingCore {
-    override suspend fun coreVersion(): String = withContext(dispatcher) { ffiCoreVersion() }
+    override suspend fun coreVersion(): String = call { ffiCoreVersion() }
 
+    // The JSON queries never throw: a panic comes back as an error body, like any query failure.
     override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
-        withContext(dispatcher) { ffiSummaryJson(dbPath, tzOffsetHours) }
+        query { ffiSummaryJson(dbPath, tzOffsetHours) }
 
-    override suspend fun quickSummaryJson(dbPath: String): String =
-        withContext(dispatcher) { ffiQuickSummaryJson(dbPath) }
+    override suspend fun quickSummaryJson(dbPath: String): String = query { ffiQuickSummaryJson(dbPath) }
 
-    override suspend fun mintKeyHex(): String = withContext(dispatcher) {
+    override suspend fun mintKeyHex(): String = call {
         try {
             ffiMintKeyHex()
         } catch (e: SyncException) {
             throw e.toRingError()
-        } catch (_: InternalException) {
-            throw RingError.Failed(INTERNAL_ERROR)
         }
     }
 
-    override suspend fun isValidKeyHex(hex: String): Boolean = withContext(dispatcher) { ffiIsValidKeyHex(hex) }
+    override suspend fun isValidKeyHex(hex: String): Boolean = call { ffiIsValidKeyHex(hex) }
 
     override suspend fun readSerial(ring: ConnectedRing): String =
         withContext(dispatcher) { runRingSession(ring) { it.readSerial() } }
@@ -63,9 +61,15 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
         onProgress: (SyncProgress) -> Unit,
     ): SyncResult = withContext(dispatcher) {
         val listener = object : SyncProgressListener {
-            // Called from Rust worker threads: just hand the values over.
+            // Called from Rust worker threads: just hand the values over. Progress is best-effort, so
+            // an exception here must never reach Rust (it would turn into a panic and fail the sync).
+            @Suppress("TooGenericExceptionCaught")
             override fun onProgress(stage: String, bytesLeft: ULong, eventsSynced: UInt) {
-                onProgress(SyncProgress(stage, bytesLeft.toLong(), eventsSynced.toInt()))
+                try {
+                    onProgress(SyncProgress(stage, bytesLeft.toLong(), eventsSynced.toInt()))
+                } catch (_: Exception) {
+                    // Ignored on purpose: see above.
+                }
             }
         }
         runRingSession(ring) { session ->
@@ -77,5 +81,20 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
                 nextCursor = report.nextCursor.toLong(),
             )
         }
+    }
+
+    /** A plain FFI call off the main thread; a Rust panic becomes [RingError.Internal]. */
+    private suspend fun <T> call(block: () -> T): T = withContext(dispatcher) {
+        try {
+            block()
+        } catch (_: InternalException) {
+            throw RingError.Internal()
+        }
+    }
+
+    private suspend fun query(block: () -> String): String = try {
+        call(block)
+    } catch (_: RingError.Internal) {
+        """{"error":"internal error in the ring core"}"""
     }
 }

@@ -8,6 +8,8 @@ import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -31,7 +33,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class DeviceViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val now = Instant.parse("2026-12-18T09:00:00Z")
+    private var now = Instant.parse("2026-12-18T09:00:00Z")
     private val clock = object : Clock {
         override fun now(): Instant = now
     }
@@ -45,7 +47,7 @@ class DeviceViewModelTest {
     @Test
     fun syncingShowsTheStageAndProgress() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator()
-        val vm = DeviceViewModel(sync, isDemo = true, clock, TimeZone.UTC)
+        val vm = DeviceViewModel(sync, isDemo = true, clock, TimeZone.UTC, ticks = flowOf(Unit))
 
         sync.mutableState.value = SyncState(isSyncing = true, stage = SyncStage.Downloading, eventsSynced = 120)
         advanceUntilIdle()
@@ -59,7 +61,7 @@ class DeviceViewModelTest {
     @Test
     fun syncNowIsAManualSync() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator()
-        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC)
+        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
 
         vm.syncNow()
         advanceUntilIdle()
@@ -67,6 +69,21 @@ class DeviceViewModelTest {
         assertEquals(listOf(SyncTrigger.Manual), sync.triggers)
         assertEquals("Synced 12 events", vm.state.value.sync.result)
         assertFalse(vm.state.value.sync.resultIsError)
+    }
+
+    @Test
+    fun theAgeLabelMovesOnWithTheClock() = runTest(dispatcher) {
+        val sync = FakeSyncCoordinator(initial = SyncState(lastSyncAt = now))
+        val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
+        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks)
+        advanceUntilIdle()
+        assertEquals("09:00 · just now", vm.state.value.sync.lastSync)
+
+        now += 61.minutes
+        ticks.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals("09:00 · 1 h ago", vm.state.value.sync.lastSync)
     }
 
     @Test
@@ -95,7 +112,7 @@ class DeviceViewModelTest {
     @Test
     fun failuresAreShownAsErrors() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator(outcome = SyncOutcome.PermissionMissing)
-        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC)
+        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
 
         vm.syncNow()
         advanceUntilIdle()

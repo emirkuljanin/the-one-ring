@@ -106,9 +106,10 @@ class IosKeyVault(private val service: String = "emirkuljanin.one.ring") : KeyVa
             }
             when (status) {
                 errSecSuccess -> {
-                    val data = CFBridgingRelease(result.value) as? NSData
-                        ?: throw RingError.Failed("couldn't read the stored ring key")
-                    NSString.create(data = data, encoding = NSUTF8StringEncoding)?.toString()
+                    // An entry that isn't readable text fails like Android's unreadable entry, never "no key".
+                    (CFBridgingRelease(result.value) as? NSData)
+                        ?.let { NSString.create(data = it, encoding = NSUTF8StringEncoding)?.toString() }
+                        ?: throw RingError.Failed(UNREADABLE)
                 }
 
                 errSecItemNotFound -> null
@@ -121,6 +122,10 @@ class IosKeyVault(private val service: String = "emirkuljanin.one.ring") : KeyVa
     override suspend fun delete(serial: String): Unit = withContext(Dispatchers.Default) { deleteItem(serial) }
 
     override fun toString(): String = "IosKeyVault"
+
+    private companion object {
+        const val UNREADABLE = "couldn't read the stored ring key: import it from your backup"
+    }
 
     private fun deleteItem(serial: String) {
         val status = withQuery(serial) { query -> SecItemDelete(query) }

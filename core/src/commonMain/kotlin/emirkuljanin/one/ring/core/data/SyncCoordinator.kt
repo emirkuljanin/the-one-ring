@@ -74,7 +74,7 @@ class DefaultSyncCoordinator(
     private var running: Deferred<SyncOutcome>? = null
 
     init {
-        scope.launch { loadLastSyncAt() }
+        scope.launch { quietly { loadLastSyncAt() } }
     }
 
     override suspend fun syncNow(trigger: SyncTrigger): SyncOutcome {
@@ -82,27 +82,35 @@ class DefaultSyncCoordinator(
             val active = running?.takeIf { it.isActive }
             when {
                 active == null -> scope.async { runSync(trigger) }.also { running = it }
-                trigger == SyncTrigger.Background -> return SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
+                trigger == SyncTrigger.Background -> null
                 else -> active
             }
+        }
+        if (run == null) {
+            // Recorded for Diagnostics, but it doesn't replace the running sync's outcome in [state].
+            val busy = SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
+            record(trigger, busy)
+            return busy
         }
         return run.await()
     }
 
     /**
      * Every run ends in a [SyncOutcome], never an exception (except cancellation): callers and
-     * the UI only handle outcomes, and `isSyncing` always resets.
+     * the UI only handle outcomes. `isSyncing` resets in `finally`, so even a JVM `Error` (for
+     * example a native library that fails to load) can't leave the spinner running.
      */
     @Suppress("TooGenericExceptionCaught") // the last line of defence: DataStore IO, platform runtime errors
     private suspend fun runSync(trigger: SyncTrigger): SyncOutcome {
         val outcome = try {
             attempt(trigger)
         } catch (e: CancellationException) {
-            _state.update { it.copy(isSyncing = false, stage = null) }
             throw e
         } catch (e: Exception) {
             // A fixed message with the type only: an unexpected message could carry a path.
-            SyncOutcome.Failed(RingError.Failed("unexpected error (${e::class.simpleName})"), retryable = false)
+            SyncOutcome.Failed(RingError.Internal("unexpected error (${e::class.simpleName ?: "unknown"})"), false)
+        } finally {
+            _state.update { it.copy(isSyncing = false, stage = null) }
         }
         _state.update {
             it.copy(
@@ -163,16 +171,13 @@ class DefaultSyncCoordinator(
     }
 
     /** "Last sync" survives restarts: it comes from the database (`quick_summary_json`). */
+    // Best-effort (called through `quietly`): any failure just leaves "Last sync" unknown.
     private suspend fun loadLastSyncAt() {
         if (!isDemo() && !databaseExists()) return
         val unix = try {
             val json = JsonFormat.parseToJsonElement(ringCore.quickSummaryJson(dbPath))
             json.jsonObject["device"]?.jsonObject?.get("last_sync_unix")?.jsonPrimitive?.longOrNull
-        } catch (e: CancellationException) {
-            throw e
         } catch (_: IllegalArgumentException) { // malformed JSON or an unexpected shape
-            null
-        } catch (_: RingError) {
             null
         } ?: return
         _state.update { if (it.lastSyncAt == null) it.copy(lastSyncAt = Instant.fromEpochSeconds(unix)) else it }

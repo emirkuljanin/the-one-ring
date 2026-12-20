@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -36,13 +37,7 @@ class AndroidKeyVault internal constructor(
     )
 
     override suspend fun store(serial: String, keyHex: String): Unit = withContext(dispatcher) {
-        val (iv, ciphertext) = try {
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, wrappingKey())
-            cipher.iv to cipher.doFinal(keyHex.encodeToByteArray())
-        } catch (_: GeneralSecurityException) {
-            throw RingError.Failed("couldn't encrypt the ring key")
-        }
+        val (iv, ciphertext) = encrypt(keyHex) ?: throw RingError.Failed("couldn't encrypt the ring key")
         val saved = prefs.edit()
             .putString(ivName(serial), encoder.encodeToString(iv))
             .putString(dataName(serial), encoder.encodeToString(ciphertext))
@@ -53,20 +48,38 @@ class AndroidKeyVault internal constructor(
     override suspend fun load(serial: String): String? = withContext(dispatcher) {
         val iv = prefs.getString(ivName(serial), null) ?: return@withContext null
         val ciphertext = prefs.getString(dataName(serial), null) ?: return@withContext null
-        try {
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, wrappingKey(), GCMParameterSpec(GCM_TAG_BITS, decoder.decode(iv)))
-            cipher.doFinal(decoder.decode(ciphertext)).decodeToString()
-        } catch (_: GeneralSecurityException) {
-            // A tampered entry, or a Keystore key that was invalidated: never return a wrong key.
-            throw RingError.Failed("couldn't read the stored ring key: import it from your backup")
-        } catch (_: IllegalArgumentException) { // not valid Base64
-            throw RingError.Failed("couldn't read the stored ring key: import it from your backup")
-        }
+        // A tampered entry, or a Keystore key that was invalidated: never return a wrong key.
+        decrypt(iv, ciphertext)
+            ?: throw RingError.Failed("couldn't read the stored ring key: import it from your backup")
     }
 
     override suspend fun delete(serial: String): Unit = withContext(dispatcher) {
-        prefs.edit().remove(ivName(serial)).remove(dataName(serial)).commit()
+        val deleted = prefs.edit().remove(ivName(serial)).remove(dataName(serial)).commit()
+        if (!deleted) throw RingError.Failed("couldn't delete the ring key")
+    }
+
+    /** (iv, ciphertext), or null if the platform crypto fails. */
+    private fun encrypt(keyHex: String): Pair<ByteArray, ByteArray>? = try {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, wrappingKey())
+        cipher.iv to cipher.doFinal(keyHex.encodeToByteArray())
+    } catch (_: GeneralSecurityException) {
+        null
+    } catch (_: ProviderException) { // AndroidKeyStore's runtime failures on some devices
+        null
+    }
+
+    /** The plain key, or null if the entry can't be decrypted. */
+    private fun decrypt(iv: String, ciphertext: String): String? = try {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, wrappingKey(), GCMParameterSpec(GCM_TAG_BITS, decoder.decode(iv)))
+        cipher.doFinal(decoder.decode(ciphertext)).decodeToString()
+    } catch (_: GeneralSecurityException) {
+        null
+    } catch (_: ProviderException) {
+        null
+    } catch (_: IllegalArgumentException) { // not valid Base64
+        null
     }
 
     override fun toString(): String = "AndroidKeyVault"
