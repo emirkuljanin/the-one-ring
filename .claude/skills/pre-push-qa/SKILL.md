@@ -10,6 +10,7 @@ The rubric, modes and records are in [`docs/qa.md`](../../../docs/qa.md), and th
 ## 0. Commit first
 Everything to push must be committed in house style (AGENTS.md → Git workflow). QA reviews the committed range.
 - The gate blocks commits too while the git hooks are off. If a commit is refused with "the git hooks are off", stop and ask the owner to run `git config core.hooksPath .githooks` once for this clone.
+- If it's refused with ".githooks/pre-commit or .githooks/pre-push is missing or empty", restore the file from git (`git checkout -- .githooks/<name>`). If it was changed on purpose, stop and ask the owner.
 - Write commit messages to a file and use `git commit -F <file>`. A heredoc that mentions the gate's trigger words is blocked (docs/qa.md).
 
 ## 1. Scope

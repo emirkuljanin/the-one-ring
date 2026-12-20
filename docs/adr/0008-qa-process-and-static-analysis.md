@@ -16,7 +16,7 @@ Code is now being written, mostly by AI agents. The build already enforces the a
    - Docs-only pushes get a light review.
 2. **Enforcement:**
    - A Claude Code `PreToolUse` hook (`.claude/settings.json` → `scripts/qa-gate.sh hook`) blocks an agent's `git push` until HEAD has a pass marker. The marker is in `.git/qa-gate/`, so it's never committed.
-   - The hook fails closed on every error path. It also blocks the common ways to switch the git hooks off (`--no-verify`, `core.hooksPath`, `CLAUDECODE`). That list is best-effort. The backstop is a real-state check: any command that mentions commit or push is blocked unless `core.hooksPath` is `.githooks` and both hook files exist. The regression table for both layers is `scripts/qa-gate-test.sh`.
+   - The hook fails closed on every error path. It also blocks the common ways to switch the git hooks off (`--no-verify`, `core.hooksPath`, `CLAUDECODE`). That list is best-effort. The backstop is a real-state check: any command that mentions commit or push is blocked unless `core.hooksPath` is `.githooks` and both hook files exist and are not empty. The regression table for both layers is `scripts/qa-gate-test.sh`.
    - A second layer, the git `.githooks/pre-push` hook, checks the commits actually being pushed. It blocks agent shells (`CLAUDECODE=1`), and only warns the owner on their own pushes. It's active once per clone after `git config core.hooksPath .githooks`.
    - Agents other than Claude Code follow the same rule through AGENTS.md.
 3. **Static analysis** (root build):

@@ -22,9 +22,16 @@ The owner's own pushes only get a warning.
 The first layer reads the whole command text and fails closed. So a shell command can be blocked even if it does nothing wrong. For example, when its text contains:
 - "git" followed by "push", outside the `-m`/`-am`/`--message "…"` text of a git commit or tag
 - `--no-veri…`, `CLAUDECODE` or `GIT_CONFIG_…`
-- `core.hooksPath` with a value, unset or remove-section of `core`, `env -i`, or an `alias.` definition
+- `core.hooksPath` with a value, unset or remove-section of `core`, or `env -i`
+- an `alias.` definition whose value runs commit or push (`alias.st status` is fine)
 
 The full list is the `exit 11` rules in `scripts/qa-gate.sh`. This includes heredoc commit bodies and searches. Write such commit messages to a file with the file-edit tools and commit with `git commit -F <file>`. Search for those words with the Grep tool, not shell `grep`.
+
+### Known gaps (not fixed, on purpose for now)
+Found by the review agents on 2026-12-19. Each one needs a command written on purpose to dodge layer 1. That breaks a non-negotiable anyway. The owner will decide later whether to close them.
+1. **Decoy quotes inside a commit or tag.** A fake `-m '…` that starts inside an earlier quoted argument of the same git commit or tag can make layer 1 skip a real command after it. For example, a `;` and then a push, or a `commit -n`. Layer 2 still stops a push. A hidden `commit -n` would skip the gitleaks pre-commit hook, though CI's gitleaks still runs after the push.
+2. **Words split by quotes.** Writing a command word with an empty quote pair inside it gets past every text rule, because the shell rejoins the word after layer 1 has looked. The same push and commit consequences apply as in 1.
+3. **Aliases that start with a git option.** An alias whose value begins with a global option before commit or push (for example `-p` and then push) isn't recognised as a commit or push alias.
 
 ## Current handling of minor findings and suggestions
 **Mode: `ask`.** Before pushing, the agent lists every minor finding and suggestion with its recommendation, and the owner decides for each one: fix now, defer, or drop.
