@@ -14,9 +14,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -40,7 +42,8 @@ class DeviceViewModel(
     private val timeZone: TimeZone,
     ticks: Flow<Unit> = everyMinute(),
 ) : ViewModel() {
-    // A tap that started nothing (the link was busy) says so for a few seconds, then clears.
+    // A tap that started nothing (the link was busy) says so for a few seconds. It clears early
+    // when another sync starts, so it never sits next to a newer result.
     private val notice = MutableStateFlow<String?>(null)
     private var noticeJob: Job? = null
 
@@ -67,7 +70,7 @@ class DeviceViewModel(
         clearNotice()
         notice.value = message
         noticeJob = viewModelScope.launch {
-            delay(NOTICE_SHOWN_FOR)
+            withTimeoutOrNull(NOTICE_SHOWN_FOR) { syncCoordinator.state.first { it.isSyncing } }
             notice.value = null
         }
     }

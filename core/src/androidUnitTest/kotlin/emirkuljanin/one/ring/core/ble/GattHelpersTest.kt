@@ -15,6 +15,7 @@ class GattHelpersTest {
     fun theMainChannelIsRequiredTheOthersAreNot() {
         assertTrue(hasMainChannel(OuraGatt.NOTIFY))
         assertTrue("0003 alone is enough", hasMainChannel(listOf(main)))
+        assertTrue("in any order", hasMainChannel(others + main))
         assertFalse("without 0003 every reply would be lost", hasMainChannel(others))
         assertFalse(hasMainChannel(emptyList()))
     }

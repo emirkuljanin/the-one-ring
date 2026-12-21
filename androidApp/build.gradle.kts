@@ -71,7 +71,9 @@ kotlin {
 tasks.named("preBuild") { dependsOn(":architecture-tests:test") }
 
 dependencies {
-    testImplementation(libs.junit4) // JVM tests of pure logic (src/test)
+    testImplementation(libs.junit4) // JVM tests (src/test)
+    testImplementation(libs.robolectric) // for the permission seam's stored flags
+    testImplementation(libs.kotlinx.coroutines.test)
     implementation(projects.composeApp)
     implementation(projects.core) // to construct core's androidMain implementations (transport, KeyVault, stores)
     implementation(libs.androidx.activity.compose)

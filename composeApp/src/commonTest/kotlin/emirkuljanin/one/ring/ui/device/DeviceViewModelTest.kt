@@ -81,6 +81,7 @@ class DeviceViewModelTest {
         assertEquals(listOf(SyncTrigger.Manual), sync.triggers)
         assertEquals("Synced 12 events", vm.state.value.sync.result)
         assertFalse(vm.state.value.sync.resultIsError)
+        assertNull(vm.state.value.sync.notice, "the notice is only for a busy link")
     }
 
     @Test
@@ -95,6 +96,24 @@ class DeviceViewModelTest {
         assertEquals("The ring is busy with another task: try again in a moment", vm.state.value.sync.notice)
         advanceTimeBy(5.seconds)
         assertNull(vm.state.value.sync.notice, "the notice clears on its own")
+    }
+
+    @Test
+    fun theBusyNoticeClearsWhenAnotherSyncStarts() = runTest(dispatcher) {
+        val sync = FakeSyncCoordinator(outcome = SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy))
+        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        observe(vm)
+        vm.syncNow()
+        runCurrent()
+
+        // A background sync starts and finishes within the notice's 4 s.
+        sync.mutableState.value = SyncState(isSyncing = true, stage = SyncStage.Connecting)
+        runCurrent()
+        sync.mutableState.value = SyncState(lastOutcome = SyncOutcome.Success(inserted = 1, eventsSynced = 2))
+        runCurrent()
+
+        assertNull(vm.state.value.sync.notice, "no busy notice next to the newer result")
+        assertEquals("Synced 2 events", vm.state.value.sync.result)
     }
 
     @Test
@@ -147,5 +166,6 @@ class DeviceViewModelTest {
 
         assertTrue(vm.state.value.sync.resultIsError)
         assertEquals("Bluetooth permission is needed to sync", vm.state.value.sync.result)
+        assertNull(vm.state.value.sync.notice)
     }
 }
