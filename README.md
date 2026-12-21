@@ -28,7 +28,7 @@ Gradle downloads the JDK 21 it runs on by itself.
 ./gradlew :androidApp:installDebug   # build + install on a connected device/emulator
 cd rust && cargo test                # Rust unit tests
 ./gradlew spotlessCheck detekt :androidApp:lintDebug   # formatting and static analysis
-./gradlew :core:testDebugUnitTest :composeApp:verifyRoborazziDebug   # unit, UI and screenshot tests
+./gradlew :core:testDebugUnitTest :androidApp:testDebugUnitTest :composeApp:verifyRoborazziDebug   # unit, UI and screenshot tests
 ```
 
 iOS builds need macOS and Xcode. CI builds the iOS app on every push.

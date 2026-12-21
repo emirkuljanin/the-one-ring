@@ -80,7 +80,7 @@ Generated bindings live in `emirkuljanin.one.ring.core.ffi.bindings`. The app ID
 ## Commands (the standard check, run all of them)
 ```powershell
 cd rust; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test; cd ..
-.\gradlew.bat spotlessCheck detekt :androidApp:lintDebug :core:testDebugUnitTest :composeApp:verifyRoborazziDebug :androidApp:assembleDebug   # assemble also runs :architecture-tests
+.\gradlew.bat spotlessCheck detekt :androidApp:lintDebug :core:testDebugUnitTest :androidApp:testDebugUnitTest :composeApp:verifyRoborazziDebug :androidApp:assembleDebug   # assemble also runs :architecture-tests
 .\gradlew.bat spotlessApply                  # fix formatting
 .\gradlew.bat :composeApp:recordRoborazziDebug   # re-record screenshot goldens after an intended UI change
 .\gradlew.bat :androidApp:installDebug        # then check on the emulator (demo mode) or the phone

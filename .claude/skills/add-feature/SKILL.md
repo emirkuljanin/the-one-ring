@@ -56,7 +56,7 @@ Write an ADR first only when the `architecture` skill's ADR triggers apply.
 ## 5. Verify (the standard check from AGENTS.md)
 ```powershell
 cd rust; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test; cd ..
-.\gradlew.bat spotlessCheck detekt :androidApp:lintDebug :core:testDebugUnitTest :composeApp:verifyRoborazziDebug :androidApp:assembleDebug
+.\gradlew.bat spotlessCheck detekt :androidApp:lintDebug :core:testDebugUnitTest :androidApp:testDebugUnitTest :composeApp:verifyRoborazziDebug :androidApp:assembleDebug
 gitleaks git --staged
 ```
 - UI: install on the emulator `Pixel_7_Pro_34` in **demo mode** and take a screenshot of the feature (`adb exec-out screencap -p`), saved to the session scratchpad. Demo screenshots may go in the PR, but never real data.

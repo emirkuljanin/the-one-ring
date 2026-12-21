@@ -51,7 +51,7 @@ description: Test strategy for The One Ring, covering the test pyramid (Rust uni
 ## Commands (the standard check)
 ```powershell
 cd rust; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test; cd ..
-.\gradlew.bat spotlessCheck detekt :androidApp:lintDebug :core:testDebugUnitTest :composeApp:verifyRoborazziDebug :androidApp:assembleDebug
+.\gradlew.bat spotlessCheck detekt :androidApp:lintDebug :core:testDebugUnitTest :androidApp:testDebugUnitTest :composeApp:verifyRoborazziDebug :androidApp:assembleDebug
 ```
 Emulator (demo mode):
 ```powershell

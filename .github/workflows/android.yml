@@ -69,14 +69,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
-      - name: Core unit tests
-        run: ./gradlew --console=plain :core:testDebugUnitTest
+      - name: Core and app unit tests
+        run: ./gradlew --console=plain :core:testDebugUnitTest :androidApp:testDebugUnitTest
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-reports
-          path: core/build/reports/tests/
+          path: |
+            core/build/reports/tests/
+            androidApp/build/reports/tests/
           retention-days: 14
 
   ui:

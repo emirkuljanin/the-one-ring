@@ -29,7 +29,7 @@ Code path (PowerShell, from the repo root):
 ```powershell
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 cd rust; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test; cd ..
-.\gradlew.bat spotlessCheck detekt :androidApp:lintDebug :core:testDebugUnitTest :composeApp:verifyRoborazziDebug :androidApp:assembleDebug --continue
+.\gradlew.bat spotlessCheck detekt :androidApp:lintDebug :core:testDebugUnitTest :androidApp:testDebugUnitTest :composeApp:verifyRoborazziDebug :androidApp:assembleDebug --continue
 gitleaks git --staged; gitleaks dir . --redact
 ```
 - A failing check is at least **MAJOR**. Fix it before involving the agents. Use `spotlessApply` for formatting.

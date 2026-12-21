@@ -39,6 +39,9 @@ class AndroidBlePermissions(private val context: Context) : BlePermissions {
     private var pending: CompletableDeferred<Unit>? = null
     private val requests = Mutex()
 
+    /** Which permissions the app has asked for before: no health data, just "asked: yes". */
+    private val asked = context.getSharedPreferences("ble_permissions_asked", Context.MODE_PRIVATE)
+
     /** Call from `onCreate`, before the Activity is started (an ActivityResult rule). */
     fun attach(activity: ComponentActivity) {
         this.activity = WeakReference(activity)
@@ -61,13 +64,13 @@ class AndroidBlePermissions(private val context: Context) : BlePermissions {
     override suspend fun ensureGranted(): PermissionResult = requests.withLock {
         val missing = missing()
         if (missing.isNotEmpty()) {
-            val askedBefore = canAskAgain(missing)
+            val rationaleBefore = canAskAgain(missing)
+            val requestedBefore = missing.all { asked.getBoolean(it, false) }
             if (!request(missing.toTypedArray())) return@withLock PermissionResult.Denied(permanently = false)
+            asked.edit().apply { missing.forEach { putBoolean(it, true) } }.apply()
             val stillMissing = missing()
             if (stillMissing.isNotEmpty()) {
-                // "Don't ask again": the rationale flag drops from true to false on that denial. A
-                // first-time denial (false before and after) can still be asked again.
-                val permanently = askedBefore && !canAskAgain(stillMissing)
+                val permanently = isPermanentDenial(rationaleBefore, canAskAgain(stillMissing), requestedBefore)
                 return@withLock PermissionResult.Denied(permanently)
             }
         }
@@ -117,3 +120,18 @@ class AndroidBlePermissions(private val context: Context) : BlePermissions {
     private fun bluetoothOn(): Boolean =
         context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
 }
+
+/**
+ * Whether a denial is permanent, so the only fix is the system settings. Android only exposes
+ * `shouldShowRequestPermissionRationale`, which is ambiguous on its own:
+ * - after the denial it's true: the dialog can still be shown, not permanent
+ * - it went from true to false on this denial: "don't ask again" just applied
+ * - false before and after: permanent if we asked before (the system now denies without a dialog),
+ *   otherwise a first denial or a dismissed dialog, which can still be asked again
+ */
+internal fun isPermanentDenial(rationaleBefore: Boolean, rationaleAfter: Boolean, requestedBefore: Boolean): Boolean =
+    when {
+        rationaleAfter -> false
+        rationaleBefore -> true
+        else -> requestedBefore
+    }
