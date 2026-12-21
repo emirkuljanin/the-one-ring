@@ -17,11 +17,26 @@ internal enum class GattOp(val label: String) {
     Write("write"),
 }
 
+/** What Android said when asked to start an operation. */
+internal sealed interface GattStart {
+    data object Accepted : GattStart
+
+    /** The stack is busy with another operation: worth retrying shortly. */
+    data object Busy : GattStart
+
+    /** Refused for another reason (not connected, not allowed…), with Android's [code]. */
+    data class Refused(val code: Int) : GattStart
+}
+
 /**
  * **One GATT operation at a time** (ble-transport skill → Android). [run] holds a mutex and waits
- * for the callback of *that* operation: [complete] ignores a callback of another kind, so a late
- * callback from a timed-out operation (an MTU answer arriving during discovery) can't finish the
- * next one. Plain Kotlin, so it's tested on the JVM without Bluetooth.
+ * for the callback of *that* operation:
+ * - [complete] ignores a callback of another kind, so a late callback from a timed-out operation
+ *   (an MTU answer arriving during discovery) can't finish the next one.
+ * - [fail] is sticky: once the link is gone, every later [run] fails at once with that error
+ *   instead of waiting for a callback that will never come.
+ *
+ * Plain Kotlin, so it's tested on the JVM without Bluetooth.
  */
 internal class GattOpQueue(
     private val timeout: Duration = 10.seconds,
@@ -36,25 +51,37 @@ internal class GattOpQueue(
 
     @Volatile private var pending: Pending? = null
 
+    @Volatile private var closedBy: Throwable? = null
+
     /**
-     * Runs one operation and returns its callback status. [start] returns whether Android accepted
-     * the request; a busy stack is retried with [busyBackoff].
+     * Runs one operation and returns its callback status. A busy stack is retried with
+     * [busyBackoff]. [timeout] can be longer for an operation that may wait on the user (a CCCD
+     * write while Android shows its pairing dialog).
      */
-    suspend fun run(op: GattOp, start: () -> Boolean): Int = lock.withLock {
+    suspend fun run(op: GattOp, timeout: Duration = this.timeout, start: () -> GattStart): Int = lock.withLock {
+        closedBy?.let { throw it }
         val current = Pending(op, CompletableDeferred())
         pending = current
         try {
-            var accepted = start()
-            for (backoff in busyBackoff) {
-                if (accepted) break
-                delay(backoff)
-                accepted = start()
+            when (val started = startWithRetries(start)) {
+                GattStart.Accepted -> Unit
+                GattStart.Busy -> throw TransportError.Gatt(op.label, BUSY)
+                is GattStart.Refused -> throw TransportError.Gatt(op.label, started.code)
             }
-            if (!accepted) throw TransportError.Gatt(op.label, NOT_STARTED)
             withTimeoutOrNull(timeout) { current.done.await() } ?: throw TransportError.Timeout(op.label)
         } finally {
             pending = null
         }
+    }
+
+    private suspend fun startWithRetries(start: () -> GattStart): GattStart {
+        var result = start()
+        for (backoff in busyBackoff) {
+            if (result != GattStart.Busy) break
+            delay(backoff)
+            result = start()
+        }
+        return result
     }
 
     /** A callback of kind [op] arrived. It completes only a pending operation of the same kind. */
@@ -63,13 +90,14 @@ internal class GattOpQueue(
         if (current.op == op) current.done.complete(status)
     }
 
-    /** The link is gone: the pending operation, whatever it is, fails with [error]. */
+    /** The link is gone: the pending operation fails, and so does every later one. */
     fun fail(error: Throwable) {
+        closedBy = error
         pending?.done?.completeExceptionally(error)
     }
 
     companion object {
-        /** Android refused to start the operation (busy after the retries, or not connected). */
-        const val NOT_STARTED = -2
+        /** The stack stayed busy through every retry. */
+        const val BUSY = -2
     }
 }

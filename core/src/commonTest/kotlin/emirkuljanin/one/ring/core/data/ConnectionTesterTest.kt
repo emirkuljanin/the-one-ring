@@ -77,6 +77,17 @@ class ConnectionTesterTest {
         val failed = assertIs<ConnectionTestResult.Failed>(tester.run())
 
         assertIs<RingError.Interrupted>(failed.error)
+        assertFalse(failed.toPairedRing, "no ring is paired: the drop is expected")
+    }
+
+    @Test
+    fun aFailureOnOurOwnRingSaysSo() = runTest {
+        paired.save(PairedRing("FAKE00001234", "AA:BB:CC:DD:EE:FF", Instant.fromEpochSeconds(1)))
+        transport.connectError = TransportError.Gatt(TransportError.LINK, 19)
+
+        val failed = assertIs<ConnectionTestResult.Failed>(tester.run())
+
+        assertTrue(failed.toPairedRing)
     }
 
     @Test

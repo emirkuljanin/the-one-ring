@@ -9,10 +9,14 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.PermissionResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
 
@@ -23,46 +27,73 @@ import java.lang.ref.WeakReference
  * - API 26–30: ACCESS_FINE_LOCATION, and Location services must be on, or scans find nothing.
  *
  * App-scoped (owned by `OneRingApplication`); [MainActivity] attaches its launcher in `onCreate`.
- * After a rotation the new Activity attaches again and a pending request completes from it.
+ * - When that Activity is destroyed, its launcher is dropped, so nothing keeps the old Activity alive
+ *   and a request with no Activity returns `Denied(permanently = false)` instead of crashing.
+ * - After a rotation the new Activity attaches again, and a pending request completes from it.
+ * - Requests are serialised; the result is read back from the system, not from the dialog's answer
+ *   map (an interrupted request answers with an empty map).
  */
 class AndroidBlePermissions(private val context: Context) : BlePermissions {
     private var launcher: ActivityResultLauncher<Array<String>>? = null
     private var activity = WeakReference<ComponentActivity>(null)
-    private var pending: CompletableDeferred<Map<String, Boolean>>? = null
+    private var pending: CompletableDeferred<Unit>? = null
+    private val requests = Mutex()
 
     /** Call from `onCreate`, before the Activity is started (an ActivityResult rule). */
     fun attach(activity: ComponentActivity) {
         this.activity = WeakReference(activity)
-        launcher = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-            pending?.complete(result)
+        launcher = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            pending?.complete(Unit)
         }
+        activity.lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) {
+                    // Only forget it if a newer Activity hasn't attached in the meantime (rotation).
+                    if (this@AndroidBlePermissions.activity.get() === activity) {
+                        launcher = null
+                        this@AndroidBlePermissions.activity = WeakReference(null)
+                    }
+                }
+            },
+        )
     }
 
-    override suspend fun ensureGranted(): PermissionResult {
-        val missing = required().filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+    override suspend fun ensureGranted(): PermissionResult = requests.withLock {
+        val missing = missing()
         if (missing.isNotEmpty()) {
-            val answers = request(missing.toTypedArray()) ?: return PermissionResult.Denied(permanently = false)
-            if (answers.values.any { !it }) return PermissionResult.Denied(permanently = !canAskAgain(missing))
+            val askedBefore = canAskAgain(missing)
+            if (!request(missing.toTypedArray())) return@withLock PermissionResult.Denied(permanently = false)
+            val stillMissing = missing()
+            if (stillMissing.isNotEmpty()) {
+                // "Don't ask again": the rationale flag drops from true to false on that denial. A
+                // first-time denial (false before and after) can still be asked again.
+                val permanently = askedBefore && !canAskAgain(stillMissing)
+                return@withLock PermissionResult.Denied(permanently)
+            }
         }
-        return when {
+        when {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S && !locationOn() -> PermissionResult.LocationOff
             !bluetoothOn() -> PermissionResult.BluetoothOff
             else -> PermissionResult.Granted
         }
     }
 
-    /** Shows the system dialog; null when no Activity is attached (the app is in the background). */
-    private suspend fun request(permissions: Array<String>): Map<String, Boolean>? {
-        val launch = launcher ?: return null
-        val answer = CompletableDeferred<Map<String, Boolean>>()
-        pending = answer
+    /** Shows the system dialog; false when no Activity is attached (the app is in the background). */
+    private suspend fun request(permissions: Array<String>): Boolean {
+        val launch = launcher ?: return false
+        val answered = CompletableDeferred<Unit>()
+        pending = answered
         withContext(Dispatchers.Main) { launch.launch(permissions) }
-        return answer.await().also { pending = null }
+        answered.await()
+        pending = null
+        return true
     }
 
-    /** After a denial, Android stops showing the dialog once "don't ask again" applies. */
+    private fun missing(): List<String> =
+        required().filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+
     private fun canAskAgain(permissions: List<String>): Boolean {
-        val current = activity.get() ?: return true
+        val current = activity.get() ?: return false
         return permissions.any { current.shouldShowRequestPermissionRationale(it) }
     }
 

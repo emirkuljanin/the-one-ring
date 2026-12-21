@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.ui.status
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.ConnectionTestResult
 import emirkuljanin.one.ring.core.platform.PermissionResult
+import emirkuljanin.one.ring.core.platform.UnavailableBlePermissions
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
 import emirkuljanin.one.ring.core.testing.FakeConnectionTester
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +84,52 @@ class ConnectionTestViewModelTest {
 
         assertTrue(done.isError)
         assertEquals("No ring found: put it on its charger next to the phone", done.message)
+    }
+
+    @Test
+    fun onOurOwnRingADropOrAMissingBondIsAnError() {
+        val drop = ConnectionTestResult.Failed(RingError.Interrupted("link dropped"), toPairedRing = true).toUiState()
+        val bond = ConnectionTestResult.Failed(
+            RingError.Transport(RingError.Transport.Kind.BondRequired, "bond"),
+            toPairedRing = true,
+        ).toUiState()
+
+        assertTrue(drop.isError)
+        assertFalse("paired elsewhere" in drop.message)
+        assertTrue(bond.isError)
+        assertEquals("The phone lost its bond with the ring: pair it again", bond.message)
+    }
+
+    @Test
+    fun theLessCommonAnswersSayWhatToDo() {
+        fun transport(kind: RingError.Transport.Kind, message: String = "x") =
+            ConnectionTestResult.Failed(RingError.Transport(kind, message)).toUiState()
+
+        assertEquals(
+            "Turn on Location: Android 11 and older need it for Bluetooth",
+            transport(RingError.Transport.Kind.LocationOff).message,
+        )
+        assertEquals(
+            "Bluetooth error (GATT error 8 during write): try again",
+            transport(RingError.Transport.Kind.Gatt, "GATT error 8 during write").message,
+        )
+        assertEquals(
+            "The ring is busy with another task: try again in a moment",
+            ConnectionTestResult.Busy.toUiState().message,
+        )
+    }
+
+    @Test
+    fun onIosTheStubsSayItIsComingLater() = runTest(dispatcher) {
+        // UnavailableBlePermissions answers "granted"; UnavailableRingTransport then says what's missing.
+        val notBuilt = FakeConnectionTester(ConnectionTestResult.Failed(RingError.NotBuiltYet("The Bluetooth link")))
+        val vm = ConnectionTestViewModel(UnavailableBlePermissions(), notBuilt)
+
+        vm.run()
+        advanceUntilIdle()
+
+        val done = vm.state.value as ConnectionTestUiState.Done
+        assertEquals("Coming in a later phase: the bluetooth link", done.message)
     }
 
     @Test

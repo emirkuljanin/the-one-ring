@@ -30,7 +30,10 @@ sealed class RingError(message: String) : Exception(message) {
         val checkpoint: Long,
     ) : RingError(message)
 
-    /** A ring session was cancelled (`SyncException.Interrupted`). */
+    /**
+     * Something was interrupted before it finished: a cancelled ring session
+     * (`SyncException.Interrupted`), a dropped link, or a key store that didn't respond. Retrying may help.
+     */
     class Interrupted(val reason: String) : RingError("interrupted: $reason")
 
     /** No ring is paired yet, or there's no key for the paired ring. */

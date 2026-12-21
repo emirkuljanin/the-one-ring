@@ -53,19 +53,26 @@ internal fun ConnectionTestResult.toUiState(): ConnectionTestUiState.Done = when
     is ConnectionTestResult.Connected ->
         ConnectionTestUiState.Done("Connected to ring $serialTail: the Bluetooth link and the Rust core work", false)
 
-    ConnectionTestResult.Busy -> ConnectionTestUiState.Done("A sync is running: try again when it's done", false)
+    ConnectionTestResult.Busy ->
+        ConnectionTestUiState.Done("The ring is busy with another task: try again in a moment", false)
 
-    is ConnectionTestResult.Failed -> error.toUiState()
+    is ConnectionTestResult.Failed -> error.toUiState(toPairedRing)
 }
 
-private fun RingError.toUiState(): ConnectionTestUiState.Done = when (this) {
+/**
+ * Until pairing day the ring belongs to the official app (ADR 0004), so a missing bond or a dropped
+ * link is the expected answer. On this phone's own paired ring they're real problems.
+ */
+private fun RingError.toUiState(toPairedRing: Boolean): ConnectionTestUiState.Done = when (this) {
     is RingError.Transport -> when (kind) {
-        // Expected until pairing day: the ring still belongs to the official app (ADR 0004).
-        RingError.Transport.Kind.BondRequired ->
+        RingError.Transport.Kind.BondRequired -> if (toPairedRing) {
+            ConnectionTestUiState.Done("The phone lost its bond with the ring: pair it again", true)
+        } else {
             ConnectionTestUiState.Done(
                 "The ring answered and asked for a bond: expected while it's paired elsewhere",
                 false,
             )
+        }
 
         RingError.Transport.Kind.NotFound ->
             ConnectionTestUiState.Done("No ring found: put it on its charger next to the phone", true)
@@ -83,9 +90,11 @@ private fun RingError.toUiState(): ConnectionTestUiState.Done = when (this) {
         RingError.Transport.Kind.Gatt -> ConnectionTestUiState.Done("Bluetooth error ($message): try again", true)
     }
 
-    // The link dropping is also expected on a ring that's provisioned to another app.
-    is RingError.Interrupted ->
+    is RingError.Interrupted -> if (toPairedRing) {
+        ConnectionTestUiState.Done("The link dropped: put the ring on its charger and try again", true)
+    } else {
         ConnectionTestUiState.Done("The link dropped: expected while the ring is paired elsewhere", false)
+    }
 
     is RingError.NotBuiltYet -> ConnectionTestUiState.Done("Coming in a later phase: ${capability.lowercase()}", true)
 

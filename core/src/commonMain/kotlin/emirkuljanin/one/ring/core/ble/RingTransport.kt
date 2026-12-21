@@ -47,7 +47,7 @@ interface ConnectedRing : AutoCloseable {
     suspend fun write(frame: ByteArray)
 }
 
-/** Link failures. Only `:core` sees these: they're mapped to [RingError.Transport] for the UI. */
+/** Link failures. Only `:core` sees these: [toRingError] maps them to the [RingError] the UI sees. */
 sealed class TransportError(message: String) : Exception(message) {
     class PermissionMissing : TransportError("Bluetooth permission missing")
 

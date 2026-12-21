@@ -30,8 +30,9 @@ interface ConnectedRing : AutoCloseable {
 sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, LocationOff, NotFound, BondRequired, Timeout(op), Gatt(op, status)
 ```
 - **Timeouts:** scan 20 s (gives `NotFound`), connect 15 s, each GATT operation 10 s (gives `Timeout`). Reconnects use the 133 rule below.
+- Only `:core` sees `TransportError`; the UI sees `RingError`.
 - **Error mapping:** `TransportError.toRingError()` turns every `TransportError` into `RingError.Transport(kind, message)`, which has the same kind names. One exception: a dropped link (`Gatt` with operation `TransportError.LINK`) becomes `RingError.Interrupted`, retryable for sync and the expected answer from a ring that belongs to another app.
-- **One link at a time:** everything connects through `RingConnector.withRing(target) { … }` (the transport behind the app-wide `RingLinkGate`). A second caller gets "busy" instead of a second GATT client. Only `:core` sees `TransportError`. The UI sees `RingError`.
+- **One link at a time:** everything connects through `RingConnector.withRing(target) { … }` (the transport behind the app-wide `RingLinkGate`). A second caller gets "busy" instead of a second GATT client. A build rule (`:architecture-tests`) rejects any other `transport.connect(` call.
 - `RingTarget.Remembered(peripheralId)` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore). The caller (`SyncCoordinator`) passes the ID, so the transport needs no store.
 - `Nearby` scans for the nearest ring: pairing, and Diagnostics' tier-0 "Test connection" on an unpaired phone. The transport can't tell whether the ring was reset.
 - The transport **never** builds a `BleWriter` or talks to `RingSession`. `RingSessionAdapter` in `ffi/` does that.

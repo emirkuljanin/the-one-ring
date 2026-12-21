@@ -23,7 +23,14 @@ sealed interface ConnectionTestResult {
     /** [serialTail] is already redacted ("…1234"). */
     data class Connected(val serialTail: String) : ConnectionTestResult
 
-    data class Failed(val error: RingError) : ConnectionTestResult
+    /**
+     * [toPairedRing]: the test targeted this phone's own paired ring. A dropped link or a missing
+     * bond is expected from a ring that belongs to another app, but a real problem on our own ring.
+     */
+    data class Failed(
+        val error: RingError,
+        val toPairedRing: Boolean = false,
+    ) : ConnectionTestResult
 
     /** A sync (or pairing) holds the ring link; only one connection at a time. */
     data object Busy : ConnectionTestResult
@@ -41,24 +48,30 @@ class DefaultConnectionTester(
     private val pairedRingStore: PairedRingStore,
 ) : ConnectionTester {
     @Suppress("TooGenericExceptionCaught") // the last line of defence, like SyncCoordinator.runSync
-    override suspend fun run(): ConnectionTestResult = try {
-        connectAndRead() ?: ConnectionTestResult.Busy
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: TransportError) {
-        ConnectionTestResult.Failed(e.toRingError())
-    } catch (e: RingError) {
-        ConnectionTestResult.Failed(e)
-    } catch (e: Exception) {
-        // A fixed message with the type only: an unexpected message could carry a path.
-        ConnectionTestResult.Failed(RingError.Internal("unexpected error (${e::class.simpleName ?: "unknown"})"))
+    override suspend fun run(): ConnectionTestResult {
+        var paired = false
+        return try {
+            val ring = pairedRingStore.current()
+            paired = ring != null
+            connectAndRead(ring?.let { RingTarget.Remembered(it.peripheralId) } ?: RingTarget.Nearby)
+                ?: ConnectionTestResult.Busy
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: TransportError) {
+            ConnectionTestResult.Failed(e.toRingError(), paired)
+        } catch (e: RingError) {
+            ConnectionTestResult.Failed(e, paired)
+        } catch (e: Exception) {
+            // A fixed message with the type only: an unexpected message could carry a path.
+            ConnectionTestResult.Failed(
+                RingError.Internal("unexpected error (${e::class.simpleName ?: "unknown"})"),
+                paired,
+            )
+        }
     }
 
     /** Null when another task holds the ring link. */
-    private suspend fun connectAndRead(): ConnectionTestResult? {
-        val target = pairedRingStore.current()?.let { RingTarget.Remembered(it.peripheralId) } ?: RingTarget.Nearby
-        return connector.withRing(target) { ring ->
-            ConnectionTestResult.Connected(redactSerial(realCore.readSerial(ring)))
-        }
+    private suspend fun connectAndRead(target: RingTarget): ConnectionTestResult? = connector.withRing(target) { ring ->
+        ConnectionTestResult.Connected(redactSerial(realCore.readSerial(ring)))
     }
 }

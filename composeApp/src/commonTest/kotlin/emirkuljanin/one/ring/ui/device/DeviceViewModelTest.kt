@@ -106,6 +106,7 @@ class DeviceViewModelTest {
 
     @Test
     fun outcomesReadAsPlainWords() {
+        assertTrue("busy" in outcomeMessage(SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)))
         assertEquals("No ring paired yet", outcomeMessage(SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)))
         assertEquals(
             "Coming in a later phase: the bluetooth link",

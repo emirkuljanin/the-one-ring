@@ -21,7 +21,11 @@ sealed interface PermissionResult {
     data object BluetoothOff : PermissionResult
 }
 
-/** Production stand-in where no platform implementation is wired yet (iOS until phase 4). */
+/**
+ * Production stand-in where no platform implementation is wired yet (iOS until phase 4). It answers
+ * "granted" so the next step, `UnavailableRingTransport`, explains what's missing ("Coming in a
+ * later phase") instead of sending the user to settings that can't fix it.
+ */
 class UnavailableBlePermissions : BlePermissions {
-    override suspend fun ensureGranted(): PermissionResult = PermissionResult.Denied(permanently = true)
+    override suspend fun ensureGranted(): PermissionResult = PermissionResult.Granted
 }

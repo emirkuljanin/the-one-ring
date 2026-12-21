@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.ble.toRingError
 import emirkuljanin.one.ring.core.demo.DemoConnectedRing
 import emirkuljanin.one.ring.core.security.KeyVault
+import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.settings.SyncRecord
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
@@ -39,7 +40,8 @@ interface SyncCoordinator {
 
     /**
      * Runs one sync, or **joins** the one already running (a manual pull during a sync).
-     * A background trigger during a sync returns `Skipped(Busy)` instead.
+     * `Skipped(Busy)` comes back for a background trigger during a sync, and for any trigger while
+     * another task (the connection test, later pairing) holds the ring link.
      */
     suspend fun syncNow(trigger: SyncTrigger): SyncOutcome
 }
@@ -115,7 +117,8 @@ class DefaultSyncCoordinator(
                 SyncOutcome.Failed(RingError.Internal("unexpected error (${e::class.simpleName ?: "unknown"})"), false)
             }
         } finally {
-            val done = outcome // null when cancelled or after an Error: keep the previous result
+            // null when cancelled or after an Error. Both, and a busy link, keep the previous result.
+            val done = outcome?.takeUnless { it == SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy) }
             _state.update {
                 it.copy(
                     isSyncing = false,
@@ -147,11 +150,20 @@ class DefaultSyncCoordinator(
 
     private suspend fun ringSync(): SyncOutcome {
         val paired = pairedRingStore.current() ?: return SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)
+        // A connection test (or pairing) holds the ring: say busy without flashing the spinner.
+        // The gate inside withRing still decides; this only avoids the flicker in the common case.
+        if (connector.isBusy) return SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
         begin()
-        // The key stays in this local variable: never in state, logs or errors. A key that can't be
-        // read is a setup problem (import it again), so retrying won't help.
+        return syncWithKey(paired)
+    }
+
+    private suspend fun syncWithKey(paired: PairedRing): SyncOutcome {
+        // The key stays in this local variable: never in state, logs or errors. An unreadable key is
+        // a setup problem (import it again); a key store that didn't respond is worth retrying.
         val key = try {
             keyVault.load(paired.serial)
+        } catch (e: RingError.Interrupted) {
+            return SyncOutcome.Failed(e, retryable = true)
         } catch (e: RingError) {
             return SyncOutcome.Failed(e, retryable = false)
         } ?: return SyncOutcome.Failed(RingError.NotPaired, retryable = false)

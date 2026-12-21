@@ -20,7 +20,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * One `BluetoothGatt` connection to the ring (ble-transport skill → Android). It only moves bytes.
- * - **One GATT operation at a time**: [op] holds a mutex and waits for that operation's callback.
+ * - **One GATT operation at a time**: [GattOpQueue] runs one operation at a time and matches each
+ *   callback to its kind; once the link drops, every later operation fails at once.
  * - `frames` ends when the link closes: normally after [close], with a [TransportError] when the
  *   link drops. `RingSessionAdapter` then stops the Rust session at once.
  *
@@ -58,23 +59,37 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
         }
     }
 
-    /** Connect, MTU (best effort), discover, then subscribe to all four notify characteristics. */
+    /** Connect, MTU (best effort), discover, then subscribe to the notify characteristics. */
     private suspend fun setUp() {
         withTimeoutOrNull(CONNECT_TIMEOUT) { connected.await() } ?: throw TransportError.Timeout("connect")
         try {
-            ops.run(GattOp.Mtu) { gatt.requestMtu(OuraGatt.MTU) }
+            ops.run(GattOp.Mtu) { gatt.requestMtu(OuraGatt.MTU).asStart() }
         } catch (_: TransportError.Timeout) {
             // Keep the default MTU: slower, but it works.
         }
-        requireSuccess("discover", ops.run(GattOp.Discover) { gatt.discoverServices() })
+        requireSuccess("discover", ops.run(GattOp.Discover) { gatt.discoverServices().asStart() })
         val service = gatt.getService(OuraGatt.SERVICE) ?: throw TransportError.NotFound()
         writeCharacteristic = service.writeCharacteristic()
-        for (characteristic in OuraGatt.NOTIFY.mapNotNull { service.getCharacteristic(it) }) {
-            gatt.setCharacteristicNotification(characteristic, true)
+        subscribe(service)
+    }
+
+    /**
+     * Subscribes to every notify characteristic the ring has. 0003, the main channel, is required:
+     * without it every reply would be lost and the failure would only show as a Rust timeout.
+     */
+    private suspend fun subscribe(service: BluetoothGattService) {
+        val notify = OuraGatt.NOTIFY.mapNotNull { service.getCharacteristic(it) }
+        if (notify.firstOrNull()?.uuid != OuraGatt.NOTIFY.first()) throw TransportError.Gatt("discover", NO_STATUS)
+        for (characteristic in notify) {
+            if (!gatt.setCharacteristicNotification(characteristic, true)) {
+                throw TransportError.Gatt("subscribe", NO_STATUS)
+            }
             // A notify characteristic without a CCCD needs only setCharacteristicNotification.
             characteristic.getDescriptor(OuraGatt.CCCD)?.let { cccd ->
                 val enable = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                requireSuccess("subscribe", ops.run(GattOp.Subscribe) { gatt.writeDescriptorValue(cccd, enable) })
+                // The first CCCD write may wait while Android shows its pairing dialog: give it time.
+                val status = ops.run(GattOp.Subscribe, SUBSCRIBE_TIMEOUT) { gatt.writeDescriptorValue(cccd, enable) }
+                requireSuccess("subscribe", status)
             }
         }
     }
@@ -83,12 +98,14 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
             when (newState) {
-                BluetoothProfile.STATE_CONNECTED ->
-                    if (status == BluetoothGatt.GATT_SUCCESS) {
-                        connected.complete(Unit)
-                    } else {
-                        connected.completeExceptionally(Retryable(status))
-                    }
+                BluetoothProfile.STATE_CONNECTED -> when (status) {
+                    BluetoothGatt.GATT_SUCCESS -> connected.complete(Unit)
+
+                    // Only 133 / GATT_FAILURE are worth reconnecting for; anything else surfaces at once.
+                    in RETRYABLE -> connected.completeExceptionally(Retryable(status))
+
+                    else -> connected.completeExceptionally(TransportError.Gatt("connect", status))
+                }
 
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     val error = TransportError.Gatt(TransportError.LINK, status)
@@ -142,6 +159,7 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
 
     companion object {
         private val CONNECT_TIMEOUT = 15.seconds
+        private val SUBSCRIBE_TIMEOUT = 60.seconds
         private const val NO_STATUS = -1
         private const val GATT_ERROR = 133
         private const val GATT_FAILURE = 257
@@ -178,26 +196,34 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
     }
 }
 
-// API 33 added value-passing overloads; older versions set the value on the object first.
+// API 33 added value-passing overloads that return a status code; older versions set the value on
+// the object first and only say true or false, so a refusal there is treated as "busy, retry".
+
+private fun Boolean.asStart(): GattStart = if (this) GattStart.Accepted else GattStart.Busy
+
+private fun statusToStart(code: Int): GattStart = when (code) {
+    BluetoothStatusCodes.SUCCESS -> GattStart.Accepted
+    BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY -> GattStart.Busy
+    else -> GattStart.Refused(code)
+}
 
 @SuppressLint("MissingPermission")
 @Suppress("DEPRECATION")
-private fun BluetoothGatt.writeWithResponse(characteristic: BluetoothGattCharacteristic, value: ByteArray): Boolean =
+private fun BluetoothGatt.writeWithResponse(characteristic: BluetoothGattCharacteristic, value: ByteArray): GattStart =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        writeCharacteristic(characteristic, value, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
-            BluetoothStatusCodes.SUCCESS
+        statusToStart(writeCharacteristic(characteristic, value, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT))
     } else {
         characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         characteristic.value = value
-        writeCharacteristic(characteristic)
+        writeCharacteristic(characteristic).asStart()
     }
 
 @SuppressLint("MissingPermission")
 @Suppress("DEPRECATION")
-private fun BluetoothGatt.writeDescriptorValue(descriptor: BluetoothGattDescriptor, value: ByteArray): Boolean =
+private fun BluetoothGatt.writeDescriptorValue(descriptor: BluetoothGattDescriptor, value: ByteArray): GattStart =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
+        statusToStart(writeDescriptor(descriptor, value))
     } else {
         descriptor.value = value
-        writeDescriptor(descriptor)
+        writeDescriptor(descriptor).asStart()
     }

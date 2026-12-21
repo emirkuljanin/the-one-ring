@@ -50,6 +50,7 @@ Features often depend on work that isn't built yet. AGENTS.md → Status → "Bu
 - **When demo is on:** `isDebug && no ring paired`. Before `PairedRingStore` exists, that means simply `isDebug`. A "Demo data" toggle on the Device screen overrides it, and is stored in `PairedRingStore`.
 - **Runtime switching:** `AppContainer` holds `demoMode: StateFlow<Boolean>` (its initial value is the constructor `demo`; once `PairedRingStore` exists, it's read from there). `ringCore` is a `SwitchingRingCore(real, demo, demoMode)` that delegates per call, so the toggle applies without a restart. `DemoRingCore.coreVersion()` delegates to the real `RustRingCore`, so Diagnostics still proves the FFI works. `SyntheticSummary` fills `nights[].stages_full`, `series_t.{hr,hrv,spo2}`, `device.battery_*` and `measuring`, with SpO2 `on: false` for a 5-night stretch.
 - **In demo mode:**
+  - Diagnostics → "Test connection" is the exception: it always tests the real Bluetooth link and Rust core (tier 0 `read_serial`), so it works the same in demo mode
   - background sync is skipped (outcome `Skipped(demo)`)
   - data export is disabled, with the note "Not available with demo data"
   - pairing shows "Turn off demo data to pair"
@@ -102,6 +103,7 @@ Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no p
   - Show a stale badge when the age is over 12 h or unknown.
   - The history chart shows `battery_history` as given: upstream keeps 14 days before the newest reading. Draw it as a single line, with a gap where two readings are more than 2 h apart.
 - **Sync (foreground):** a single app-scoped `SyncCoordinator` with a mutex, so only one sync runs at a time.
+  - **One link to the ring at a time**, app-wide: sync, Diagnostics → "Test connection" and pairing all connect through `RingConnector`. A sync that finds the link held by another task ends `Skipped(Busy)`, manual included, and keeps the previous result on screen. Background sync doesn't retry a busy link: it waits for the next period.
   - The UI shows the stage and progress. Known stages map to labels (`auth` "Connecting", `setup` "Preparing", `time` "Setting clock", `sync` "Downloading", `rebase` "Recovering history"). Other progress strings are debug-log only.
   - "Last sync" comes from `quick_summary_json.device.last_sync_unix`, which persists across restarts.
   - Sync is resumable after the link drops.

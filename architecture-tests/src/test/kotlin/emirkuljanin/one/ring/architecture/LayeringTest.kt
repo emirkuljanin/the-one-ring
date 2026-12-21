@@ -63,6 +63,21 @@ class LayeringTest {
     }
 
     @Test
+    fun `every ring link goes through RingConnector`() {
+        // A call to connect(...) on a transport anywhere but RingConnector skips the app-wide link gate.
+        val connectCall = Regex("""\b(transport|ringTransport)\.connect\(""")
+        val violations = Repo.production
+            .filterNot { it.name == "RingConnector" }
+            .filter { file -> connectCall.containsMatchIn(file.text) }
+            .map { "${it.relativePath} calls RingTransport.connect directly: use RingConnector.withRing" }
+        assertNoViolations(
+            "one link to the ring at a time",
+            "ble-transport skill -> One link at a time",
+            violations,
+        )
+    }
+
+    @Test
     fun `production code never uses test fakes`() {
         val violations = Repo.production
             .filter { file -> file.imports.any { it.name.startsWith("emirkuljanin.one.ring.core.testing") } }

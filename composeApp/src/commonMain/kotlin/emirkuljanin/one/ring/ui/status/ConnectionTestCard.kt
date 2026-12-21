@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /** Diagnostics → "Test connection". Tier 0: it reads the serial and changes nothing on the ring. */
@@ -28,6 +29,12 @@ fun ConnectionTestCard(state: ConnectionTestUiState, onRun: () -> Unit) {
             Text(
                 "Connects over Bluetooth and reads the ring's serial. It changes nothing on the ring.",
                 style = MaterialTheme.typography.bodySmall,
+            )
+            // Bonding belongs to the approved first pairing (ADR 0004), so the test must not start one.
+            Text(
+                "If Android asks to pair, tap Cancel: pairing waits for pairing day.",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val running = state == ConnectionTestUiState.Running

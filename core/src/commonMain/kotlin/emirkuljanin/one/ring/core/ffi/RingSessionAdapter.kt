@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
  * - binding errors become [RingError]; the session is cancelled and closed in `finally`
  *
  * If the link fails (a [TransportError] from `ring.write` or `ring.frames`), the whole session
- * scope is cancelled and the error is rethrown as [RingError.Transport].
+ * scope is cancelled and the error is rethrown through `TransportError.toRingError()` (a dropped link
+ * becomes [RingError.Interrupted]).
  */
 @Suppress("TooGenericExceptionCaught") // maps the known error types, rethrows everything else unchanged
 internal suspend fun <T> runRingSession(ring: ConnectedRing, block: suspend (RingSession) -> T): T {

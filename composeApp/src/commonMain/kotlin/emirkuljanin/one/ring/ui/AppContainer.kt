@@ -61,7 +61,7 @@ class AppContainer(
     val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     val realRingCore: RingCore = RustRingCore(),
     val ringCore: RingCore = if (demo) DemoRingCore(realRingCore, clock, timeZone) else realRingCore,
-    val ringTransport: RingTransport = UnavailableRingTransport(),
+    private val ringTransport: RingTransport = UnavailableRingTransport(),
     val keyVault: KeyVault = UnavailableKeyVault(),
     val blePermissions: BlePermissions = UnavailableBlePermissions(),
 ) {

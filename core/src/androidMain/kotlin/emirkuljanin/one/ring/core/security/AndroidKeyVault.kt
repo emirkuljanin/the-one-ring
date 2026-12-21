@@ -51,7 +51,7 @@ class AndroidKeyVault internal constructor(
         val plain = try {
             decrypt(iv, ciphertext)
         } catch (_: ProviderException) { // a Keystore glitch: the entry itself is fine
-            throw RingError.Failed("the phone's key store didn't respond: try again")
+            throw RingError.Interrupted("the phone's key store didn't respond")
         }
         // A tampered entry, or a Keystore key that was invalidated: never return a wrong key.
         plain ?: throw RingError.Failed("couldn't read the stored ring key: import it from your backup")

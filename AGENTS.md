@@ -157,18 +157,18 @@ gitleaks git --staged                         # before every commit
     - `RingCore`: `coreVersion`, `summaryJson`, `quickSummaryJson`, `mintKeyHex`, `isValidKeyHex`, and the session members `readSerial`, `pair(ring, existingKeyHex: String)` (non-null: store-first by type), `sync`. `RustRingCore` bridges sessions through `ffi/RingSessionAdapter` (`runRingSession`, `SyncException` → `RingError`)
     - `DemoRingCore` + `SyntheticSummary` (demo mode; debug builds start in it): demo `sync` walks the stages, demo `pair` refuses, `DemoConnectedRing`
     - the data path: `SummaryDto`/`NightDto`/`NightMetricsDto`, `Summary`/`Night` with main-sleep selection, and `SummaryRepository` (`SummaryState`, missing-DB and no-data handling)
-    - sync: `SyncCoordinator` / `DefaultSyncCoordinator` (`core/data`: mutex, join, `SyncState`, `SyncOutcome`, `SyncStage`, `SyncTrigger`, last sync from `quick_summary_json`), refreshing the summary after a success
-    - BLE: `ble/RingTransport` + `ConnectedRing` + `TransportError` (`RingTarget.Remembered(peripheralId)` / `Nearby`), `AndroidRingTransport` (`GattLink`: one GATT op at a time, busy retry, 4 notify subscriptions, 133 reconnects, `frames` ends on disconnect; `OuraGatt` scan rules), BLE manifest permissions, and the `platform/BlePermissions` seam (`AndroidBlePermissions` in `:androidApp`, attached by `MainActivity`). iOS uses `UnavailableRingTransport` / `UnavailableBlePermissions`
+    - sync: `SyncCoordinator` / `DefaultSyncCoordinator` (`core/data`: mutex, join, connects through `RingConnector`, `SyncState`, `SyncOutcome`, `SyncStage`, `SyncTrigger`, last sync from `quick_summary_json`), refreshing the summary after a success
+    - BLE: `ble/RingTransport` + `ConnectedRing` + `TransportError` (`RingTarget.Remembered(peripheralId)` / `Nearby`; a dropped link maps to `RingError.Interrupted`), `ble/RingConnector` + `RingLinkGate` (one app-wide link; a second caller gets busy; a build rule keeps it the only caller of `connect`), `AndroidRingTransport` (`GattLink` + `GattOpQueue`: one GATT op at a time, callbacks matched to their kind, sticky link loss, busy retry, 4 notify subscriptions, 133 reconnects, `frames` ends on disconnect; `OuraGatt` scan rules), BLE manifest permissions, and the `platform/BlePermissions` seam (`AndroidBlePermissions` in `:androidApp`, attached by `MainActivity`). iOS uses `UnavailableRingTransport` / `UnavailableBlePermissions`
     - Diagnostics → "Test connection" (tier 0): `data/ConnectionTester` over the real core (even in demo mode), `ConnectionTestViewModel` + card
     - seams: `UnavailableRingTransport`, `UnavailableKeyVault`, `UnavailableBlePermissions` stubs, `security/KeyVault` (`AndroidKeyVault`: Keystore AES-GCM; `IosKeyVault`: Keychain), `security/Redact.kt`
     - settings: `settings/SettingsStores` (DataStore files under `AppPaths.settingsDir`): `PairedRingStore` (ring + demo override) and `SyncStatusStore` (last run)
     - the nav shell (`ui/shell/AppShell`, 6 tabs, type-safe routes): Today has the "last night" card and pull-to-refresh; Device has the Sync card (button, stage, last sync, last result, pull-to-refresh), Coming soon cards and Diagnostics; the other tabs are Coming soon
     - `RingError`, `JsonFormat`, `AppPaths`
-    - `AppContainer(paths, isDebug, demo, clock, timeZone, realRingCore, ringCore, ringTransport, keyVault, blePermissions)` with `appScope`, `settings`, `summaryRepository`, `syncCoordinator`, `connectionTester`; owned by `OneRingApplication` (passes `AndroidKeyVault`, `AndroidRingTransport`, `AndroidBlePermissions`) and `MainViewController` (passes `IosKeyVault`)
+    - `AppContainer(paths, isDebug, demo, clock, timeZone, realRingCore, ringCore, ringTransport, keyVault, blePermissions)` with `appScope`, `settings`, `summaryRepository`, `syncCoordinator`, `ringConnector`, `connectionTester`; owned by `OneRingApplication` (passes `AndroidKeyVault`, `AndroidRingTransport`, `AndroidBlePermissions`) and `MainViewController` (passes `IosKeyVault`)
     - `App(container)` hosting `AppShell`. The screen templates are `ui/status/`, `ui/today/` and `ui/device/`
     - the `:core-testing` module: `FakeRingCore`, `FakeRingTransport`/`FakeConnectedRing`, `FakeKeyVault`, `FakePairedRingStore`, `FakeSyncStatusStore`, `FakeSyncCoordinator`, `FakeBlePermissions`, `FakeConnectionTester`, `FakeSummaryRepository`, `syntheticSummaryJson`, `FIXTURE_TODAY`
     - catalog entries for navigation-compose, kotlinx-datetime, kotlinx-io and DataStore (all in use)
-    - `:architecture-tests` (Konsist, 20 rules) wired into `preBuild`, the module-graph guard and the gitleaks pre-commit hook (ADR 0007)
+    - `:architecture-tests` (Konsist, 21 rules) wired into `preBuild`, the module-graph guard and the gitleaks pre-commit hook (ADR 0007)
     - the QA process (ADR 0008): `pre-push-qa` skill, `.claude/agents/qa-reviewer.md` and `code-analyzer.md`, the gate hook (`scripts/qa-gate.sh`), Spotless/ktlint, detekt, Android Lint, and Robolectric + Roborazzi UI and screenshot tests (`composeApp/src/androidUnitTest`)
     - the serialization plugin on `:composeApp`
   - **Not yet:**
@@ -180,7 +180,7 @@ gitleaks git --staged                         # before every commit
   - The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).
 - **Hardware state:**
   - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.
-  - The Pixel 7 Pro (API 36.1) is **attached over USB** for testing (adb device `27141FDH30002M`). The app is installed on it. Running "Test connection" (tier 0) on it is allowed.
+  - The Pixel 7 Pro (API 36.1) is the test phone (adb device `27141FDH30002M`), plugged in over USB when the owner is testing; check `adb devices` first (it was unplugged on 2026-12-21). The app is installed on it. Running "Test connection" (tier 0) on it is allowed.
   - The Pixel is not bonded to the ring.
   - On-device sync tests are impossible until pairing day. Never suggest resetting the ring before then.
 - **Pairing day is deferred** (ADR 0004, decision d). The ring stays on the official Oura app until both the Android and the iOS pairing flows exist. Build and verify everything against demo mode and fakes. On pairing day the owner resets the ring, both phones bond, one pairs, and the other imports the key.

@@ -216,6 +216,23 @@ class SyncCoordinatorTest {
     }
 
     @Test
+    fun aKeyStoreThatDidNotRespondIsRetriedButNotConnected() = runTest {
+        pairWithKey()
+        val glitchy = object : KeyVault by vault {
+            override suspend fun load(serial: String): String? =
+                throw RingError.Interrupted("the phone's key store didn't respond")
+        }
+
+        val outcome =
+            assertIs<SyncOutcome.Failed>(
+                coordinator(backgroundScope, keyVault = glitchy).syncNow(SyncTrigger.Background),
+            )
+
+        assertTrue(outcome.retryable, "a glitch is worth retrying, unlike a broken key")
+        assertTrue(transport.connectTargets.isEmpty())
+    }
+
+    @Test
     fun aSyncYieldsWhenAnotherTaskHoldsTheLink() = runTest {
         pairWithKey()
         val release = CompletableDeferred<Unit>()
@@ -228,6 +245,8 @@ class SyncCoordinatorTest {
         assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy), outcome)
         assertTrue(transport.connectTargets.isEmpty(), "never a second link to the ring")
         assertFalse(sync.state.value.isSyncing)
+        assertNull(sync.state.value.lastOutcome, "a busy link keeps the previous result on screen")
+        assertNull(sync.state.value.stage, "and never flashes the spinner")
         release.complete(Unit)
         test.await()
     }
