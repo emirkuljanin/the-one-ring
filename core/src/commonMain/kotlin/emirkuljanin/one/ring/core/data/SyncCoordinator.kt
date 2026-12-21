@@ -155,7 +155,7 @@ class DefaultSyncCoordinator(
             return SyncOutcome.Failed(e, retryable = false)
         } ?: return SyncOutcome.Failed(RingError.NotPaired, retryable = false)
         return try {
-            transport.connect(RingTarget.Remembered).use { ring ->
+            transport.connect(RingTarget.Remembered(paired.peripheralId)).use { ring ->
                 val result = ringCore.sync(ring, dbPath, key, ::onProgress)
                 SyncOutcome.Success(result.inserted, result.eventsSynced)
             }

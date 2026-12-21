@@ -1,9 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- BLE permissions arrive with the transport (ble-transport skill → Permissions):
-         API 31+: BLUETOOTH_SCAN (neverForLocation) + BLUETOOTH_CONNECT;
-         API 26–30: BLUETOOTH, BLUETOOTH_ADMIN, ACCESS_FINE_LOCATION, all maxSdkVersion="30". -->
+    <!-- BLE (ble-transport skill → Permissions). API 31+: SCAN without location, and CONNECT. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- API 26–30: the legacy model, where BLE scans need fine location. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30" />
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="true" />
 
     <!-- allowBackup=false: the ring database is personal health data, and the auth key
          lives in the Keystore. Neither may leave the device through Auto Backup. -->

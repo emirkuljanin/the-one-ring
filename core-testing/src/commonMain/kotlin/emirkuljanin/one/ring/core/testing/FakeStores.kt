@@ -1,9 +1,13 @@
 package emirkuljanin.one.ring.core.testing
 
+import emirkuljanin.one.ring.core.data.ConnectionTestResult
+import emirkuljanin.one.ring.core.data.ConnectionTester
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
+import emirkuljanin.one.ring.core.platform.BlePermissions
+import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
@@ -79,5 +83,28 @@ class FakeSyncCoordinator(
         triggers += trigger
         mutableState.value = mutableState.value.copy(lastOutcome = outcome)
         return outcome
+    }
+}
+
+/** [BlePermissions] that answers [result] and counts the requests. */
+class FakeBlePermissions(var result: PermissionResult = PermissionResult.Granted) : BlePermissions {
+    var requests = 0
+        private set
+
+    override suspend fun ensureGranted(): PermissionResult {
+        requests++
+        return result
+    }
+}
+
+/** [ConnectionTester] that returns [result] and counts the runs. */
+class FakeConnectionTester(var result: ConnectionTestResult = ConnectionTestResult.Connected("…1234")) :
+    ConnectionTester {
+    var runs = 0
+        private set
+
+    override suspend fun run(): ConnectionTestResult {
+        runs++
+        return result
     }
 }

@@ -15,7 +15,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val container = (application as OneRingApplication).container
+        val app = application as OneRingApplication
+        app.blePermissions.attach(this) // before the Activity starts: an ActivityResult rule
+        val container = app.container
         setContent { App(container) }
     }
 }

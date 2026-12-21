@@ -87,7 +87,7 @@ The screen can be built at any time. **An agent never runs it against the real r
    - "Ring is on its charger"
    - "Both phones are bonding now: Pixel and iPhone" (ADR 0004 pairing day)
 2. **Permissions:** the `BlePermissions` seam, with a rationale.
-3. **Scan:** `RingTarget.AnyResetRing`, 20 s timeout. Then **Bond:** the OS dialog ("accept the pairing request").
+3. **Scan:** `RingTarget.Nearby`, 20 s timeout. Then **Bond:** the OS dialog ("accept the pairing request").
 4. **Confirm:** `RingCore.readSerial`, then "Install a new key on ring …1234?". Then follow the store-first order (`ring-safety` skill): mint → `KeyVault.store` → `pair(existingKey = key)`.
 5. **Key backup:** the `ring-safety` display rule. After that, **Done** offers "Sync now".
 

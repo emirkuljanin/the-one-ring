@@ -18,9 +18,9 @@ Clone them read-only into the session scratchpad when needed (`git clone --depth
 ```kotlin
 interface RingTransport {
     /** Scan (or connect directly to the remembered ring), connect, MTU, discover, subscribe. */
-    suspend fun connect(target: RingTarget = RingTarget.Remembered): ConnectedRing
+    suspend fun connect(target: RingTarget): ConnectedRing
 }
-sealed interface RingTarget { data object Remembered : RingTarget; data object AnyResetRing : RingTarget }
+sealed interface RingTarget { data class Remembered(val peripheralId: String) : RingTarget; data object Nearby : RingTarget }
 interface ConnectedRing : AutoCloseable {
     val peripheralId: String                        // Android MAC / iOS UUID. Sensitive: log redacted only
     val frames: Flow<ByteArray>                     // every notification from 0003..0006, in arrival order
@@ -31,8 +31,8 @@ sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, Lo
 ```
 - **Timeouts:** scan 20 s (gives `NotFound`), connect 15 s, each GATT operation 10 s (gives `Timeout`). Reconnects use the 133 rule below.
 - **Error mapping:** the session adapter and repositories map every `TransportError` to `RingError.Transport(kind, message)`, which has the same kind names. Only `:core` sees `TransportError`. The UI sees `RingError`.
-- `RingTarget.Remembered` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore).
-- `AnyResetRing` (pairing only) scans for a ring.
+- `RingTarget.Remembered(peripheralId)` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore). The caller (`SyncCoordinator`) passes the ID, so the transport needs no store.
+- `Nearby` scans for the nearest ring: pairing, and Diagnostics' tier-0 "Test connection" on an unpaired phone. The transport can't tell whether the ring was reset.
 - The transport **never** builds a `BleWriter` or talks to `RingSession`. `RingSessionAdapter` in `ffi/` does that.
 
 ## GATT layout (Ring 5)

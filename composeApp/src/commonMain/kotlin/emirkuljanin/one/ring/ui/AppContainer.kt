@@ -3,6 +3,8 @@ package emirkuljanin.one.ring.ui
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.ble.RingTransport
 import emirkuljanin.one.ring.core.ble.UnavailableRingTransport
+import emirkuljanin.one.ring.core.data.ConnectionTester
+import emirkuljanin.one.ring.core.data.DefaultConnectionTester
 import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
 import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
 import emirkuljanin.one.ring.core.data.SummaryRepository
@@ -10,6 +12,8 @@ import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.demo.DemoRingCore
 import emirkuljanin.one.ring.core.ffi.RustRingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.core.platform.BlePermissions
+import emirkuljanin.one.ring.core.platform.UnavailableBlePermissions
 import emirkuljanin.one.ring.core.platform.fileExists
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.security.UnavailableKeyVault
@@ -40,8 +44,12 @@ import kotlin.time.ExperimentalTime
  *   It gates payload logging and the demo default.
  * @param demo synthetic data instead of the ring (docs/product.md → Demo mode). It defaults
  *   to [isDebug] until a ring is paired; `PairedRingStore` decides once pairing exists.
- * @param ringTransport the BLE link: `UnavailableRingTransport` until the platform transports exist.
+ * @param ringTransport the BLE link: `AndroidRingTransport` on Android, and `UnavailableRingTransport`
+ *   on iOS until phase 4.
  * @param keyVault `AndroidKeyVault` / `IosKeyVault`, passed in by the platform entry point.
+ * @param realRingCore the Rust core. Demo mode wraps it in [ringCore]; Diagnostics' connection test
+ *   always uses it, because it tests the real link.
+ * @param blePermissions `AndroidBlePermissions` (Activity-bound, from `:androidApp`).
  */
 @OptIn(ExperimentalTime::class)
 class AppContainer(
@@ -50,9 +58,11 @@ class AppContainer(
     val demo: Boolean = isDebug,
     val clock: Clock = Clock.System,
     val timeZone: TimeZone = TimeZone.currentSystemDefault(),
-    val ringCore: RingCore = if (demo) DemoRingCore(RustRingCore(), clock, timeZone) else RustRingCore(),
+    val realRingCore: RingCore = RustRingCore(),
+    val ringCore: RingCore = if (demo) DemoRingCore(realRingCore, clock, timeZone) else realRingCore,
     val ringTransport: RingTransport = UnavailableRingTransport(),
     val keyVault: KeyVault = UnavailableKeyVault(),
+    val blePermissions: BlePermissions = UnavailableBlePermissions(),
 ) {
     /** Lives as long as the process: syncs and DataStore writes outlive any one screen. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -79,6 +89,14 @@ class AppContainer(
         clock = clock,
         scope = appScope,
         afterSync = { summaryRepository.refresh() },
+    )
+
+    /** Diagnostics → "Test connection": tier 0 over the real core and link, even in demo mode. */
+    val connectionTester: ConnectionTester = DefaultConnectionTester(
+        realCore = realRingCore,
+        transport = ringTransport,
+        pairedRingStore = settings.pairedRing,
+        syncCoordinator = syncCoordinator,
     )
 
     /** Today's local date, the anchor for "last night" and every trend window. */

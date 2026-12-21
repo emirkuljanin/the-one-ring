@@ -1,0 +1,90 @@
+package emirkuljanin.one.ring.ui.status
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.ConnectionTestResult
+import emirkuljanin.one.ring.core.platform.PermissionResult
+import emirkuljanin.one.ring.core.testing.FakeBlePermissions
+import emirkuljanin.one.ring.core.testing.FakeConnectionTester
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ConnectionTestViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val permissions = FakeBlePermissions()
+    private val tester = FakeConnectionTester()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun aGrantedPermissionRunsTheTest() = runTest(dispatcher) {
+        val vm = ConnectionTestViewModel(permissions, tester)
+
+        vm.run()
+        assertEquals(ConnectionTestUiState.Running, vm.state.value)
+        advanceUntilIdle()
+
+        val done = vm.state.value as ConnectionTestUiState.Done
+        assertTrue("…1234" in done.message)
+        assertFalse(done.isError)
+        assertEquals(1, tester.runs)
+    }
+
+    @Test
+    fun aDeniedPermissionNeverTouchesTheRing() = runTest(dispatcher) {
+        permissions.result = PermissionResult.Denied(permanently = true)
+        val vm = ConnectionTestViewModel(permissions, tester)
+
+        vm.run()
+        advanceUntilIdle()
+
+        val done = vm.state.value as ConnectionTestUiState.Done
+        assertEquals("Bluetooth permission was denied: allow it in the system settings", done.message)
+        assertTrue(done.isError)
+        assertEquals(0, tester.runs)
+    }
+
+    @Test
+    fun aRingPairedElsewhereIsAnExpectedAnswerNotAnError() {
+        val failed = ConnectionTestResult.Failed(RingError.Transport(RingError.Transport.Kind.BondRequired, "bond"))
+
+        val done = failed.toUiState()
+
+        assertFalse(done.isError)
+        assertTrue("paired elsewhere" in done.message)
+    }
+
+    @Test
+    fun aMissingRingSaysWhatToDo() {
+        val done = ConnectionTestResult.Failed(RingError.Transport(RingError.Transport.Kind.NotFound, "x")).toUiState()
+
+        assertTrue(done.isError)
+        assertEquals("No ring found: put it on its charger next to the phone", done.message)
+    }
+
+    @Test
+    fun aSecondTapWhileRunningIsIgnored() = runTest(dispatcher) {
+        val vm = ConnectionTestViewModel(permissions, tester)
+
+        vm.run()
+        vm.run()
+        advanceUntilIdle()
+
+        assertEquals(1, permissions.requests)
+    }
+}

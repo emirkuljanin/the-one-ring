@@ -19,14 +19,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
 @Composable
-fun CoreStatusScreen(viewModel: CoreStatusViewModel) {
+fun CoreStatusScreen(viewModel: CoreStatusViewModel, connectionTest: ConnectionTestViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    CoreStatusContent(state = state, onRetry = viewModel::refresh)
+    val test by connectionTest.state.collectAsStateWithLifecycle()
+    CoreStatusContent(state = state, onRetry = viewModel::refresh) {
+        ConnectionTestCard(test, onRun = connectionTest::run)
+    }
 }
 
 /** Stateless content: easy to preview and to test, because it only takes plain values. */
 @Composable
-fun CoreStatusContent(state: CoreStatusUiState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun CoreStatusContent(
+    state: CoreStatusUiState,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    extra: @Composable () -> Unit = {},
+) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier.safeContentPadding().padding(24.dp),
@@ -47,6 +55,7 @@ fun CoreStatusContent(state: CoreStatusUiState, onRetry: () -> Unit, modifier: M
                     Button(onClick = onRetry) { Text("Retry") }
                 }
             }
+            extra()
         }
     }
 }

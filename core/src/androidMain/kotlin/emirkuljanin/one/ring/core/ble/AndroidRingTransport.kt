@@ -1,0 +1,105 @@
+package emirkuljanin.one.ring.core.ble
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * [RingTransport] on Android `BluetoothGatt` (ble-transport skill → Android). It only moves bytes.
+ * - [RingTarget.Remembered]: connects straight to the stored address (no scan, also in background).
+ * - [RingTarget.Nearby]: scans for 20 s for the ring, never the charging case.
+ * - Status 133 / `GATT_ERROR` while connecting: close, wait about 1 s, reconnect (at most 3 tries).
+ * - Bonding is left to the OS: a missing bond surfaces as [TransportError.BondRequired].
+ *
+ * Reference: open_health `apps/android/.../ble/BleTransport.kt` (MIT, Thomas Marchand), rewritten
+ * for this contract.
+ */
+@SuppressLint("MissingPermission") // checked in connect() before any Bluetooth call that needs it
+class AndroidRingTransport(private val context: Context) : RingTransport {
+    override suspend fun connect(target: RingTarget): ConnectedRing {
+        if (!hasPermissions()) throw TransportError.PermissionMissing()
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+        if (adapter == null || !adapter.isEnabled) throw TransportError.BluetoothOff()
+        val device = when (target) {
+            is RingTarget.Remembered -> remembered(adapter, target.peripheralId)
+            RingTarget.Nearby -> scan(adapter)
+        }
+        return openWithRetries(device)
+    }
+
+    private fun remembered(adapter: BluetoothAdapter, address: String): BluetoothDevice =
+        if (BluetoothAdapter.checkBluetoothAddress(
+                address,
+            )
+        ) {
+            adapter.getRemoteDevice(address)
+        } else {
+            throw TransportError.NotFound()
+        }
+
+    @Suppress("SwallowedException") // Retryable carries only its status, which the final error keeps
+    private suspend fun openWithRetries(device: BluetoothDevice): ConnectedRing {
+        var attempt = 1
+        while (true) {
+            try {
+                return GattLink.open(context, device)
+            } catch (e: GattLink.Retryable) {
+                if (attempt == MAX_ATTEMPTS) throw TransportError.Gatt("connect", e.status)
+                attempt++
+                delay(RETRY_DELAY)
+            }
+        }
+    }
+
+    /** The first ring the scanner sees, or [TransportError.NotFound] after the timeout. */
+    private suspend fun scan(adapter: BluetoothAdapter): BluetoothDevice {
+        val scanner = adapter.bluetoothLeScanner ?: throw TransportError.BluetoothOff()
+        val found = CompletableDeferred<BluetoothDevice>()
+        val callback = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                val record = result.scanRecord
+                val uuids = record?.serviceUuids.orEmpty().map { it.uuid }
+                if (OuraGatt.isRing(record?.deviceName, uuids)) found.complete(result.device)
+            }
+
+            override fun onScanFailed(errorCode: Int) {
+                found.completeExceptionally(TransportError.Gatt("scan", errorCode))
+            }
+        }
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        scanner.startScan(null, settings, callback)
+        try {
+            return withTimeoutOrNull(SCAN_TIMEOUT) { found.await() } ?: throw TransportError.NotFound()
+        } finally {
+            scanner.stopScan(callback)
+        }
+    }
+
+    /** API 31+: SCAN and CONNECT. API 26–30: fine location (BLUETOOTH and ADMIN are install-time). */
+    private fun hasPermissions(): Boolean {
+        val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        return needed.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    }
+
+    private companion object {
+        val SCAN_TIMEOUT = 20.seconds
+        val RETRY_DELAY = 1.seconds
+        const val MAX_ATTEMPTS = 3
+    }
+}

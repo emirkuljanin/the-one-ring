@@ -2,7 +2,6 @@ package emirkuljanin.one.ring.ui.testing
 
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
-import emirkuljanin.one.ring.core.demo.DemoRingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeRingCore
@@ -60,7 +59,8 @@ object UiTestSupport {
             demo = true,
             clock = clock,
             timeZone = zone,
-            ringCore = DemoRingCore(real = FakeRingCore(version = "ring-bridge 0.1.0"), clock = clock, timeZone = zone),
+            // The real core is a fake: Robolectric must never load the native library.
+            realRingCore = FakeRingCore(version = "ring-bridge 0.1.0"),
         )
     }
 }

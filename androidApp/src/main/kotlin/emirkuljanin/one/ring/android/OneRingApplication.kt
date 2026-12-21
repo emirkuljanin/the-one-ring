@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.android
 
 import android.app.Application
+import emirkuljanin.one.ring.core.ble.AndroidRingTransport
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.security.AndroidKeyVault
 import emirkuljanin.one.ring.ui.AppContainer
@@ -15,6 +16,9 @@ import java.io.File
  * live in `core/src/androidMain`, and are constructed here and passed into [AppContainer].
  */
 class OneRingApplication : Application() {
+    /** App-scoped so a request survives rotation; [MainActivity] attaches its launcher. */
+    val blePermissions: AndroidBlePermissions by lazy { AndroidBlePermissions(this) }
+
     val container: AppContainer by lazy {
         AppContainer(
             paths = AppPaths(
@@ -24,6 +28,8 @@ class OneRingApplication : Application() {
             ),
             isDebug = BuildConfig.DEBUG,
             keyVault = AndroidKeyVault(this),
+            ringTransport = AndroidRingTransport(this),
+            blePermissions = blePermissions,
         )
     }
 }

@@ -83,7 +83,7 @@ class SyncCoordinatorTest {
         val outcome = sync.syncNow(SyncTrigger.Manual)
 
         assertEquals(SyncOutcome.Success(inserted = 10, eventsSynced = 12), outcome)
-        assertEquals(listOf<RingTarget>(RingTarget.Remembered), transport.connectTargets)
+        assertEquals(listOf<RingTarget>(RingTarget.Remembered(paired.peripheralId)), transport.connectTargets)
         assertSame(ring, core.syncCalls.single().first)
         assertEquals(true, core.lastSyncHadKey)
         assertTrue(ring.closed, "the link is closed after the sync")

@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.core.ble
 
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.security.redactId
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -11,16 +12,24 @@ import kotlinx.coroutines.flow.Flow
  */
 interface RingTransport {
     /** Scan (or connect directly to the remembered ring), connect, set the MTU, discover and subscribe. */
-    suspend fun connect(target: RingTarget = RingTarget.Remembered): ConnectedRing
+    suspend fun connect(target: RingTarget): ConnectedRing
 }
 
 /** Which ring to connect to. */
 sealed interface RingTarget {
-    /** The peripheral stored in `PairedRingStore`, connected directly without scanning. */
-    data object Remembered : RingTarget
+    /**
+     * The paired ring, by the [peripheralId] stored in `PairedRingStore`, connected directly
+     * without scanning (sync, including background sync). [toString] redacts the ID.
+     */
+    data class Remembered(val peripheralId: String) : RingTarget {
+        override fun toString(): String = "Remembered(${redactId(peripheralId)})"
+    }
 
-    /** Scan for a factory-reset ring (pairing only). */
-    data object AnyResetRing : RingTarget
+    /**
+     * Scan for the nearest ring (20 s): pairing, and Diagnostics' tier-0 "Test connection" on a
+     * phone that isn't paired yet. The transport can't tell whether that ring was reset.
+     */
+    data object Nearby : RingTarget
 }
 
 /** A connected, subscribed ring. Closing it disconnects. */

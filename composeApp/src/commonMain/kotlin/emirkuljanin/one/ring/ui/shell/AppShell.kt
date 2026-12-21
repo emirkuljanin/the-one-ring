@@ -19,6 +19,7 @@ import androidx.navigation.compose.rememberNavController
 import emirkuljanin.one.ring.ui.AppContainer
 import emirkuljanin.one.ring.ui.device.DeviceScreen
 import emirkuljanin.one.ring.ui.device.DeviceViewModel
+import emirkuljanin.one.ring.ui.status.ConnectionTestViewModel
 import emirkuljanin.one.ring.ui.status.CoreStatusScreen
 import emirkuljanin.one.ring.ui.status.CoreStatusViewModel
 import emirkuljanin.one.ring.ui.today.TodayScreen
@@ -105,7 +106,12 @@ fun AppShell(container: AppContainer) {
                     onDiagnostics = { navController.navigate(DiagnosticsRoute) },
                 )
             }
-            composable<DiagnosticsRoute> { CoreStatusScreen(viewModel { CoreStatusViewModel(container.ringCore) }) }
+            composable<DiagnosticsRoute> {
+                CoreStatusScreen(
+                    viewModel { CoreStatusViewModel(container.ringCore) },
+                    viewModel { ConnectionTestViewModel(container.blePermissions, container.connectionTester) },
+                )
+            }
         }
     }
 }
