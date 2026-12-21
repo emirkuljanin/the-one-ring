@@ -21,7 +21,8 @@ import kotlin.time.Duration.Companion.seconds
  * [RingTransport] on Android `BluetoothGatt` (ble-transport skill → Android). It only moves bytes.
  * - [RingTarget.Remembered]: connects straight to the stored address (no scan, also in background).
  * - [RingTarget.Nearby]: scans for 20 s for the ring, never the charging case.
- * - Status 133 / `GATT_ERROR` while connecting: close, wait about 1 s, reconnect (at most 3 tries).
+ * - Status 133 (`GATT_ERROR`) or 257 (`GATT_FAILURE`) while connecting: close, wait about 1 s,
+ *   reconnect (at most 3 tries). Any other status fails at once.
  * - Bonding is left to the OS: a missing bond surfaces as [TransportError.BondRequired].
  *
  * Reference: open_health `apps/android/.../ble/BleTransport.kt` (MIT, Thomas Marchand), rewritten

@@ -29,4 +29,11 @@ class PermanentDenialTest {
         // Never asked before, dialog dismissed: false before and after, but it isn't permanent.
         assertFalse(isPermanentDenial(rationaleBefore = false, rationaleAfter = false, requestedBefore = false))
     }
+
+    @Test
+    fun aDialogDismissedAgainLooksPermanent() {
+        // Known limit: Android reports the same as a permanent denial. Settings still fix it, and the
+        // flags are cleared once granted, so this never sticks after a grant and a later revoke.
+        assertTrue(isPermanentDenial(rationaleBefore = false, rationaleAfter = false, requestedBefore = true))
+    }
 }

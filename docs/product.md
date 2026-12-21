@@ -103,7 +103,7 @@ Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no p
   - Show a stale badge when the age is over 12 h or unknown.
   - The history chart shows `battery_history` as given: upstream keeps 14 days before the newest reading. Draw it as a single line, with a gap where two readings are more than 2 h apart.
 - **Sync (foreground):** a single app-scoped `SyncCoordinator` with a mutex, so only one sync runs at a time.
-  - **One link to the ring at a time**, app-wide: sync, Diagnostics → "Test connection" and pairing all connect through `RingConnector`. A sync that finds the link held by another task ends `Skipped(Busy)`, manual included, and keeps the previous result on screen. Background sync doesn't retry a busy link: it waits for the next period.
+  - **One link to the ring at a time**, app-wide: sync, Diagnostics → "Test connection" and pairing all connect through `RingConnector`. A sync that finds the link held by another task ends `Skipped(Busy)`, manual included, and keeps the previous result on screen; a manual tap shows "The ring is busy with another task: try again in a moment" for a few seconds. Background sync doesn't retry a busy link: it waits for the next period.
   - The UI shows the stage and progress. Known stages map to labels (`auth` "Connecting", `setup` "Preparing", `time` "Setting clock", `sync` "Downloading", `rebase` "Recovering history"). Other progress strings are debug-log only.
   - "Last sync" comes from `quick_summary_json.device.last_sync_unix`, which persists across restarts.
   - Sync is resumable after the link drops.

@@ -74,6 +74,24 @@ class DeviceScreenTest {
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 
+    @Test
+    fun aBusyTapShowsANoticeNextToTheLastResult() {
+        show(
+            SyncCard(
+                isSyncing = false,
+                progress = null,
+                lastSync = "06:00 · 3 h ago",
+                result = "Synced 240 events",
+                resultIsError = false,
+                notice = "The ring is busy with another task: try again in a moment",
+            ),
+        )
+
+        compose.onNodeWithText("Synced 240 events").assertIsDisplayed()
+        compose.onNodeWithText("The ring is busy with another task: try again in a moment").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+    }
+
     private companion object {
         const val FRAME_MS = 16L
     }

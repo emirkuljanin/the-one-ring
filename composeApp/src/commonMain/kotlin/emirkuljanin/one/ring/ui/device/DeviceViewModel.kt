@@ -7,13 +7,14 @@ import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -21,6 +22,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -38,8 +40,13 @@ class DeviceViewModel(
     private val timeZone: TimeZone,
     ticks: Flow<Unit> = everyMinute(),
 ) : ViewModel() {
-    val state: StateFlow<DeviceUiState> = combine(syncCoordinator.state, ticks) { sync, _ -> sync }
-        .map { toUiState(it) }
+    // A tap that started nothing (the link was busy) says so for a few seconds, then clears.
+    private val notice = MutableStateFlow<String?>(null)
+    private var noticeJob: Job? = null
+
+    val state: StateFlow<DeviceUiState> = combine(syncCoordinator.state, notice, ticks) { sync, notice, _ ->
+        toUiState(sync, notice)
+    }
         // WhileSubscribed: the minute ticker runs only while the screen observes the state.
         .stateIn(
             viewModelScope,
@@ -49,10 +56,28 @@ class DeviceViewModel(
 
     /** The button and pull-to-refresh. A pull during a sync joins it (SyncCoordinator). */
     fun syncNow() {
-        viewModelScope.launch { syncCoordinator.syncNow(SyncTrigger.Manual) }
+        clearNotice()
+        viewModelScope.launch {
+            val outcome = syncCoordinator.syncNow(SyncTrigger.Manual)
+            if (outcome == SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)) showNotice(outcomeMessage(outcome))
+        }
     }
 
-    private fun toUiState(sync: SyncState) = DeviceUiState(
+    private fun showNotice(message: String) {
+        clearNotice()
+        notice.value = message
+        noticeJob = viewModelScope.launch {
+            delay(NOTICE_SHOWN_FOR)
+            notice.value = null
+        }
+    }
+
+    private fun clearNotice() {
+        noticeJob?.cancel()
+        notice.value = null
+    }
+
+    private fun toUiState(sync: SyncState, notice: String? = null) = DeviceUiState(
         isDemo = isDemo,
         sync = SyncCard(
             isSyncing = sync.isSyncing,
@@ -62,6 +87,7 @@ class DeviceViewModel(
             lastSync = sync.lastSyncAt?.let { lastSyncLabel(it, clock.now(), timeZone) } ?: "Never",
             result = sync.lastOutcome?.let(::outcomeMessage),
             resultIsError = sync.lastOutcome is SyncOutcome.Failed || sync.lastOutcome is SyncOutcome.PermissionMissing,
+            notice = notice.takeUnless { sync.isSyncing },
         ),
     )
 }
@@ -91,6 +117,7 @@ private fun ageLabel(age: Duration): String = when {
 
 private const val HOURS_SHOWN_AS_HOURS = 48
 private const val STOP_TIMEOUT_MS = 5_000L
+private val NOTICE_SHOWN_FOR = 4.seconds
 
 /** The last run's outcome in words (docs/product.md → Sync). Never includes the key. */
 internal fun outcomeMessage(outcome: SyncOutcome): String = when (outcome) {

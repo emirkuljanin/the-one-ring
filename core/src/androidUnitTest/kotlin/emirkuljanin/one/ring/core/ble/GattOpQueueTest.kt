@@ -89,6 +89,20 @@ class GattOpQueueTest {
     }
 
     @Test
+    fun aLinkLostWhileStartingIsReportedAsTheLinkNotAsBusy() = runTest {
+        // The drop arrives on a binder thread while the stack is refusing the start.
+        val error = assertFailsWith<TransportError.Gatt> {
+            queue.run(GattOp.Write) {
+                queue.fail(TransportError.Gatt(TransportError.LINK, 8))
+                GattStart.Busy
+            }
+        }
+
+        assertEquals(TransportError.LINK, error.operation)
+        assertEquals(0L, testScheduler.currentTime) // no timeout, no busy retries
+    }
+
+    @Test
     fun aLinkThatDroppedBetweenOperationsFailsTheNextOneAtOnce() = runTest {
         queue.fail(TransportError.Gatt(TransportError.LINK, 8))
         var started = false

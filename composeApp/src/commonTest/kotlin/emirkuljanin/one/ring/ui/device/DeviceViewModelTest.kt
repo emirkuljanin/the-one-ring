@@ -13,8 +13,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
@@ -23,6 +25,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -81,6 +84,20 @@ class DeviceViewModelTest {
     }
 
     @Test
+    fun aTapWhileTheLinkIsBusySaysSoBriefly() = runTest(dispatcher) {
+        val sync = FakeSyncCoordinator(outcome = SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy))
+        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        observe(vm)
+
+        vm.syncNow()
+        runCurrent()
+
+        assertEquals("The ring is busy with another task: try again in a moment", vm.state.value.sync.notice)
+        advanceTimeBy(5.seconds)
+        assertNull(vm.state.value.sync.notice, "the notice clears on its own")
+    }
+
+    @Test
     fun theAgeLabelMovesOnWithTheClock() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator(initial = SyncState(lastSyncAt = now))
         val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
@@ -106,7 +123,6 @@ class DeviceViewModelTest {
 
     @Test
     fun outcomesReadAsPlainWords() {
-        assertTrue("busy" in outcomeMessage(SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)))
         assertEquals("No ring paired yet", outcomeMessage(SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)))
         assertEquals(
             "Coming in a later phase: the bluetooth link",

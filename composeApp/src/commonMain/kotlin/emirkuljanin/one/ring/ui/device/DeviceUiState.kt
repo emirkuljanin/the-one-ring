@@ -11,6 +11,7 @@ data class DeviceUiState(
  * @param progress e.g. "Downloading · 120 events", only while syncing
  * @param lastSync e.g. "06:00 · 3 h ago", or "Never"
  * @param result the last run's outcome in words, or null before the first run
+ * @param notice a short answer to the last tap that didn't start a sync (the link was busy), or null
  */
 data class SyncCard(
     val isSyncing: Boolean,
@@ -18,4 +19,5 @@ data class SyncCard(
     val lastSync: String,
     val result: String?,
     val resultIsError: Boolean,
+    val notice: String? = null,
 )

@@ -1,5 +1,7 @@
 package emirkuljanin.one.ring.architecture
 
+import com.lemonappdev.konsist.api.declaration.KoParameterDeclaration
+import com.lemonappdev.konsist.api.declaration.KoPropertyDeclaration
 import org.junit.jupiter.api.Test
 
 /** ADR 0003 layering: who may import what. */
@@ -64,16 +66,33 @@ class LayeringTest {
 
     @Test
     fun `every ring link goes through RingConnector`() {
-        // A call to connect(...) on a transport anywhere but RingConnector skips the app-wide link gate.
-        val connectCall = Regex("""\b(transport|ringTransport)\.connect\(""")
-        val violations = Repo.production
-            .filterNot { it.name == "RingConnector" }
-            .filter { file -> connectCall.containsMatchIn(file.text) }
-            .map { "${it.relativePath} calls RingTransport.connect directly: use RingConnector.withRing" }
+        // By type: code that can't hold a RingTransport can't connect around the app-wide link gate,
+        // however the call is spelled. Only the connector and the two wiring points may hold one.
+        val holders = setOf("RingConnector", "AppContainer", "OneRingApplication")
+        fun KoParameterDeclaration.isTransport() = type.name.removeSuffix("?") == "RingTransport"
+        fun KoPropertyDeclaration.isTransport() = type?.name?.removeSuffix("?") == "RingTransport"
+        val byType = Repo.production.flatMap { file ->
+            val classes = file.classes(includeNested = true).filterNot { it.name in holders }.flatMap { cls ->
+                val held = cls.primaryConstructor?.parameters.orEmpty().any { it.isTransport() } ||
+                    cls.properties(includeNested = false).any { it.isTransport() } ||
+                    cls.functions(includeNested = false).any { fn -> fn.parameters.any { it.isTransport() } }
+                if (held) listOf("${file.relativePath}: ${cls.name} holds a RingTransport") else emptyList()
+            }
+            val topLevel = file.functions().filter { fn -> fn.parameters.any { it.isTransport() } }
+                .map { "${file.relativePath}: ${it.name}() takes a RingTransport" }
+            classes + topLevel
+        }
+        // Backstop for a transport built on the spot: no connect( call outside the connector. The
+        // platform transports (core/src/{androidMain,iosMain}/.../ble) talk to the OS and are exempt.
+        val platformBle = Regex("""/core/src/(androidMain|iosMain)/.*/ble/""")
+        val calls = Repo.production
+            .filterNot { it.name == "RingConnector" || platformBle.containsMatchIn(it.unixPath) }
+            .filter { file -> Regex("""\.connect\(""").containsMatchIn(file.text) }
+            .map { "${it.relativePath} calls connect(...) directly: use RingConnector.withRing" }
         assertNoViolations(
             "one link to the ring at a time",
             "ble-transport skill -> One link at a time",
-            violations,
+            byType + calls,
         )
     }
 

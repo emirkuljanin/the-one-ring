@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.shell.ComingSoonCard
@@ -92,6 +93,14 @@ private fun SyncSection(card: SyncCard, onSyncNow: () -> Unit) {
                     card.result,
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (card.resultIsError) colors.error else colors.onSurfaceVariant,
+                )
+            }
+            if (!card.isSyncing && card.notice != null) {
+                Text(
+                    card.notice,
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }

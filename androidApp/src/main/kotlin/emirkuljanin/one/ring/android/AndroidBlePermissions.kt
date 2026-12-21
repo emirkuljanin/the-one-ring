@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.edit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import emirkuljanin.one.ring.core.platform.BlePermissions
@@ -63,12 +64,14 @@ class AndroidBlePermissions(private val context: Context) : BlePermissions {
 
     override suspend fun ensureGranted(): PermissionResult = requests.withLock {
         val missing = missing()
+        if (missing.isEmpty()) forgetAsked()
         if (missing.isNotEmpty()) {
             val rationaleBefore = canAskAgain(missing)
             val requestedBefore = missing.all { asked.getBoolean(it, false) }
             if (!request(missing.toTypedArray())) return@withLock PermissionResult.Denied(permanently = false)
-            asked.edit().apply { missing.forEach { putBoolean(it, true) } }.apply()
+            asked.edit { missing.forEach { putBoolean(it, true) } }
             val stillMissing = missing()
+            if (stillMissing.isEmpty()) forgetAsked()
             if (stillMissing.isNotEmpty()) {
                 val permanently = isPermanentDenial(rationaleBefore, canAskAgain(stillMissing), requestedBefore)
                 return@withLock PermissionResult.Denied(permanently)
@@ -83,13 +86,34 @@ class AndroidBlePermissions(private val context: Context) : BlePermissions {
 
     /** Shows the system dialog; false when no Activity is attached (the app is in the background). */
     private suspend fun request(permissions: Array<String>): Boolean {
-        val launch = launcher ?: return false
         val answered = CompletableDeferred<Unit>()
         pending = answered
-        withContext(Dispatchers.Main) { launch.launch(permissions) }
-        answered.await()
-        pending = null
-        return true
+        try {
+            // Read the launcher on Main, where onDestroy clears it, so it can't vanish in between.
+            val launched = withContext(Dispatchers.Main) {
+                val launch = launcher ?: return@withContext false
+                launchOrFalse(launch, permissions)
+            }
+            if (launched) answered.await()
+            return launched
+        } finally {
+            pending = null
+        }
+    }
+
+    /** An Activity finishing at this instant unregisters the launcher: treat it as "no Activity". */
+    @Suppress("SwallowedException")
+    private fun launchOrFalse(launch: ActivityResultLauncher<Array<String>>, permissions: Array<String>): Boolean =
+        try {
+            launch.launch(permissions)
+            true
+        } catch (e: IllegalStateException) {
+            false
+        }
+
+    /** Once granted, a later revoke (by the user, or Android's unused-app reset) starts afresh. */
+    private fun forgetAsked() {
+        if (asked.all.isNotEmpty()) asked.edit { clear() }
     }
 
     private fun missing(): List<String> =
@@ -128,6 +152,11 @@ class AndroidBlePermissions(private val context: Context) : BlePermissions {
  * - it went from true to false on this denial: "don't ask again" just applied
  * - false before and after: permanent if we asked before (the system now denies without a dialog),
  *   otherwise a first denial or a dismissed dialog, which can still be asked again
+ *
+ * One case can't be told apart: a dialog dismissed (Back, or a tap outside) again after an earlier
+ * request also reads false, false, asked before, so it counts as permanent. The settings still
+ * fix it, and the next tap shows the dialog again. The flags are cleared once the permissions are
+ * granted, so a later revoke isn't mistaken for a permanent denial.
  */
 internal fun isPermanentDenial(rationaleBefore: Boolean, rationaleAfter: Boolean, requestedBefore: Boolean): Boolean =
     when {

@@ -16,6 +16,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -40,7 +41,7 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
     override val peripheralId: String get() = device.address
     override val frames: Flow<ByteArray> = inbound.receiveAsFlow()
 
-    /** The link failed in a way that reconnecting may fix (status 133 / `GATT_ERROR`). */
+    /** The link failed in a way that reconnecting may fix: 133 (`GATT_ERROR`) or 257 (`GATT_FAILURE`). */
     class Retryable(val status: Int) : Exception("GATT status $status")
 
     override suspend fun write(frame: ByteArray) {
@@ -79,7 +80,7 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
      */
     private suspend fun subscribe(service: BluetoothGattService) {
         val notify = OuraGatt.NOTIFY.mapNotNull { service.getCharacteristic(it) }
-        if (notify.firstOrNull()?.uuid != OuraGatt.NOTIFY.first()) throw TransportError.Gatt("discover", NO_STATUS)
+        if (!hasMainChannel(notify.map { it.uuid })) throw TransportError.Gatt("discover", NO_STATUS)
         for (characteristic in notify) {
             if (!gatt.setCharacteristicNotification(characteristic, true)) {
                 throw TransportError.Gatt("subscribe", NO_STATUS)
@@ -196,12 +197,19 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
     }
 }
 
+/**
+ * 0003, the main channel, must be among the notify characteristics found ([found] keeps the
+ * [OuraGatt.NOTIFY] order): without it every reply would be lost.
+ */
+internal fun hasMainChannel(found: List<UUID>): Boolean = found.firstOrNull() == OuraGatt.NOTIFY.first()
+
 // API 33 added value-passing overloads that return a status code; older versions set the value on
 // the object first and only say true or false, so a refusal there is treated as "busy, retry".
 
 private fun Boolean.asStart(): GattStart = if (this) GattStart.Accepted else GattStart.Busy
 
-private fun statusToStart(code: Int): GattStart = when (code) {
+/** What an API 33+ start call's status code means for [GattOpQueue]. */
+internal fun statusToStart(code: Int): GattStart = when (code) {
     BluetoothStatusCodes.SUCCESS -> GattStart.Accepted
     BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY -> GattStart.Busy
     else -> GattStart.Refused(code)

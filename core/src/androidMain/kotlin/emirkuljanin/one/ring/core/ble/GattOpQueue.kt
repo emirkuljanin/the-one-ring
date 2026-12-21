@@ -59,11 +59,15 @@ internal class GattOpQueue(
      * write while Android shows its pairing dialog).
      */
     suspend fun run(op: GattOp, timeout: Duration = this.timeout, start: () -> GattStart): Int = lock.withLock {
-        closedBy?.let { throw it }
         val current = Pending(op, CompletableDeferred())
+        // Publish first, then check: a fail() on a binder thread either sees this operation or has
+        // already set closedBy, so a link lost in between can't leave it waiting for its timeout.
         pending = current
         try {
-            when (val started = startWithRetries(start)) {
+            closedBy?.let { throw it }
+            val started = startWithRetries(start)
+            closedBy?.let { throw it } // lost while starting: report the link, not "busy"
+            when (started) {
                 GattStart.Accepted -> Unit
                 GattStart.Busy -> throw TransportError.Gatt(op.label, BUSY)
                 is GattStart.Refused -> throw TransportError.Gatt(op.label, started.code)
@@ -78,6 +82,7 @@ internal class GattOpQueue(
         var result = start()
         for (backoff in busyBackoff) {
             if (result != GattStart.Busy) break
+            closedBy?.let { throw it } // a dead link stays busy: don't wait for it
             delay(backoff)
             result = start()
         }

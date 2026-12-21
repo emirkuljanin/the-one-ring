@@ -29,10 +29,10 @@ interface ConnectedRing : AutoCloseable {
 }
 sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, LocationOff, NotFound, BondRequired, Timeout(op), Gatt(op, status)
 ```
-- **Timeouts:** scan 20 s (gives `NotFound`), connect 15 s, each GATT operation 10 s (gives `Timeout`). Reconnects use the 133 rule below.
+- **Timeouts:** scan 20 s (gives `NotFound`), connect 15 s, each GATT operation 10 s, except a CCCD write 60 s (Android may show its pairing dialog meanwhile); both give `Timeout`. Reconnects use the 133/257 rule below.
 - Only `:core` sees `TransportError`; the UI sees `RingError`.
 - **Error mapping:** `TransportError.toRingError()` turns every `TransportError` into `RingError.Transport(kind, message)`, which has the same kind names. One exception: a dropped link (`Gatt` with operation `TransportError.LINK`) becomes `RingError.Interrupted`, retryable for sync and the expected answer from a ring that belongs to another app.
-- **One link at a time:** everything connects through `RingConnector.withRing(target) { … }` (the transport behind the app-wide `RingLinkGate`). A second caller gets "busy" instead of a second GATT client. A build rule (`:architecture-tests`) rejects any other `transport.connect(` call.
+- **One link at a time:** everything connects through `RingConnector.withRing(target) { … }` (the transport behind the app-wide `RingLinkGate`). A second caller gets "busy" instead of a second GATT client. A build rule (`:architecture-tests`) rejects any other class that holds a `RingTransport` (only `RingConnector`, `AppContainer` and `OneRingApplication` may), and any `connect(` call outside `RingConnector` and the platform transports.
 - `RingTarget.Remembered(peripheralId)` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore). The caller (`SyncCoordinator`) passes the ID, so the transport needs no store.
 - `Nearby` scans for the nearest ring: pairing, and Diagnostics' tier-0 "Test connection" on an unpaired phone. The transport can't tell whether the ring was reset.
 - The transport **never** builds a `BleWriter` or talks to `RingSession`. `RingSessionAdapter` in `ffi/` does that.
@@ -42,7 +42,7 @@ sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, Lo
 |---|---|
 | Oura service | `98ED0001-A541-11E4-B6A0-0002A5D5C51B` |
 | Write (requests) | `98ED0002-…`, written with **response** (`WRITE_TYPE_DEFAULT`) |
-| Notify | `98ED0003-…`, `98ED0004-…`, `98ED0005-…`, `98ED0006-…`. **Subscribe to all four**; 0003 is the main channel |
+| Notify | `98ED0003-…`, `98ED0004-…`, `98ED0005-…`, `98ED0006-…`. **0003 is required** (the main channel: without it the link fails at once); subscribe to whichever of the others the ring has |
 | CCCD | `00002902-0000-1000-8000-00805f9b34fb` (a characteristic without a CCCD needs only `setCharacteristicNotification`) |
 | Charging case service (**skip**) | `8BC5888F-C577-4F5D-857F-377354093F13` |
 
@@ -70,13 +70,13 @@ Accept a device that advertises the Oura **service UUID**, **or** whose name con
 - **Bonding is OS-level, not a ring command.** Don't call `createBond()` proactively. The ring demands encryption, and Android shows its pairing dialog.
   - If a CCCD write fails with `GATT_INSUFFICIENT_AUTHENTICATION` or `GATT_INSUFFICIENT_ENCRYPTION`, throw `TransportError.BondRequired`. The UI then asks the user to accept the pairing prompt, and retries once.
   - Bonding a new phone only works while the ring is factory-reset (ADR 0004), so it's part of the approved first-pairing flow.
-- Status 133 or `GATT_ERROR`: close the GATT, wait about 1 s, reconnect (at most 3 tries). Always call `gatt.close()` on disconnect or close.
+- Status 133 (`GATT_ERROR`) or 257 (`GATT_FAILURE`) while connecting: close the GATT, wait about 1 s, reconnect (at most 3 tries). Any other status surfaces at once as a GATT error. Always call `gatt.close()` on disconnect or close.
 - `frames`: a `callbackFlow`/`Channel` fed from `onCharacteristicChanged`. **Close the channel on `STATE_DISCONNECTED` and on `close()`**, or fail it with the `TransportError`: `RingSessionAdapter` stops the Rust session as soon as `frames` ends. A `callbackFlow` that only `awaitClose`s never ends, so a dropped link would wait for Rust's reply timeouts. Override both the API 33+ `(gatt, c, value)` overload and the deprecated `(gatt, c)` one, which reads `c.value`, for 26–32. Buffer is unlimited, because frames must not drop.
 
 ## iOS (CoreBluetooth, phase 4), in `core/src/iosMain/.../ble/IosRingTransport.kt`
 - `CBCentralManager` plus a delegate class extending `NSObject`. Mirror `BLETransport.swift`.
 - Info.plist needs `NSBluetoothAlwaysUsageDescription`.
-- Write `.withResponse`. Call `setNotifyValue(true)` on all four notify characteristics. `NSData` ↔ `ByteArray` at the boundary.
+- Write `.withResponse`. Call `setNotifyValue(true)` on each notify characteristic found; 0003 is required, as on Android. `NSData` ↔ `ByteArray` at the boundary.
 - CoreBluetooth hides MACs. `peripheralId` is `CBPeripheral.identifier`, stored in `PairedRingStore`.
 
 ## Background (Android)
