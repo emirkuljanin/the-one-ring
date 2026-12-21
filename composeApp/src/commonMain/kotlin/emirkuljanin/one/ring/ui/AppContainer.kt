@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.ui
 
 import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingTransport
 import emirkuljanin.one.ring.core.ble.UnavailableRingTransport
 import emirkuljanin.one.ring.core.data.ConnectionTester
@@ -69,6 +70,9 @@ class AppContainer(
 
     val settings = SettingsStores(paths.settingsDir, appScope)
 
+    /** The transport behind one app-wide link gate: shared by sync, the connection test and (later) pairing. */
+    val ringConnector = RingConnector(ringTransport)
+
     val summaryRepository: SummaryRepository = DefaultSummaryRepository(
         ringCore = ringCore,
         dbPath = paths.dbPath,
@@ -79,7 +83,7 @@ class AppContainer(
 
     val syncCoordinator: SyncCoordinator = DefaultSyncCoordinator(
         ringCore = ringCore,
-        transport = ringTransport,
+        connector = ringConnector,
         keyVault = keyVault,
         pairedRingStore = settings.pairedRing,
         statusStore = settings.syncStatus,
@@ -94,9 +98,8 @@ class AppContainer(
     /** Diagnostics → "Test connection": tier 0 over the real core and link, even in demo mode. */
     val connectionTester: ConnectionTester = DefaultConnectionTester(
         realCore = realRingCore,
-        transport = ringTransport,
+        connector = ringConnector,
         pairedRingStore = settings.pairedRing,
-        syncCoordinator = syncCoordinator,
     )
 
     /** Today's local date, the anchor for "last night" and every trend window. */

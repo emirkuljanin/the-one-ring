@@ -65,7 +65,7 @@ fun SyncOutcome.describe(): String = when (this) {
     is SyncOutcome.Skipped -> when (reason) {
         SyncOutcome.SkipReason.Demo -> "Skipped: demo data"
         SyncOutcome.SkipReason.NotPaired -> "Skipped: no ring paired"
-        SyncOutcome.SkipReason.Busy -> "Skipped: a sync was already running"
+        SyncOutcome.SkipReason.Busy -> "Skipped: the ring link was busy"
     }
 
     SyncOutcome.PermissionMissing -> "Bluetooth permission missing"

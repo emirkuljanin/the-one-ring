@@ -13,13 +13,9 @@ import android.content.Context
 import android.os.Build
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -33,9 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 @SuppressLint("MissingPermission") // AndroidRingTransport checks BLUETOOTH_CONNECT before opening a link
 internal class GattLink private constructor(private val device: BluetoothDevice) : ConnectedRing {
     private lateinit var gatt: BluetoothGatt
-    private val opLock = Mutex()
-
-    @Volatile private var pending: CompletableDeferred<Int>? = null
+    private val ops = GattOpQueue()
 
     @Volatile private var closing = false
     private val connected = CompletableDeferred<Unit>()
@@ -50,13 +44,13 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
 
     override suspend fun write(frame: ByteArray) {
         val characteristic = writeCharacteristic ?: throw TransportError.Gatt("write", NO_STATUS)
-        val status = op("write") { gatt.writeWithResponse(characteristic, frame) }
+        val status = ops.run(GattOp.Write) { gatt.writeWithResponse(characteristic, frame) }
         if (status != BluetoothGatt.GATT_SUCCESS) throw TransportError.Gatt("write", status)
     }
 
     override fun close() {
         closing = true
-        pending?.completeExceptionally(TransportError.Gatt("link", NO_STATUS))
+        ops.fail(TransportError.Gatt(TransportError.LINK, NO_STATUS))
         inbound.close()
         if (::gatt.isInitialized) {
             gatt.disconnect()
@@ -68,11 +62,11 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
     private suspend fun setUp() {
         withTimeoutOrNull(CONNECT_TIMEOUT) { connected.await() } ?: throw TransportError.Timeout("connect")
         try {
-            op("mtu") { gatt.requestMtu(OuraGatt.MTU) }
+            ops.run(GattOp.Mtu) { gatt.requestMtu(OuraGatt.MTU) }
         } catch (_: TransportError.Timeout) {
             // Keep the default MTU: slower, but it works.
         }
-        requireSuccess("discover", op("discover") { gatt.discoverServices() })
+        requireSuccess("discover", ops.run(GattOp.Discover) { gatt.discoverServices() })
         val service = gatt.getService(OuraGatt.SERVICE) ?: throw TransportError.NotFound()
         writeCharacteristic = service.writeCharacteristic()
         for (characteristic in OuraGatt.NOTIFY.mapNotNull { service.getCharacteristic(it) }) {
@@ -80,29 +74,8 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
             // A notify characteristic without a CCCD needs only setCharacteristicNotification.
             characteristic.getDescriptor(OuraGatt.CCCD)?.let { cccd ->
                 val enable = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                requireSuccess("subscribe", op("subscribe") { gatt.writeDescriptorValue(cccd, enable) })
+                requireSuccess("subscribe", ops.run(GattOp.Subscribe) { gatt.writeDescriptorValue(cccd, enable) })
             }
-        }
-    }
-
-    /**
-     * Runs one GATT operation and returns its callback status. [start] returns whether Android
-     * accepted the request; a busy stack is retried with backoff (50, 100, 200 ms).
-     */
-    private suspend fun op(name: String, start: () -> Boolean): Int = opLock.withLock {
-        val done = CompletableDeferred<Int>()
-        pending = done
-        try {
-            var accepted = start()
-            for (backoff in BUSY_BACKOFF) {
-                if (accepted) break
-                delay(backoff)
-                accepted = start()
-            }
-            if (!accepted) throw TransportError.Gatt(name, BUSY)
-            withTimeoutOrNull(OP_TIMEOUT) { done.await() } ?: throw TransportError.Timeout(name)
-        } finally {
-            pending = null
         }
     }
 
@@ -118,26 +91,26 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
                     }
 
                 BluetoothProfile.STATE_DISCONNECTED -> {
-                    val error = TransportError.Gatt("link", status)
+                    val error = TransportError.Gatt(TransportError.LINK, status)
                     if (!connected.isCompleted) {
                         connected.completeExceptionally(if (status in RETRYABLE) Retryable(status) else error)
                     }
-                    pending?.completeExceptionally(error)
+                    ops.fail(error)
                     if (closing) inbound.close() else inbound.close(error)
                 }
             }
         }
 
         override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
-            pending?.complete(status)
+            ops.complete(GattOp.Mtu, status)
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-            pending?.complete(status)
+            ops.complete(GattOp.Discover, status)
         }
 
         override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
-            pending?.complete(status)
+            ops.complete(GattOp.Subscribe, status)
         }
 
         override fun onCharacteristicWrite(
@@ -145,7 +118,7 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
             characteristic: BluetoothGattCharacteristic,
             status: Int,
         ) {
-            pending?.complete(status)
+            ops.complete(GattOp.Write, status)
         }
 
         /** API 33+. */
@@ -169,10 +142,7 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
 
     companion object {
         private val CONNECT_TIMEOUT = 15.seconds
-        private val OP_TIMEOUT = 10.seconds
-        private val BUSY_BACKOFF = listOf(50.milliseconds, 100.milliseconds, 200.milliseconds)
         private const val NO_STATUS = -1
-        private const val BUSY = -2
         private const val GATT_ERROR = 133
         private const val GATT_FAILURE = 257
         private const val INSUFFICIENT_AUTHENTICATION = 5

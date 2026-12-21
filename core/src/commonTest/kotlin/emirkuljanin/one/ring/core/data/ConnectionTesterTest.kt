@@ -1,6 +1,8 @@
 package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.ble.RingConnector
+import emirkuljanin.one.ring.core.ble.RingLinkGate
 import emirkuljanin.one.ring.core.ble.RingTarget
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.settings.PairedRing
@@ -8,10 +10,13 @@ import emirkuljanin.one.ring.core.testing.FakeConnectedRing
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeRingTransport
-import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
@@ -23,8 +28,8 @@ class ConnectionTesterTest {
     private val ring = FakeConnectedRing()
     private val transport = FakeRingTransport(ring)
     private val paired = FakePairedRingStore()
-    private val sync = FakeSyncCoordinator()
-    private val tester = DefaultConnectionTester(core, transport, paired, sync)
+    private val gate = RingLinkGate()
+    private val tester = DefaultConnectionTester(core, RingConnector(transport, gate), paired)
 
     @Test
     fun anUnpairedPhoneScansAndReadsTheSerialRedacted() = runTest {
@@ -54,10 +59,33 @@ class ConnectionTesterTest {
     }
 
     @Test
-    fun itWaitsForARunningSync() = runTest {
-        sync.mutableState.value = SyncState(isSyncing = true)
+    fun itRefusesWhileAnotherTaskHoldsTheLink() = runTest {
+        val release = CompletableDeferred<Unit>()
+        val sync = async { gate.tryWithLink { release.await() } }
+        runCurrent()
 
         assertEquals(ConnectionTestResult.Busy, tester.run())
         assertTrue(transport.connectTargets.isEmpty(), "only one link at a time")
+        release.complete(Unit)
+        sync.await()
+    }
+
+    @Test
+    fun aDroppedLinkIsReportedAsAnInterruption() = runTest {
+        transport.connectError = TransportError.Gatt(TransportError.LINK, 19)
+
+        val failed = assertIs<ConnectionTestResult.Failed>(tester.run())
+
+        assertIs<RingError.Interrupted>(failed.error)
+    }
+
+    @Test
+    fun anUnexpectedErrorIsAResultNotACrash() = runTest {
+        transport.connectError = IllegalStateException("BT Adapter is not turned ON")
+
+        val failed = assertIs<ConnectionTestResult.Failed>(tester.run())
+
+        assertIs<RingError.Internal>(failed.error)
+        assertFalse(gate.isBusy, "the link is released after a failure")
     }
 }

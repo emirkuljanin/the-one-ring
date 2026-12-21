@@ -3,8 +3,8 @@ package emirkuljanin.one.ring.core.data
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.SyncProgress
+import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingTarget
-import emirkuljanin.one.ring.core.ble.RingTransport
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.ble.toRingError
 import emirkuljanin.one.ring.core.demo.DemoConnectedRing
@@ -52,11 +52,12 @@ interface SyncCoordinator {
  * - Runs live in the app-scoped [scope], so leaving a screen doesn't cancel a sync.
  *
  * @param afterSync called after a successful sync, e.g. to refresh the summary.
+ * @param connector the transport behind the app-wide link gate (one link to the ring at a time).
  */
 @OptIn(ExperimentalTime::class)
 class DefaultSyncCoordinator(
     private val ringCore: RingCore,
-    private val transport: RingTransport,
+    private val connector: RingConnector,
     private val keyVault: KeyVault,
     private val pairedRingStore: PairedRingStore,
     private val statusStore: SyncStatusStore,
@@ -155,10 +156,11 @@ class DefaultSyncCoordinator(
             return SyncOutcome.Failed(e, retryable = false)
         } ?: return SyncOutcome.Failed(RingError.NotPaired, retryable = false)
         return try {
-            transport.connect(RingTarget.Remembered(paired.peripheralId)).use { ring ->
+            // One link at a time: a connection test (or pairing) holding the ring makes this run busy.
+            connector.withRing(RingTarget.Remembered(paired.peripheralId)) { ring ->
                 val result = ringCore.sync(ring, dbPath, key, ::onProgress)
                 SyncOutcome.Success(result.inserted, result.eventsSynced)
-            }
+            } ?: SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
         } catch (e: TransportError) {
             e.toRingError().toSyncOutcome()
         } catch (e: RingError) {

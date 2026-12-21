@@ -99,7 +99,7 @@ internal fun outcomeMessage(outcome: SyncOutcome): String = when (outcome) {
     is SyncOutcome.Skipped -> when (outcome.reason) {
         SyncOutcome.SkipReason.NotPaired -> "No ring paired yet"
         SyncOutcome.SkipReason.Demo -> "Background sync is off with demo data"
-        SyncOutcome.SkipReason.Busy -> "A sync is already running"
+        SyncOutcome.SkipReason.Busy -> "The ring is busy with another task: try again in a moment"
     }
 
     SyncOutcome.PermissionMissing -> "Bluetooth permission is needed to sync"

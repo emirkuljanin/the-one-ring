@@ -1,6 +1,8 @@
 package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.ble.RingConnector
+import emirkuljanin.one.ring.core.ble.RingLinkGate
 import emirkuljanin.one.ring.core.ble.RingTarget
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.demo.DemoConnectedRing
@@ -49,6 +51,7 @@ class SyncCoordinatorTest {
     private val pairedStore = FakePairedRingStore()
     private val status = FakeSyncStatusStore()
     private var refreshed = 0
+    private val gate = RingLinkGate()
 
     private fun coordinator(
         scope: CoroutineScope,
@@ -58,7 +61,7 @@ class SyncCoordinatorTest {
         pairedRingStore: PairedRingStore = pairedStore,
     ) = DefaultSyncCoordinator(
         ringCore = core,
-        transport = transport,
+        connector = RingConnector(transport, gate),
         keyVault = keyVault,
         pairedRingStore = pairedRingStore,
         statusStore = status,
@@ -213,6 +216,23 @@ class SyncCoordinatorTest {
     }
 
     @Test
+    fun aSyncYieldsWhenAnotherTaskHoldsTheLink() = runTest {
+        pairWithKey()
+        val release = CompletableDeferred<Unit>()
+        val test = async { gate.tryWithLink { release.await() } }
+        runCurrent()
+        val sync = coordinator(backgroundScope)
+
+        val outcome = sync.syncNow(SyncTrigger.Manual)
+
+        assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy), outcome)
+        assertTrue(transport.connectTargets.isEmpty(), "never a second link to the ring")
+        assertFalse(sync.state.value.isSyncing)
+        release.complete(Unit)
+        test.await()
+    }
+
+    @Test
     fun missingPermissionIsItsOwnOutcome() = runTest {
         pairWithKey()
         transport.connectError = TransportError.PermissionMissing()
@@ -290,7 +310,7 @@ class SyncCoordinatorTest {
 
         assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy), background)
         assertTrue(
-            status.records.any { it.trigger == "Background" && it.outcome == "Skipped: a sync was already running" },
+            status.records.any { it.trigger == "Background" && it.outcome == "Skipped: the ring link was busy" },
             "the busy background run is recorded for Diagnostics",
         )
         assertEquals(first.await(), pull.await())

@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The platform's BLE link to the ring (ble-transport skill). It **only moves bytes**: auth, sync
  * and storage happen in Rust, and `core/ffi/RingSessionAdapter` does the bridging.
- * Implementations: Android `BluetoothGatt` and iOS CoreBluetooth (not built yet, so production
- * uses [UnavailableRingTransport]).
+ * Implementations: Android `AndroidRingTransport` (`BluetoothGatt`); iOS uses [UnavailableRingTransport]
+ * until its CoreBluetooth transport lands in phase 4.
  */
 interface RingTransport {
     /** Scan (or connect directly to the remembered ring), connect, set the MTU, discover and subscribe. */
@@ -65,10 +65,19 @@ sealed class TransportError(message: String) : Exception(message) {
         val operation: String,
         val status: Int,
     ) : TransportError("GATT error $status during $operation")
+
+    companion object {
+        /** The [Gatt.operation] of an unrequested disconnect: the link dropped. */
+        const val LINK = "link"
+    }
 }
 
-/** Maps a transport failure to the error the UI sees. */
-fun TransportError.toRingError(): RingError.Transport {
+/**
+ * Maps a transport failure to the error the UI sees. A dropped link is [RingError.Interrupted]:
+ * retryable for sync, and the expected answer from a ring that belongs to another app.
+ */
+fun TransportError.toRingError(): RingError {
+    if (this is TransportError.Gatt && operation == TransportError.LINK) return RingError.Interrupted("link dropped")
     val kind = when (this) {
         is TransportError.PermissionMissing -> RingError.Transport.Kind.PermissionMissing
         is TransportError.BluetoothOff -> RingError.Transport.Kind.BluetoothOff

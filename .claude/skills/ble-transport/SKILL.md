@@ -30,7 +30,8 @@ interface ConnectedRing : AutoCloseable {
 sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, LocationOff, NotFound, BondRequired, Timeout(op), Gatt(op, status)
 ```
 - **Timeouts:** scan 20 s (gives `NotFound`), connect 15 s, each GATT operation 10 s (gives `Timeout`). Reconnects use the 133 rule below.
-- **Error mapping:** the session adapter and repositories map every `TransportError` to `RingError.Transport(kind, message)`, which has the same kind names. Only `:core` sees `TransportError`. The UI sees `RingError`.
+- **Error mapping:** `TransportError.toRingError()` turns every `TransportError` into `RingError.Transport(kind, message)`, which has the same kind names. One exception: a dropped link (`Gatt` with operation `TransportError.LINK`) becomes `RingError.Interrupted`, retryable for sync and the expected answer from a ring that belongs to another app.
+- **One link at a time:** everything connects through `RingConnector.withRing(target) { … }` (the transport behind the app-wide `RingLinkGate`). A second caller gets "busy" instead of a second GATT client. Only `:core` sees `TransportError`. The UI sees `RingError`.
 - `RingTarget.Remembered(peripheralId)` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore). The caller (`SyncCoordinator`) passes the ID, so the transport needs no store.
 - `Nearby` scans for the nearest ring: pairing, and Diagnostics' tier-0 "Test connection" on an unpaired phone. The transport can't tell whether the ring was reset.
 - The transport **never** builds a `BleWriter` or talks to `RingSession`. `RingSessionAdapter` in `ffi/` does that.
@@ -64,7 +65,7 @@ Accept a device that advertises the Oura **service UUID**, **or** whose name con
 
 ## Android (BluetoothGatt), in `core/src/androidMain/.../ble/AndroidRingTransport.kt`
 - `connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)`.
-- **One GATT operation at a time.** A `GattQueue` (Mutex plus `CompletableDeferred` per operation) runs MTU → discover → each CCCD write → each characteristic write. Retry `ERROR_GATT_WRITE_REQUEST_BUSY` up to 3 times with 50, 100 and 200 ms backoff. On API 33+, use the `writeCharacteristic(c, value, type)` and `writeDescriptor(d, value)` overloads. On API 26–32, use the deprecated `c.value = …` / `writeCharacteristic(c)` and `d.value = …` / `writeDescriptor(d)`. Put both behind one `if (Build.VERSION.SDK_INT >= 33)` helper.
+- **One GATT operation at a time.** `GattOpQueue` (each callback completes only an operation of its own kind, so a late MTU answer can't finish discovery) (Mutex plus `CompletableDeferred` per operation) runs MTU → discover → each CCCD write → each characteristic write. Retry `ERROR_GATT_WRITE_REQUEST_BUSY` up to 3 times with 50, 100 and 200 ms backoff. On API 33+, use the `writeCharacteristic(c, value, type)` and `writeDescriptor(d, value)` overloads. On API 26–32, use the deprecated `c.value = …` / `writeCharacteristic(c)` and `d.value = …` / `writeDescriptor(d)`. Put both behind one `if (Build.VERSION.SDK_INT >= 33)` helper.
 - **Bonding is OS-level, not a ring command.** Don't call `createBond()` proactively. The ring demands encryption, and Android shows its pairing dialog.
   - If a CCCD write fails with `GATT_INSUFFICIENT_AUTHENTICATION` or `GATT_INSUFFICIENT_ENCRYPTION`, throw `TransportError.BondRequired`. The UI then asks the user to accept the pairing prompt, and retries once.
   - Bonding a new phone only works while the ring is factory-reset (ADR 0004), so it's part of the approved first-pairing flow.

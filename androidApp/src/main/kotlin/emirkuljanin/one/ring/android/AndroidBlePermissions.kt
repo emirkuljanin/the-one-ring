@@ -72,7 +72,16 @@ class AndroidBlePermissions(private val context: Context) : BlePermissions {
         listOf(Manifest.permission.ACCESS_FINE_LOCATION)
     }
 
-    private fun locationOn(): Boolean = context.getSystemService(LocationManager::class.java)?.isLocationEnabled == true
+    /** `isLocationEnabled` is API 28+; on 26–27 a provider being on is the same signal. */
+    private fun locationOn(): Boolean {
+        val location = context.getSystemService(LocationManager::class.java) ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            location.isLocationEnabled
+        } else {
+            location.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                location.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        }
+    }
 
     private fun bluetoothOn(): Boolean =
         context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true

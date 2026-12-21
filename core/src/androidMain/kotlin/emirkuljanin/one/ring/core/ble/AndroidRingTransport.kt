@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
@@ -78,12 +79,31 @@ class AndroidRingTransport(private val context: Context) : RingTransport {
                 found.completeExceptionally(TransportError.Gatt("scan", errorCode))
             }
         }
-        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        scanner.startScan(null, settings, callback)
+        scanner.startOrBluetoothOff(callback)
         try {
             return withTimeoutOrNull(SCAN_TIMEOUT) { found.await() } ?: throw TransportError.NotFound()
         } finally {
-            scanner.stopScan(callback)
+            scanner.stopQuietly(callback)
+        }
+    }
+
+    /** Android throws IllegalStateException when the adapter is off: that's Bluetooth off, not a crash. */
+    @Suppress("SwallowedException") // the cause is fully described by BluetoothOff
+    private fun BluetoothLeScanner.startOrBluetoothOff(callback: ScanCallback) {
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        try {
+            startScan(null, settings, callback)
+        } catch (_: IllegalStateException) {
+            throw TransportError.BluetoothOff()
+        }
+    }
+
+    /** Stopping must never hide the scan's own result: if Bluetooth went off, the scan is gone anyway. */
+    private fun BluetoothLeScanner.stopQuietly(callback: ScanCallback) {
+        try {
+            stopScan(callback)
+        } catch (_: IllegalStateException) {
+            // The adapter turned off mid-scan; there's nothing left to stop.
         }
     }
 

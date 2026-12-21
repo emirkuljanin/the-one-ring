@@ -70,6 +70,14 @@ class ConnectionTestViewModelTest {
     }
 
     @Test
+    fun aDroppedLinkIsAnExpectedAnswerToo() {
+        val done = ConnectionTestResult.Failed(RingError.Interrupted("link dropped")).toUiState()
+
+        assertFalse(done.isError)
+        assertTrue("link dropped" in done.message)
+    }
+
+    @Test
     fun aMissingRingSaysWhatToDo() {
         val done = ConnectionTestResult.Failed(RingError.Transport(RingError.Transport.Kind.NotFound, "x")).toUiState()
 

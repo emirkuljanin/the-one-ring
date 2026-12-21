@@ -80,7 +80,7 @@ Repositories and `SyncCoordinator` call `RingCore`, never the bindings.
 
 ## Sync ownership
 `SyncCoordinator` (`core/data`, app-scoped, created by `AppContainer`) is the only thing that runs a sync:
-- a `Mutex`, so only one link runs at a time
+- a `Mutex`, so only one sync runs at a time, and `RingConnector` (one app-wide link gate), so a sync never shares the ring with the connection test or pairing
 - `StateFlow<SyncState>` (stage, progress, last result, last success time)
 - `suspend fun syncNow(trigger: Manual | Background)`
 

@@ -2,12 +2,13 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingTarget
-import emirkuljanin.one.ring.core.ble.RingTransport
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.ble.toRingError
 import emirkuljanin.one.ring.core.security.redactSerial
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import kotlinx.coroutines.CancellationException
 
 /**
  * Diagnostics → "Test connection" (docs/product.md): connect, subscribe, read the serial, disconnect.
@@ -24,32 +25,40 @@ sealed interface ConnectionTestResult {
 
     data class Failed(val error: RingError) : ConnectionTestResult
 
-    /** A sync holds the link; only one connection at a time. */
+    /** A sync (or pairing) holds the ring link; only one connection at a time. */
     data object Busy : ConnectionTestResult
 }
 
 /**
  * [ConnectionTester] over the **real** core: it tests the Bluetooth link and the Rust session
  * even in demo mode, where [SyncCoordinator] uses synthetic data.
- * Connects to the paired ring when there is one, otherwise to the nearest ring.
+ * Connects to the paired ring when there is one, otherwise to the nearest ring. Every run ends in a
+ * result, never an exception (except cancellation).
  */
 class DefaultConnectionTester(
     private val realCore: RingCore,
-    private val transport: RingTransport,
+    private val connector: RingConnector,
     private val pairedRingStore: PairedRingStore,
-    private val syncCoordinator: SyncCoordinator,
 ) : ConnectionTester {
-    override suspend fun run(): ConnectionTestResult {
-        if (syncCoordinator.state.value.isSyncing) return ConnectionTestResult.Busy
-        return try {
-            val target = pairedRingStore.current()?.let { RingTarget.Remembered(it.peripheralId) } ?: RingTarget.Nearby
-            transport.connect(target).use { ring ->
-                ConnectionTestResult.Connected(redactSerial(realCore.readSerial(ring)))
-            }
-        } catch (e: TransportError) {
-            ConnectionTestResult.Failed(e.toRingError())
-        } catch (e: RingError) {
-            ConnectionTestResult.Failed(e)
+    @Suppress("TooGenericExceptionCaught") // the last line of defence, like SyncCoordinator.runSync
+    override suspend fun run(): ConnectionTestResult = try {
+        connectAndRead() ?: ConnectionTestResult.Busy
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: TransportError) {
+        ConnectionTestResult.Failed(e.toRingError())
+    } catch (e: RingError) {
+        ConnectionTestResult.Failed(e)
+    } catch (e: Exception) {
+        // A fixed message with the type only: an unexpected message could carry a path.
+        ConnectionTestResult.Failed(RingError.Internal("unexpected error (${e::class.simpleName ?: "unknown"})"))
+    }
+
+    /** Null when another task holds the ring link. */
+    private suspend fun connectAndRead(): ConnectionTestResult? {
+        val target = pairedRingStore.current()?.let { RingTarget.Remembered(it.peripheralId) } ?: RingTarget.Nearby
+        return connector.withRing(target) { ring ->
+            ConnectionTestResult.Connected(redactSerial(realCore.readSerial(ring)))
         }
     }
 }
