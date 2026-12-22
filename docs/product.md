@@ -155,7 +155,7 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 - **Data export:** "Export data" on the Device screen.
   - `backup_database` writes `AppPaths.cacheDir/export/one-ring-YYYY-MM-DD.db`, then the `FileExporter` seam lets the user save it (Android SAF `CreateDocument("application/vnd.sqlite3")`; iOS document picker, which takes the suggested name from the file). The copy is deleted in `finally`, and one left by a killed app at the next start.
   - It is a plain, unencrypted `.db`, compatible with open_health tools. It **never** includes the key, and the screen says so.
-  - It's disabled when there's no `ring.db` yet ("Sync first") or in demo mode.
+  - It's disabled when there's no `ring.db` yet or it's still empty ("Sync first"), and in demo mode.
   - **`ExportOutcome`**: `Saved(bytes: Long)` ("Saved (2.3 MB)"), `Cancelled` (silent), `Failed(message)` ("Export failed: …" and "Try again"). A copy that failed halfway is deleted, because half a database looks like a real export.
   - The user's own details (weight, birth year, sex) aren't in the file: they're settings.
   - File checks and deletes in commonMain use **kotlinx-io** (`SystemFileSystem`), which is allowed by the Libraries policy.

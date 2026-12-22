@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.lang.ref.WeakReference
 
 /**
@@ -80,17 +81,12 @@ class AndroidFileExporter(
         }
     }
 
-    /** "wt" also empties a file the user chose to replace; "w" alone may leave its old end in place. */
     @Suppress("TooGenericExceptionCaught") // the target belongs to another app, which can throw anything
-    @SuppressLint("Recycle") // `use` closes it: Lint doesn't follow it on a nullable result
     private fun copy(source: File, target: Uri) {
         var isStarted = false
         try {
-            resolver.openOutputStream(target, "wt").use { output ->
-                if (output == null) throw IOException("no stream")
-                isStarted = true
-                source.inputStream().use { it.copyTo(output) }
-            }
+            // The source first: opening the target already empties it.
+            source.inputStream().use { input -> write(input, target) { isStarted = true } }
         } catch (_: Exception) {
             // Half a database looks like a real export. A file that was never opened may be an older, good one.
             if (isStarted || isEmpty(target)) delete(target)
@@ -98,8 +94,17 @@ class AndroidFileExporter(
         }
     }
 
+    /** "wt" also empties a file the user chose to replace; "w" alone may leave its old end in place. */
+    @SuppressLint("Recycle") // `use` closes it: Lint doesn't follow it on a nullable result
+    private fun write(input: InputStream, target: Uri, onStart: () -> Unit) =
+        resolver.openOutputStream(target, "wt").use { output ->
+            if (output == null) throw IOException("no stream")
+            onStart()
+            input.copyTo(output)
+        }
+
     @Suppress("TooGenericExceptionCaught") // see copy()
-    @SuppressLint("Recycle") // as in copy()
+    @SuppressLint("Recycle") // as in write()
     private fun isEmpty(target: Uri): Boolean = try {
         resolver.openAssetFileDescriptor(target, "r")?.use { it.length } == 0L
     } catch (_: Exception) {

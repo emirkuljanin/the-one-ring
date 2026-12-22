@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.ui.export
 import emirkuljanin.one.ring.core.data.ExportOutcome
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
+import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FakeDataExporter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +26,7 @@ class ExportViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val exporter = FakeDataExporter()
     private val demoMode = MutableStateFlow<Boolean?>(false)
-    private val summary = MutableStateFlow<SummaryState>(SummaryState.NoData(NoDataReason.NotSynced))
+    private val summary = MutableStateFlow<SummaryState>(SummaryState.Loading)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -88,9 +89,13 @@ class ExportViewModelTest {
         advanceUntilIdle()
         assertEquals("Sync first: there's nothing to export yet", vm.state.value.hint)
 
-        // The first sync: the summary changes, and the file is there.
+        // The first sync broke off: there is a file, but nothing in it.
         exporter.hasData = true
-        summary.value = SummaryState.Loading
+        summary.value = SummaryState.NoData(NoDataReason.NotSynced)
+        advanceUntilIdle()
+        assertEquals("Sync first: there's nothing to export yet", vm.state.value.hint)
+
+        summary.value = SummaryState.Ready(Summary(emptyList(), generatedAt = null), fromDemo = false)
         advanceUntilIdle()
         assertEquals(ExportUiState(isAvailable = true), vm.state.value)
     }

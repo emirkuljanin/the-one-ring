@@ -21,7 +21,9 @@ class IosFileExporter(private val presenter: () -> UIViewController?) : FileExpo
     private var delegate: PickerDelegate? = null
 
     override suspend fun save(path: String): Boolean = withContext(Dispatchers.Main) {
-        val root = presenter() ?: return@withContext false
+        // iOS shows nothing, and never answers, when the controller is off screen or already shows something.
+        val root = presenter()?.takeIf { it.view.window != null && it.presentedViewController == null }
+            ?: return@withContext false
         val isSaved = CompletableDeferred<Boolean>()
         val answers = PickerDelegate { isSaved.complete(it) }
         val picker = UIDocumentPickerViewController(

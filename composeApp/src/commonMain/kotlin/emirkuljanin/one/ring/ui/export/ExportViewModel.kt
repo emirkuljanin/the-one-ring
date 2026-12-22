@@ -17,7 +17,7 @@ import kotlin.math.roundToLong
  * Device → "Data export" (docs/product.md): saves a copy of the ring's database where the user wants it.
  *
  * @param demoMode null until known. Made-up data can't be exported.
- * @param summary only its changes matter: after the first sync there is something to export.
+ * @param summary a first sync that broke off leaves a database without any data, and only this knows.
  */
 class ExportViewModel(
     private val exporter: DataExporter,
@@ -31,7 +31,9 @@ class ExportViewModel(
 
     private val run = MutableStateFlow(Run())
 
-    val state: StateFlow<ExportUiState> = combine(demoMode, summary, run) { isDemo, _, run -> uiState(isDemo, run) }
+    val state: StateFlow<ExportUiState> = combine(demoMode, summary, run) { isDemo, summary, run ->
+        uiState(isDemo, hasData = exporter.hasData() && summary !is SummaryState.NoData, run)
+    }
         .stateIn(viewModelScope, whileOnScreen, ExportUiState())
 
     fun export() {
@@ -40,14 +42,14 @@ class ExportViewModel(
         viewModelScope.launch { run.value = Run(outcome = exporter.export()) }
     }
 
-    private fun uiState(isDemo: Boolean?, run: Run): ExportUiState = when {
+    private fun uiState(isDemo: Boolean?, hasData: Boolean, run: Run): ExportUiState = when {
         run.isExporting -> ExportUiState(isAvailable = true, isExporting = true)
 
         isDemo == null -> ExportUiState()
 
         isDemo -> ExportUiState(hint = "Not available with demo data")
 
-        !exporter.hasData() -> ExportUiState(hint = "Sync first: there's nothing to export yet")
+        !hasData -> ExportUiState(hint = "Sync first: there's nothing to export yet")
 
         else -> ExportUiState(
             isAvailable = true,

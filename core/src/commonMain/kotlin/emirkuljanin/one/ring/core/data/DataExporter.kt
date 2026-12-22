@@ -18,7 +18,7 @@ import kotlinx.io.files.SystemFileSystem
 
 /** Device → "Data export": a copy of `ring.db` in a file the user picks. It never includes the auth key. */
 interface DataExporter {
-    /** Whether anything has been synced yet, so there's something to export. */
+    /** Whether there is a database file. It can still be empty, after a first sync that broke off. */
     fun hasData(): Boolean
 
     /** Ends in an outcome, never in an exception (except cancellation). */
