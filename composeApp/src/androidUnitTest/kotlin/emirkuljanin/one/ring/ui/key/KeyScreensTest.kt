@@ -72,10 +72,28 @@ class KeyScreensTest {
     @Test
     fun theCardWarnsAboutScreenshotsOnlyWhereTheyArePossible() {
         var secureScreen by mutableStateOf(FakeSecureScreen(blocksScreenshots = false))
-        compose.setContent { KeyBackupCard({ FakeRingCore.SYNTHETIC_KEY }, secureScreen, onSaved = {}) }
+        compose.setContent {
+            OneRingTheme(darkTheme = false) {
+                KeyBackupCard({ FakeRingCore.SYNTHETIC_KEY }, secureScreen, onSaved = {})
+            }
+        }
         compose.onNodeWithText("screenshot", substring = true).assertExists()
+        capture()
 
         secureScreen = FakeSecureScreen(blocksScreenshots = true)
+        compose.onNodeWithText("screenshot", substring = true).assertDoesNotExist()
+    }
+
+    /** The typed key is readable there too. */
+    @Test
+    fun theImportWarnsAboutScreenshotsOnlyWhereTheyArePossible() {
+        var blocksScreenshots by mutableStateOf(false)
+        compose.setContent {
+            KeyImportContent(KeyImportUiState.Form(), blocksScreenshots, onImport = { _, _ -> }, onDone = {})
+        }
+        compose.onNodeWithText("screenshot", substring = true).assertExists()
+
+        blocksScreenshots = true
         compose.onNodeWithText("screenshot", substring = true).assertDoesNotExist()
     }
 
@@ -104,6 +122,7 @@ class KeyScreensTest {
             OneRingTheme(darkTheme = false) {
                 KeyImportContent(
                     state,
+                    blocksScreenshots = true,
                     onImport = { typed, replace ->
                         imports += (typed == FakeRingCore.SYNTHETIC_KEY) to replace
                         state = KeyImportUiState.Form(askReplace = true)

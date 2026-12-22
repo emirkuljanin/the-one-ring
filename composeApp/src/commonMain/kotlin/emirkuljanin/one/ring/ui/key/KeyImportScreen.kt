@@ -32,12 +32,13 @@ import emirkuljanin.one.ring.ui.components.WorkingRow
 fun KeyImportScreen(viewModel: KeyImportViewModel, secureScreen: SecureScreen, onDone: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ProtectScreen(secureScreen)
-    KeyImportContent(state, onImport = viewModel::import, onDone = onDone)
+    KeyImportContent(state, secureScreen.blocksScreenshots, onImport = viewModel::import, onDone = onDone)
 }
 
 @Composable
 fun KeyImportContent(
     state: KeyImportUiState,
+    blocksScreenshots: Boolean,
     onImport: (typedKey: String, replace: Boolean) -> Unit,
     onDone: () -> Unit,
 ) {
@@ -69,6 +70,7 @@ fun KeyImportContent(
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (!blocksScreenshots) ScreenshotWarning()
                 state.problem?.let { ProblemText(it) }
                 if (state.askReplace) {
                     ProblemText(

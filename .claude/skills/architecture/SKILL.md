@@ -48,8 +48,8 @@ emirkuljanin.one.ring.core
      The Activity registers its launchers in `onCreate` and attaches itself to an `ActivitySeams` holder, which the container hands out. If the Activity is recreated mid-request (rotation), the new Activity re-attaches, and the pending `CompletableDeferred` completes from the new launcher. On process death the request is lost: return `Cancelled`.
    - **Android framework services** (WorkManager scheduling and workers, notification channels) live in `:androidApp`, even though they only need a `Context`.
    - **iOS:**
-     - Logic seams (transport, Keychain, stores) go in `core/src/iosMain`, in Kotlin.
-     - Seams that must **present UI** (document picker, share sheet) go in `composeApp/src/iosMain`, which plays the role `:androidApp` plays on Android. They get the root `UIViewController` from `MainViewController`.
+     - Logic seams (transport, Keychain, stores) go in `core/src/iosMain`, in Kotlin. So does `IosSecureScreen`: it opens a window of its own, so it needs nothing from the UI.
+     - Seams that must **present UI** (document picker, share sheet) from the root `UIViewController` go in `composeApp/src/iosMain`, which plays the role `:androidApp` plays on Android. They get the root `UIViewController` from `MainViewController`.
      - Use Swift only if a Swift-only API forces it.
 4. **Not built yet?** Add an `Unavailable<Name>` implementation in `core` commonMain (for example `UnavailableRingTransport`) that throws `RingError.NotBuiltYet("…")`. Make it the default constructor value in `AppContainer`. Production code never uses `:core-testing` fakes.
 3. Shared UI calls the seam through its ViewModel. The ViewModel never touches platform APIs.

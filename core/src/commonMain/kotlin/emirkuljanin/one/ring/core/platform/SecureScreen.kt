@@ -5,7 +5,7 @@ package emirkuljanin.one.ring.core.platform
  * `AndroidSecureScreen` needs the Activity's window, so it's in `:androidApp`. `IosSecureScreen` is here in `:core`.
  */
 interface SecureScreen {
-    /** False where a screenshot can still catch the key: the key card then warns about it. */
+    /** False where a screenshot can still catch the key: the key screens then warn about it. */
     val blocksScreenshots: Boolean
 
     /**

@@ -95,12 +95,7 @@ fun KeyBackupCard(readKey: () -> String?, secureScreen: SecureScreen, onSaved: (
                     "is removed: without it, the ring needs a factory reset.",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            if (!secureScreen.blocksScreenshots) {
-                Text(
-                    "Don't take a screenshot of it: that would put the key in your photos.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            if (!secureScreen.blocksScreenshots) ScreenshotWarning()
             Text(
                 // Groups of four are easier to check by eye. Copy and import use the plain key.
                 readKey()?.let(::grouped) ?: "The key is hidden",
@@ -132,13 +127,25 @@ fun KeyBackupCard(readKey: () -> String?, secureScreen: SecureScreen, onSaved: (
     }
 }
 
-/** Keeps screenshots, recordings and the app switcher from seeing this part of the UI. */
+/**
+ * Keeps recordings and the app switcher from seeing this part of the UI, and screenshots where the
+ * platform can ([SecureScreen.blocksScreenshots]; elsewhere, show a [ScreenshotWarning]).
+ */
 @Composable
 internal fun ProtectScreen(secureScreen: SecureScreen) {
     DisposableEffect(secureScreen) {
         secureScreen.protect()
         onDispose { secureScreen.release() }
     }
+}
+
+/** For iPhones, which can't block screenshots. */
+@Composable
+internal fun ScreenshotWarning() {
+    Text(
+        "Don't take a screenshot here: it would put the key in your photos.",
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 /** Two lines of four groups. */

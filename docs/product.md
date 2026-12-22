@@ -104,6 +104,7 @@ Defaults:
 - **The backup reminder is stored** (`RingSettings.keyNeedsBackup`) just before the key is sent, so a failed pairing or a restart can't lose it. Until "I've saved it", "Pair ring" opens on the backup step and the Device screen says so.
 - **A key that can't be shown** for its backup is either tried again (the storage didn't respond) or said to be lost, with "Import a key" and "Pair a ring" as the ways on. An unreadable key is never replaced, so that phone can only pair another ring.
 - **"I've saved it" clears the copied key** from the clipboard, but nothing else that was copied since.
+- **On iPhone** the key screens are covered in the app switcher and while the screen is recorded or mirrored. iOS can't block screenshots, so those screens warn about them. A copied key stays on that phone and expires after 10 minutes.
 - **Settings that can't be read or saved** never crash the app: they are read again, demo data stays off meanwhile, no key is shown unasked, and Today and every action say what failed.
 - **Installing and importing exclude each other**, so the key can't change while the ring is getting it.
 - **Only pairing mentions a factory reset.** A failed import never does: that ring already has the right key.

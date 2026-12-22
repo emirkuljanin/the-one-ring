@@ -80,10 +80,14 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 8. Logs contain no key, no full peripheral ID and no payload dumps (release build).
 
 ## iPhone key protection checklist
-No ring needed for 1 and 2: "Import ring key" is protected too. Never do this with a real key on screen while recording.
+No ring needed for 1 to 4: "Import ring key" is protected too. Never do this with a real key on screen while recording.
 1. Open "Import ring key" and go to the app switcher: the card is black with the "Hidden to protect your ring's key" text. Back in the app, the cover is gone.
 2. Start a screen recording on that screen: the cover appears at once, the keyboard closes, and both the phone and the recording show only the cover. Stop it: the screen is back. Other screens record normally.
-3. (Pairing day) Copy the key: it pastes on this phone, not on a nearby Mac or iPad. After "I've saved it" there is nothing to paste. Something copied in between stays.
+   Repeat it with AirPlay mirroring.
+3. Start a recording first, then open the screen, and step through the video: no frame may show the field.
+4. Copy a made-up text in another app and paste it into the field, then fill it from the password manager: the text arrives, and no cover stays behind. Open and close Control Center while typing: the keyboard is still there.
+5. (Pairing day) Copy the key: it pastes on this phone, not on a nearby Mac or iPad. After "I've saved it" there is nothing to paste. Something copied in between stays.
+6. (Pairing day) Copy the key and wait more than 10 minutes: there is nothing to paste.
 
 ## Background sync checklist (Android)
 1. `adb shell dumpsys jobscheduler | findstr emirkuljanin`: the periodic job is scheduled.

@@ -1,17 +1,14 @@
-// UIKit's Objective-C categories can arrive as members or as extensions; the wildcard covers both.
+// Objective-C categories can arrive as members or as extensions; the wildcards cover both.
 @file:Suppress("ktlint:standard:no-wildcard-imports", "WildcardImport")
 
 package emirkuljanin.one.ring.core.platform
 
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSDate
-import platform.Foundation.NSNotificationCenter
-import platform.Foundation.NSSelectorFromString
-import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.*
 import platform.UIKit.*
 
 /**
- * [SecureScreen] on iOS. iOS has no public way to block a screenshot, so the key card warns about
+ * [SecureScreen] on iOS. iOS has no public way to block a screenshot, so the key screens warn about
  * them ([blocksScreenshots]). What an app can do is cover itself, and [ScreenCover] says when.
  *
  * It finds the window itself, so unlike Android's it lives in `:core`. Create it once per app.
@@ -41,7 +38,7 @@ class IosSecureScreen : SecureScreen {
         cover.isCaptured = UIScreen.mainScreen.captured
         onNotification(UIApplicationWillResignActiveNotification) { cover.isActive = false }
         onNotification(UIApplicationDidBecomeActiveNotification) { cover.isActive = true }
-        onNotification(UIScreenCapturedDidChangeNotification) { cover.isCaptured = UIScreen.mainScreen.captured }
+        onNotification(UIScreenCapturedDidChangeNotification) { onCaptureChanged(UIScreen.mainScreen.captured) }
     }
 
     /** Without a queue the block runs at once, on UIKit's main thread: before iOS takes its picture. */
@@ -49,13 +46,22 @@ class IosSecureScreen : SecureScreen {
         NSNotificationCenter.defaultCenter.addObserverForName(name, `object` = null, queue = null) { _ -> action() }
     }
 
-    /** A window of its own lies above everything the app shows, dialogs included. */
+    /**
+     * The keyboard is in a window above the cover, so a recording would show the keys being pressed.
+     * It stays open when the user only leaves the app: a password manager may be about to fill the field.
+     */
     @OptIn(ExperimentalForeignApi::class) // the selector is a C pointer
+    private fun onCaptureChanged(isCaptured: Boolean) {
+        cover.isCaptured = isCaptured
+        if (!isCaptured || coverWindow == null) return
+        UIApplication.sharedApplication
+            .sendAction(NSSelectorFromString("resignFirstResponder"), to = null, from = null, forEvent = null)
+    }
+
+    /** A window of its own lies above everything the app shows, dialogs included. */
     private fun showCover() {
-        val application = UIApplication.sharedApplication
-        // The keyboard is in a window above ours, so it has to go too.
-        application.sendAction(NSSelectorFromString("resignFirstResponder"), to = null, from = null, forEvent = null)
-        val scene = application.connectedScenes.firstNotNullOfOrNull { it as? UIWindowScene } ?: return
+        val scenes = UIApplication.sharedApplication.connectedScenes
+        val scene = scenes.firstNotNullOfOrNull { it as? UIWindowScene } ?: return
         val message = UILabel().apply {
             text = COVER_TEXT
             textColor = UIColor.whiteColor
@@ -97,7 +103,8 @@ class IosSecureScreen : SecureScreen {
     }
 
     private companion object {
-        const val COVER_TEXT = "Hidden to protect your ring's key.\nStop recording or sharing the screen to see it."
+        const val COVER_TEXT = "Hidden to protect your ring's key.\n" +
+            "If you're recording or sharing the screen, stop that to see it."
         const val PLAIN_TEXT = "public.utf8-plain-text"
         const val COPY_LIFETIME_S = 600.0
     }
