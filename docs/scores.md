@@ -32,7 +32,7 @@ This page holds every metric definition, trend method and score formula the app 
 The standard method, unless a screen spec says otherwise:
 - **Series:** one value per wake date over the window (14 or 30 nights). Missing nights are `null` gaps.
 - **Baseline:** for each night, the median of the previous 14 valid nights, at most 60 days back. These may come from before the displayed window, since the summary holds 60 nights. If fewer than 5 of the last 14 nights are valid, use every valid night of those 60 days (the **60-night fallback**). Below 5 valid nights in total, there's no baseline yet.
-- **Band:** baseline ± max(1.4826 × MAD, **minimum half-width**) over the same nights. The minimum stops the band collapsing to a line when the values are integers and MAD = 0. Minimums: SpO2 1 %, RHR 1 bpm, HRV 3 ms, skin temperature 0.1 °C, asleep time 15 min, steps 500, breathing rate 0.5 /min.
+- **Band:** baseline ± max(1.4826 × MAD, **minimum half-width**) over the same nights. The minimum stops the band collapsing to a line when the values are integers and MAD = 0. Minimums: SpO2 1 %, RHR 1 bpm, HRV 3 ms, skin temperature 0.1 °C, asleep time 15 min, steps 500, breathing rate 0.5 /min. A band never passes a value that can't exist (SpO2 stops at 100 %).
 - **z-score** for scores: (value − baseline) / max(1.4826 × MAD, minimum half-width).
 - **"vs usual":** today's value minus the baseline, shown as a signed difference with the unit.
 

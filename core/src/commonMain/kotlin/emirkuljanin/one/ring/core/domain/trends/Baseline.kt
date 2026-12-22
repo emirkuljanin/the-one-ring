@@ -26,13 +26,18 @@ data class TrendPoint(
     val vsUsual: Double? get() = if (value != null && baseline != null) value - baseline.median else null
 }
 
-/** A nightly value with a trend. [minHalfWidth] keeps the band open when every night has the same value. */
+/**
+ * A nightly value with a trend. [minHalfWidth] keeps the band open when every night has the same value.
+ * [max] is the highest value that can exist, so a band never shows more.
+ */
 enum class NightMetric(
     val minHalfWidth: Double,
     val of: (Night) -> Double?,
+    val max: Double = Double.MAX_VALUE,
 ) {
     RestingHr(minHalfWidth = 1.0, of = Night::restingHrBpm),
     Hrv(minHalfWidth = 3.0, of = Night::hrvRmssdMs),
+    Spo2(minHalfWidth = 1.0, of = Night::spo2Percent, max = 100.0),
 }
 
 /** The last [nights] wake dates up to [today], each with the baseline of the nights before it. */

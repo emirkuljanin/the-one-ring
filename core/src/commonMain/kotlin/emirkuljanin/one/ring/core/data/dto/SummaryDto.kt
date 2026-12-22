@@ -12,6 +12,7 @@ data class SummaryDto(
     val error: String? = null,
     @SerialName("generated_at") val generatedAt: Double? = null,
     val nights: List<NightDto>? = null,
+    val device: DeviceDto? = null,
 )
 
 /** One sleep period from `summary_json.nights[]`, naps included. */
@@ -34,8 +35,24 @@ data class NightDto(
     /** Start of `stages_full`. Upstream sends a float here, unlike `start_unix`. */
     @SerialName("stages_t0_unix") val stagesT0Unix: Double? = null,
     val metrics: NightMetricsDto? = null,
+    @SerialName("series_t") val seriesT: NightSeriesDto? = null,
 )
 
 /** `nights[].metrics`. */
 @Serializable
 data class NightMetricsDto(@SerialName("asleep_min") val asleepMin: Double? = null)
+
+/** `nights[].series_t`: each point is `[unix_s, value]`. */
+@Serializable
+data class NightSeriesDto(val spo2: List<List<Double?>>? = null)
+
+/** `device`. */
+@Serializable
+data class DeviceDto(val measuring: List<MeasuringDto>? = null)
+
+/** `device.measuring[]`: whether the ring takes this measurement. */
+@Serializable
+data class MeasuringDto(
+    val feature: String? = null,
+    val on: Boolean? = null,
+)

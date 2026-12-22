@@ -10,6 +10,8 @@ import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonArray
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -33,6 +35,7 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalTime::class)
 object SyntheticSummary {
     private const val EPOCH_S = 30
+    private const val SPO2_POINTS = 240
 
     fun json(today: LocalDate, timeZone: TimeZone, nights: Int = 60, seed: Int = 1): String =
         build(today, timeZone, nights, seed).toString()
@@ -76,17 +79,27 @@ object SyntheticSummary {
         val counts = (1..4).associateWith { code -> stages.count { it == code } }
         val asleepEpochs = counts.getValue(1) + counts.getValue(2) + counts.getValue(3)
         fun pct(code: Int) = (counts.getValue(code) * 1000.0 / stages.size).roundToInt() / 10.0
+        val rhr = 50.0 + random.nextInt(0, 9)
+        val hrv = 38.0 + random.nextInt(0, 26)
+        val spo2 = if (spo2Measured) spo2(95 + random.nextInt(0, 4), start, wake, wakeDate) else emptyList()
         return buildJsonObject {
             put("wake_ymd", wakeDate.toString())
             put("start_unix", start)
             put("end_unix", wake)
             put("in_bed_h", (inBedMin / 6.0).roundToInt() / 10.0)
-            put("rhr", 50.0 + random.nextInt(0, 9))
-            put("hrv_ms", 38.0 + random.nextInt(0, 26))
-            put(
-                "spo2_mean",
-                if (spo2Measured) JsonPrimitive(95.0 + random.nextInt(0, 4)) else JsonPrimitive(null as Double?),
-            )
+            put("rhr", rhr)
+            put("hrv_ms", hrv)
+            put("spo2_mean", if (spo2.isEmpty()) null else spo2.map { it.second }.average().roundToInt().toDouble())
+            putJsonObject("series_t") {
+                putJsonArray("spo2") {
+                    spo2.forEach { (at, percent) ->
+                        addJsonArray {
+                            add(at)
+                            add(percent)
+                        }
+                    }
+                }
+            }
             put("skin_temp", (335 + random.nextInt(0, 12)) / 10.0)
             put("breath_rate", (138 + random.nextInt(0, 20)) / 10.0)
             put("efficiency", (asleepEpochs * 1000.0 / stages.size).roundToInt() / 10.0)
@@ -98,6 +111,20 @@ object SyntheticSummary {
             put("stages_t0_unix", start)
             put("stages_full", JsonArray(stages.map { JsonPrimitive(it) }))
             putJsonObject("metrics") { put("asleep_min", asleepEpochs * 0.5) }
+        }
+    }
+
+    /**
+     * Points of (unix_s, %), at most 240 as upstream sends them: around [usual] with a few short dips, and a
+     * stretch without samples in every third night. It has its own random numbers, so the rest stays the same.
+     */
+    private fun spo2(usual: Int, start: Long, wake: Long, wakeDate: LocalDate): List<Pair<Long, Int>> {
+        val random = Random(wakeDate.toEpochDays())
+        val step = (wake - start) / SPO2_POINTS
+        val gap = if (wakeDate.day % 3 == 0) 100..115 else IntRange.EMPTY
+        return (0 until SPO2_POINTS).filter { it !in gap }.map { i ->
+            val dip = if (random.nextInt(25) == 0) random.nextInt(2, 5) else 0
+            start + i * step to (usual + random.nextInt(-1, 2) - dip).coerceIn(85, 100)
         }
     }
 

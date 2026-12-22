@@ -14,6 +14,8 @@ data class Summary(
     val nights: List<Night>,
     /** When Rust computed the summary. */
     val generatedAt: Instant?,
+    /** Whether the ring takes SpO2 at all. `null` when upstream doesn't say. */
+    val spo2MeasurementOn: Boolean? = null,
 ) {
     /** One main sleep per wake date, oldest first (docs/scores.md → Main sleep). */
     val mainSleeps: List<Night> by lazy { selectMainSleeps(nights) }
@@ -36,6 +38,8 @@ data class Night(
     /** `null` when the night has no stages, or no known start. */
     val hypnogram: Hypnogram? = null,
     val stageMinutes: StageMinutes? = null,
+    /** In %, in time order. Empty when it wasn't measured. */
+    val spo2Curve: List<TimedValue> = emptyList(),
 ) {
     /** From bedtime to wake time. [inBedHours] is rounded to 0.1 h, so it only fills in when a time is missing. */
     val inBedMin: Double?

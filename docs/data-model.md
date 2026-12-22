@@ -106,7 +106,9 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 
 | JSON | DTO | Domain model | Status |
 |---|---|---|---|
-| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights` | `Summary` (`mainSleeps`, `lastNight`) | built (phase 2, step 1) |
+| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`) | built (phase 2, step 1) |
 | `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix` | `Night` (`hypnogram`, `stageMinutes`) | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
+| `nights[].series_t` | `NightSeriesDto`: `spo2` | `Night.spo2Curve` (`TimedValue`; `stretches()` splits it at gaps) | built |
+| `device`, `device.measuring[]` | `DeviceDto`: `measuring`; `MeasuringDto`: `feature`, `on` | `Summary.spo2MeasurementOn` | built (SpO2 only) |
 | `hourly_hr_json` | `HourlyHrDto`: `error`, `hours`; `HourDto`: `ymd`, `hour`, `low`, `high`, `median` | `HourHeartRate` | built |
