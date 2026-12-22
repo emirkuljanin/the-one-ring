@@ -54,10 +54,10 @@ Names come from `docs/product.md`: **Recharge** (recovery), **Rest** (sleep) and
 6. **Document** it in `docs/scores.md` with the template, status **Proposed**.
 7. **Implement** it as a pure function:
    ```kotlin
-   fun recharge(today: LocalDate, nights: List<NightMetrics>): ScoreResult
-   // ScoreResult(value: Int?, confidence: Float, contributors: List<Contributor>)
+   fun recharge(mainSleeps: List<Night>, sleepNeedHours: Double?): ScoreResult
+   // ScoreResult(value: Int?, usual: Int?, confidence: Double, contributors: List<Contributor>, noScore: NoScore?)
    ```
-   It lives in `core/.../domain/scoring/`, with no I/O and no clock reads.
+   It lives in `core/.../domain/scoring/`, with no I/O and no clock reads. `Recharge.kt` is the example, and `Score.kt` has the shared types and sub-scores.
 8. **Test** it with synthetic series from `:core-testing`:
    - typical, bad night, missing input
    - cold start (< 5 nights)

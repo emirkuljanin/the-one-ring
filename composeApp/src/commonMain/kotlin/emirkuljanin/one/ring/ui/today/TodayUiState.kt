@@ -37,7 +37,7 @@ data class RechargeCard(
     /** "78", or "—" when there is none: [explanation] says why. */
     val score: String,
     val explanation: String,
-    /** What moved it by a point or more, the biggest first. */
+    /** What moved it by a point, after rounding, or more. The biggest first. */
     val movers: List<Mover> = emptyList(),
     val notes: List<String> = emptyList(),
 )

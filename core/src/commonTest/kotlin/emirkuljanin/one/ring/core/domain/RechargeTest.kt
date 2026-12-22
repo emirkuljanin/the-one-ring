@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.core.domain
 
 import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.core.domain.scoring.NoScore
 import emirkuljanin.one.ring.core.domain.scoring.ScoreInput
 import emirkuljanin.one.ring.core.domain.scoring.ScoreResult
 import emirkuljanin.one.ring.core.domain.scoring.recharge
@@ -130,12 +131,32 @@ class RechargeTest {
         assertEquals(0.0, score.confidence)
         assertEquals(52.0, score.contributors.single { it.input == ScoreInput.RestingHr }.value)
         score.contributors.forEach { assertNull(it.points) }
+        assertEquals(NoScore.TooLittleMeasured, score.noScore)
+    }
+
+    @Test
+    fun theReasonCountsTheNightsThatAreReallyMissing() {
+        // No resting HR. Time asleep and breathing are there, the temperature comes next, but only HRV is enough.
+        fun why(hrvNights: Int, temperatureNights: Int): NoScore? {
+            val earlier = history(10).mapIndexed { i, night ->
+                night.copy(
+                    restingHrBpm = null,
+                    hrvRmssdMs = night.hrvRmssdMs.takeIf { i >= 10 - hrvNights },
+                    skinTemperatureC = night.skinTemperatureC.takeIf { i >= 10 - temperatureNights },
+                )
+            }
+            return score(usualNight.copy(restingHrBpm = null), earlier).noScore
+        }
+        assertEquals(NoScore.TooFewNights(1), why(hrvNights = 1, temperatureNights = 4))
+        assertEquals(NoScore.TooFewNights(2), why(hrvNights = 2, temperatureNights = 5))
+        assertNull(why(hrvNights = 5, temperatureNights = 8))
     }
 
     @Test
     fun itStartsWithTheFifthEarlierNightAtLowConfidence() {
         assertNull(score(usualNight, history(4)).value)
-        assertNull(recharge(listOf(usualNight), 8.0).value)
+        assertEquals(NoScore.TooFewNights(4), score(usualNight, history(4)).noScore)
+        assertEquals(NoScore.TooFewNights(0), recharge(listOf(usualNight), 8.0).noScore)
         assertNull(recharge(emptyList(), null).value)
 
         val first = score(usualNight, history(5))

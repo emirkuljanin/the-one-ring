@@ -34,7 +34,8 @@ internal fun NightMetric.label(value: Double?): String = value?.let { "${number(
 /** For values from 0. */
 private fun NightMetric.number(value: Double): String {
     if (!isInTenths) return value.roundToInt().toString()
-    val tenths = (value * TENTHS).roundToInt()
+    // Over hundredths: half a tenth is often a hair less in floating point, and must still round up.
+    val tenths = ((value * HUNDREDTHS).roundToInt() + HALF_A_TENTH) / TENTHS
     return "${tenths / TENTHS}.${tenths % TENTHS}"
 }
 
@@ -59,3 +60,5 @@ internal fun Summary.spo2Comparison(): UsualComparison {
 }
 
 private const val TENTHS = 10
+private const val HUNDREDTHS = 100
+private const val HALF_A_TENTH = 5

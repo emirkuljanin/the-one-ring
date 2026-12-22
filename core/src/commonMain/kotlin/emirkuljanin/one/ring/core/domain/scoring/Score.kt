@@ -1,12 +1,14 @@
 package emirkuljanin.one.ring.core.domain.scoring
 
+import emirkuljanin.one.ring.core.domain.trends.MIN_NIGHTS
 import kotlin.math.abs
 
 /**
  * One of our own scores, 0 to 100 (docs/scores.md).
  *
  * @property value `null` when too little was measured, or there are too few earlier nights to compare with.
- * @property usual what the same inputs give when each of them is exactly as usual. `null` like [value].
+ * @property usual what the same inputs give when each of them is exactly as usual, and a target is reached. `null` like
+ *   [value].
  * @property confidence 0 to 1: how much was measured, and compared with how many nights.
  */
 data class ScoreResult(
@@ -14,8 +16,18 @@ data class ScoreResult(
     val usual: Int?,
     val confidence: Double,
     val contributors: List<Contributor>,
+    /** Why there is no [value]. `null` when there is one. */
+    val noScore: NoScore? = null,
 ) {
     val isLowConfidence: Boolean get() = confidence < LOW_CONFIDENCE
+}
+
+/** Why a score is missing. */
+sealed interface NoScore {
+    /** It comes by itself. [nights] of the [MIN_NIGHTS] earlier nights are there for the input it waits for. */
+    data class TooFewNights(val nights: Int) : NoScore
+
+    data object TooLittleMeasured : NoScore
 }
 
 /** One input of a score. */

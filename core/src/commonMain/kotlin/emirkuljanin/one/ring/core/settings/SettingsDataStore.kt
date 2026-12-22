@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.core.RingError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 import kotlin.time.Duration.Companion.seconds
 
@@ -86,6 +88,13 @@ internal class RereadingDataStore(private val store: DataStore<Preferences>) : D
 
     override val data: Flow<Preferences> = writes.flatMapLatest { store.data }.distinctUntilChanged()
 
+    /** Not cancellable: a write goes on without its caller, and the reading again has to come after it. */
     override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
-        store.updateData(transform).also { writes.update { it + 1 } }
+        withContext(NonCancellable) {
+            try {
+                store.updateData(transform)
+            } finally {
+                writes.update { it + 1 }
+            }
+        }
 }

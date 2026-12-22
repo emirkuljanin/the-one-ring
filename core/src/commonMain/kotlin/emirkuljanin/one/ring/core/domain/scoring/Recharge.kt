@@ -14,7 +14,7 @@ fun Summary.recharge(): ScoreResult = recharge(mainSleeps, sleepNeedHours)
  * @param sleepNeedHours the target for the time asleep. Without one it's 8 hours.
  */
 fun recharge(mainSleeps: List<Night>, sleepNeedHours: Double?): ScoreResult {
-    val newest = mainSleeps.lastOrNull() ?: return ScoreResult(null, null, confidence = 0.0, emptyList())
+    val newest = mainSleeps.lastOrNull() ?: return combine(emptyList())
     return combine(
         listOf(
             compared(ScoreInput.Hrv, HRV_WEIGHT, mainSleeps, NightMetric.Hrv, SubScore.HigherIsBetter),
@@ -66,7 +66,9 @@ private fun asleep(night: Night, needHours: Double): Part {
 /** The weighted mean of what is there: a missing input leaves its weight to the others, and is never a zero. */
 private fun combine(parts: List<Part>): ScoreResult {
     val available = parts.filter { it.score != null }.sumOf { it.contributor.weight }
-    if (available < MIN_WEIGHT) return ScoreResult(null, null, confidence = 0.0, parts.map { it.contributor })
+    if (available < MIN_WEIGHT) {
+        return ScoreResult(null, null, confidence = 0.0, parts.map { it.contributor }, whyNone(parts, available))
+    }
     val contributors = parts.map { part ->
         val share = part.contributor.weight.toDouble() / available
         part.contributor.copy(points = part.score?.let { share * (it - part.usual) })
@@ -81,6 +83,19 @@ private fun combine(parts: List<Part>): ScoreResult {
     )
 }
 
+/** Which input brings the weight to [MIN_WEIGHT], when those with the most nights get their baseline first. */
+private fun whyNone(parts: List<Part>, available: Int): NoScore {
+    var weight = available
+    val last = parts.filter { it.score == null && it.contributor.value != null }
+        .map { it.contributor }
+        .sortedByDescending { it.earlierNights }
+        .firstOrNull {
+            weight += it.weight
+            weight >= MIN_WEIGHT
+        }
+    return last?.earlierNights?.let(NoScore::TooFewNights) ?: NoScore.TooLittleMeasured
+}
+
 private const val HRV_WEIGHT = 35
 private const val RHR_WEIGHT = 25
 private const val ASLEEP_WEIGHT = 20
@@ -89,7 +104,7 @@ private const val BREATHING_WEIGHT = 10
 private const val ALL_WEIGHTS = 100.0
 
 /** Less than half of the inputs is no score. It also means that at least one of them has a baseline. */
-const val MIN_WEIGHT: Int = 50
+private const val MIN_WEIGHT = 50
 private const val FULL_HISTORY_NIGHTS = 14.0
 private const val DEFAULT_NEED_HOURS = 8.0
 private const val MINUTES_PER_HOUR = 60

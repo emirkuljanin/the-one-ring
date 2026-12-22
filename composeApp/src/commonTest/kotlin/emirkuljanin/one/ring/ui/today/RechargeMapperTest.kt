@@ -37,7 +37,10 @@ class RechargeMapperTest {
 
         assertEquals("Last night", card.night)
         assertEquals("66", card.score)
-        assertEquals("How recovered you are, out of 100. With everything at your usual it's 83", card.explanation)
+        assertEquals(
+            "How recovered you are, out of 100. With enough sleep and the rest at your usual it's 83",
+            card.explanation,
+        )
         assertEquals(
             listOf(
                 Mover("HRV", "42 ms, −6 ms vs usual", "−9"),
@@ -56,7 +59,50 @@ class RechargeMapperTest {
         val card = card(usualNight)
         assertEquals("83", card.score)
         assertEquals(emptyList(), card.movers)
-        assertEquals(listOf("Nothing moved it: everything was close to your usual"), card.notes)
+        assertEquals(listOf("Nothing moved it"), card.notes)
+    }
+
+    @Test
+    fun smallChangesThatAddUpAreNotDenied() {
+        val card = card(usualNight.copy(asleepMin = 455.0, breathsPerMin = 14.1))
+        assertEquals("82", card.score)
+        assertEquals(emptyList(), card.movers)
+        assertEquals(listOf("Only small changes, each less than a point"), card.notes)
+    }
+
+    @Test
+    fun halfATenthOfADegreeReadsTheSameUpAndDown() {
+        // Seven nights each at 33.0 and 33.1: the usual is 33.05.
+        fun mover(tonight: Double): Mover {
+            val nights = (14 downTo 1).map {
+                usualNight.copy(
+                    wakeDate = FIXTURE_TODAY.minus(DatePeriod(days = it)),
+                    skinTemperatureC = if (it % 2 == 0) 33.0 else 33.1,
+                )
+            }
+            val newest = usualNight.copy(skinTemperatureC = tonight)
+            return Summary(nights + newest, generatedAt = null).rechargeCard(newest, FIXTURE_TODAY).movers.single()
+        }
+        assertEquals(Mover("Skin temperature", "−0.1 °C vs usual", "−1"), mover(33.0))
+        assertEquals(Mover("Skin temperature", "+0.1 °C vs usual", "−1"), mover(33.1))
+    }
+
+    @Test
+    fun usuallySleepingTooLittleIsNotCalledUsual() {
+        // 360 of 420 minutes, every night: below the 83, and the card must not promise that to a usual night.
+        val sixHours = usualNight.copy(asleepMin = 360.0)
+        val nights = (14 downTo 0).map { sixHours.copy(wakeDate = FIXTURE_TODAY.minus(DatePeriod(days = it))) }
+        val card = Summary(nights, generatedAt = null, sleepNeedHours = 7.0).rechargeCard(sixHours, FIXTURE_TODAY)
+        assertEquals("80", card.score)
+        assertEquals(listOf(Mover("Time asleep", "6 h 0 min of 7 h 0 min needed", "−3")), card.movers)
+        assertEquals(
+            "How recovered you are, out of 100. With enough sleep and the rest at your usual it's 83",
+            card.explanation,
+        )
+        assertEquals(
+            "How recovered you are, out of 100. With everything at your usual it's 79",
+            card(usualNight.copy(asleepMin = null)).explanation,
+        )
     }
 
     @Test

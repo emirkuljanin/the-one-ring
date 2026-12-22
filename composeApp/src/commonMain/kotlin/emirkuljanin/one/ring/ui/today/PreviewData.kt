@@ -25,7 +25,7 @@ internal object TodayPreviewData {
         RechargeCard(
             night = "Last night",
             score = "71",
-            explanation = "How recovered you are, out of 100. With everything at your usual it's 83",
+            explanation = "How recovered you are, out of 100. With enough sleep and the rest at your usual it's 83",
             movers = listOf(
                 Mover("Resting HR", "56 bpm, +4 bpm vs usual", "−8"),
                 Mover("Time asleep", "6 h 20 min of 7 h 45 min needed", "−4"),
@@ -46,7 +46,7 @@ internal object TodayPreviewData {
     val firstScore: RechargeCard = RechargeCard(
         night = "Night to Fri 18 Dec",
         score = "82",
-        explanation = "How recovered you are, out of 100. With everything at your usual it's 81",
+        explanation = "How recovered you are, out of 100. With enough sleep and the rest at your usual it's 81",
         movers = listOf(Mover("HRV", "52 ms, +3 ms vs usual", "+1")),
         notes = listOf(
             "Left out, for lack of data: Skin temperature, Breathing rate",
