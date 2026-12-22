@@ -18,6 +18,8 @@ class AndroidSecureScreen(private val context: Context) : SecureScreen {
     private var activity = WeakReference<Activity>(null)
     private var holders = 0
 
+    override val blocksScreenshots = true
+
     fun attach(newActivity: Activity) {
         activity = WeakReference(newActivity)
         apply()

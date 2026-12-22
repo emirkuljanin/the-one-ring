@@ -11,7 +11,7 @@ Check this before building a prerequisite, and update it with every feature. The
 - BLE: `ble/RingTransport` + `ConnectedRing` + `TransportError` (`RingTarget.Remembered(peripheralId)` / `Nearby`; a dropped link maps to `RingError.Interrupted`), `ble/RingConnector` + `RingLinkGate` (one app-wide link; a second caller gets busy; a build rule keeps it the only caller of `connect`), the shared link pieces in commonMain (`OuraGatt` UUIDs and scan rules, `RingLinkState`, and `GattOpQueue`: one GATT op at a time, callbacks matched to their kind, sticky link loss, busy retry), `AndroidRingTransport` (`GattLink`: 0003 required plus the other notify channels when present, subscribe waits 60 s, 133/257 reconnects, `frames` ends on disconnect), `IosRingTransport` (`IosBluetooth`: the one lazily created `CBCentralManager` and its serial queue; `IosGattLink`; `CoreBluetoothErrors` and `BluetoothState` in commonMain), BLE manifest permissions, and the `platform/BlePermissions` seam (`AndroidBlePermissions` in `:androidApp`, attached by `MainActivity`; `IosBlePermissions` in `:core`)
 - Diagnostics → "Test connection" (tier 0): `data/ConnectionTester` over the real core (even in demo mode), `ConnectionTestViewModel` + card
 - seams: `UnavailableRingTransport`, `UnavailableKeyVault`, `UnavailableBlePermissions`, `UnavailableSecureScreen` stubs, `security/KeyVault` (`AndroidKeyVault`: Keystore AES-GCM; `IosKeyVault`: Keychain), `security/Redact.kt`
-- pairing: `data/PairingRepository` (`DefaultPairingRepository`: find → confirm → store-first install, key import, key backup; always the real core, refuses in demo mode), `security/KeyBackupTicket`, the screens `ui/pairing/` and `ui/key/` (backup and import), the `platform/SecureScreen` seam (`AndroidSecureScreen` in `:androidApp`), and shared Bluetooth messages in `ui/bluetooth/`
+- pairing: `data/PairingRepository` (`DefaultPairingRepository`: find → confirm → store-first install, key import, key backup; always the real core, refuses in demo mode), `security/KeyBackupTicket`, the screens `ui/pairing/` and `ui/key/` (backup and import), the `platform/SecureScreen` seam (`AndroidSecureScreen` in `:androidApp`; `IosSecureScreen` in `:core`, with the shared `ScreenCover` deciding when to cover the app), and shared Bluetooth messages in `ui/bluetooth/`
 - the runtime demo switch: `demo/SwitchingRingCore`, `AppContainer.demoMode` (null until the settings are read: use `awaitKnown()`), and "Demo data" on the Device screen
 - settings: `settings/SettingsStores` (DataStore files under `AppPaths.settingsDir`): `PairedRingStore` (ring, demo override, `keyNeedsBackup`) and `SyncStatusStore` (last run)
 - the nav shell (`ui/shell/AppShell`, 6 tabs, type-safe routes): Today has the "last night" card and pull-to-refresh; Device has the Sync card (button, stage, last sync, last result, pull-to-refresh), Pair ring, Ring key, the Demo data switch, Coming soon cards and Diagnostics; the other tabs are Coming soon
@@ -28,9 +28,10 @@ Check this before building a prerequisite, and update it with every feature. The
 ## Not yet
 - `hourlyHrJson`, `Log` (unknown sync progress tags are dropped until it exists)
 - real tab icons (text glyphs for now)
-- the `FileExporter` seam and its `Unavailable*` stub, and the iOS `SecureScreen` (iOS uses the `Unavailable` stub: no screen protection, and Copy says it can't)
+- the `FileExporter` seam and its `Unavailable*` stub
 - background sync (WorkManager)
 - the iOS transport on a real iPhone: CI compiles it and tests the shared parts, but the simulator has no Bluetooth
+- the iOS key protection on a real iPhone: CI only compiles `IosSecureScreen`. The app-switcher cover, the recording cover and the expiring copy need a check by hand (`testing` skill)
 - the Android transport past the bond. "Test connection" on the Pixel (2026-12-22) proved scan, connect, MTU, discovery and the bond request on the real ring. Notify channels, `read_serial` and frames stay untested on hardware until pairing day
 
 The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).

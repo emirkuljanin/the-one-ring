@@ -65,7 +65,7 @@ import kotlin.time.ExperimentalTime
  * @param realRingCore the Rust core. Demo mode wraps it in [ringCore]; Diagnostics' connection test
  *   always uses it, because it tests the real link.
  * @param blePermissions `AndroidBlePermissions` (Activity-bound, from `:androidApp`) or `IosBlePermissions`.
- * @param secureScreen protects the screen while the ring's key is visible: `AndroidSecureScreen`. iOS has none yet.
+ * @param secureScreen protects the screen while the ring's key is visible: `AndroidSecureScreen` or `IosSecureScreen`.
  */
 @OptIn(ExperimentalTime::class)
 class AppContainer(

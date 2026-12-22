@@ -5,6 +5,7 @@ import emirkuljanin.one.ring.core.ble.IosBluetooth
 import emirkuljanin.one.ring.core.ble.IosRingTransport
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.IosBlePermissions
+import emirkuljanin.one.ring.core.platform.IosSecureScreen
 import emirkuljanin.one.ring.core.security.IosKeyVault
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
@@ -31,6 +32,7 @@ private val container: AppContainer by lazy {
         ringTransport = IosRingTransport(bluetooth),
         keyVault = IosKeyVault(),
         blePermissions = IosBlePermissions(bluetooth),
+        secureScreen = IosSecureScreen(),
     )
 }
 

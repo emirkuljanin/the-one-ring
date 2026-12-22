@@ -2,12 +2,16 @@ package emirkuljanin.one.ring.core.platform
 
 /**
  * What the platform does while the auth key is visible (ring-safety skill → Key lifecycle).
- * Android needs the Activity's window for it, so the implementation is in `:androidApp`.
+ * `AndroidSecureScreen` needs the Activity's window, so it's in `:androidApp`. `IosSecureScreen` is here in `:core`.
  */
 interface SecureScreen {
+    /** False where a screenshot can still catch the key: the key card then warns about it. */
+    val blocksScreenshots: Boolean
+
     /**
-     * Blocks screenshots, screen recording and the app-switcher preview until [release]. Calls are
-     * counted: two protected screens overlap while one fades into the other. Main thread.
+     * Hides the screen from recordings and the app switcher until [release], and from screenshots
+     * where [blocksScreenshots]. Calls are counted: two protected screens overlap while one fades
+     * into the other. Main thread.
      */
     fun protect()
 
@@ -21,10 +25,12 @@ interface SecureScreen {
 }
 
 /**
- * The default where no platform implementation is wired: iOS for now, and previews. The key can
+ * The default where no platform implementation is wired, such as previews. The key can
  * still be shown and written down, but nothing blocks screenshots and there's no Copy.
  */
 class UnavailableSecureScreen : SecureScreen {
+    override val blocksScreenshots = false
+
     override fun protect() = Unit
 
     override fun release() = Unit

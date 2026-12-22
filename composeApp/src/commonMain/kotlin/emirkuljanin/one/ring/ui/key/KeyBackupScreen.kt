@@ -95,6 +95,12 @@ fun KeyBackupCard(readKey: () -> String?, secureScreen: SecureScreen, onSaved: (
                     "is removed: without it, the ring needs a factory reset.",
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (!secureScreen.blocksScreenshots) {
+                Text(
+                    "Don't take a screenshot of it: that would put the key in your photos.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             Text(
                 // Groups of four are easier to check by eye. Copy and import use the plain key.
                 readKey()?.let(::grouped) ?: "The key is hidden",

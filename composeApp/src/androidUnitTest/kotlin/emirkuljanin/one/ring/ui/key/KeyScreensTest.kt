@@ -68,6 +68,17 @@ class KeyScreensTest {
         compose.onNodeWithText("I've saved it").assertIsNotEnabled()
     }
 
+    /** An iPhone can't block them, and its photos usually sync to the cloud. */
+    @Test
+    fun theCardWarnsAboutScreenshotsOnlyWhereTheyArePossible() {
+        var secureScreen by mutableStateOf(FakeSecureScreen(blocksScreenshots = false))
+        compose.setContent { KeyBackupCard({ FakeRingCore.SYNTHETIC_KEY }, secureScreen, onSaved = {}) }
+        compose.onNodeWithText("screenshot", substring = true).assertExists()
+
+        secureScreen = FakeSecureScreen(blocksScreenshots = true)
+        compose.onNodeWithText("screenshot", substring = true).assertDoesNotExist()
+    }
+
     /** While one screen fades into the next, both are shown for a moment. */
     @Test
     fun theLeavingScreenDoesNotUnprotectTheNextOne() {

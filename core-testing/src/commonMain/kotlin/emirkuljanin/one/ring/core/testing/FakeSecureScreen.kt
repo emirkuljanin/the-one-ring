@@ -3,7 +3,10 @@ package emirkuljanin.one.ring.core.testing
 import emirkuljanin.one.ring.core.platform.SecureScreen
 
 /** [SecureScreen] that records whether the screen is protected and how often a secret was copied. */
-class FakeSecureScreen(var canCopy: Boolean = true) : SecureScreen {
+class FakeSecureScreen(
+    var canCopy: Boolean = true,
+    override val blocksScreenshots: Boolean = true,
+) : SecureScreen {
     private var holders = 0
     val isSecure: Boolean get() = holders > 0
     var copies = 0

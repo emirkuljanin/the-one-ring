@@ -79,6 +79,12 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 7. Summary screens render. Empty panels are explained (measurement off, not enough nights).
 8. Logs contain no key, no full peripheral ID and no payload dumps (release build).
 
+## iPhone key protection checklist
+No ring needed for 1 and 2: "Import ring key" is protected too. Never do this with a real key on screen while recording.
+1. Open "Import ring key" and go to the app switcher: the card is black with the "Hidden to protect your ring's key" text. Back in the app, the cover is gone.
+2. Start a screen recording on that screen: the cover appears at once, the keyboard closes, and both the phone and the recording show only the cover. Stop it: the screen is back. Other screens record normally.
+3. (Pairing day) Copy the key: it pastes on this phone, not on a nearby Mac or iPad. After "I've saved it" there is nothing to paste. Something copied in between stays.
+
 ## Background sync checklist (Android)
 1. `adb shell dumpsys jobscheduler | findstr emirkuljanin`: the periodic job is scheduled.
 2. Force-run it: `adb shell cmd jobscheduler run -f emirkuljanin.one.ring <jobId>`. Check that the sync status updates.
