@@ -22,10 +22,10 @@ Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry 
 - This needs an ADR, plus the secrets the owner adds. It isn't set up yet.
 
 ## Reading a red run
-Look at the `test` job first: `build` needs it, so it's skipped with 0 steps whenever `test` didn't succeed.
-- **`test` ran steps and failed:** a real failure. Read the log and fix it.
-- **`test` has 0 steps and the annotation "not acquired by Runner":** GitHub had no free Mac. It says nothing about the code: rerun it (`gh run rerun <id> --failed`).
-- **`test` was cancelled without that annotation:** probably a newer push (`cancel-in-progress`). Look at the newest run instead.
+Look at the first job that didn't succeed. `build` needs `test`, so it's skipped with 0 steps when `test` didn't succeed. After a green `test`, `build` waits for a Mac of its own.
+- **It ran steps and failed:** a real failure. Read the log and fix it.
+- **It has 0 steps and the annotation "not acquired by Runner":** GitHub had no free Mac. That says nothing about the code: rerun it (`gh run rerun <id> --failed`).
+- **It was cancelled without that annotation:** probably a newer push (`cancel-in-progress`). Look at the newest run instead.
 
 ## Working on iOS code
 - `iosMain` and Swift can't be compiled on Windows. **Push and let `ios.yml` compile them**, then read the failure log with `gh run view <id> --log-failed`.
