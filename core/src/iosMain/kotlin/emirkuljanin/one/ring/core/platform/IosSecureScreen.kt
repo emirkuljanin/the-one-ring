@@ -37,7 +37,11 @@ class IosSecureScreen : SecureScreen {
         cover.isActive = UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive
         cover.isCaptured = UIScreen.mainScreen.captured
         onNotification(UIApplicationWillResignActiveNotification) { cover.isActive = false }
-        onNotification(UIApplicationDidBecomeActiveNotification) { cover.isActive = true }
+        onNotification(UIApplicationDidBecomeActiveNotification) {
+            // First, because a recording may have started meanwhile: the cover must not lift for a moment.
+            onCaptureChanged(UIScreen.mainScreen.captured)
+            cover.isActive = true
+        }
         onNotification(UIScreenCapturedDidChangeNotification) { onCaptureChanged(UIScreen.mainScreen.captured) }
     }
 

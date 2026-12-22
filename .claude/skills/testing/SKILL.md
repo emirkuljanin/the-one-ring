@@ -81,12 +81,12 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 
 ## iPhone key protection checklist
 No ring needed for 1 to 4: "Import ring key" is protected too. Never do this with a real key on screen while recording.
-1. Open "Import ring key" and go to the app switcher: the card is black with the "Hidden to protect your ring's key" text. Back in the app, the cover is gone.
-2. Start a screen recording on that screen: the cover appears at once, the keyboard closes, and both the phone and the recording show only the cover. Stop it: the screen is back. Other screens record normally.
+1. Open "Import ring key": it warns about screenshots. Tap the field and type a few made-up characters, so the keyboard is open. Go to the app switcher: the card is black with the "Hidden to protect your ring's key" text, and shows nothing you typed. Back in the app, the cover is gone.
+2. With the keyboard open again, start a screen recording: the cover appears at once, the keyboard closes, and both the phone and the recording show only the cover. Stop it: the screen is back. Other screens record normally.
    Repeat it with AirPlay mirroring.
-3. Start a recording first, then open the screen, and step through the video: no frame may show the field.
+3. Start a recording first, then open the screen, and step through the video: no frame may show the field. Then, with the keyboard open and no recording, go to another app, start one there and come back: no frame may show the field or the keyboard.
 4. Copy a made-up text in another app and paste it into the field, then fill it from the password manager: the text arrives, and no cover stays behind. Open and close Control Center while typing: the keyboard is still there.
-5. (Pairing day) Copy the key: it pastes on this phone, not on a nearby Mac or iPad. After "I've saved it" there is nothing to paste. Something copied in between stays.
+5. (Pairing day) The key card shows the same warning and is covered in the app switcher. Don't record it: the key is real. Copy the key: it pastes on this phone, not on a nearby Mac or iPad. After "I've saved it" there is nothing to paste. Something copied in between stays.
 6. (Pairing day) Copy the key and wait more than 10 minutes: there is nothing to paste.
 
 ## Background sync checklist (Android)
