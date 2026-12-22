@@ -27,7 +27,7 @@ import kotlin.time.ExperimentalTime
  * `:core-testing` re-exports it.
  *
  * It covers [nights] wake dates ending at [today]: one main sleep per night, a nap every 9th
- * day, two missing nights, and a 5-night stretch with SpO2 measurement off. The same
+ * day, two missing nights, and a 5-night stretch without SpO2 values. The same
  * [seed] and [today] always give the same JSON. No real person's data is involved.
  *
  * Extend it whenever a feature needs a field that isn't generated yet.
