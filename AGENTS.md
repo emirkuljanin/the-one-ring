@@ -42,7 +42,7 @@ iosApp/             SwiftUI host + XcodeGen spec (project.yml). Built on GitHub 
 docs/               product.md (what to build), status.md (what exists), architecture.md, adr/, data-model.md (JSON field map),
                     scores.md (metrics, trends, scores), ring-safety.md, upstream.md, research/
 .github/workflows/  android.yml: static, unit, ui, then build. ios.yml: test, then build (ADR 0008)
-config/detekt/     detekt rules. scripts/: qa-gate.sh (QA gate). .claude/agents/: the review agents
+config/detekt/     detekt rules. scripts/: qa-gate.sh (QA gate), checkpoint.sh (session checkpoint). .claude/agents/: the review agents
                     .claude/rules/: reminders Claude Code loads when it opens a matching file
 ```
 Packages:
@@ -111,6 +111,7 @@ gitleaks git --staged                         # before every commit
   - `scores.md` for metrics, trends and scores
   - `ring-safety.md` for ring commands
   - `product.md` for new defaults
+  - `status.md` for what now exists
   - an ADR for structural decisions
   - the README roadmap
 - [ ] Privacy: no key, no real data, gitleaks clean

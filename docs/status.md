@@ -22,6 +22,7 @@ Check this before building a prerequisite, and update it with every feature. The
 - catalog entries for navigation-compose, kotlinx-datetime, kotlinx-io and DataStore (all in use)
 - `:architecture-tests` (Konsist, 21 rules) wired into `preBuild`, the module-graph guard and the gitleaks pre-commit hook (ADR 0007)
 - the QA process (ADR 0008): `pre-push-qa` skill, `.claude/agents/qa-reviewer.md` and `code-analyzer.md`, the gate hook (`scripts/qa-gate.sh`), Spotless/ktlint, detekt, Android Lint, and Robolectric + Roborazzi UI and screenshot tests (`composeApp/src/androidUnitTest`)
+- the agent helpers: the session checkpoint (`scripts/checkpoint.sh`, a SessionStart hook that prints the local `.claude/checkpoint.md`) and the path-scoped reminders in `.claude/rules/`
 - the serialization plugin on `:composeApp`
 
 ## Not yet

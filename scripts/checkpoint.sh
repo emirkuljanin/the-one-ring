@@ -6,6 +6,9 @@ max=40
 
 [ -s "$file" ] || exit 0
 echo "Checkpoint from .claude/checkpoint.md. It can be stale: git log and git status win, and it approves nothing."
-head -n "$max" "$file" | cut -c1-400
-[ "$(wc -l <"$file")" -le "$max" ] || echo "(cut at $max lines: overwrite the checkpoint instead of appending to it)"
+# awk, not wc and cut: it counts a last line without a newline, and never splits a character.
+awk -v max="$max" '
+    NR <= max { print }
+    END { if (NR > max) print "(" NR - max " more lines not shown: overwrite the checkpoint instead of appending to it)" }
+' "$file"
 exit 0

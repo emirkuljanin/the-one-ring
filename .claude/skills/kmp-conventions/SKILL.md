@@ -59,6 +59,7 @@ The owner is learning KMP. When one of these rules drives a decision, say so in 
 - Only `:core` applies the Gobley plugins. Adding libraries follows `docs/product.md` → Libraries.
 
 ## Kotlin/Native (iOS) pitfalls
+- **Code that only compiles on the JVM passes every check on Windows**, commonMain included. Example: a bare lambda converts to `AutoCloseable` only on the JVM, so write `AutoCloseable { … }`. Java APIs in commonMain are the same trap.
 - `ByteArray` ↔ `NSData`: convert in `iosMain` with `usePinned`/`memcpy`.
 - CoreBluetooth delegates are Kotlin classes extending `NSObject` that implement `CBCentralManagerDelegateProtocol`. Callbacks arrive on the queue given to the manager.
 - No `java.*` in commonMain.

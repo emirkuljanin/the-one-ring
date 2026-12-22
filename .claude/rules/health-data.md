@@ -1,6 +1,8 @@
 ---
 paths:
   - "core/src/**/{dto,domain,demo}/**/*.kt"
+  - "core/src/**/data/Summary*.kt"
+  - "composeApp/src/**/PreviewData.kt"
   - "core-testing/src/**/*.kt"
 ---
 # Health data and scores
