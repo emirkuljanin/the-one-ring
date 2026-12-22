@@ -31,7 +31,7 @@ cd rust && cargo test                # Rust unit tests
 ./gradlew :core:testDebugUnitTest :androidApp:testDebugUnitTest :composeApp:verifyRoborazziDebug   # unit, UI and screenshot tests
 ```
 
-iOS builds need macOS and Xcode. CI builds the iOS app on every push.
+iOS builds need macOS and Xcode. CI builds the iOS app on every push that can change it.
 
 **Quality gates** (ADR 0008):
 - CI runs static analysis, unit tests and UI + screenshot tests first, and builds only if they all pass.

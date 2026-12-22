@@ -32,7 +32,7 @@ Generate them from previews or a fake-data build. Never use the owner's real dat
 
 ## Release checklist
 - [ ] `CHANGELOG.md` updated, versions bumped in every place listed above
-- [ ] CI green (android + ios)
+- [ ] CI green (android + ios), and one `ios` run started by hand (`gh workflow run ios.yml`), which also builds the release `.ipa`
 - [ ] `gitleaks dir .` clean
 - [ ] README status and roadmap updated
 - [ ] Tag created only when the owner asks, then pushed

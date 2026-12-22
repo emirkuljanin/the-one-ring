@@ -66,12 +66,14 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        env:
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: static # read the cache static saves; this job saves none
         with:
-          cache-read-only: true # static and ui save the Gradle cache: GitHub keeps 10 GB in all
+          cache-read-only: true # GitHub keeps 10 GB of caches in all
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
-          shared-key: gradle # one copy for unit, ui and build
+          shared-key: gradle # one copy for unit, ui and build; build's x86_64 output comes from static's Gradle cache
       - name: Core and app unit tests
         run: ./gradlew --console=plain :core:testDebugUnitTest :androidApp:testDebugUnitTest
       - name: Upload test reports
@@ -126,8 +128,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        env:
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: static # read the cache static saves; this job saves none
         with:
-          cache-read-only: true # static and ui save the Gradle cache: GitHub keeps 10 GB in all
+          cache-read-only: true # GitHub keeps 10 GB of caches in all
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust

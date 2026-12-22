@@ -29,7 +29,7 @@ Gradle 8.14.9 runs on JDK ≤ 24 → JDK 21 through gradle/gradle-daemon-jvm.pro
 ## Spike procedure
 1. Work on a branch. Change `gradle/libs.versions.toml` and `rust/rust-toolchain.toml` / `Cargo.toml` together.
 2. Run `cargo test` in `rust/`, the standard check from AGENTS.md (including `:composeApp:verifyRoborazziDebug`; re-record goldens only if rendering intentionally changed), and install on the emulator. Check `coreVersion()` and a sync on the phone if BLE-related libraries moved.
-3. Push, and let `ios.yml` prove the iOS targets.
+3. Push, and let `ios.yml` prove the iOS targets. Also start one run by hand (`gh workflow run ios.yml --ref <branch>`): only that builds the iPhone release `.ipa`.
 4. Write an ADR (superseding 0002 if the pins change meaningfully). Update `AGENTS.md` → Toolchain.
 
 ## Likely upgrade waves
