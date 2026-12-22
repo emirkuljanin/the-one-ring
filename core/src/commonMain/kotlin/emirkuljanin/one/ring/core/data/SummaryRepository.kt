@@ -4,7 +4,9 @@ import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.dto.SummaryDto
 import emirkuljanin.one.ring.core.demo.awaitKnown
+import emirkuljanin.one.ring.core.domain.model.Person
 import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.settings.UserDetails
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -59,6 +62,7 @@ interface SummaryRepository {
  * @param demoMode which data source [ringCore] reads from, null until known. A load whose source was
  *   switched meanwhile is thrown away and repeated: made-up nights must never pass for real ones.
  * @param isPaired tells "nothing synced yet" from "not paired" while there is no database.
+ * @param userDetails who the calories are for, or null to use upstream's default person.
  */
 @OptIn(ExperimentalTime::class)
 class DefaultSummaryRepository(
@@ -69,6 +73,7 @@ class DefaultSummaryRepository(
     private val clock: Clock,
     private val timeZone: TimeZone,
     private val isPaired: suspend () -> Boolean = { false },
+    private val userDetails: suspend () -> UserDetails? = { null },
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : SummaryRepository {
     private val _state = MutableStateFlow<SummaryState>(SummaryState.Loading)
@@ -109,19 +114,21 @@ class DefaultSummaryRepository(
         if (!demo && !databaseExists()) {
             return SummaryState.NoData(if (isPaired()) NoDataReason.NotSynced else NoDataReason.NotPaired)
         }
-        val json = ringCore.summaryJson(dbPath, timeZone.offsetHoursAt(clock.now()))
-        return withContext(dispatcher) { decode(json, demo) }
+        val now = clock.now()
+        val person = userDetails()?.personIn(now.toLocalDateTime(timeZone).year)
+        val json = ringCore.summaryJson(dbPath, timeZone.offsetHoursAt(now), person)
+        return withContext(dispatcher) { decode(json, demo, person) }
     }
 
     /** Heavy: every night has about a thousand stage epochs. Call it on [dispatcher]. */
-    private fun decode(json: String, demo: Boolean): SummaryState {
+    private fun decode(json: String, demo: Boolean, person: Person?): SummaryState {
         val dto = try {
             JsonFormat.decodeFromString<SummaryDto>(json)
         } catch (_: IllegalArgumentException) { // SerializationException is an IllegalArgumentException
             // A fixed message: kotlinx messages quote the JSON input, which is health data.
             return SummaryState.Failed(RingError.Query(DECODE_FAILED))
         }
-        val error = dto.error ?: return SummaryState.Ready(dto.toDomain(), demo)
+        val error = dto.error ?: return SummaryState.Ready(dto.toDomain(person), demo)
         return if (error.startsWith(NO_DECODED_EVENTS)) {
             SummaryState.NoData(NoDataReason.NotSynced)
         } else {

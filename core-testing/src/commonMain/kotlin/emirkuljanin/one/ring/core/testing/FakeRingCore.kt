@@ -5,6 +5,7 @@ import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
+import emirkuljanin.one.ring.core.domain.model.Person
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -33,6 +34,10 @@ class FakeRingCore(
     /** Every `summaryJson` call as (dbPath, tzOffsetHours). */
     val summaryCalls = mutableListOf<Pair<String, Double>>()
 
+    /** Who the last `summaryJson` call was for. */
+    var lastPerson: Person? = null
+        private set
+
     /** Every `hourlyHrJson` call as (dbPath, tzOffsetHours, days). */
     val hourlyHrCalls = mutableListOf<Triple<String, Double, Int>>()
 
@@ -56,8 +61,9 @@ class FakeRingCore(
         return version
     }
 
-    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String {
+    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double, person: Person?): String {
         summaryCalls += dbPath to tzOffsetHours
+        lastPerson = person
         return summary
     }
 

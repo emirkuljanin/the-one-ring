@@ -17,6 +17,43 @@ pub fn rmssd(ibi_ms: Vec<u16>) -> f64 {
     oura_analysis::ported::hrv::rmssd(&ibi_ms).unwrap_or(-1.0)
 }
 
+/// Resting calories depend on it (upstream's Schofield formula).
+#[derive(Clone, Copy, uniffi::Enum)]
+pub enum Sex {
+    Female,
+    Male,
+    /// The average of the two formulas.
+    Unspecified,
+}
+
+/// Who the calories are for. No `Debug`, so it can't end up in a log.
+#[derive(uniffi::Record)]
+pub struct Person {
+    pub sex: Sex,
+    pub age_years: f64,
+    pub weight_kg: f64,
+}
+
+/// Upstream reads the person from a `profile.json` next to the database. Without one, it assumes a
+/// default person. This is a local file: nothing is sent to the ring.
+fn use_person(db: &std::path::Path, person: Option<&Person>) -> Result<(), String> {
+    let Some(person) = person else {
+        return match std::fs::remove_file(oura_summary::profile_path(db)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        };
+    };
+    let sex = match person.sex {
+        Sex::Female => "F",
+        Sex::Male => "M",
+        Sex::Unspecified => "O",
+    };
+    let profile = json!({ "sex": sex, "age": person.age_years, "weight_kg": person.weight_kg });
+    oura_summary::write_profile(db, &profile)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// The full dashboard summary (oura-summary's `build_summary`) computed from the DB.
 /// `tz_offset_hours` is hours from UTC and may be fractional (e.g. 5.5).
 ///
@@ -25,13 +62,14 @@ pub fn rmssd(ibi_ms: Vec<u16>) -> f64 {
 /// that need a torch model are null, because `NoModelRunner` is used: the
 /// cardiovascular-age model, activity-session classification and the ML stager. The
 /// field map is in docs/data-model.md.
+///
+/// `person` is who the calories are for. The answer's `profile` says whose details were really
+/// used, so a failed write below can't pass someone else's calories off as theirs.
 #[uniffi::export]
-pub fn summary_json(db_path: String, tz_offset_hours: f64) -> String {
-    match oura_summary::build_summary(
-        std::path::Path::new(&db_path),
-        tz_offset_hours,
-        &oura_summary::NoModelRunner,
-    ) {
+pub fn summary_json(db_path: String, tz_offset_hours: f64, person: Option<Person>) -> String {
+    let db = std::path::Path::new(&db_path);
+    let _ = use_person(db, person.as_ref());
+    match oura_summary::build_summary(db, tz_offset_hours, &oura_summary::NoModelRunner) {
         Ok(v) => v.to_string(),
         Err(e) => json!({ "error": e.to_string() }).to_string(),
     }
@@ -270,11 +308,32 @@ mod tests {
     fn summary_of_an_empty_database_is_json() {
         let db = temp_db("summary");
         drop(Store::open(db.to_str().unwrap()).unwrap());
-        let out = summary_json(db.to_str().unwrap().into(), 0.0);
+        let out = summary_json(db.to_str().unwrap().into(), 0.0, None);
         assert!(
             serde_json::from_str::<serde_json::Value>(&out).is_ok(),
             "{out}"
         );
+    }
+
+    #[test]
+    fn the_person_is_used_and_forgotten_again() {
+        let db = temp_db("person");
+        use_person(
+            &db,
+            Some(&Person {
+                sex: Sex::Female,
+                age_years: 41.0,
+                weight_kg: 62.5,
+            }),
+        )
+        .unwrap();
+        let used = oura_summary::read_profile(&db);
+        assert_eq!((used.sex, used.age, used.weight_kg), ('F', 41.0, 62.5));
+
+        use_person(&db, None).unwrap();
+        use_person(&db, None).unwrap(); // nothing left to remove
+        assert!(!oura_summary::profile_path(&db).exists());
+        assert_eq!(oura_summary::read_profile(&db).weight_kg, 75.0);
     }
 
     #[test]

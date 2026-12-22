@@ -7,7 +7,7 @@ package emirkuljanin.one.ring.core.platform
  * - iOS: `MainViewController` builds it from Application Support and Caches.
  *
  * @property dbPath the Rust-owned SQLite database (`ring.db`). Kotlin never opens it.
- * @property settingsDir the directory for DataStore files (`PairedRingStore`, `SyncStatusStore`).
+ * @property settingsDir the directory for DataStore files (`PairedRingStore`, `SyncStatusStore`, `UserDetailsStore`).
  * @property cacheDir the directory for temporary files (for example a data export before it's saved).
  */
 data class AppPaths(

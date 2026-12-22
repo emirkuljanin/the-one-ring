@@ -5,6 +5,7 @@ import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
+import emirkuljanin.one.ring.core.domain.model.Person
 
 /**
  * Picks the [real] or the [demo] core on every call, so the Device screen's "Demo data" switch works
@@ -19,8 +20,8 @@ class SwitchingRingCore(
 
     override suspend fun coreVersion(): String = current().coreVersion()
 
-    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
-        current().summaryJson(dbPath, tzOffsetHours)
+    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double, person: Person?): String =
+        current().summaryJson(dbPath, tzOffsetHours, person)
 
     override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =
         current().hourlyHrJson(dbPath, tzOffsetHours, days)

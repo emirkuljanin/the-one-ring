@@ -41,6 +41,7 @@ The One Ring syncs an Oura Ring 5 directly over Bluetooth LE, with no Oura cloud
 | BLE byte transport | `core/src/androidMain/.../ble`, `core/src/iosMain/.../ble` |
 | Key storage | `KeyVault` implementations in androidMain and iosMain |
 | Paired ring identity, settings | `core/.../settings/PairedRingStore` (DataStore) |
+| Your details (weight, birth year, sex) | `core/.../settings/UserDetailsStore` (DataStore) |
 | Sync orchestration | `core/.../data/SyncCoordinator` (app-scoped) |
 | Activity-bound seams (permissions, file export, FLAG_SECURE) | `:androidApp` |
 | Test fakes and synthetic data | `:core-testing` |

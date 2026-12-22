@@ -13,6 +13,7 @@ The repo is **public**. Treat everything committed as published.
 | Ring auth key | `KeyVault` only (display rules: `ring-safety` skill) | git, logs, DB, files, analytics, crash reports, ViewModel state |
 | Ring DB (`ring.db`) | App-private files dir (`AppPaths.dbPath`) | git, Auto Backup, shared storage. It leaves the device only through a user-initiated **data export** |
 | Serial, peripheral ID (MAC/UUID) | `PairedRingStore` (DataStore), memory | Unredacted logs, screenshots, issues. Show the serial as its last 4 characters only |
+| Weight, birth year, sex | `UserDetailsStore` (DataStore), and `profile.json` next to the DB, written by the bridge (ADR 0009) | git, logs (the classes print redacted), the ring, the data export |
 | Real metrics or screenshots | The owner's phone | git (`docs/images/` is synthetic or demo only) |
 
 ## Storage implementations

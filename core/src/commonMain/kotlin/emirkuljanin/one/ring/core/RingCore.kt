@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.core
 
 import emirkuljanin.one.ring.core.ble.ConnectedRing
+import emirkuljanin.one.ring.core.domain.model.Person
 
 /**
  * The app's only door into the Rust core. Everything above `:core` (repositories,
@@ -19,10 +20,11 @@ interface RingCore {
 
     /**
      * The dashboard summary JSON for the database at [dbPath] (docs/data-model.md).
-     * [tzOffsetHours] is hours from UTC and may be fractional. It never throws: failures come
-     * back as `{"error": "…"}`, and the repository maps them.
+     * [tzOffsetHours] is hours from UTC and may be fractional. [person] is who the calories are for: null
+     * means upstream's default person. It never throws: failures come back as `{"error": "…"}`, and the
+     * repository maps them.
      */
-    suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String
+    suspend fun summaryJson(dbPath: String, tzOffsetHours: Double, person: Person?): String
 
     /**
      * Heart rate per hour of the local clock (docs/data-model.md → Other queries), for the last [days] days

@@ -6,6 +6,7 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
+import emirkuljanin.one.ring.core.domain.model.Person
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -35,9 +36,9 @@ class DemoRingCore(
 ) : RingCore {
     override suspend fun coreVersion(): String = real.coreVersion()
 
-    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String {
+    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double, person: Person?): String {
         val now = clock.now().toLocalDateTime(timeZone)
-        return SyntheticSummary.json(today = now.date, timeZone = timeZone, now = now.time)
+        return SyntheticSummary.json(now, timeZone, person = person)
     }
 
     override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =

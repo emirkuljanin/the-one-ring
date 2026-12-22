@@ -73,7 +73,7 @@ Features often depend on work that isn't built yet. [`status.md`](status.md) lis
 | **Heart** | Resting HR (lowest overnight HR) and HRV (overnight RMSSD): 30-night line, 14-night median baseline band, last value vs baseline. Today's hourly HR bars from `hourly_hr_json` | "HR trend" = 30-night resting-HR line with the baseline band |
 | **SpO2** | Last night's average SpO2 and overnight curve, plus a 30-night trend with a baseline band. If SpO2 measurement is off, an explainer instead of an empty chart | "SpO2 graph" = the overnight curve |
 | **Activity** | Today's steps, active and total kcal, distance; a 14-day steps bar chart; the activity profile as movement by the hour. Any of the 14 days can be picked. The screen says that everything is estimated, and for whom the calories are | "steps graph" = the 14-day bars |
-| **Device** | Ring serial (redacted to its last 4), firmware, **battery** (last value recorded at sync, its age and the history chart), last sync, event counts, sync button and progress, the Demo data toggle, data export, key backup/import, Diagnostics | "battery" = the last synced reading |
+| **Device** | Ring serial (redacted to its last 4), firmware, **battery** (last value recorded at sync, its age and the history chart), last sync, event counts, sync button and progress, the Demo data toggle, data export, key backup/import, your details, Diagnostics | "battery" = the last synced reading |
 
 Every window is in **nights** keyed by **wake date** (one main sleep per wake date, see `docs/data-model.md`).
 - **Except activity:** its windows are calendar days, local midnight to midnight.
@@ -116,6 +116,14 @@ Defaults:
 
 ## Diagnostics: "Test connection" (Device → Diagnostics)
 Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no pairing**), then disconnect. It's safe on any ring, including one still provisioned to the official app: the expected result there is the link dropping or `BondRequired`, and nothing changes on the ring. Agents may run it on the owner's phone when AGENTS.md "Hardware state" says the phone is attached.
+
+## Your details (Device → "Your details")
+Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for the calories (ADR 0009). All three are needed to save.
+- "Prefer not to say" uses the average of upstream's two formulas.
+- The age is the one reached this year. Height isn't asked: nothing we show uses it.
+- Saving or removing loads the summary again, so Activity and Today change at once. They say "for a man of 75 kg" until details are saved, and always that everything is estimated.
+- Removing doesn't ask again: typing them in takes a few seconds.
+- In demo mode the made-up calories follow the weight only.
 
 ## Feature defaults
 - **Battery:** read the value the ring logged, which `summary_json.device.battery_*` returns after a sync. Don't send a live battery command: that would be a new ring interaction.

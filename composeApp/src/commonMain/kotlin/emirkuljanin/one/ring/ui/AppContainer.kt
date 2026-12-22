@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -111,6 +112,7 @@ class AppContainer(
         clock = clock,
         timeZone = timeZone,
         isPaired = { settings.pairedRing.read().ring != null },
+        userDetails = { settings.userDetails.details.first() },
     )
 
     val heartRateRepository: HeartRateRepository =
@@ -153,12 +155,14 @@ class AppContainer(
     )
 
     init {
-        // The first load, and a new one when the data source or the linked ring changes. Screens only observe it.
+        // The first load, and a new one when the data source, the linked ring or the user's details change.
+        // Screens only observe it.
         appScope.launch {
             combine(
                 demoMode.filterNotNull(),
                 settings.pairedRing.settings.map { it.ring?.serial },
-            ) { demo, serial -> demo to serial }
+                settings.userDetails.details,
+            ) { demo, serial, details -> Triple(demo, serial, details) }
                 .distinctUntilChanged()
                 .collect { summaryRepository.refresh() }
         }

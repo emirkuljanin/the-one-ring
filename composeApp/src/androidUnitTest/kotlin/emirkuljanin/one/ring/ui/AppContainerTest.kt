@@ -4,8 +4,11 @@ import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.demo.awaitKnown
+import emirkuljanin.one.ring.core.domain.model.Person
+import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.settings.UserDetails
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
@@ -17,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -93,9 +97,9 @@ class AppContainerTest {
         var loads = 0
         val fake = FakeRingCore(summary = syntheticSummaryJson(nights = 3))
         val counting = object : RingCore by fake {
-            override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String {
+            override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double, person: Person?): String {
                 loads++
-                return fake.summaryJson(dbPath, tzOffsetHours)
+                return fake.summaryJson(dbPath, tzOffsetHours, person)
             }
         }
 
@@ -104,6 +108,21 @@ class AppContainerTest {
         delay(300) // long enough for a second load to start
 
         assertEquals(1, loads)
+        container.stop()
+    }
+
+    /** From the form to the calories: the summary loads again by itself. */
+    @Test
+    fun savingDetailsMakesTheCaloriesTheUsers() = runBlocking {
+        val container = UiTestSupport.demoContainer()
+        container.summaryRepository.state.first { it is SummaryState.Ready }
+
+        container.settings.userDetails.save(UserDetails(Sex.Female, birthYear = 1985, weightKg = 62.5))
+
+        val mine = withTimeout(10_000) {
+            container.summaryRepository.state.first { it is SummaryState.Ready && it.summary.caloriesFor != null }
+        }
+        assertEquals(Person(Sex.Female, 41, 62.5), (mine as SummaryState.Ready).summary.caloriesFor)
         container.stop()
     }
 }

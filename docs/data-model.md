@@ -28,20 +28,22 @@ Field names below were checked against that rev. **When you use a field not list
 - **Time zone:** pass `tzOffsetHours: Double` (fractional allowed) from `TimeZone.currentSystemDefault().offsetAt(clock.now())`. Inject the `Clock` and `TimeZone` into the repository so tests can fix them.
 - **A "day" is a wake date** (`wake_ymd`, `"YYYY-MM-DD"`). Several sleeps (naps) can share one wake date. The **main sleep** for a wake date is the longest one with `in_bed_h >= 3.0`, which is upstream's `MIN_BASELINE_SLEEP_DS` = 3 h. Day-level metrics come from the main sleep. **Exception:** activity (`activity_daily`, `activity_profile`) is keyed by calendar date.
 
-## `summary_json(dbPath, tzOffsetHours)`: top-level keys
+## `summary_json(dbPath, tzOffsetHours, person)`: top-level keys
+`person` (sex, age, weight) is who the calories are for; null means upstream's default person (ADR 0009).
 
 | Key | Type | Use |
 |---|---|---|
 | `nights` | array of Night (below), oldest → newest | Sleep, Heart, SpO2, Today |
 | `device` | Device object (below) | Device screen, battery |
-| `activity_daily` | object keyed by **calendar** date (local midnight to midnight, not a wake date) → `{ steps, active_kcal, total_kcal, distance_m }` | Activity, Today. **All estimates** from movement intensity (MET per minute): 105 steps a minute from 2.5 MET, 150 from 7 MET, rounded to 100; distance = steps × 0.762 m; active kcal = MET above rest × weight. `total_kcal` adds the resting calories of a whole day, also for today. Weight, age and sex come from a `profile.json` next to the database, which this app doesn't write yet, so upstream uses a 30-year-old man of 75 kg: say so next to the calories |
+| `activity_daily` | object keyed by **calendar** date (local midnight to midnight, not a wake date) → `{ steps, active_kcal, total_kcal, distance_m }` | Activity, Today. **All estimates** from movement intensity (MET per minute): 105 steps a minute from 2.5 MET, 150 from 7 MET, rounded to 100; distance = steps × 0.762 m; active kcal = MET above rest × weight. `total_kcal` adds the resting calories of a whole day, also for today. Weight, age and sex come from `person`. Without it, upstream uses a 30-year-old man of 75 kg: say so next to the calories |
 | `activity_profile` | object keyed by calendar date → 96 numbers | Activity: average MET above rest per quarter-hour. **0 also means "no data"** (ring not worn, or later than now) |
 | `activity` | array of sessions | Always empty here: classifying them needs a model we don't ship |
 | `sleep_debt` | `{ need_h, valid_days, window_days, … }` | `need_h` = personal sleep need in hours, the default target for asleep-time sub-scores (docs/scores.md) |
 | `vitals` | `{ hrv: Trend, rhr: Trend, hr: { latest, date, hm, at_unix } }` | Latest HR. **`vitals.*.series` has no dates**, so build trends from `nights[]` instead |
 | `digest`, `symptoms`, `illness`, `cardio`, `fitness` | upstream interpretations | Diagnostics only, labelled "upstream reference" ([product.md](product.md#scores)) |
 | `generated_at` | double, unix s, the "now" the summary was computed at | Battery age (`product.md`), and staleness of a cached summary |
-| `tz`, `clock`, `profile` | metadata | Diagnostics |
+| `profile` | `{ sex: "F"\|"M"\|"O", age, height_m, weight_kg, ring_size }` | Who the calories were really made for. Only call them the user's when it matches `person` |
+| `tz`, `clock` | metadata | Diagnostics |
 
 ### Night (`nights[i]`)
 
@@ -107,10 +109,11 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 
 | JSON | DTO | Domain model | Status |
 |---|---|---|---|
-| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`) | built (phase 2, step 1) |
+| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile`, `profile` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`, `caloriesFor`) | built (phase 2, step 1) |
 | `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix` | `Night` (`hypnogram`, `stageMinutes`) | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
 | `nights[].series_t` | `NightSeriesDto`: `spo2` | `Night.spo2Curve` (`TimedValue`; `stretches()` splits it at gaps) | built |
 | `device`, `device.measuring[]` | `DeviceDto`: `measuring`; `MeasuringDto`: `feature`, `on` | `Summary.spo2MeasurementOn` | built (SpO2 only) |
+| `profile` | `ProfileDto`: `sex`, `age`, `weight_kg` | `Summary.caloriesFor`: the `Person` asked for, or null when upstream used its default | built |
 | `activity_daily[date]` | `ActivityDayDto`: `steps`, `active_kcal`, `total_kcal`, `distance_m` | `ActivityDay` (with `intensityByHour` from `activity_profile`: the average of four quarter-hours) | built |
 | `hourly_hr_json` | `HourlyHrDto`: `error`, `hours`; `HourDto`: `ymd`, `hour`, `low`, `high`, `median` | `HourHeartRate` | built |

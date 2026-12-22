@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.domain.model.Sex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -99,6 +100,28 @@ class SettingsStoresTest {
         store.save(repaired, keyNeedsBackup = false)
 
         assertEquals(repaired, store.read().ring)
+    }
+
+    @Test
+    fun userDetailsAreKeptUntilTheyAreCleared() = runTest {
+        val store = DataStoreUserDetailsStore(MemoryDataStore())
+        assertNull(store.read())
+
+        val details = UserDetails(Sex.Unspecified, birthYear = 1985, weightKg = 72.5)
+        store.save(details)
+        assertEquals(details, store.read())
+        assertEquals(details, store.details.first())
+
+        store.clear()
+        assertNull(store.read())
+    }
+
+    @Test
+    fun userDetailsPrintNothingPersonal() {
+        val details = UserDetails(Sex.Female, birthYear = 1985, weightKg = 72.5)
+
+        assertEquals("UserDetails(redacted)", "$details")
+        assertEquals("Person(redacted)", "${details.personIn(2026)}")
     }
 
     @Test

@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.core.testing
 
+import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.ConnectionTestResult
 import emirkuljanin.one.ring.core.data.ConnectionTester
 import emirkuljanin.one.ring.core.data.SyncCoordinator
@@ -14,6 +15,8 @@ import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.core.settings.SyncRecord
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
+import emirkuljanin.one.ring.core.settings.UserDetails
+import emirkuljanin.one.ring.core.settings.UserDetailsStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +60,29 @@ class FakePairedRingStore(
 
     override suspend fun setDemoOverride(on: Boolean?) {
         settings.update { it.copy(demoOverride = on) }
+    }
+}
+
+/** In-memory [UserDetailsStore]. [problem] makes every one-off read and write fail. */
+class FakeUserDetailsStore(
+    initial: UserDetails? = null,
+    var problem: RingError? = null,
+) : UserDetailsStore {
+    override val details = MutableStateFlow(initial)
+
+    override suspend fun read(): UserDetails? {
+        problem?.let { throw it }
+        return details.value
+    }
+
+    override suspend fun save(details: UserDetails) {
+        problem?.let { throw it }
+        this.details.value = details
+    }
+
+    override suspend fun clear() {
+        problem?.let { throw it }
+        details.value = null
     }
 }
 

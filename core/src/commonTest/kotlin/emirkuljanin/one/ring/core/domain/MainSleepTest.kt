@@ -1,11 +1,10 @@
 package emirkuljanin.one.ring.core.domain
 
-import emirkuljanin.one.ring.core.demo.SyntheticSummary
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.selectMainSleeps
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
+import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -33,9 +32,9 @@ class MainSleepTest {
 
     @Test
     fun syntheticSummaryIsDeterministic() {
-        val a = SyntheticSummary.json(FIXTURE_TODAY, TimeZone.UTC, nights = 20, seed = 7)
-        val b = SyntheticSummary.json(FIXTURE_TODAY, TimeZone.UTC, nights = 20, seed = 7)
-        val c = SyntheticSummary.json(FIXTURE_TODAY, TimeZone.UTC, nights = 20, seed = 8)
+        val a = syntheticSummaryJson(nights = 20, seed = 7)
+        val b = syntheticSummaryJson(nights = 20, seed = 7)
+        val c = syntheticSummaryJson(nights = 20, seed = 8)
         assertEquals(a, b)
         assertTrue(a != c)
     }

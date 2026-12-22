@@ -6,12 +6,16 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
+import emirkuljanin.one.ring.core.domain.model.Person
+import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.ffi.bindings.InternalException
 import emirkuljanin.one.ring.core.ffi.bindings.SyncException
 import emirkuljanin.one.ring.core.ffi.bindings.SyncProgressListener
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import emirkuljanin.one.ring.core.ffi.bindings.Person as FfiPerson
+import emirkuljanin.one.ring.core.ffi.bindings.Sex as FfiSex
 import emirkuljanin.one.ring.core.ffi.bindings.coreVersion as ffiCoreVersion
 import emirkuljanin.one.ring.core.ffi.bindings.hourlyHrJson as ffiHourlyHrJson
 import emirkuljanin.one.ring.core.ffi.bindings.isValidKeyHex as ffiIsValidKeyHex
@@ -31,8 +35,8 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
     override suspend fun coreVersion(): String = call { ffiCoreVersion() }
 
     // The JSON queries never throw: a panic comes back as an error body, like any query failure.
-    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
-        query { ffiSummaryJson(dbPath, tzOffsetHours) }
+    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double, person: Person?): String =
+        query { ffiSummaryJson(dbPath, tzOffsetHours, person?.toBinding()) }
 
     override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =
         query { ffiHourlyHrJson(dbPath, tzOffsetHours, days.toUInt()) }
@@ -87,6 +91,16 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
             )
         }
     }
+
+    private fun Person.toBinding() = FfiPerson(
+        sex = when (sex) {
+            Sex.Female -> FfiSex.FEMALE
+            Sex.Male -> FfiSex.MALE
+            Sex.Unspecified -> FfiSex.UNSPECIFIED
+        },
+        ageYears = ageYears.toDouble(),
+        weightKg = weightKg,
+    )
 
     /** A plain FFI call off the main thread; a Rust panic becomes [RingError.Internal]. */
     private suspend fun <T> call(block: () -> T): T = withContext(dispatcher) {

@@ -1,10 +1,13 @@
 package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.data.dto.NightDto
+import emirkuljanin.one.ring.core.data.dto.ProfileDto
 import emirkuljanin.one.ring.core.data.dto.SummaryDto
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
 import emirkuljanin.one.ring.core.domain.model.Hypnogram
 import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.core.domain.model.Person
+import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.core.domain.model.StageMinutes
 import emirkuljanin.one.ring.core.domain.model.Summary
@@ -15,14 +18,30 @@ import kotlin.math.roundToLong
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** DTO to domain. Nights without a parseable wake date are dropped, because they can't be placed on a day. */
+/**
+ * DTO to domain. Nights without a parseable wake date are dropped, because they can't be placed on a day.
+ *
+ * @param person who the calories were asked for. They only count as theirs when upstream says it used them.
+ */
 @OptIn(ExperimentalTime::class)
-internal fun SummaryDto.toDomain(): Summary = Summary(
+internal fun SummaryDto.toDomain(person: Person? = null): Summary = Summary(
     nights = nights.orEmpty().mapNotNull { it.toDomain() }.sortedBy { it.startUnixS ?: 0 },
     generatedAt = generatedAt?.let { Instant.fromEpochMilliseconds((it * MILLIS_PER_SECOND).toLong()) },
     spo2MeasurementOn = device?.measuring?.firstOrNull { it.feature == SPO2_FEATURE }?.on,
     activityDays = activityDays(),
+    caloriesFor = person?.takeIf { profile?.isFor(it) == true },
 )
+
+private fun ProfileDto.isFor(person: Person): Boolean =
+    sex == person.sex.code && age == person.ageYears.toDouble() && weightKg == person.weightKg
+
+/** Upstream's code. */
+internal val Sex.code: String
+    get() = when (this) {
+        Sex.Female -> "F"
+        Sex.Male -> "M"
+        Sex.Unspecified -> "O"
+    }
 
 /** Days without a parseable date are dropped. */
 private fun SummaryDto.activityDays(): List<ActivityDay> = activityDaily.orEmpty().mapNotNull { (key, day) ->

@@ -3,14 +3,18 @@ package emirkuljanin.one.ring.core.data
 import emirkuljanin.one.ring.core.data.dto.SummaryDto
 import emirkuljanin.one.ring.core.demo.SyntheticSummary
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.domain.model.Person
+import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ActivityDataTest {
@@ -48,8 +52,31 @@ class ActivityDataTest {
     }
 
     @Test
+    fun theCaloriesAreOnlyTheUsersWhenTheCoreUsedTheirDetails() {
+        val me = Person(Sex.Female, ageYears = 41, weightKg = 62.5)
+        fun caloriesFor(profile: String) =
+            JsonFormat.decodeFromString<SummaryDto>("""{"profile":$profile}""").toDomain(me).caloriesFor
+
+        assertEquals(me, caloriesFor("""{"sex":"F","age":41.0,"weight_kg":62.5,"height_m":1.78}"""))
+        assertNull(caloriesFor("""{"sex":"M","age":30.0,"weight_kg":75.0}"""), "upstream used its default")
+        assertNull(caloriesFor("null"))
+    }
+
+    @Test
+    fun demoCaloriesFollowTheWeight() {
+        fun lastDay(person: Person?) = summary(
+            SyntheticSummary.json(LocalDateTime(FIXTURE_TODAY, LocalTime(22, 0)), TimeZone.UTC, person = person),
+        ).activityDays.last()
+
+        val heavier = lastDay(Person(Sex.Male, ageYears = 30, weightKg = 100.0))
+        assertTrue(heavier.activeKcal!! > lastDay(null).activeKcal!!)
+        assertEquals(lastDay(null).steps, heavier.steps)
+    }
+
+    @Test
     fun demoDaysEndNow() {
-        fun days(now: LocalTime) = summary(SyntheticSummary.json(FIXTURE_TODAY, TimeZone.UTC, now = now)).activityDays
+        fun days(now: LocalTime) =
+            summary(SyntheticSummary.json(LocalDateTime(FIXTURE_TODAY, now), TimeZone.UTC)).activityDays
 
         val morning = days(LocalTime(9, 0))
         assertEquals(58, morning.size, "60 days without the two missing ones")

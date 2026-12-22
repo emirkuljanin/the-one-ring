@@ -3,8 +3,11 @@ package emirkuljanin.one.ring.core.data
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.domain.model.Hypnogram
+import emirkuljanin.one.ring.core.domain.model.Person
+import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.core.domain.model.StageMinutes
+import emirkuljanin.one.ring.core.settings.UserDetails
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
@@ -39,6 +42,7 @@ class SummaryRepositoryTest {
     }
 
     private var paired = false
+    private var details: UserDetails? = null
     private val demoMode = MutableStateFlow<Boolean?>(false)
 
     private fun repo(core: RingCore, dbExists: Boolean = true, timeZone: TimeZone = zone) = DefaultSummaryRepository(
@@ -49,6 +53,7 @@ class SummaryRepositoryTest {
         clock = fixedClock,
         timeZone = timeZone,
         isPaired = { paired },
+        userDetails = { details },
         dispatcher = Dispatchers.Unconfined,
     )
 
@@ -63,6 +68,17 @@ class SummaryRepositoryTest {
         assertEquals(29, summary.mainSleeps.size, "30 nights minus the generated gap 17 days ago")
         assertEquals(FIXTURE_TODAY, summary.lastNight?.wakeDate)
         assertTrue(summary.nights.size > summary.mainSleeps.size, "naps are kept but aren't main sleeps")
+    }
+
+    @Test
+    fun asksForTheUsersCaloriesOnceTheirDetailsAreKnown() = runTest {
+        val core = FakeRingCore()
+        repo(core).refresh()
+        assertEquals(null, core.lastPerson)
+
+        details = UserDetails(Sex.Female, birthYear = 1985, weightKg = 62.5)
+        repo(core).refresh()
+        assertEquals(Person(Sex.Female, ageYears = 41, weightKg = 62.5), core.lastPerson)
     }
 
     @Test
@@ -121,9 +137,9 @@ class SummaryRepositoryTest {
         val gate = CompletableDeferred<Unit>()
         val fake = FakeRingCore(summary = syntheticSummaryJson(nights = 5))
         val slow = object : RingCore by fake {
-            override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String {
+            override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double, person: Person?): String {
                 gate.await()
-                return fake.summaryJson(dbPath, tzOffsetHours)
+                return fake.summaryJson(dbPath, tzOffsetHours, person)
             }
         }
         val repository = repo(slow, dbExists = false)

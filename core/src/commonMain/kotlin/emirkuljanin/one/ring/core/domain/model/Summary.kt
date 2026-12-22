@@ -21,6 +21,8 @@ data class Summary(
     val spo2MeasurementOn: Boolean? = null,
     /** Oldest first. Days without data are missing. */
     val activityDays: List<ActivityDay> = emptyList(),
+    /** Who the calories are for: the user, or null for upstream's default person, a man of 30 and 75 kg. */
+    val caloriesFor: Person? = null,
 ) {
     /** One main sleep per wake date, oldest first (docs/scores.md → Main sleep). */
     val mainSleeps: List<Night> by lazy { selectMainSleeps(nights) }
