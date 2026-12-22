@@ -8,8 +8,8 @@ import emirkuljanin.one.ring.core.data.ImportKeyResult
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
+import emirkuljanin.one.ring.ui.bluetooth.connectProblem
 import emirkuljanin.one.ring.ui.bluetooth.problem
-import emirkuljanin.one.ring.ui.pairing.findProblem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +44,7 @@ class KeyImportViewModel(
                 is ImportKeyResult.Imported -> KeyImportUiState.Done(result.serialTail)
                 ImportKeyResult.InvalidKey -> KeyImportUiState.Form(INVALID_KEY)
                 ImportKeyResult.NeedsReplace -> KeyImportUiState.Form(askReplace = true)
+                ImportKeyResult.Busy -> KeyImportUiState.Form(RING_BUSY)
                 is ImportKeyResult.Failed -> KeyImportUiState.Form("Couldn't save the key on this phone: try again")
             }
         }
@@ -61,7 +62,7 @@ class KeyImportViewModel(
             is FindRingResult.Found -> return result.ring
             FindRingResult.Busy -> RING_BUSY
             FindRingResult.Demo -> "Turn off demo data first"
-            is FindRingResult.Failed -> findProblem(result.error)
+            is FindRingResult.Failed -> connectProblem(result.error)
         }
         _state.value = KeyImportUiState.Form(reason)
         return null

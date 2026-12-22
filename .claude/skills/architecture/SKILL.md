@@ -43,7 +43,7 @@ emirkuljanin.one.ring.core
    - **Needs an `Activity`** (`ActivityResultLauncher`, window flags, SAF): `:androidApp`. Examples:
      - `BlePermissions`: `suspend fun ensureGranted(): PermissionResult` (see ble-transport)
      - `FileExporter`: `suspend fun save(tempPath, suggestedName): ExportOutcome`
-     - `SecureScreen`: `setSecure(on)`, which toggles FLAG_SECURE, and `copySecret(secret)`
+     - `SecureScreen`: `protect()` and `release()` (counted, FLAG_SECURE), and `copySecret(secret)`
 
      The Activity registers its launchers in `onCreate` and attaches itself to an `ActivitySeams` holder, which the container hands out. If the Activity is recreated mid-request (rotation), the new Activity re-attaches, and the pending `CompletableDeferred` completes from the new launcher. On process death the request is lost: return `Cancelled`.
    - **Android framework services** (WorkManager scheduling and workers, notification channels) live in `:androidApp`, even though they only need a `Context`.

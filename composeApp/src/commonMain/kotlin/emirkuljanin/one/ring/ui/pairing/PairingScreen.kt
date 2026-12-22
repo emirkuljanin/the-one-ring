@@ -79,6 +79,8 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
     ) {
         Text("Pair ring", style = MaterialTheme.typography.headlineMedium)
         when (state) {
+            PairingUiState.Starting -> Unit
+
             PairingUiState.DemoData -> {
                 BodyText("Turn off demo data to pair: pairing needs your real ring.")
                 Button(onClick = actions.onTurnOffDemo) { Text("Turn off demo data") }
@@ -102,12 +104,12 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
             }
 
             PairingUiState.BackUpKey -> {
-                BodyText("Your ring is paired. One last step: back up its key.")
+                BodyText("One more step: back up your ring's key. It's only on this phone until you do.")
                 keyCard()
             }
 
             PairingUiState.Done -> {
-                BodyText("All done. Your ring now syncs with this phone.")
+                BodyText("The key is backed up. Sync to check that your ring works with this phone.")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = actions.onSyncNow) { Text("Sync now") }
                     OutlinedButton(onClick = actions.onClose) { Text("Later") }

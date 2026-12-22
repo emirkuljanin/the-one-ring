@@ -8,6 +8,7 @@ import emirkuljanin.one.ring.core.ble.RingTarget
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.ble.toRingError
 import emirkuljanin.one.ring.core.demo.DemoConnectedRing
+import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -65,7 +67,7 @@ class DefaultSyncCoordinator(
     private val pairedRingStore: PairedRingStore,
     private val statusStore: SyncStatusStore,
     private val dbPath: String,
-    private val demoMode: StateFlow<Boolean>,
+    private val demoMode: StateFlow<Boolean?>,
     private val databaseExists: () -> Boolean,
     private val clock: Clock,
     private val scope: CoroutineScope,
@@ -80,13 +82,13 @@ class DefaultSyncCoordinator(
     init {
         // Runs once at the start, and again when "Demo data" is switched: the last sync and its result
         // belong to one data source.
-        var source = demoMode.value
+        var source: Boolean? = null
         scope.launch {
-            demoMode.collectLatest { demo ->
-                if (demo != source) {
-                    source = demo
+            demoMode.filterNotNull().collectLatest { demo ->
+                if (source != null && demo != source) {
                     _state.update { it.copy(lastOutcome = null, lastSyncAt = null) }
                 }
+                source = demo
                 quietly { loadLastSyncAt() }
             }
         }
@@ -118,11 +120,11 @@ class DefaultSyncCoordinator(
      */
     @Suppress("TooGenericExceptionCaught") // the last line of defence: DataStore IO, platform runtime errors
     private suspend fun runSync(trigger: SyncTrigger): SyncOutcome {
-        val startedInDemo = demoMode.value
+        val startedInDemo = demoMode.awaitKnown()
         var outcome: SyncOutcome? = null
         try {
             outcome = try {
-                attempt(trigger)
+                attempt(trigger, startedInDemo)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -154,8 +156,8 @@ class DefaultSyncCoordinator(
     private suspend fun record(trigger: SyncTrigger, outcome: SyncOutcome) =
         quietly { statusStore.record(SyncRecord(clock.now(), trigger.name, outcome.describe())) }
 
-    private suspend fun attempt(trigger: SyncTrigger): SyncOutcome =
-        if (demoMode.value) demoSync(trigger) else ringSync()
+    private suspend fun attempt(trigger: SyncTrigger, demo: Boolean): SyncOutcome =
+        if (demo) demoSync(trigger) else ringSync()
 
     /** Demo mode: no link, no key, no paired check. Background runs are skipped. */
     private suspend fun demoSync(trigger: SyncTrigger): SyncOutcome {
@@ -209,7 +211,7 @@ class DefaultSyncCoordinator(
     /** "Last sync" survives restarts: it comes from the database (`quick_summary_json`). */
     // Best-effort (called through `quietly`): any failure just leaves "Last sync" unknown.
     private suspend fun loadLastSyncAt() {
-        if (!demoMode.value && !databaseExists()) return
+        if (demoMode.value != true && !databaseExists()) return
         val unix = try {
             val json = JsonFormat.parseToJsonElement(ringCore.quickSummaryJson(dbPath))
             json.jsonObject["device"]?.jsonObject?.get("last_sync_unix")?.jsonPrimitive?.longOrNull

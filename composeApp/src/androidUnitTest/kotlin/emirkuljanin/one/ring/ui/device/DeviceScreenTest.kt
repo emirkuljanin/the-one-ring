@@ -1,5 +1,8 @@
 package emirkuljanin.one.ring.ui.device
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,12 +28,15 @@ import org.robolectric.annotation.GraphicsMode
 class DeviceScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun show(card: SyncCard, onSyncNow: () -> Unit = {}) {
+    private fun show(card: SyncCard, onSyncNow: () -> Unit = {}) =
+        show(DeviceUiState(isDemo = false, sync = card), DeviceActions(onSyncNow = onSyncNow))
+
+    private fun show(state: DeviceUiState, actions: DeviceActions) {
         // The spinners are indeterminate animations: freeze the clock so the golden is stable.
         compose.mainClock.autoAdvance = false
         compose.setContent {
             OneRingTheme(darkTheme = false) {
-                DeviceContent(DeviceUiState(isDemo = false, sync = card), DeviceActions(onSyncNow = onSyncNow))
+                DeviceContent(state, actions)
             }
         }
         compose.mainClock.advanceTimeBy(FRAME_MS)
@@ -50,6 +56,39 @@ class DeviceScreenTest {
 
         compose.onNodeWithText("Downloading · 120 events").assertIsDisplayed()
         compose.onNodeWithText("Sync now").assertIsNotEnabled()
+        compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+    }
+
+    @Test
+    fun aKeyWithoutABackupIsPointedOutAndDemoWaitsForTheSync() {
+        var backups = 0
+        val switched = mutableListOf<Boolean>()
+        val syncing =
+            SyncCard(
+                isSyncing = true,
+                progress = "Connecting",
+                lastSync = "Never",
+                result = null,
+                resultIsError = false,
+            )
+        var state by mutableStateOf(
+            DeviceUiState(isDemo = false, sync = syncing, ring = RingCard(serialTail = "…1234", needsBackup = true)),
+        )
+        compose.setContent {
+            OneRingTheme(darkTheme = false) {
+                DeviceContent(state, DeviceActions(onBackUpKey = { backups++ }, onDemoChange = { switched += it }))
+            }
+        }
+
+        compose.onNodeWithText("Linked to ring …1234").assertIsDisplayed()
+        compose.onNodeWithText("Your new key isn't backed up yet").assertIsDisplayed()
+        compose.onNodeWithText("Back up").performClick()
+        assertEquals(1, backups)
+        compose.onNodeWithText("Demo data").assertIsNotEnabled()
+
+        state = state.copy(sync = syncing.copy(isSyncing = false, progress = null))
+        compose.onNodeWithText("Demo data").performClick()
+        assertEquals(listOf(true), switched)
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 

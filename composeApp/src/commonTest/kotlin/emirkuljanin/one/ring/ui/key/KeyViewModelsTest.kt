@@ -5,11 +5,11 @@ import emirkuljanin.one.ring.core.data.FindRingResult
 import emirkuljanin.one.ring.core.data.ImportKeyResult
 import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.platform.PermissionResult
-import emirkuljanin.one.ring.core.security.KeyBackupReason
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
 import emirkuljanin.one.ring.core.testing.FakePairingRepository
 import emirkuljanin.one.ring.core.testing.FakeRingCore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -21,6 +21,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -49,25 +50,30 @@ class KeyViewModelsTest {
         advanceUntilIdle()
         assertEquals(KeyBackupUiState.Showing, vm.state.value)
 
-        ticket.offer(key, KeyBackupReason.OnRequest)
+        repository.needsBackup.value = true
         vm.saved()
-        assertNull(ticket.peek())
+        advanceUntilIdle()
+        assertFalse(repository.needsBackup.value)
         assertEquals(KeyBackupUiState.Saved, vm.state.value)
     }
 
     @Test
-    fun leavingHidesAReShownKeyButKeepsANewOne() = runTest(dispatcher) {
+    fun leavingHidesTheKeyAlsoWhileItLoads() = runTest(dispatcher) {
         val vm = KeyBackupViewModel(repository, ticket)
         vm.show()
         advanceUntilIdle()
-        ticket.offer(key, KeyBackupReason.OnRequest)
+        ticket.offer(key)
         vm.hide()
         assertNull(ticket.peek())
         assertEquals(KeyBackupUiState.Ask(), vm.state.value)
 
-        ticket.offer(key, KeyBackupReason.JustPaired)
+        repository.backupGate = CompletableDeferred()
+        vm.show()
+        advanceUntilIdle()
         vm.hide()
-        assertEquals(key, ticket.peek())
+        repository.backupGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(KeyBackupUiState.Ask(), vm.state.value, "coming back asks first")
     }
 
     @Test
@@ -125,6 +131,25 @@ class KeyViewModelsTest {
         assertEquals(0, permissions.requests + repository.findCalls)
     }
 
+    /** The ring already has the key being imported: a reset would throw that away. */
+    @Test
+    fun aFailedImportNeverHintsAtAReset() = runTest(dispatcher) {
+        val vm = KeyImportViewModel(repository, permissions)
+        for (error in listOf(
+            RingError.Interrupted("link dropped"),
+            RingError.Transport(RingError.Transport.Kind.BondRequired, "bond"),
+            RingError.Internal("keystore"),
+            RingError.Failed("no answer"),
+        )) {
+            repository.found = FindRingResult.Failed(error)
+            vm.import(key)
+            advanceUntilIdle()
+            val problem = assertIs<KeyImportUiState.Form>(vm.state.value).problem.orEmpty()
+            assertTrue(problem.isNotEmpty())
+            assertFalse("reset" in problem, problem)
+        }
+    }
+
     @Test
     fun importProblemsReturnToTheForm() = runTest(dispatcher) {
         val vm = KeyImportViewModel(repository, permissions)
@@ -142,5 +167,7 @@ class KeyViewModelsTest {
         repository.found = FindRingResult.Found(FakePairingRepository.RING)
         repository.imported = ImportKeyResult.Failed(RingError.Failed("keystore"))
         assertEquals("Couldn't save the key on this phone: try again", problem())
+        repository.imported = ImportKeyResult.Busy
+        assertTrue("busy" in problem().orEmpty())
     }
 }

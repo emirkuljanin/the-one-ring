@@ -1,0 +1,79 @@
+package emirkuljanin.one.ring.ui
+
+import emirkuljanin.one.ring.core.data.NoDataReason
+import emirkuljanin.one.ring.core.data.SummaryState
+import emirkuljanin.one.ring.core.demo.awaitKnown
+import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/** What a restart of a debug build (demo mode by default) keeps from the settings file. */
+@OptIn(ExperimentalTime::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [UiTestSupport.SCREENSHOT_SDK])
+class AppContainerTest {
+    private val ring = PairedRing("FAKE00001234", "00:11:22:33:44:55", Instant.fromEpochSeconds(1_799_000_000))
+
+    /** Runs [write] in one "process" and returns the container of the next, over the same files. */
+    private suspend fun restartAfter(write: suspend (AppContainer) -> Unit): AppContainer {
+        val paths: AppPaths = UiTestSupport.tempPaths()
+        val first = UiTestSupport.demoContainer(paths)
+        write(first)
+        first.stop()
+        return UiTestSupport.demoContainer(paths)
+    }
+
+    /** DataStore allows one instance per file, so the old one has to be gone first. */
+    private suspend fun AppContainer.stop() = checkNotNull(appScope.coroutineContext[Job]).cancelAndJoin()
+
+    @Test
+    fun aFreshDebugInstallStartsWithDemoData() = runBlocking {
+        val container = UiTestSupport.demoContainer()
+
+        assertTrue(container.demoMode.awaitKnown())
+        container.stop()
+    }
+
+    @Test
+    fun withDemoDataSwitchedOffNoMadeUpNightEverShows() = runBlocking {
+        val container = restartAfter { it.settings.pairedRing.setDemoOverride(false) }
+        val shown = mutableListOf<SummaryState>()
+        val watching = launch(Dispatchers.Unconfined) { container.summaryRepository.state.collect { shown += it } }
+
+        // Like TodayViewModel: right away, before the settings can have been read.
+        val refresh = async { container.summaryRepository.refresh() }
+        refresh.await()
+
+        // The container reloads once itself, so wait for the state to settle.
+        val settled = container.summaryRepository.state.first { it != SummaryState.Loading }
+        assertEquals(SummaryState.NoData(NoDataReason.NotPaired), settled)
+        assertTrue(shown.none { it is SummaryState.Ready })
+        watching.cancelAndJoin()
+        container.stop()
+    }
+
+    @Test
+    fun aPairedRingTurnsDemoOffAndKeepsTheBackupReminder() = runBlocking {
+        val container = restartAfter { it.settings.pairedRing.save(ring, keyNeedsBackup = true) }
+
+        assertFalse(container.demoMode.awaitKnown())
+        assertTrue(container.pairingRepository.needsBackup.first())
+        container.stop()
+    }
+}

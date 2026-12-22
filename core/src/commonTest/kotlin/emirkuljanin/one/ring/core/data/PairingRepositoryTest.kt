@@ -5,16 +5,17 @@ import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingLinkGate
 import emirkuljanin.one.ring.core.ble.RingTarget
 import emirkuljanin.one.ring.core.ble.TransportError
-import emirkuljanin.one.ring.core.security.KeyBackupReason
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeRingTransport
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -48,17 +49,20 @@ class PairingRepositoryTest {
     }
     private val confirmed = FoundRing(serial, ring.peripheralId, StoredKey.None)
 
-    private fun TestScope.repository(vault: KeyVault = FakeKeyVault(), demo: Boolean = false) =
-        DefaultPairingRepository(
-            realCore = core,
-            connector = RingConnector(transport, gate),
-            keyVault = vault,
-            pairedRingStore = store,
-            ticket = ticket,
-            isDemo = { demo },
-            clock = clock,
-            scope = backgroundScope,
-        )
+    private fun TestScope.repository(
+        vault: KeyVault = FakeKeyVault(),
+        demo: Boolean = false,
+        pairedRingStore: PairedRingStore = store,
+    ) = DefaultPairingRepository(
+        realCore = core,
+        connector = RingConnector(transport, gate),
+        keyVault = vault,
+        pairedRingStore = pairedRingStore,
+        ticket = ticket,
+        isDemo = { demo },
+        clock = clock,
+        scope = backgroundScope,
+    )
 
     @Test
     fun findingARingOnlyReadsItsSerial() = runTest {
@@ -76,20 +80,21 @@ class PairingRepositoryTest {
         val vault = FakeKeyVault()
         var storedByThen: String? = null
         var linkedByThen: PairedRing? = null
+        var reminderByThen = false
         core.onPair = {
             storedByThen = vault.load(serial)
             linkedByThen = store.current()
+            reminderByThen = store.keyNeedsBackup.first()
         }
 
         val result = repository(vault).installKey(confirmed)
 
-        assertEquals(InstallKeyResult.Paired("…1234"), result)
+        assertEquals(InstallKeyResult.Paired, result)
         assertEquals(key, storedByThen)
         assertEquals(PairedRing(serial, ring.peripheralId, now), linkedByThen)
         assertEquals(listOf<RingTarget>(RingTarget.Remembered(ring.peripheralId)), transport.connectTargets)
         assertTrue(ring.closed)
-        assertEquals(KeyBackupReason.JustPaired, ticket.pending.value)
-        assertEquals(key, ticket.peek())
+        assertTrue(reminderByThen, "a failure or restart from here on must not lose the reminder")
     }
 
     @Test
@@ -100,10 +105,10 @@ class PairingRepositoryTest {
 
         val failed = assertIs<InstallKeyResult.Failed>(repository(broken).installKey(confirmed))
 
-        assertFalse(failed.keySaved)
+        assertFalse(failed.ringMayHaveKey)
         assertEquals(0, core.pairCalls)
         assertNull(store.current())
-        assertNull(ticket.peek())
+        assertFalse(store.keyNeedsBackup.first())
     }
 
     @Test
@@ -114,7 +119,7 @@ class PairingRepositoryTest {
 
         val failed = assertIs<InstallKeyResult.Failed>(repository(forgetful).installKey(confirmed))
 
-        assertFalse(failed.keySaved)
+        assertFalse(failed.ringMayHaveKey)
         assertEquals(0, core.pairCalls)
     }
 
@@ -125,12 +130,13 @@ class PairingRepositoryTest {
 
         val failed = assertIs<InstallKeyResult.Failed>(repository(vault).installKey(confirmed))
 
-        assertTrue(failed.keySaved)
+        assertTrue(failed.ringMayHaveKey)
         assertEquals(key, vault.load(serial))
+        assertTrue(store.keyNeedsBackup.first(), "the ring may hold this key")
         assertEquals(1, core.mintCalls)
 
         core.onPair = {}
-        assertIs<InstallKeyResult.Paired>(repository(vault).installKey(confirmed))
+        assertEquals(InstallKeyResult.Paired, repository(vault).installKey(confirmed))
         assertEquals(1, core.mintCalls, "the stored key is used again, never a new one")
     }
 
@@ -142,7 +148,6 @@ class PairingRepositoryTest {
         repository(vault).installKey(confirmed)
 
         assertEquals(otherKey, vault.load(serial))
-        assertEquals(otherKey, ticket.peek())
         assertEquals(0, core.mintCalls)
     }
 
@@ -173,12 +178,58 @@ class PairingRepositoryTest {
         val repository = repository()
         val screen = launch { repository.installKey(confirmed) }
         runCurrent()
+        assertEquals(Installation.Running, repository.installation.value)
+        assertEquals(InstallKeyResult.Busy, repository.installKey(confirmed), "one install at a time")
 
         screen.cancel()
         ringAnswers.complete(Unit)
         runCurrent()
 
-        assertEquals(KeyBackupReason.JustPaired, ticket.pending.value)
+        assertEquals(Installation.Ended(InstallKeyResult.Paired), repository.installation.value)
+        repository.installationSeen()
+        assertNull(repository.installation.value)
+    }
+
+    @Test
+    fun anImportCannotSwapTheKeyDuringAnInstall() = runTest {
+        val vault = FakeKeyVault()
+        val ringAnswers = CompletableDeferred<Unit>()
+        core.onPair = { ringAnswers.await() }
+        val repository = repository(vault)
+        val install = launch { repository.installKey(confirmed) }
+        runCurrent()
+
+        assertEquals(ImportKeyResult.Busy, repository.importKey(confirmed, otherKey, replace = true))
+        assertEquals(key, vault.load(serial), "still the key the ring is getting")
+
+        ringAnswers.complete(Unit)
+        install.join()
+    }
+
+    /** The vault says Interrupted when the Keystore is silent. That must not read as a dropped link. */
+    @Test
+    fun aSilentKeyStoreIsNotALinkProblem() = runTest {
+        val silent = object : KeyVault by FakeKeyVault() {
+            override suspend fun load(serial: String): String? = throw RingError.Interrupted("keystore")
+        }
+
+        assertIs<RingError.Internal>(assertIs<FindRingResult.Failed>(repository(silent).findRing()).error)
+        val failed = assertIs<InstallKeyResult.Failed>(repository(silent).installKey(confirmed))
+        assertIs<RingError.Internal>(failed.error)
+        assertFalse(failed.ringMayHaveKey)
+        assertEquals(0, core.pairCalls)
+    }
+
+    @Test
+    fun aLinkThatCannotBeRememberedStopsBeforeTheRing() = runTest {
+        val broken = object : PairedRingStore by store {
+            override suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean): Unit = error("disk full")
+        }
+
+        val failed = assertIs<InstallKeyResult.Failed>(repository(pairedRingStore = broken).installKey(confirmed))
+
+        assertFalse(failed.ringMayHaveKey)
+        assertEquals(0, core.pairCalls)
     }
 
     @Test
@@ -195,7 +246,7 @@ class PairingRepositoryTest {
         transport.connectError = TransportError.NotFound()
         val error = assertIs<FindRingResult.Failed>(repository().findRing()).error
         assertEquals(RingError.Transport.Kind.NotFound, assertIs<RingError.Transport>(error).kind)
-        assertFalse(assertIs<InstallKeyResult.Failed>(repository().installKey(confirmed)).keySaved)
+        assertFalse(assertIs<InstallKeyResult.Failed>(repository().installKey(confirmed)).ringMayHaveKey)
     }
 
     @Test
@@ -216,7 +267,7 @@ class PairingRepositoryTest {
         assertEquals(key, vault.load(serial))
         assertEquals(serial, store.current()?.serial)
         assertTrue(transport.connectTargets.isEmpty())
-        assertNull(ticket.pending.value, "an imported key is already backed up")
+        assertFalse(store.keyNeedsBackup.first(), "an imported key is already backed up")
     }
 
     @Test
@@ -258,16 +309,19 @@ class PairingRepositoryTest {
     fun theBackupShowsTheLinkedRingsKey() = runTest {
         assertEquals(KeyBackupResult.NoKey, repository().offerBackup())
 
-        store.save(PairedRing(serial, ring.peripheralId, now))
+        store.save(PairedRing(serial, ring.peripheralId, now), keyNeedsBackup = false)
         assertEquals(KeyBackupResult.Ready, repository(FakeKeyVault(mapOf(serial to key))).offerBackup())
-        assertEquals(KeyBackupReason.OnRequest, ticket.pending.value)
         assertEquals(key, ticket.peek())
+        store.save(PairedRing(serial, ring.peripheralId, now), keyNeedsBackup = true)
+        repository().confirmBackup()
+        assertNull(ticket.peek())
+        assertFalse(store.keyNeedsBackup.first())
         assertNotNull(repository(FakeKeyVault(mapOf(serial to key))).linkedRing())
     }
 
     @Test
     fun nothingThatPrintsShowsTheKeyOrTheFullSerial() {
-        ticket.offer(key, KeyBackupReason.JustPaired)
+        ticket.offer(key)
         val printed = "$ticket $confirmed ${FindRingResult.Found(confirmed)}"
 
         assertFalse(key in printed)
@@ -275,6 +329,5 @@ class PairingRepositoryTest {
         assertFalse(ring.peripheralId in printed)
         ticket.clear()
         assertNull(ticket.peek())
-        assertNull(ticket.pending.value)
     }
 }

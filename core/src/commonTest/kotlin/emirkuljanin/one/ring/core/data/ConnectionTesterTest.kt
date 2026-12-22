@@ -42,7 +42,10 @@ class ConnectionTesterTest {
 
     @Test
     fun aPairedPhoneConnectsToItsOwnRing() = runTest {
-        paired.save(PairedRing("FAKE00001234", "AA:BB:CC:DD:EE:FF", Instant.fromEpochSeconds(1)))
+        paired.save(
+            PairedRing("FAKE00001234", "AA:BB:CC:DD:EE:FF", Instant.fromEpochSeconds(1)),
+            keyNeedsBackup = false,
+        )
 
         tester.run()
 
@@ -82,7 +85,10 @@ class ConnectionTesterTest {
 
     @Test
     fun aFailureOnOurOwnRingSaysSo() = runTest {
-        paired.save(PairedRing("FAKE00001234", "AA:BB:CC:DD:EE:FF", Instant.fromEpochSeconds(1)))
+        paired.save(
+            PairedRing("FAKE00001234", "AA:BB:CC:DD:EE:FF", Instant.fromEpochSeconds(1)),
+            keyNeedsBackup = false,
+        )
         transport.connectError = TransportError.Gatt(TransportError.LINK, 19)
 
         val failed = assertIs<ConnectionTestResult.Failed>(tester.run())

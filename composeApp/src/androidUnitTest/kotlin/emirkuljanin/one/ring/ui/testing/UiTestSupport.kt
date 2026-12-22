@@ -38,7 +38,7 @@ object UiTestSupport {
     )
 
     /** A fresh temp folder per container: tests never write outside the build machine's temp dir. */
-    private fun tempPaths(): AppPaths {
+    fun tempPaths(): AppPaths {
         val dir = Files.createTempDirectory("one-ring-ui-test").toFile()
         // deleteOnExit only removes empty folders: delete the whole tree when the test JVM exits.
         Runtime.getRuntime().addShutdownHook(Thread { dir.deleteRecursively() })
@@ -48,13 +48,13 @@ object UiTestSupport {
 
     /** A demo-mode container pinned to [FIXTURE_TODAY] 09:00 UTC, so the whole app renders deterministically. */
     @OptIn(ExperimentalTime::class)
-    fun demoContainer(): AppContainer {
+    fun demoContainer(paths: AppPaths = tempPaths()): AppContainer {
         val zone = TimeZone.UTC
         val clock = object : Clock {
             override fun now(): Instant = LocalDateTime(FIXTURE_TODAY, LocalTime(9, 0)).toInstant(zone)
         }
         return AppContainer(
-            paths = tempPaths(),
+            paths = paths,
             isDebug = true,
             demo = true,
             clock = clock,

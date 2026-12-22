@@ -25,7 +25,7 @@ interface KeyVault {                       // core commonMain, security/
 ```
 - **Android** (`core/src/androidMain`): an AES-256-GCM key in `AndroidKeyStore` (alias `one_ring_key_wrap`, non-exportable) encrypts the hex key. The ciphertext and IV go in a private SharedPreferences file `key_vault`. Don't use `EncryptedSharedPreferences`; it's deprecated.
 - **iOS** (`core/src/iosMain`): Keychain generic password, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, service `emirkuljanin.one.ring`, account `<serial>`.
-- **PairedRingStore** (`core/settings`): DataStore Preferences (KMP, in the catalog) holding serial, peripheral ID, `pairedAtUnix` and the demo-mode flag. It holds nothing secret.
+- **PairedRingStore** (`core/settings`): DataStore Preferences (KMP, in the catalog) holding serial, peripheral ID, `pairedAtUnix`, the demo-mode flag and the "key needs a backup" reminder. It holds nothing secret.
 - Uninstalling wipes the Keystore and Keychain entries. That's why key backup and import exist.
 
 ## The three kinds of "backup" (don't mix them up)

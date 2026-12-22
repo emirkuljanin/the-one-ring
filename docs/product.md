@@ -48,7 +48,7 @@ Features often depend on work that isn't built yet. AGENTS.md → Status → "Bu
   - **`sync`** ignores the transport. It emits the stages `auth → setup → time → sync` with short delays, then returns a fake `SyncResult`.
   - **`pair`** isn't available.
 - **When demo is on:** `isDebug && no ring paired`. The "Demo data" switch on the Device screen overrides it (either way, disabled while a sync runs), and is stored in `PairedRingStore`.
-- **Runtime switching:** `AppContainer.demoMode: StateFlow<Boolean>` comes from `PairedRingStore` (its value is the constructor `demo` until the store has been read, so a background worker must wait for the store). `SwitchingRingCore(real, demo, isDemo)` delegates per call, so the switch applies without a restart. A switch reloads the summary and clears the last sync result, and a sync that outlives the switch publishes no result. `DemoRingCore.coreVersion()` delegates to the real `RustRingCore`, so Diagnostics still proves the FFI works. `SyntheticSummary` fills `nights[].stages_full`, `series_t.{hr,hrv,spo2}`, `device.battery_*` and `measuring`, with SpO2 `on: false` for a 5-night stretch.
+- **Runtime switching:** `AppContainer.demoMode: StateFlow<Boolean?>` comes from `PairedRingStore`. It's **null until the store has been read**, and everything that loads, syncs or pairs waits for it (`awaitKnown()`), background work included. `SwitchingRingCore(real, demo, isDemo)` delegates per call, so the switch applies without a restart. A switch reloads the summary and clears the last sync result. A load or sync that outlives the switch is thrown away, so made-up nights never pass for real ones. `DemoRingCore.coreVersion()` delegates to the real `RustRingCore`, so Diagnostics still proves the FFI works. `SyntheticSummary` fills `nights[].stages_full`, `series_t.{hr,hrv,spo2}`, `device.battery_*` and `measuring`, with SpO2 `on: false` for a 5-night stretch.
 - **In demo mode:**
   - Diagnostics → "Test connection" is the exception: it always tests the real Bluetooth link and Rust core (tier 0 `read_serial`), so it works the same in demo mode
   - background sync is skipped (outcome `Skipped(demo)`)
@@ -98,9 +98,12 @@ Errors (not reset, bond refused, not found) map to specific messages with a Retr
 Defaults:
 - **Two connections:** find the ring and read its serial, then disconnect, so the link isn't held while the owner decides. Installing reconnects to that ring and checks the serial again: another ring is left alone.
 - **A stored key is never replaced by pairing.** An unreadable one stops the flow ("import the key from your backup first").
-- **A failure after the key was saved** offers "Try again" (same key, asks for confirmation again) and "Try a sync", because the ring may already have accepted it.
+- **A failure after the key was sent** offers "Try again" (same key, asks for confirmation again) and "Try a sync", because the ring may already have accepted it.
 - **A refused pairing request** shows up as `BondRequired` or as a dropped link. Both give the same advice.
-- **Leaving the screen** doesn't stop an install. A new key that isn't confirmed as saved comes first when "Pair ring" opens again, and the Device screen says so.
+- **Leaving the screen** doesn't stop an install: opening "Pair ring" again shows its progress or how it ended.
+- **The backup reminder is stored** (`PairedRingStore.keyNeedsBackup`) just before the key is sent, so a failed pairing or a restart can't lose it. Until "I've saved it", "Pair ring" opens on the backup step and the Device screen says so.
+- **Installing and importing exclude each other**, so the key can't change while the ring is getting it.
+- **Only pairing mentions a factory reset.** A failed import never does: that ring already has the right key.
 - Error texts are fixed: messages from the core can contain the full serial.
 - **The second phone** doesn't install a key: the confirm step links to "Import a key".
 

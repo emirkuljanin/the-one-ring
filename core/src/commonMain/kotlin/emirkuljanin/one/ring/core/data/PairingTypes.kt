@@ -41,16 +41,16 @@ sealed interface FindRingResult {
 }
 
 sealed interface InstallKeyResult {
-    /** The ring accepted the key and authenticated with it. The key is on offer for backup. */
-    data class Paired(val serialTail: String) : InstallKeyResult
+    /** The ring accepted the key and authenticated with it. The key needs its first backup now. */
+    data object Paired : InstallKeyResult
 
     /**
-     * [keySaved]: the key was already in `KeyVault`, so the ring may hold it. Trying again is safe
-     * (same key), and if the ring did accept it, a sync works too. When false, nothing was sent.
+     * [ringMayHaveKey]: the key was saved on this phone and sent, so the ring may hold it. Trying again is
+     * safe (same key), and if the ring did accept it, a sync works too. When false, nothing was sent.
      */
     data class Failed(
         val error: RingError,
-        val keySaved: Boolean,
+        val ringMayHaveKey: Boolean,
     ) : InstallKeyResult
 
     /** Another ring answered than the one the user confirmed. Nothing was sent. */
@@ -64,6 +64,13 @@ sealed interface InstallKeyResult {
     data object Demo : InstallKeyResult
 }
 
+/** An install outlives the screen that started it, so its progress and result live in the repository. */
+sealed interface Installation {
+    data object Running : Installation
+
+    data class Ended(val result: InstallKeyResult) : Installation
+}
+
 sealed interface ImportKeyResult {
     data class Imported(val serialTail: String) : ImportKeyResult
 
@@ -72,6 +79,9 @@ sealed interface ImportKeyResult {
 
     /** A different (or unreadable) key is stored for this ring. Ask, then import with `replace`. */
     data object NeedsReplace : ImportKeyResult
+
+    /** A key is being installed right now: changing it could lose the one the ring gets. */
+    data object Busy : ImportKeyResult
 
     data class Failed(val error: RingError) : ImportKeyResult
 }

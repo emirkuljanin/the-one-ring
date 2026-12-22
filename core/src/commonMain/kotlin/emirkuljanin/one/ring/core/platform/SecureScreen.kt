@@ -5,8 +5,13 @@ package emirkuljanin.one.ring.core.platform
  * Android needs the Activity's window for it, so the implementation is in `:androidApp`.
  */
 interface SecureScreen {
-    /** Blocks screenshots, screen recording and the app-switcher preview while [on]. Main thread. */
-    fun setSecure(on: Boolean)
+    /**
+     * Blocks screenshots, screen recording and the app-switcher preview until [release]. Calls are
+     * counted: two protected screens overlap while one fades into the other. Main thread.
+     */
+    fun protect()
+
+    fun release()
 
     /** Copies [secret], marked as sensitive so the phone doesn't preview it. False if it couldn't. */
     fun copySecret(secret: String): Boolean
@@ -17,7 +22,9 @@ interface SecureScreen {
  * still be shown and written down, but nothing blocks screenshots and there's no Copy.
  */
 class UnavailableSecureScreen : SecureScreen {
-    override fun setSecure(on: Boolean) = Unit
+    override fun protect() = Unit
+
+    override fun release() = Unit
 
     override fun copySecret(secret: String): Boolean = false
 }

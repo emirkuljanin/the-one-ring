@@ -10,6 +10,9 @@ enum class PairingCheck(val label: String) {
 
 /** Device → "Pair ring". It never holds the auth key. */
 sealed interface PairingUiState {
+    /** Until the settings are read: a moment, so nothing is shown. */
+    data object Starting : PairingUiState
+
     /** Pairing needs the real ring. */
     data object DemoData : PairingUiState
 
@@ -34,7 +37,7 @@ sealed interface PairingUiState {
         val canTrySync: Boolean = false,
     ) : PairingUiState
 
-    /** Paired. The key is on offer in the ticket, and must be backed up now. */
+    /** The key on this phone has no backup yet, and is on offer in the ticket. */
     data object BackUpKey : PairingUiState
 
     data object Done : PairingUiState

@@ -24,6 +24,25 @@ internal fun PermissionResult.problem(): String? = when (this) {
     PermissionResult.BluetoothNotReady -> BLUETOOTH_NOT_READY
 }
 
+/** Why the ring couldn't be found or read. A fixed text, because core messages can contain the serial. */
+internal fun connectProblem(error: RingError, refusedBond: String = REFUSED_BOND): String = when {
+    // A refused or cancelled Bluetooth pairing ends the link in either way (ble-transport → Seen on hardware).
+    error is RingError.Interrupted -> refusedBond
+
+    error is RingError.Transport ->
+        if (error.kind == RingError.Transport.Kind.BondRequired) refusedBond else error.advice()
+
+    error is RingError.NotBuiltYet -> "Coming in a later phase: ${error.capability.lowercase()}"
+
+    error is RingError.Internal -> "Something went wrong on this phone: try again"
+
+    else -> "Couldn't read the ring: put it on its charger and try again"
+}
+
+private const val REFUSED_BOND =
+    "The ring didn't let this phone in. Keep it on its charger, accept the pairing request if the phone " +
+        "shows one, and try again."
+
 /** A failed link. `BondRequired` means something different on each screen, so callers may replace it. */
 internal fun RingError.Transport.advice(): String = when (kind) {
     RingError.Transport.Kind.BondRequired -> "The ring needs a Bluetooth pairing with this phone"

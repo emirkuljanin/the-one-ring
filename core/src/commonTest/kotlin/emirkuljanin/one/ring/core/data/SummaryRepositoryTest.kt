@@ -1,10 +1,18 @@
 package emirkuljanin.one.ring.core.data
 
+import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -20,7 +28,7 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-@OptIn(ExperimentalTime::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class SummaryRepositoryTest {
     private val zone: TimeZone = TimeZone.UTC
     private val fixedClock = object : Clock {
@@ -28,11 +36,18 @@ class SummaryRepositoryTest {
     }
 
     private var paired = false
+    private val demoMode = MutableStateFlow<Boolean?>(false)
 
-    private fun repo(core: FakeRingCore, dbExists: Boolean = true, timeZone: TimeZone = zone) =
-        DefaultSummaryRepository(core, "/data/ring.db", {
-            dbExists
-        }, fixedClock, timeZone, { paired }, Dispatchers.Unconfined)
+    private fun repo(core: RingCore, dbExists: Boolean = true, timeZone: TimeZone = zone) = DefaultSummaryRepository(
+        ringCore = core,
+        dbPath = "/data/ring.db",
+        databaseExists = { dbExists },
+        demoMode = demoMode,
+        clock = fixedClock,
+        timeZone = timeZone,
+        isPaired = { paired },
+        dispatcher = Dispatchers.Unconfined,
+    )
 
     @Test
     fun decodesSyntheticSummaryIntoMainSleeps() = runTest {
@@ -45,6 +60,48 @@ class SummaryRepositoryTest {
         assertEquals(29, summary.mainSleeps.size, "30 nights minus the generated gap 17 days ago")
         assertEquals(FIXTURE_TODAY, summary.lastNight?.wakeDate)
         assertTrue(summary.nights.size > summary.mainSleeps.size, "naps are kept but aren't main sleeps")
+    }
+
+    @Test
+    fun nothingLoadsUntilTheSettingsAreRead() = runTest {
+        demoMode.value = null
+        val repository = repo(FakeRingCore(summary = syntheticSummaryJson(nights = 5)))
+        val refresh = launch { repository.refresh() }
+        runCurrent()
+        assertEquals(SummaryState.Loading, repository.state.value)
+
+        demoMode.value = true
+        refresh.join()
+
+        assertIs<SummaryState.Ready>(repository.state.value)
+    }
+
+    /** A slow demo load that ends after demo mode went off must not put made-up nights on screen. */
+    @Test
+    fun aLoadFromTheOldDataSourceIsThrownAway() = runTest {
+        demoMode.value = true
+        val gate = CompletableDeferred<Unit>()
+        val fake = FakeRingCore(summary = syntheticSummaryJson(nights = 5))
+        val slow = object : RingCore by fake {
+            override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String {
+                gate.await()
+                return fake.summaryJson(dbPath, tzOffsetHours)
+            }
+        }
+        val repository = repo(slow, dbExists = false)
+        val shown = mutableListOf<SummaryState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.state.collect { shown += it } }
+        val demoLoad = launch { repository.refresh() }
+        runCurrent()
+
+        demoMode.value = false
+        val realLoad = launch { repository.refresh() }
+        runCurrent()
+        gate.complete(Unit)
+        joinAll(demoLoad, realLoad)
+
+        assertEquals(SummaryState.NoData(NoDataReason.NotPaired), repository.state.value)
+        assertTrue(shown.none { it is SummaryState.Ready }, "made-up nights were on screen")
     }
 
     @Test

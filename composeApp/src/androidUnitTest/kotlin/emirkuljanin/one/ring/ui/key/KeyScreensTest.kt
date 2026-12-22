@@ -56,6 +56,23 @@ class KeyScreensTest {
         compose.runOnIdle { assertFalse(secureScreen.isSecure) }
     }
 
+    /** While one screen fades into the next, both are shown for a moment. */
+    @Test
+    fun theLeavingScreenDoesNotUnprotectTheNextOne() {
+        val secureScreen = FakeSecureScreen()
+        var first by mutableStateOf(true)
+        var second by mutableStateOf(true)
+        compose.setContent {
+            if (first) ProtectScreen(secureScreen)
+            if (second) ProtectScreen(secureScreen)
+        }
+
+        first = false
+        compose.runOnIdle { assertTrue(secureScreen.isSecure) }
+        second = false
+        compose.runOnIdle { assertFalse(secureScreen.isSecure) }
+    }
+
     @Test
     fun importPassesTheTypedKeyOnAndAsksBeforeReplacing() {
         val imports = mutableListOf<Pair<Boolean, Boolean>>()

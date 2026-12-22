@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -40,7 +41,7 @@ class SettingsStoresTest {
             val stores = SettingsStores(dir.toString(), scope)
             assertNull(stores.pairedRing.current())
 
-            stores.pairedRing.save(ring)
+            stores.pairedRing.save(ring, keyNeedsBackup = false)
 
             assertEquals(ring, stores.pairedRing.current())
         } finally {
@@ -68,12 +69,25 @@ class SettingsStoresTest {
     }
 
     @Test
+    fun theBackupReminderIsSavedWithTheRingUntilItIsConfirmed() = runTest {
+        val store = DataStorePairedRingStore(MemoryDataStore())
+        assertFalse(store.keyNeedsBackup.first())
+
+        store.save(ring, keyNeedsBackup = true)
+        assertTrue(store.keyNeedsBackup.first())
+
+        store.confirmKeyBackup()
+        assertFalse(store.keyNeedsBackup.first())
+        assertEquals(ring, store.current())
+    }
+
+    @Test
     fun savingAgainReplacesThePairedRing() = runTest {
         val store = DataStorePairedRingStore(MemoryDataStore())
-        store.save(ring)
+        store.save(ring, keyNeedsBackup = false)
 
         val repaired = ring.copy(peripheralId = "AA:BB:CC:DD:EE:FF")
-        store.save(repaired)
+        store.save(repaired, keyNeedsBackup = false)
 
         assertEquals(repaired, store.current())
     }

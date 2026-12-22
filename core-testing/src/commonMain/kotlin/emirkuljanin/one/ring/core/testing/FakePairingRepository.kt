@@ -4,19 +4,27 @@ import emirkuljanin.one.ring.core.data.FindRingResult
 import emirkuljanin.one.ring.core.data.FoundRing
 import emirkuljanin.one.ring.core.data.ImportKeyResult
 import emirkuljanin.one.ring.core.data.InstallKeyResult
+import emirkuljanin.one.ring.core.data.Installation
 import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.data.StoredKey
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** [PairingRepository] with scripted results. It records calls, but never a key. */
 class FakePairingRepository(
     var found: FindRingResult = FindRingResult.Found(RING),
-    var installed: InstallKeyResult = InstallKeyResult.Paired(RING.serialTail),
+    var installed: InstallKeyResult = InstallKeyResult.Paired,
     var imported: ImportKeyResult = ImportKeyResult.Imported(RING.serialTail),
     var backup: KeyBackupResult = KeyBackupResult.Ready,
     var linked: FoundRing? = null,
     var validKey: Boolean = true,
 ) : PairingRepository {
+    override val installation = MutableStateFlow<Installation?>(null)
+    override val needsBackup = MutableStateFlow(false)
+
+    /** When set, [offerBackup] suspends until it completes. */
+    var backupGate: CompletableDeferred<Unit>? = null
     var findCalls = 0
         private set
     val installCalls = mutableListOf<FoundRing>()
@@ -33,7 +41,12 @@ class FakePairingRepository(
 
     override suspend fun installKey(ring: FoundRing): InstallKeyResult {
         installCalls += ring
+        installation.value = Installation.Ended(installed)
         return installed
+    }
+
+    override fun installationSeen() {
+        installation.value = null
     }
 
     override suspend fun isValidKey(keyHex: String): Boolean = validKey
@@ -43,7 +56,14 @@ class FakePairingRepository(
         return if (replace) ImportKeyResult.Imported(ring.serialTail) else imported
     }
 
-    override suspend fun offerBackup(): KeyBackupResult = backup
+    override suspend fun offerBackup(): KeyBackupResult {
+        backupGate?.await()
+        return backup
+    }
+
+    override suspend fun confirmBackup() {
+        needsBackup.value = false
+    }
 
     companion object {
         val RING = FoundRing("FAKE00001234", "00:11:22:33:44:55", StoredKey.None)

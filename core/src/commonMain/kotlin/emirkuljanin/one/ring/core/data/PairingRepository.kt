@@ -7,15 +7,20 @@ import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingTarget
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.ble.toRingError
-import emirkuljanin.one.ring.core.security.KeyBackupReason
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyVault
-import emirkuljanin.one.ring.core.security.redactSerial
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -25,6 +30,12 @@ import kotlin.time.ExperimentalTime
  * (except cancellation).
  */
 interface PairingRepository {
+    /** The install that is running or has just ended, or null. A screen opened meanwhile picks it up here. */
+    val installation: StateFlow<Installation?>
+
+    /** Whether the installed key still needs its first backup. Survives a failed pairing and a restart. */
+    val needsBackup: Flow<Boolean>
+
     /**
      * Connects to the nearest ring and reads its serial (**tier 0**: nothing changes on the ring),
      * then disconnects. The first connection is where the phone shows its own pairing dialog.
@@ -40,6 +51,9 @@ interface PairingRepository {
      */
     suspend fun installKey(ring: FoundRing): InstallKeyResult
 
+    /** The user has seen how the last install ended: clears [installation]. */
+    fun installationSeen()
+
     /** Whether [keyHex] looks like a ring key, checked before anything connects for an import. */
     suspend fun isValidKey(keyHex: String): Boolean
 
@@ -49,8 +63,11 @@ interface PairingRepository {
      */
     suspend fun importKey(ring: FoundRing, keyHex: String, replace: Boolean = false): ImportKeyResult
 
-    /** Puts the linked ring's key on offer in the `KeyBackupTicket`, for "Back up ring key". */
+    /** Puts the linked ring's key on offer in the `KeyBackupTicket`. */
     suspend fun offerBackup(): KeyBackupResult
+
+    /** "I've saved it": withdraws the key and ends [needsBackup]. */
+    suspend fun confirmBackup()
 }
 
 /**
@@ -66,99 +83,135 @@ interface PairingRepository {
 class DefaultPairingRepository(
     private val realCore: RingCore,
     private val connector: RingConnector,
-    private val keyVault: KeyVault,
+    keyVault: KeyVault,
     private val pairedRingStore: PairedRingStore,
     private val ticket: KeyBackupTicket,
-    private val isDemo: () -> Boolean,
+    private val isDemo: suspend () -> Boolean,
     private val clock: Clock,
     private val scope: CoroutineScope,
 ) : PairingRepository {
+    private val keys = RingKeys(keyVault)
+
+    /** Held while a key is being installed or imported: never both. */
+    private val keyLock = Mutex()
+
+    private val _installation = MutableStateFlow<Installation?>(null)
+    override val installation: StateFlow<Installation?> = _installation.asStateFlow()
+
+    override val needsBackup: Flow<Boolean> = pairedRingStore.keyNeedsBackup
+
     override suspend fun findRing(): FindRingResult {
         if (isDemo()) return FindRingResult.Demo
         return guarded(FindRingResult::Failed) {
             connector.withRing(RingTarget.Nearby) { link ->
                 val serial = realCore.readSerial(link)
-                FindRingResult.Found(FoundRing(serial, link.peripheralId, storedKey(serial)))
+                FindRingResult.Found(FoundRing(serial, link.peripheralId, keys.state(serial)))
             } ?: FindRingResult.Busy
         }
     }
 
     override suspend fun linkedRing(): FoundRing? = pairedRingStore.current()?.let { ring ->
-        val storedKey = guarded({ StoredKey.Unreadable }) { storedKey(ring.serial) }
+        val storedKey = guarded({ StoredKey.Unreadable }) { keys.state(ring.serial) }
         FoundRing(ring.serial, ring.peripheralId, storedKey)
     }
 
     override suspend fun installKey(ring: FoundRing): InstallKeyResult {
         if (isDemo()) return InstallKeyResult.Demo
+        val previous = _installation.value
+        if (previous == Installation.Running || !_installation.compareAndSet(previous, Installation.Running)) {
+            return InstallKeyResult.Busy
+        }
         return scope.async {
-            var keySaved = false
-            guarded({ InstallKeyResult.Failed(it, keySaved) }) {
+            var sent = false
+            val result = guarded({ InstallKeyResult.Failed(it, ringMayHaveKey = sent) }) {
                 connector.withRing(RingTarget.Remembered(ring.peripheralId)) { link ->
-                    install(link, ring) { keySaved = true }
+                    keyLock.withLock { install(link, ring) { sent = true } }
                 } ?: InstallKeyResult.Busy
             }
+            result.also { _installation.value = Installation.Ended(it) }
         }.await()
     }
 
-    /** The order here is the safety rule: serial check → key stored and verified → ring. */
-    private suspend fun install(link: ConnectedRing, confirmed: FoundRing, onKeySaved: () -> Unit): InstallKeyResult {
+    /** The order here is the safety rule: serial check → key stored and verified → reminder stored → ring. */
+    private suspend fun install(link: ConnectedRing, confirmed: FoundRing, onSending: () -> Unit): InstallKeyResult {
         val serial = realCore.readSerial(link)
         if (serial != confirmed.serial) return InstallKeyResult.DifferentRing
-        if (storedKey(serial) == StoredKey.Unreadable) return InstallKeyResult.KeyUnreadable
+        if (keys.state(serial) == StoredKey.Unreadable) return InstallKeyResult.KeyUnreadable
         // Only ever a local variable (ring-safety skill).
-        val key = keyVault.load(serial) ?: realCore.mintKeyHex().also { storeVerified(serial, it) }
-        onKeySaved()
-        pairedRingStore.save(PairedRing(serial, link.peripheralId, clock.now()))
+        val key = keys.load(serial) ?: realCore.mintKeyHex().also { keys.storeVerified(serial, it) }
+        pairedRingStore.save(PairedRing(serial, link.peripheralId, clock.now()), keyNeedsBackup = true)
+        onSending()
         realCore.pair(link, existingKeyHex = key)
-        ticket.offer(key, KeyBackupReason.JustPaired)
-        return InstallKeyResult.Paired(redactSerial(serial))
+        return InstallKeyResult.Paired
+    }
+
+    override fun installationSeen() {
+        _installation.update { if (it is Installation.Ended) null else it }
     }
 
     override suspend fun isValidKey(keyHex: String): Boolean = realCore.isValidKeyHex(keyHex.withoutSpaces())
 
-    override suspend fun importKey(ring: FoundRing, keyHex: String, replace: Boolean): ImportKeyResult =
-        guarded(ImportKeyResult::Failed) {
-            val key = keyHex.withoutSpaces()
-            when {
-                !isValidKey(key) -> ImportKeyResult.InvalidKey
-
-                !replace && wouldReplace(ring.serial, key) -> ImportKeyResult.NeedsReplace
-
-                else -> {
-                    storeVerified(ring.serial, key)
-                    pairedRingStore.save(PairedRing(ring.serial, ring.peripheralId, clock.now()))
-                    ImportKeyResult.Imported(ring.serialTail)
-                }
-            }
-        }
-
-    override suspend fun offerBackup(): KeyBackupResult = guarded(KeyBackupResult::Failed) {
-        val key = pairedRingStore.current()?.let { keyVault.load(it.serial) }
-        if (key == null) {
-            KeyBackupResult.NoKey
-        } else {
-            // A key that was just installed keeps its reason: it still needs the first backup.
-            ticket.offer(key, ticket.pending.value ?: KeyBackupReason.OnRequest)
-            KeyBackupResult.Ready
+    override suspend fun importKey(ring: FoundRing, keyHex: String, replace: Boolean): ImportKeyResult {
+        if (!keyLock.tryLock()) return ImportKeyResult.Busy
+        return try {
+            guarded(ImportKeyResult::Failed) { import(ring, keyHex.withoutSpaces(), replace) }
+        } finally {
+            keyLock.unlock()
         }
     }
 
-    private suspend fun storedKey(serial: String): StoredKey = try {
-        if (keyVault.load(serial) == null) StoredKey.None else StoredKey.Present
+    private suspend fun import(ring: FoundRing, key: String, replace: Boolean): ImportKeyResult = when {
+        !isValidKey(key) -> ImportKeyResult.InvalidKey
+
+        !replace && keys.wouldReplace(ring.serial, key) -> ImportKeyResult.NeedsReplace
+
+        else -> {
+            keys.storeVerified(ring.serial, key)
+            // It came from a backup, so it needs no new one.
+            pairedRingStore.save(PairedRing(ring.serial, ring.peripheralId, clock.now()), keyNeedsBackup = false)
+            ImportKeyResult.Imported(ring.serialTail)
+        }
+    }
+
+    override suspend fun offerBackup(): KeyBackupResult = guarded(KeyBackupResult::Failed) {
+        val key = pairedRingStore.current()?.let { keys.load(it.serial) }
+        if (key == null) KeyBackupResult.NoKey else KeyBackupResult.Ready.also { ticket.offer(key) }
+    }
+
+    override suspend fun confirmBackup() {
+        ticket.clear()
+        // If the write fails, the reminder simply comes back.
+        guarded({ }) { pairedRingStore.confirmKeyBackup() }
+    }
+}
+
+/** The phone's side of the key: what is stored, and storing it safely. */
+private class RingKeys(private val vault: KeyVault) {
+    suspend fun load(serial: String): String? = phoneSide { vault.load(serial) }
+
+    suspend fun state(serial: String): StoredKey = try {
+        if (load(serial) == null) StoredKey.None else StoredKey.Present
     } catch (_: RingError.Failed) { // KeyVault's "there is an entry, but it can't be read"
         StoredKey.Unreadable
     }
 
-    private suspend fun wouldReplace(serial: String, key: String): Boolean = when (storedKey(serial)) {
+    suspend fun wouldReplace(serial: String, key: String): Boolean = when (state(serial)) {
         StoredKey.None -> false
-        StoredKey.Present -> !keyVault.load(serial).equals(key, ignoreCase = true)
+        StoredKey.Present -> !load(serial).equals(key, ignoreCase = true)
         StoredKey.Unreadable -> true
     }
 
     /** Reads the key back: a vault that silently failed must stop the flow before the ring is touched. */
-    private suspend fun storeVerified(serial: String, key: String) {
-        keyVault.store(serial, key)
-        if (keyVault.load(serial) != key) throw RingError.Failed("the phone didn't keep the key")
+    suspend fun storeVerified(serial: String, key: String) {
+        phoneSide { vault.store(serial, key) }
+        if (load(serial) != key) throw RingError.Failed("the phone didn't keep the key")
+    }
+
+    /** `Interrupted` means a dropped link everywhere else: a silent key store must not read as one. */
+    private suspend fun <T> phoneSide(block: suspend () -> T): T = try {
+        block()
+    } catch (_: RingError.Interrupted) {
+        throw RingError.Internal("the phone's key storage didn't respond")
     }
 }
 

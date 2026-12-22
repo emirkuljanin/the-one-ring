@@ -5,15 +5,14 @@ import androidx.lifecycle.viewModelScope
 import emirkuljanin.one.ring.core.data.FindRingResult
 import emirkuljanin.one.ring.core.data.FoundRing
 import emirkuljanin.one.ring.core.data.InstallKeyResult
+import emirkuljanin.one.ring.core.data.Installation
+import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.PairingRepository
-import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncTrigger
+import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.platform.BlePermissions
-import emirkuljanin.one.ring.core.security.KeyBackupReason
-import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.settings.PairedRingStore
-import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.bluetooth.problem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,43 +24,57 @@ import kotlinx.coroutines.launch
  * Device → "Pair ring" (docs/product.md → Pairing flow): checklist → permission → find the ring and
  * bond → confirm → install the key → back it up → done. Nothing changes on the ring before
  * [installKey], and [PairingRepository] keeps the store-first order.
+ *
+ * It never sees the key. A key without a backup comes first, whatever happened since it was made.
  */
 class PairingViewModel(
     private val repository: PairingRepository,
     private val permissions: BlePermissions,
     private val syncCoordinator: SyncCoordinator,
     private val pairedRingStore: PairedRingStore,
-    private val ticket: KeyBackupTicket,
-    private val demoMode: StateFlow<Boolean>,
+    private val demoMode: StateFlow<Boolean?>,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(firstState())
+    private val _state = MutableStateFlow<PairingUiState>(PairingUiState.Starting)
     val state: StateFlow<PairingUiState> = _state.asStateFlow()
 
     /** The ring on the confirm step. */
     private var ring: FoundRing? = null
 
     init {
-        // An install that finished after the user left and came back still leads to the backup step.
         viewModelScope.launch {
-            ticket.pending.first { it == KeyBackupReason.JustPaired }
-            _state.value = PairingUiState.BackUpKey
+            if (repository.installation.value == null) _state.value = firstState()
+            // An install outlives this screen: one that was started earlier shows its progress and result here.
+            repository.installation.collect { installation ->
+                when (installation) {
+                    null -> Unit
+                    Installation.Running -> _state.value = PairingUiState.Working(INSTALLING)
+                    is Installation.Ended -> showEnd(installation.result)
+                }
+            }
         }
     }
 
-    private fun firstState(): PairingUiState = when {
-        // Left the screen (or rotated) before saving a new key: that comes first.
-        ticket.pending.value == KeyBackupReason.JustPaired -> PairingUiState.BackUpKey
+    private suspend fun showEnd(result: InstallKeyResult) {
+        _state.value = if (result == InstallKeyResult.Paired) backUpKey() else result.toProblem()
+        repository.installationSeen()
+    }
 
-        demoMode.value -> PairingUiState.DemoData
-
+    private suspend fun firstState(): PairingUiState = when {
+        repository.needsBackup.first() -> backUpKey()
+        demoMode.awaitKnown() -> PairingUiState.DemoData
         else -> PairingUiState.Checklist()
+    }
+
+    private suspend fun backUpKey(): PairingUiState = when (repository.offerBackup()) {
+        KeyBackupResult.Ready -> PairingUiState.BackUpKey
+        else -> PairingUiState.Failed(KEY_NOT_SHOWN)
     }
 
     fun turnOffDemo() {
         viewModelScope.launch {
             pairedRingStore.setDemoOverride(false)
-            demoMode.first { !it }
-            _state.value = firstState()
+            demoMode.first { it == false }
+            _state.value = PairingUiState.Checklist()
         }
     }
 
@@ -77,48 +90,18 @@ class PairingViewModel(
         _state.value = PairingUiState.Working("Looking for your ring. Accept the pairing request if the phone asks")
         viewModelScope.launch {
             _state.value = when (val problem = permissions.ensureGranted().problem()) {
-                null -> repository.findRing().toState(checklist)
+                null -> repository.findRing().also { ring = (it as? FindRingResult.Found)?.ring }.toState(checklist)
                 else -> checklist.copy(problem = problem)
             }
-        }
-    }
-
-    private fun FindRingResult.toState(checklist: PairingUiState.Checklist): PairingUiState = when (this) {
-        is FindRingResult.Found -> confirm(ring)
-        is FindRingResult.Failed -> checklist.copy(problem = findProblem(error))
-        FindRingResult.Busy -> checklist.copy(problem = RING_BUSY)
-        FindRingResult.Demo -> PairingUiState.DemoData
-    }
-
-    private fun confirm(found: FoundRing): PairingUiState {
-        ring = found
-        return when (found.storedKey) {
-            StoredKey.Unreadable -> PairingUiState.Failed(KEY_UNREADABLE)
-            else -> PairingUiState.Confirm(found.serialTail, reusesKey = found.storedKey == StoredKey.Present)
         }
     }
 
     /** From the confirm step only. **Tier: changes the ring's key** (pairing day, owner present). */
     fun installKey() {
         val target = ring.takeIf { _state.value is PairingUiState.Confirm } ?: return
-        _state.value = PairingUiState.Working("Installing the key. Keep the ring on its charger")
-        viewModelScope.launch {
-            _state.value = when (val result = repository.installKey(target)) {
-                is InstallKeyResult.Paired -> PairingUiState.BackUpKey
-
-                is InstallKeyResult.Failed ->
-                    PairingUiState.Failed(installProblem(result.error, result.keySaved), canTrySync = result.keySaved)
-
-                InstallKeyResult.DifferentRing ->
-                    PairingUiState.Failed("A different ring answered this time. Nothing was sent to it.")
-
-                InstallKeyResult.KeyUnreadable -> PairingUiState.Failed(KEY_UNREADABLE)
-
-                InstallKeyResult.Busy -> PairingUiState.Failed(RING_BUSY)
-
-                InstallKeyResult.Demo -> PairingUiState.DemoData
-            }
-        }
+        _state.value = PairingUiState.Working(INSTALLING)
+        // Its own answer, not only [PairingRepository.installation]: another open screen may have seen that one.
+        viewModelScope.launch { showEnd(repository.installKey(target)) }
     }
 
     /** Back to the checklist, still ticked: the next try finds the ring again and asks again. */
@@ -128,8 +111,10 @@ class PairingViewModel(
     }
 
     fun keySaved() {
-        ticket.clear()
-        _state.value = PairingUiState.Done
+        viewModelScope.launch {
+            repository.confirmBackup()
+            _state.value = PairingUiState.Done
+        }
     }
 
     /** The sync belongs to the app, not to this screen: it continues on the Device tab. */
@@ -138,7 +123,8 @@ class PairingViewModel(
     }
 
     private companion object {
-        const val KEY_UNREADABLE =
-            "This phone has a key for this ring that it can't read. Import the key from your backup first."
+        const val INSTALLING = "Installing the key. Keep the ring on its charger"
+        const val KEY_NOT_SHOWN =
+            "The ring's key is saved on this phone but can't be shown right now. Back it up later: Device → Ring key."
     }
 }

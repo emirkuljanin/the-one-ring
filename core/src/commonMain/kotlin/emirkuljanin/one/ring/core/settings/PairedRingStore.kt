@@ -36,10 +36,19 @@ interface PairedRingStore {
     /** The Device screen's "Demo data" toggle, or null when the user hasn't touched it. */
     val demoOverride: Flow<Boolean?>
 
+    /**
+     * True from just before a key is installed until the user says it's saved elsewhere. Stored, so neither
+     * a failed pairing nor a restart can lose the reminder.
+     */
+    val keyNeedsBackup: Flow<Boolean>
+
     suspend fun current(): PairedRing? = pairedRing.first()
 
-    /** Saved right after `KeyVault.store`, before `pair` (store-first, ring-safety skill). */
-    suspend fun save(ring: PairedRing)
+    /** Saved right after `KeyVault.store`, before `pair` (store-first, ring-safety skill). One write for both. */
+    suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean)
+
+    /** The user saved the key elsewhere: ends [keyNeedsBackup]. */
+    suspend fun confirmKeyBackup()
 
     suspend fun setDemoOverride(on: Boolean?)
 }
@@ -58,12 +67,19 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
 
     override val demoOverride: Flow<Boolean?> = store.data.map { it[DEMO] }
 
-    override suspend fun save(ring: PairedRing) {
+    override val keyNeedsBackup: Flow<Boolean> = store.data.map { it[NEEDS_BACKUP] == true }
+
+    override suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean) {
         store.edit {
             it[SERIAL] = ring.serial
             it[PERIPHERAL_ID] = ring.peripheralId
             it[PAIRED_AT] = ring.pairedAt.epochSeconds
+            it[NEEDS_BACKUP] = keyNeedsBackup
         }
+    }
+
+    override suspend fun confirmKeyBackup() {
+        store.edit { it.remove(NEEDS_BACKUP) }
     }
 
     override suspend fun setDemoOverride(on: Boolean?) {
@@ -75,5 +91,6 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
         val PERIPHERAL_ID = stringPreferencesKey("peripheral_id")
         val PAIRED_AT = longPreferencesKey("paired_at_unix")
         val DEMO = booleanPreferencesKey("demo_override")
+        val NEEDS_BACKUP = booleanPreferencesKey("key_needs_backup")
     }
 }

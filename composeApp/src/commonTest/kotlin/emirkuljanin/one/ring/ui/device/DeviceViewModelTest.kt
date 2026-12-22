@@ -5,7 +5,7 @@ import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncStage
 import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
-import emirkuljanin.one.ring.core.security.KeyBackupTicket
+import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -54,10 +55,9 @@ class DeviceViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val pairedStore = FakePairedRingStore()
-    private val ticket = KeyBackupTicket()
 
     private fun viewModel(sync: FakeSyncCoordinator, demo: Boolean = false, ticks: Flow<Unit> = flowOf(Unit)) =
-        DeviceViewModel(sync, MutableStateFlow(demo), pairedStore, ticket, clock, TimeZone.UTC, ticks)
+        DeviceViewModel(sync, MutableStateFlow(demo), pairedStore, clock, TimeZone.UTC, ticks)
 
     /** Like the screen: the state is only live while observed (WhileSubscribed). */
     private fun TestScope.observe(vm: DeviceViewModel) {
@@ -77,6 +77,35 @@ class DeviceViewModelTest {
         assertTrue(card.isSyncing)
         assertEquals("Downloading · 120 events", card.progress)
         assertEquals("Never", card.lastSync)
+    }
+
+    @Test
+    fun theLinkedRingAndItsMissingBackupShow() = runTest(dispatcher) {
+        val vm = viewModel(FakeSyncCoordinator())
+        observe(vm)
+        advanceUntilIdle()
+        assertEquals(RingCard(serialTail = null, needsBackup = false), vm.state.value.ring)
+
+        pairedStore.save(PairedRing("FAKE00001234", "00:11:22:33:44:55", now), keyNeedsBackup = true)
+        advanceUntilIdle()
+        assertEquals(RingCard(serialTail = "…1234", needsBackup = true), vm.state.value.ring)
+
+        pairedStore.confirmKeyBackup()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.ring.needsBackup)
+    }
+
+    @Test
+    fun theDemoSwitchIsStored() = runTest(dispatcher) {
+        val vm = viewModel(FakeSyncCoordinator())
+
+        vm.setDemo(true)
+        advanceUntilIdle()
+        assertEquals(true, pairedStore.demoOverride.first())
+
+        vm.setDemo(false)
+        advanceUntilIdle()
+        assertEquals(false, pairedStore.demoOverride.first())
     }
 
     @Test

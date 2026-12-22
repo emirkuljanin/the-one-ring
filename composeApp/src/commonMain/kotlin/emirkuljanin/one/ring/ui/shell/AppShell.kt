@@ -113,12 +113,12 @@ fun AppShell(container: AppContainer) {
     ) { padding ->
         NavHost(navController, startDestination = TodayRoute, modifier = Modifier.padding(padding)) {
             composable<TodayRoute> {
-                val isDemo by container.demoMode.collectAsStateWithLifecycle()
+                val demoMode by container.demoMode.collectAsStateWithLifecycle()
                 TodayScreen(
                     viewModel {
                         TodayViewModel(container.summaryRepository, container.syncCoordinator, container::today)
                     },
-                    isDemo = isDemo,
+                    isDemo = demoMode == true,
                 )
             }
             composable<SleepRoute> { ComingSoonScreen("Sleep", "Hypnogram and a 14-night chart") }
@@ -132,7 +132,6 @@ fun AppShell(container: AppContainer) {
                             container.syncCoordinator,
                             container.demoMode,
                             container.settings.pairedRing,
-                            container.keyBackupTicket,
                             container.clock,
                             container.timeZone,
                         )
@@ -167,7 +166,6 @@ private fun NavGraphBuilder.keyAndPairingScreens(container: AppContainer, navCon
                     container.blePermissions,
                     container.syncCoordinator,
                     container.settings.pairedRing,
-                    container.keyBackupTicket,
                     container.demoMode,
                 )
             },

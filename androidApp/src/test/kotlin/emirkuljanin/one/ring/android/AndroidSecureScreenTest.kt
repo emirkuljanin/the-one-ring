@@ -28,14 +28,17 @@ class AndroidSecureScreenTest {
         screen.attach(first)
         assertFalse(first.isSecure)
 
-        screen.setSecure(true)
+        screen.protect()
+        screen.protect()
         assertTrue(first.isSecure)
 
         val recreated = Robolectric.buildActivity(Activity::class.java).create().get()
         screen.attach(recreated)
         assertTrue("a rotated Activity is protected from the start", recreated.isSecure)
 
-        screen.setSecure(false)
+        screen.release()
+        assertTrue("another protected screen is still shown", recreated.isSecure)
+        screen.release()
         assertFalse(recreated.isSecure)
     }
 

@@ -7,8 +7,6 @@ import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
-import emirkuljanin.one.ring.core.security.KeyBackupReason
-import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.redactSerial
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
@@ -42,9 +40,8 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 class DeviceViewModel(
     private val syncCoordinator: SyncCoordinator,
-    private val demoMode: StateFlow<Boolean>,
+    private val demoMode: StateFlow<Boolean?>,
     private val pairedRingStore: PairedRingStore,
-    private val ticket: KeyBackupTicket,
     private val clock: Clock,
     private val timeZone: TimeZone,
     ticks: Flow<Unit> = everyMinute(),
@@ -54,8 +51,11 @@ class DeviceViewModel(
     private val notice = MutableStateFlow<String?>(null)
     private var noticeJob: Job? = null
 
-    private val ringCard: Flow<RingCard> = combine(pairedRingStore.pairedRing, ticket.pending) { ring, pending ->
-        RingCard(ring?.let { redactSerial(it.serial) }, needsBackup = pending == KeyBackupReason.JustPaired)
+    private val ringCard: Flow<RingCard> = combine(
+        pairedRingStore.pairedRing,
+        pairedRingStore.keyNeedsBackup,
+    ) { ring, needsBackup ->
+        RingCard(ring?.let { redactSerial(it.serial) }, needsBackup)
     }
 
     val state: StateFlow<DeviceUiState> = combine(
@@ -65,13 +65,13 @@ class DeviceViewModel(
         ringCard,
         ticks,
     ) { sync, notice, demo, ring, _ ->
-        toUiState(sync, demo, ring, notice)
+        toUiState(sync, demo == true, ring, notice)
     }
         // WhileSubscribed: the minute ticker runs only while the screen observes the state.
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            toUiState(syncCoordinator.state.value, demoMode.value, RingCard()),
+            toUiState(syncCoordinator.state.value, demoMode.value == true, RingCard()),
         )
 
     /** The button and pull-to-refresh. A pull during a sync joins it (SyncCoordinator). */

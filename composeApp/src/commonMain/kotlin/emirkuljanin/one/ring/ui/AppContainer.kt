@@ -14,6 +14,7 @@ import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.demo.DemoRingCore
 import emirkuljanin.one.ring.core.demo.SwitchingRingCore
+import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.ffi.RustRingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.BlePermissions
@@ -32,7 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -57,7 +58,7 @@ import kotlin.time.ExperimentalTime
  *
  * @param isDebug true in debug builds (Android `BuildConfig.DEBUG`, iOS `Platform.isDebugBinary`).
  *   It gates payload logging and the demo default.
- * @param demo whether [demoMode] starts on while no ring is paired and the Device screen's "Demo data" switch
+ * @param demo whether [demoMode] is on while no ring is paired and the Device screen's "Demo data" switch
  *   is untouched (docs/product.md → Demo mode). It defaults to [isDebug].
  * @param ringTransport the BLE link: `AndroidRingTransport` or `IosRingTransport`.
  * @param keyVault `AndroidKeyVault` / `IosKeyVault`, passed in by the platform entry point.
@@ -86,17 +87,17 @@ class AppContainer(
 
     /**
      * Synthetic data instead of the ring: the "Demo data" switch decides, or else [demo] until a ring is
-     * paired. It can change while the app runs. For the first moments after a start, until the settings
-     * are read, it has the default value.
+     * paired. It can change while the app runs. Null for the first moments after a start, until the
+     * settings are read: wait with `awaitKnown()` before loading or syncing anything.
      */
-    val demoMode: StateFlow<Boolean> =
+    val demoMode: StateFlow<Boolean?> =
         combine(settings.pairedRing.demoOverride, settings.pairedRing.pairedRing) { override, ring ->
             override ?: (demo && ring == null)
-        }.stateIn(appScope, SharingStarted.Eagerly, demo)
+        }.stateIn(appScope, SharingStarted.Eagerly, null)
 
     /** The Rust core, or synthetic data while [demoMode] is on. */
     val ringCore: RingCore =
-        SwitchingRingCore(realRingCore, DemoRingCore(realRingCore, clock, timeZone), isDemo = { demoMode.value })
+        SwitchingRingCore(realRingCore, DemoRingCore(realRingCore, clock, timeZone), isDemo = { demoMode.awaitKnown() })
 
     /** The transport behind one app-wide link gate: shared by sync, the connection test and pairing. */
     val ringConnector = RingConnector(ringTransport)
@@ -104,7 +105,8 @@ class AppContainer(
     val summaryRepository: SummaryRepository = DefaultSummaryRepository(
         ringCore = ringCore,
         dbPath = paths.dbPath,
-        databaseExists = { demoMode.value || fileExists(paths.dbPath) },
+        databaseExists = { fileExists(paths.dbPath) },
+        demoMode = demoMode,
         clock = clock,
         timeZone = timeZone,
         isPaired = { settings.pairedRing.current() != null },
@@ -141,7 +143,7 @@ class AppContainer(
         keyVault = keyVault,
         pairedRingStore = settings.pairedRing,
         ticket = keyBackupTicket,
-        isDemo = { demoMode.value },
+        isDemo = { demoMode.awaitKnown() },
         clock = clock,
         scope = appScope,
     )
@@ -149,9 +151,11 @@ class AppContainer(
     init {
         // Another data source, or a ring linked for the first time: what the screens show is out of date.
         appScope.launch {
-            combine(demoMode, settings.pairedRing.pairedRing.map { it?.serial }) { demo, serial -> demo to serial }
+            combine(
+                demoMode.filterNotNull(),
+                settings.pairedRing.pairedRing.map { it?.serial },
+            ) { demo, serial -> demo to serial }
                 .distinctUntilChanged()
-                .drop(1)
                 .collect { summaryRepository.refresh() }
         }
     }

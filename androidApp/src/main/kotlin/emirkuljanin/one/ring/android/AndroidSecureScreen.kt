@@ -15,21 +15,26 @@ import java.lang.ref.WeakReference
  */
 class AndroidSecureScreen(private val context: Context) : SecureScreen {
     private var activity = WeakReference<Activity>(null)
-    private var secure = false
+    private var holders = 0
 
     fun attach(newActivity: Activity) {
         activity = WeakReference(newActivity)
         apply()
     }
 
-    override fun setSecure(on: Boolean) {
-        secure = on
+    override fun protect() {
+        holders++
+        apply()
+    }
+
+    override fun release() {
+        holders--
         apply()
     }
 
     private fun apply() {
         val window = activity.get()?.window ?: return
-        if (secure) {
+        if (holders > 0) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)

@@ -41,15 +41,23 @@ class FakeKeyVault(initial: Map<String, String> = emptyMap()) : KeyVault {
 class FakePairedRingStore(
     ring: PairedRing? = null,
     demoOverride: Boolean? = null,
+    keyNeedsBackup: Boolean = false,
 ) : PairedRingStore {
     private val ringFlow = MutableStateFlow(ring)
     private val demoFlow = MutableStateFlow(demoOverride)
 
     override val pairedRing: Flow<PairedRing?> = ringFlow
     override val demoOverride: Flow<Boolean?> = demoFlow
+    private val backupFlow = MutableStateFlow(keyNeedsBackup)
+    override val keyNeedsBackup: Flow<Boolean> = backupFlow
 
-    override suspend fun save(ring: PairedRing) {
+    override suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean) {
         ringFlow.value = ring
+        backupFlow.value = keyNeedsBackup
+    }
+
+    override suspend fun confirmKeyBackup() {
+        backupFlow.value = false
     }
 
     override suspend fun setDemoOverride(on: Boolean?) {

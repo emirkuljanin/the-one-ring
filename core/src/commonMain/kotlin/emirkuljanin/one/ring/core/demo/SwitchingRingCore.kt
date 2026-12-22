@@ -13,30 +13,30 @@ import emirkuljanin.one.ring.core.ble.ConnectedRing
 class SwitchingRingCore(
     private val real: RingCore,
     private val demo: RingCore,
-    private val isDemo: () -> Boolean,
+    private val isDemo: suspend () -> Boolean,
 ) : RingCore {
-    private val current: RingCore get() = if (isDemo()) demo else real
+    private suspend fun current(): RingCore = if (isDemo()) demo else real
 
-    override suspend fun coreVersion(): String = current.coreVersion()
+    override suspend fun coreVersion(): String = current().coreVersion()
 
     override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
-        current.summaryJson(dbPath, tzOffsetHours)
+        current().summaryJson(dbPath, tzOffsetHours)
 
-    override suspend fun quickSummaryJson(dbPath: String): String = current.quickSummaryJson(dbPath)
+    override suspend fun quickSummaryJson(dbPath: String): String = current().quickSummaryJson(dbPath)
 
-    override suspend fun mintKeyHex(): String = current.mintKeyHex()
+    override suspend fun mintKeyHex(): String = current().mintKeyHex()
 
-    override suspend fun isValidKeyHex(hex: String): Boolean = current.isValidKeyHex(hex)
+    override suspend fun isValidKeyHex(hex: String): Boolean = current().isValidKeyHex(hex)
 
-    override suspend fun readSerial(ring: ConnectedRing): String = current.readSerial(ring)
+    override suspend fun readSerial(ring: ConnectedRing): String = current().readSerial(ring)
 
     override suspend fun pair(ring: ConnectedRing, existingKeyHex: String): PairResult =
-        current.pair(ring, existingKeyHex)
+        current().pair(ring, existingKeyHex)
 
     override suspend fun sync(
         ring: ConnectedRing,
         dbPath: String,
         keyHex: String,
         onProgress: (SyncProgress) -> Unit,
-    ): SyncResult = current.sync(ring, dbPath, keyHex, onProgress)
+    ): SyncResult = current().sync(ring, dbPath, keyHex, onProgress)
 }

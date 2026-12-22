@@ -3,15 +3,14 @@ package emirkuljanin.one.ring.ui.pairing
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.FindRingResult
 import emirkuljanin.one.ring.core.data.InstallKeyResult
+import emirkuljanin.one.ring.core.data.Installation
+import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.platform.PermissionResult
-import emirkuljanin.one.ring.core.security.KeyBackupReason
-import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairingRepository
-import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,8 +38,7 @@ class PairingViewModelTest {
     private val permissions = FakeBlePermissions()
     private val sync = FakeSyncCoordinator()
     private val store = FakePairedRingStore()
-    private val ticket = KeyBackupTicket()
-    private val demoMode = MutableStateFlow(false)
+    private val demoMode = MutableStateFlow<Boolean?>(false)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -48,7 +46,9 @@ class PairingViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = PairingViewModel(repository, permissions, sync, store, ticket, demoMode)
+    /** Past the first moment, in which the settings are read. */
+    private fun TestScope.viewModel() =
+        PairingViewModel(repository, permissions, sync, store, demoMode).also { advanceUntilIdle() }
 
     private fun PairingViewModel.tickAll() = PairingCheck.entries.forEach { tick(it, on = true) }
 
@@ -91,10 +91,11 @@ class PairingViewModelTest {
         val vm = atConfirm()
         vm.installKey()
         advanceUntilIdle()
-        ticket.offer(FakeRingCore.SYNTHETIC_KEY, KeyBackupReason.JustPaired)
+        repository.needsBackup.value = true
 
         vm.keySaved()
-        assertNull(ticket.peek())
+        advanceUntilIdle()
+        assertFalse(repository.needsBackup.value)
         assertEquals(PairingUiState.Done, vm.state.value)
 
         vm.syncNow()
@@ -102,22 +103,55 @@ class PairingViewModelTest {
         assertEquals(listOf(SyncTrigger.Manual), sync.triggers)
     }
 
+    /** After a failed pairing or a restart: the reminder is stored, so the screen starts there. */
     @Test
     fun aKeyThatStillNeedsItsBackupComesFirst() = runTest(dispatcher) {
-        ticket.offer(FakeRingCore.SYNTHETIC_KEY, KeyBackupReason.JustPaired)
-
+        repository.needsBackup.value = true
         assertEquals(PairingUiState.BackUpKey, viewModel().state.value)
+
+        repository.backup = KeyBackupResult.Failed(RingError.Internal("keystore"))
+        assertTrue("Device → Ring key" in assertIs<PairingUiState.Failed>(viewModel().state.value).message)
     }
 
     @Test
-    fun anInstallThatFinishesWhileTheUserIsBackAtTheChecklistLeadsToTheBackup() = runTest(dispatcher) {
+    fun anInstallThatOutlivedItsScreenShowsItsEnd() = runTest(dispatcher) {
+        repository.installation.value = Installation.Running
         val vm = viewModel()
+        assertIs<PairingUiState.Working>(vm.state.value)
+
+        val failure = InstallKeyResult.Failed(RingError.Interrupted("link dropped"), ringMayHaveKey = true)
+        repository.installation.value = Installation.Ended(failure)
         advanceUntilIdle()
 
-        ticket.offer(FakeRingCore.SYNTHETIC_KEY, KeyBackupReason.JustPaired)
-        advanceUntilIdle()
+        assertTrue(assertIs<PairingUiState.Failed>(vm.state.value).canTrySync)
+        assertNull(repository.installation.value, "shown once")
+    }
 
-        assertEquals(PairingUiState.BackUpKey, vm.state.value)
+    @Test
+    fun everyOtherInstallResultSaysNothingWasSent() = runTest(dispatcher) {
+        suspend fun after(result: InstallKeyResult): PairingUiState {
+            repository.installed = result
+            val vm = atConfirm()
+            vm.installKey()
+            advanceUntilIdle()
+            return vm.state.value
+        }
+
+        assertTrue("different ring" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.DifferentRing)).message)
+        assertTrue("Import the key" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.KeyUnreadable)).message)
+        assertTrue("busy" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.Busy)).message)
+        assertEquals(PairingUiState.DemoData, after(InstallKeyResult.Demo))
+    }
+
+    @Test
+    fun nothingShowsUntilTheSettingsAreRead() = runTest(dispatcher) {
+        demoMode.value = null
+        val vm = viewModel()
+        assertEquals(PairingUiState.Starting, vm.state.value)
+
+        demoMode.value = false
+        advanceUntilIdle()
+        assertIs<PairingUiState.Checklist>(vm.state.value)
     }
 
     @Test
@@ -166,7 +200,7 @@ class PairingViewModelTest {
     @Test
     fun aFailedInstallNeverShowsTheRingsSerialAndCanBeRetried() = runTest(dispatcher) {
         val raw = RingError.Failed("key installed on FAKE00001234 but verification failed")
-        repository.installed = InstallKeyResult.Failed(raw, keySaved = true)
+        repository.installed = InstallKeyResult.Failed(raw, ringMayHaveKey = true)
         val vm = atConfirm()
 
         vm.installKey()
@@ -186,7 +220,7 @@ class PairingViewModelTest {
 
     @Test
     fun beforeTheKeyIsSavedAFailureSaysNothingWasSent() = runTest(dispatcher) {
-        repository.installed = InstallKeyResult.Failed(RingError.Failed("keystore"), keySaved = false)
+        repository.installed = InstallKeyResult.Failed(RingError.Failed("keystore"), ringMayHaveKey = false)
         val vm = atConfirm()
 
         vm.installKey()

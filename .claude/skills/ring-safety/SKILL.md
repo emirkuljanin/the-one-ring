@@ -33,16 +33,17 @@ Only the official Oura app resets the ring (the owner's decision). After the fir
 1. **Store first, then pair.**
    1. `serial = RingCore.readSerial(ring)` (tier 0).
    2. `key = RingCore.mintKeyHex()`.
-   3. **`keyVault.store(serial, key)`**, then `pairedRingStore.save(…)`. An existing stored key is reused instead of minting. `DefaultPairingRepository.install` is the only code that does this.
+   3. **`keyVault.store(serial, key)`**, then `pairedRingStore.save(ring, keyNeedsBackup = true)`. An existing stored key is reused instead of minting. `DefaultPairingRepository.install` is the only code that does this.
    4. **Only then** `RingCore.pair(ring, existingKeyHex = key)`. Never `pair(ring, null)`.
 
    This way a verification failure after the ring accepted the key can never lose the only copy. The result is our `PairResult(serial, keyHex, minted)`, whose `toString()` redacts the key. The generated `PairReport` never leaves `ffi/`.
 2. If pairing fails *after* storing, keep the stored key. The ring may hold it, and retrying with the same key is safe.
 3. **One-time key backup display:**
-   - The pairing repository puts the key in the app-scoped **`KeyBackupTicket`** (`core/security`). It's an in-memory holder owned by `AppContainer`, so it survives Activity recreation and rotation, but **not** process death. It's never persisted, never in a `StateFlow`, never in `SavedStateHandle`.
-   - The ticket's `pending` flow says only *why* a key is on offer (`JustPaired` or `OnRequest`). ViewModels never see the key. The **composable** `KeyBackupCard` is the only place that draws it: it reads `ticket.peek()` while drawing, and has a Copy button (marked sensitive on Android). While it's visible, `SecureScreen` is on (FLAG_SECURE).
-   - "I've saved it" calls `ticket.clear()` and turns `SecureScreen` off.
-   - Process death before confirming is harmless in the normal case, because the key is in `KeyVault` and the Device → "Back up ring key" entry shows it again.
+   - **`PairedRingStore.keyNeedsBackup`** is the reminder. It's stored before the key is sent and ends only with "I've saved it", so it survives failed pairings and restarts. An imported key doesn't need it.
+   - The pairing repository (`offerBackup`) puts the key in the app-scoped **`KeyBackupTicket`** (`core/security`). It's an in-memory holder owned by `AppContainer`, so it survives Activity recreation and rotation, but **not** process death. It's never persisted, never in a `StateFlow`, never in `SavedStateHandle`.
+   - ViewModels never see the key. The **composable** `KeyBackupCard` is the only place that draws it: it reads `ticket.peek()` while drawing, and has a Copy button (marked sensitive on Android). While it's visible it holds `SecureScreen.protect()` (FLAG_SECURE). Calls are counted, because two protected screens overlap during a transition.
+   - "I've saved it" calls `confirmBackup()`: it clears the ticket and the reminder.
+   - Process death before confirming is harmless: the key is in `KeyVault`, the reminder is stored, and "Pair ring" opens on the backup step.
    - If `keyVault.store` fails, or the key doesn't read back the same, **stop**: `pair` never runs, so the ring never had that key and there is nothing to back up.
 4. Re-show it later only through Device → "Back up ring key", which loads it from `KeyVault` behind a confirm step, with the same display rules.
 5. **Import:** validate with `RingCore.isValidKeyHex()`, then `keyVault.store`. A different stored key is replaced only after a second yes. The typed key lives in the composable's `remember`, never `rememberSaveable`. Used after a reinstall, or on the second phone.

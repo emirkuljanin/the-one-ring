@@ -3,12 +3,15 @@ package emirkuljanin.one.ring.core.data
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.dto.SummaryDto
+import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.domain.model.Summary
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
@@ -48,7 +51,9 @@ interface SummaryRepository {
  *
  * @param databaseExists whether `dbPath` holds a synced database. Checking it first means a
  *   fresh install shows "not paired" instead of an error, and Rust never creates an empty DB
- *   just to read it. Demo mode passes `{ true }`.
+ *   just to read it.
+ * @param demoMode which data source [ringCore] reads from, null until known. A load whose source was
+ *   switched meanwhile is thrown away and repeated: made-up nights must never pass for real ones.
  * @param isPaired tells "nothing synced yet" from "not paired" while there is no database.
  */
 @OptIn(ExperimentalTime::class)
@@ -56,6 +61,7 @@ class DefaultSummaryRepository(
     private val ringCore: RingCore,
     private val dbPath: String,
     private val databaseExists: () -> Boolean,
+    private val demoMode: StateFlow<Boolean?>,
     private val clock: Clock,
     private val timeZone: TimeZone,
     private val isPaired: suspend () -> Boolean = { false },
@@ -64,11 +70,14 @@ class DefaultSummaryRepository(
     private val _state = MutableStateFlow<SummaryState>(SummaryState.Loading)
     override val state: StateFlow<SummaryState> = _state.asStateFlow()
 
-    override suspend fun refresh(): Result<Summary> {
-        if (_state.value !is SummaryState.Ready) _state.value = SummaryState.Loading
-        val next = load()
+    private val lock = Mutex()
+    private var shownFromDemo: Boolean? = null
+
+    /** One load at a time, so an older one can't finish last and win. */
+    override suspend fun refresh(): Result<Summary> = lock.withLock {
+        val next = loadFromCurrentSource()
         _state.value = next
-        return when (next) {
+        when (next) {
             is SummaryState.Ready -> Result.success(next.summary)
             is SummaryState.Failed -> Result.failure(next.error)
             is SummaryState.NoData -> Result.failure(next.reason.toError())
@@ -76,8 +85,18 @@ class DefaultSummaryRepository(
         }
     }
 
-    private suspend fun load(): SummaryState {
-        if (!databaseExists()) {
+    private suspend fun loadFromCurrentSource(): SummaryState {
+        while (true) {
+            val demo = demoMode.awaitKnown()
+            if (_state.value !is SummaryState.Ready || demo != shownFromDemo) _state.value = SummaryState.Loading
+            shownFromDemo = demo
+            val loaded = load(demo)
+            if (demoMode.value == demo) return loaded
+        }
+    }
+
+    private suspend fun load(demo: Boolean): SummaryState {
+        if (!demo && !databaseExists()) {
             return SummaryState.NoData(if (isPaired()) NoDataReason.NotSynced else NoDataReason.NotPaired)
         }
         val offsetHours = timeZone.offsetAt(clock.now()).totalSeconds / SECONDS_PER_HOUR
