@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -61,49 +60,42 @@ data class BarsModel(
 fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val selectionColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val textStyle = chartTextStyle()
     val selectedStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
     val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)
     val labels = ChartLabels(measurer, textStyle)
-    val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val currentOnSelect by rememberUpdatedState(onSelect)
 
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(170.dp * textScale)
+            .height(chartHeight())
             .semantics { contentDescription = model.description }
             .pointerInput(model, textStyle) {
                 detectTapGestures { tap ->
-                    val left = gutter(labels, model.gridlines, gap = 8.dp.toPx())
+                    val left = gutter(labels, model.gridlines)
                     val index = ((tap.x - left) / ((size.width - left) / model.bars.size)).toInt()
                     if (tap.x >= left && index in model.bars.indices) currentOnSelect(index)
                 }
             },
     ) {
-        val left = gutter(labels, model.gridlines, gap = 8.dp.toPx())
-        val labelHeight = labels.measure("0").size.height
-        val top = labelHeight / 2f
-        val bottom = size.height - labelHeight - 6.dp.toPx()
-        val slot = (size.width - left) / model.bars.size
-        if (slot <= 0f) return@Canvas
-        val barWidth = (slot * 0.65f).coerceAtMost(24.dp.toPx())
-        fun y(value: Float) = bottom - value / model.max * (bottom - top)
+        val plot = plotArea(labels, model.gridlines, model.bars.size, min = 0f, model.max) ?: return@Canvas
+        val barWidth = barWidth(plot.slot)
 
         model.selected?.let {
             drawRoundRect(
                 selectionColor,
-                Offset(left + it * slot, 0f),
-                Size(slot, size.height),
+                Offset(plot.left + it * plot.slot, 0f),
+                Size(plot.slot, size.height),
                 CornerRadius(4.dp.toPx()),
             )
         }
-        drawGrid(model.gridlines, labels, gridColor, left, ::y)
+        drawGrid(model.gridlines, labels, gridColor, plot)
         val widestLabel = model.bars.maxOf { labels.measure(it.label).size.width }
-        val every = labelStep(widestLabel + 4.dp.toPx(), slot)
+        val every = labelStep(widestLabel + 4.dp.toPx(), plot.slot)
         model.bars.forEachIndexed { i, bar ->
-            val centre = left + (i + 0.5f) * slot
-            drawStack(bar, colors, centre - barWidth / 2, barWidth, ::y)
+            val centre = plot.x(i)
+            drawStack(bar, colors, centre - barWidth / 2, barWidth, plot::y)
             // Counted from the right, so the newest day always has its label.
             if ((model.bars.lastIndex - i) % every == 0) {
                 drawXLabel(measurer.measure(bar.label, if (i == model.selected) selectedStyle else textStyle), centre)

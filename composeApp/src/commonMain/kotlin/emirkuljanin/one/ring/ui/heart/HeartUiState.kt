@@ -21,9 +21,10 @@ sealed interface HeartUiState {
 /** The newest night's value and the 30 nights up to today. */
 data class MetricTrend(
     val latest: UsualComparison,
-    /** `null` when none of the 30 nights has a value. */
+    /** `null` when none of these nights has a value: [note] says so. */
     val chart: LineModel?,
     val hasBand: Boolean,
+    val note: String?,
 )
 
 /** Today's heart rate by the hour, or a [note] that says why there's no chart. */

@@ -66,9 +66,10 @@ class BaselineTest {
 
     @Test
     fun aLongBreakFallsBackToSixtyNights() {
-        val beforeTheBreak = (20..40).map { night(it, 60.0) }
+        // The last 14 valid nights alone would give 60.
+        val beforeTheBreak = (20..29).map { night(it, 60.0) } + (30..50).map { night(it, 80.0) }
         val sinceThen = (1..4).map { night(it, 50.0) }
-        assertEquals(60.0, lastPoint(*(beforeTheBreak + sinceThen).toTypedArray()).baseline?.median)
+        assertEquals(80.0, lastPoint(*(beforeTheBreak + sinceThen).toTypedArray()).baseline?.median)
 
         val tooOld = (61..80).map { night(it, 60.0) }
         assertNull(lastPoint(*(tooOld + sinceThen).toTypedArray()).baseline)

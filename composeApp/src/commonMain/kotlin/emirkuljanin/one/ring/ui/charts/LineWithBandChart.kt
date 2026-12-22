@@ -10,7 +10,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -38,34 +37,26 @@ internal const val BAND_ALPHA = 0.18f
 @Composable
 fun LineWithBandChart(model: LineModel, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), textStyle)
-    val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle())
 
     Canvas(
-        modifier.fillMaxWidth().height(170.dp * textScale).semantics { contentDescription = model.description },
+        modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = model.description },
     ) {
-        val left = gutter(labels, model.axis.gridlines, gap = 8.dp.toPx())
-        val labelHeight = labels.measure("0").size.height
-        val top = labelHeight / 2f
-        val bottom = size.height - labelHeight - 6.dp.toPx()
-        val slot = (size.width - left) / model.points.size
-        if (slot <= 0f) return@Canvas
-        fun x(index: Int) = left + (index + 0.5f) * slot
-        fun y(value: Float) = bottom - (value - model.axis.min) / (model.axis.max - model.axis.min) * (bottom - top)
+        val axis = model.axis
+        val plot = plotArea(labels, axis.gridlines, model.points.size, axis.min, axis.max) ?: return@Canvas
 
-        drawGrid(model.axis.gridlines, labels, gridColor, left, ::y)
-        runsOf(model.points) { it.band }.forEach { run -> drawBand(run, slot, ::x, ::y) }
-        runsOf(model.points) { it.value }.forEach { run -> drawLine(run, ::x, ::y) }
+        drawGrid(axis.gridlines, labels, gridColor, plot)
+        runsOf(model.points) { it.band }.forEach { run -> drawBand(run, plot) }
+        runsOf(model.points) { it.value }.forEach { run -> drawLine(run, plot) }
         model.points.lastOrNull()?.value?.let {
-            drawCircle(SeriesColor, 4.dp.toPx(), Offset(x(model.points.lastIndex), y(it)))
+            drawCircle(SeriesColor, 4.dp.toPx(), Offset(plot.x(model.points.lastIndex), plot.y(it)))
         }
 
         val widest = model.points.maxOf { labels.measure(it.label).size.width }
-        val every = labelStep(widest + 8.dp.toPx(), slot)
+        val every = labelStep(widest + 8.dp.toPx(), plot.slot)
         model.points.forEachIndexed { i, point ->
             // Counted from the right, so the newest day always has its label.
-            if ((model.points.lastIndex - i) % every == 0) drawXLabel(labels.measure(point.label), x(i))
+            if ((model.points.lastIndex - i) % every == 0) drawXLabel(labels.measure(point.label), plot.x(i))
         }
     }
 }
@@ -81,12 +72,7 @@ internal fun <T : Any> runsOf(points: List<BandPoint>, value: (BandPoint) -> T?)
 }
 
 /** Half a day wider than the line on both sides, so that a single day has a band too. */
-private fun DrawScope.drawBand(
-    run: List<Pair<Int, ClosedFloatingPointRange<Float>>>,
-    slot: Float,
-    x: (Int) -> Float,
-    y: (Float) -> Float,
-) {
+private fun DrawScope.drawBand(run: List<Pair<Int, ClosedFloatingPointRange<Float>>>, plot: PlotArea) = with(plot) {
     val (first, firstBand) = run.first()
     val (last, lastBand) = run.last()
     val path = Path().apply {
@@ -102,8 +88,8 @@ private fun DrawScope.drawBand(
 }
 
 /** A day between two gaps has no line to its neighbours, so every day also has a small dot. */
-private fun DrawScope.drawLine(run: List<Pair<Int, Float>>, x: (Int) -> Float, y: (Float) -> Float) {
-    val dots = run.map { (i, value) -> Offset(x(i), y(value)) }
+private fun DrawScope.drawLine(run: List<Pair<Int, Float>>, plot: PlotArea) {
+    val dots = run.map { (i, value) -> Offset(plot.x(i), plot.y(value)) }
     dots.zipWithNext { a, b -> drawLine(SeriesColor, a, b, 2.dp.toPx(), StrokeCap.Round) }
     dots.forEach { drawCircle(SeriesColor, 2.dp.toPx(), it) }
 }

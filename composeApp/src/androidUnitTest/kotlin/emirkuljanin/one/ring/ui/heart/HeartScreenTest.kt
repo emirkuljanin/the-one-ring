@@ -78,7 +78,7 @@ class HeartScreenTest {
             compose.onAllNodesWithText("Not enough nights yet (2/5)", substring = true).fetchSemanticsNodes().size,
         )
         compose.onNodeWithText("Your usual range").assertDoesNotExist()
-        compose.onNodeWithText("No heart rate measured today").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("No heart rate for today yet: sync your ring").performScrollTo().assertIsDisplayed()
         capture()
     }
 

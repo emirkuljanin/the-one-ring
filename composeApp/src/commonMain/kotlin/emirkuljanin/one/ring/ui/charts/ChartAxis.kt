@@ -1,12 +1,17 @@
 package emirkuljanin.one.ring.ui.charts
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -32,6 +37,19 @@ data class ValueAxis(val gridlines: List<Int>) {
     }
 }
 
+private const val HALF = 0.5f
+
+/** How much of its slot a bar fills. */
+private const val BAR_SHARE = 0.65f
+
+/** Taller with larger text, so that the plot keeps its size. */
+@Composable
+internal fun chartHeight(): Dp = 170.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+
+@Composable
+internal fun chartTextStyle(): TextStyle =
+    MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+
 /** More than the labels of one chart, so that drawing again measures nothing. The default is 8. */
 internal const val LABEL_CACHE = 40
 
@@ -47,23 +65,51 @@ internal class ChartLabels(
     fun measure(text: String): TextLayoutResult = measurer.measure(text, style)
 }
 
+/** Where the days or hours of a chart go: right of the axis labels and above the slot labels. */
+internal class PlotArea(
+    val left: Float,
+    private val top: Float,
+    private val bottom: Float,
+    val slot: Float,
+    private val min: Float,
+    private val max: Float,
+) {
+    /** The middle of a slot. */
+    fun x(index: Int): Float = left + (index + HALF) * slot
+
+    fun y(value: Float): Float = bottom - (value - min) / (max - min) * (bottom - top)
+}
+
+/** `null` when there is no room to draw. */
+internal fun DrawScope.plotArea(
+    labels: ChartLabels,
+    gridlines: List<Int>,
+    slots: Int,
+    min: Float,
+    max: Float,
+): PlotArea? {
+    val left = gutter(labels, gridlines)
+    val labelHeight = labels.measure("0").size.height
+    val slot = (size.width - left) / slots
+    val bottom = size.height - labelHeight - 6.dp.toPx()
+    return if (slot > 0f) PlotArea(left, labelHeight / 2f, bottom, slot, min, max) else null
+}
+
 /** Width of the axis labels left of the plot. */
-internal fun gutter(labels: ChartLabels, gridlines: List<Int>, gap: Float): Float =
-    (gridlines.maxOfOrNull { labels.measure("$it").size.width } ?: 0) + gap
+internal fun Density.gutter(labels: ChartLabels, gridlines: List<Int>): Float =
+    (gridlines.maxOfOrNull { labels.measure("$it").size.width } ?: 0) + 8.dp.toPx()
+
+/** As wide as the slot allows with some room between the bars. */
+internal fun Density.barWidth(slot: Float): Float = (slot * BAR_SHARE).coerceAtMost(24.dp.toPx())
 
 /** Horizontal lines with their values in the gutter. */
-internal fun DrawScope.drawGrid(
-    gridlines: List<Int>,
-    labels: ChartLabels,
-    color: Color,
-    left: Float,
-    y: (Float) -> Float,
-) = gridlines.forEach { value ->
-    val label = labels.measure("$value")
-    val at = y(value.toFloat())
-    drawText(label, topLeft = Offset(0f, at - label.size.height / 2))
-    drawLine(color, Offset(left, at), Offset(size.width, at), 1.dp.toPx())
-}
+internal fun DrawScope.drawGrid(gridlines: List<Int>, labels: ChartLabels, color: Color, plot: PlotArea) =
+    gridlines.forEach { value ->
+        val label = labels.measure("$value")
+        val at = plot.y(value.toFloat())
+        drawText(label, topLeft = Offset(0f, at - label.size.height / 2))
+        drawLine(color, Offset(plot.left, at), Offset(size.width, at), 1.dp.toPx())
+    }
 
 /** A label below the plot, centred on [centre] but never cut off at the right edge. */
 internal fun DrawScope.drawXLabel(label: TextLayoutResult, centre: Float) {

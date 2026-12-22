@@ -29,12 +29,14 @@ internal fun newestPoint(mainSleeps: List<Night>, metric: NightMetric): TrendPoi
     nightlyTrend(mainSleeps, metric, mainSleeps.last().wakeDate, nights = 1).single()
 
 internal fun TrendPoint.compare(metric: NightMetric): UsualComparison {
-    val difference = vsUsual?.roundToInt()
+    val difference = vsUsual
+    // The size is rounded, not the signed value: +0.5 and −0.5 must read the same.
+    val size = abs(difference ?: 0.0).roundToInt()
     val comparison = when {
         value == null -> "Not measured"
         difference == null -> "Not enough nights yet ($earlierNights/$MIN_NIGHTS)"
-        difference == 0 -> "Same as usual"
-        else -> "${if (difference > 0) "+" else "−"}${abs(difference)} ${metric.unit} vs usual"
+        size == 0 -> "Same as usual"
+        else -> "${if (difference > 0) "+" else "−"}$size ${metric.unit} vs usual"
     }
     return UsualComparison(metric.label(value), comparison)
 }

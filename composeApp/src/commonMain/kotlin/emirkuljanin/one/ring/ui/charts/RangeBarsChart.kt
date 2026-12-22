@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -38,32 +37,25 @@ data class RangeBarsModel(
 fun RangeBarsChart(model: RangeBarsModel, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val markColor = MaterialTheme.colorScheme.surface
-    val textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), textStyle)
-    val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle())
 
     Canvas(
-        modifier.fillMaxWidth().height(170.dp * textScale).semantics { contentDescription = model.description },
+        modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = model.description },
     ) {
-        val left = gutter(labels, model.axis.gridlines, gap = 8.dp.toPx())
-        val labelHeight = labels.measure("0").size.height
-        val top = labelHeight / 2f
-        val bottom = size.height - labelHeight - 6.dp.toPx()
-        val slot = (size.width - left) / model.bars.size
-        if (slot <= 0f) return@Canvas
-        val barWidth = (slot * 0.65f).coerceAtMost(24.dp.toPx())
-        fun y(value: Float) = bottom - (value - model.axis.min) / (model.axis.max - model.axis.min) * (bottom - top)
+        val axis = model.axis
+        val plot = plotArea(labels, axis.gridlines, model.bars.size, axis.min, axis.max) ?: return@Canvas
+        val barWidth = barWidth(plot.slot)
 
-        drawGrid(model.axis.gridlines, labels, gridColor, left, ::y)
+        drawGrid(axis.gridlines, labels, gridColor, plot)
         model.bars.forEachIndexed { i, bar ->
             if (bar == null) return@forEachIndexed
-            val x = left + (i + 0.5f) * slot - barWidth / 2
+            val x = plot.x(i) - barWidth / 2
             // At least as high as it is wide, so an hour with one steady value stays visible.
-            val height = (y(bar.low) - y(bar.high)).coerceAtLeast(barWidth)
-            val upper = (y(bar.high) + y(bar.low) - height) / 2
+            val height = (plot.y(bar.low) - plot.y(bar.high)).coerceAtLeast(barWidth)
+            val upper = (plot.y(bar.high) + plot.y(bar.low) - height) / 2
             drawRoundRect(SeriesColor, Offset(x, upper), Size(barWidth, height), CornerRadius(barWidth / 2))
-            drawLine(markColor, Offset(x, y(bar.middle)), Offset(x + barWidth, y(bar.middle)), 2.dp.toPx())
+            drawLine(markColor, Offset(x, plot.y(bar.middle)), Offset(x + barWidth, plot.y(bar.middle)), 2.dp.toPx())
         }
-        model.labels.forEach { (i, text) -> drawXLabel(labels.measure(text), left + (i + 0.5f) * slot) }
+        model.labels.forEach { (i, text) -> drawXLabel(labels.measure(text), plot.x(i)) }
     }
 }

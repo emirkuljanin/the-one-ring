@@ -33,6 +33,9 @@ class FakeRingCore(
     /** Every `summaryJson` call as (dbPath, tzOffsetHours). */
     val summaryCalls = mutableListOf<Pair<String, Double>>()
 
+    /** Every `hourlyHrJson` call as (dbPath, tzOffsetHours, days). */
+    val hourlyHrCalls = mutableListOf<Triple<String, Double, Int>>()
+
     /** Every `sync` call as (ring, dbPath). The key is recorded only as "was it non-empty". */
     val syncCalls = mutableListOf<Pair<ConnectedRing, String>>()
     var lastSyncHadKey: Boolean? = null
@@ -58,7 +61,10 @@ class FakeRingCore(
         return summary
     }
 
-    override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String = hourlyHr
+    override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String {
+        hourlyHrCalls += Triple(dbPath, tzOffsetHours, days)
+        return hourlyHr
+    }
 
     override suspend fun quickSummaryJson(dbPath: String): String = quickSummary
 

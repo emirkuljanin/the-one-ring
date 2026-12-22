@@ -37,7 +37,7 @@ pub fn summary_json(db_path: String, tz_offset_hours: f64) -> String {
     }
 }
 
-/// Hourly heart-rate bars, `{low, high, mean, count}` per local-clock hour, plus the
+/// Hourly heart-rate bars, one per local-clock hour (fields: docs/data-model.md), plus the
 /// newest quality-gated reading as `latest`. `days` caps the window (0 = all).
 #[uniffi::export]
 pub fn hourly_hr_json(db_path: String, tz_offset_hours: f64, days: u32) -> String {

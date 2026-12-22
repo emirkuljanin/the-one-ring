@@ -10,6 +10,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -61,5 +63,19 @@ class HeartRateRepositoryTest {
 
         assertEquals((0..14) - 11, demo.map { it.hour })
         assertTrue(demo.all { it.lowBpm < it.medianBpm && it.medianBpm < it.highBpm })
+    }
+
+    @Test
+    fun asksForTwoDaysInLocalTime() = runTest {
+        val core = FakeRingCore()
+        DefaultHeartRateRepository(
+            core,
+            dbPath = "/fake/ring.db",
+            clock = Clock.System,
+            timeZone = UtcOffset(hours = 5, minutes = 30).asTimeZone(),
+            dispatcher = Dispatchers.Unconfined,
+        ).hours(today)
+
+        assertEquals(Triple("/fake/ring.db", 5.5, 2), core.hourlyHrCalls.single())
     }
 }

@@ -45,6 +45,7 @@ private fun metricTrend(mainSleeps: List<Night>, metric: NightMetric, today: Loc
         latest = newestPoint(mainSleeps, metric).compare(metric),
         chart = chart,
         hasBand = points.any { it.band != null },
+        note = if (chart == null) "No values in the last $TREND_NIGHTS nights" else null,
     )
 }
 
@@ -63,7 +64,7 @@ private fun description(values: List<Double>, metric: NightMetric): String {
 internal fun Result<List<HourHeartRate>>.toTodayByHour(): TodayByHour = fold(
     onSuccess = { hours ->
         if (hours.isEmpty()) {
-            TodayByHour(chart = null, note = "No heart rate measured today")
+            TodayByHour(chart = null, note = "No heart rate for today yet: sync your ring")
         } else {
             TodayByHour(hoursChart(hours), note = null)
         }

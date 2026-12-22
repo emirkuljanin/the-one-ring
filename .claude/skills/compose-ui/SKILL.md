@@ -41,7 +41,7 @@ Views that several features share (`WorkingRow`, `ProblemText`) live in `ui/comp
 Read the `dataviz` skill before choosing colours or building stat tiles. Apply its palette, form and labelling rules to Compose Canvas. Ignore the HTML-only parts (hover tooltips, table views), and don't run its Node validator: that would be a new tool. The primitives:
 - **`Hypnogram`:** a step chart. Rows from top to bottom are Awake, REM, Light, Deep. X is time from `start_unix`, with 30 s epochs (`stages_full`) or display cells (`stages`). It uses one ordinal colour ramp, with Awake as a neutral accent.
   **Stage colour tokens** (define once in `Theme.kt`): Deep = the darkest step of one blue ordinal ramp, then Light and REM as lighter steps, with Awake as a neutral gray. The light theme uses ramp steps 600/450/300 and the dark theme 300/450/600. This is pre-approved, so it doesn't need the dataviz validator.
-- **`LineWithBand`:** a nightly series with gaps, a baseline line and a band (± MAD). It's used for RHR, HRV, SpO2 and temperature trends.
+- **`LineWithBand`:** a nightly series with gaps over the band of usual values (± MAD, `docs/scores.md`). It's used for RHR, HRV, SpO2 and temperature trends.
 - **`Bars`:** daily bars, optionally stacked (asleep time by stage, steps).
 - **`OvernightCurve`:** `series_t` points on a true time axis (SpO2 and HR overnight).
 

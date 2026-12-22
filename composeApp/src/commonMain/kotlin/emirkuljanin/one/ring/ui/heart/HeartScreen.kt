@@ -71,10 +71,9 @@ private fun MetricCard(title: String, subtitle: String, night: String, trend: Me
         Text(trend.latest.value, style = MaterialTheme.typography.displaySmall)
         Text("$night · ${trend.latest.comparison}", style = MaterialTheme.typography.bodyMedium)
     }
-    if (trend.chart == null) {
-        Text("No values in the last 30 nights", style = MaterialTheme.typography.bodyMedium)
-    } else {
-        LineWithBandChart(trend.chart)
+    trend.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    trend.chart?.let {
+        LineWithBandChart(it)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             LegendItem("Each night") { Mark(alpha = 1f) }
             if (trend.hasBand) LegendItem("Your usual range") { Mark(BAND_ALPHA) }

@@ -142,6 +142,7 @@ fun AppShell(container: AppContainer) {
                         HeartViewModel(
                             container.summaryRepository,
                             container.heartRateRepository,
+                            isDemo = { container.demoMode.value },
                             today = container::today,
                         )
                     },
