@@ -68,7 +68,10 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
         when (state) {
             TodayUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 
-            is TodayUiState.Empty -> Text(state.message, style = MaterialTheme.typography.bodyLarge)
+            is TodayUiState.Empty -> {
+                Text(state.message, style = MaterialTheme.typography.bodyLarge)
+                state.activity?.let { Activity(it) }
+            }
 
             is TodayUiState.Error -> {
                 Text(state.message, color = MaterialTheme.colorScheme.error)
@@ -77,14 +80,14 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
 
             is TodayUiState.Content -> {
                 LastNight(state.lastNight)
-                CompareCard("Heart vs usual", state.heart.night) {
+                ValuesCard("Heart vs usual", state.heart.night) {
                     Compared("Resting HR", state.heart.restingHr)
                     Compared("HRV", state.heart.hrv)
                 }
-                CompareCard("SpO2", state.spo2.night) { Compared("Average", state.spo2.average) }
+                ValuesCard("SpO2", state.spo2.night) { Compared("Average", state.spo2.average) }
+                Activity(state.activity)
             }
         }
-        ComingSoonCard("Activity", "today's steps and active calories")
         ComingSoonCard("Recharge", "your recovery score")
     }
 }
@@ -109,11 +112,17 @@ private fun LastNight(card: LastNightCard) {
 }
 
 @Composable
-private fun CompareCard(title: String, night: String, values: @Composable () -> Unit) {
+private fun Activity(card: ActivityCard) = ValuesCard("Activity", card.subtitle) {
+    Metric("Steps", card.steps)
+    Metric("Active", card.activeKcal)
+}
+
+@Composable
+private fun ValuesCard(title: String, subtitle: String, values: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(night, style = MaterialTheme.typography.bodyMedium)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp)) { values() }
         }
     }

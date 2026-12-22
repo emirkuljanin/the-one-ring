@@ -136,14 +136,13 @@ class AppShellTest {
     }
 
     @Test
-    fun comingSoonTabsSayWhatsComing() {
+    fun theActivityTabShowsTodayAndPicksADay() {
         compose.setContent { App(UiTestSupport.demoContainer()) }
-        val tabs = mapOf(
-            "Activity" to "Steps and calories",
-        )
-        for ((tab, whatsComing) in tabs) {
-            compose.onNode(hasText(tab) and hasClickAction()).performClick()
-            compose.onNodeWithText(whatsComing).assertIsDisplayed()
-        }
+        compose.onNode(hasText("Activity") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Previous day"), timeoutMillis = 10_000)
+        compose.onNodeWithText("Demo data").assertIsDisplayed()
+
+        compose.onNode(hasContentDescription("Previous day") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Thu 17 Dec"), timeoutMillis = 10_000)
     }
 }

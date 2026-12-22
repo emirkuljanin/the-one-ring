@@ -12,6 +12,8 @@ import emirkuljanin.one.ring.ui.charts.HypnogramModel
 import emirkuljanin.one.ring.ui.charts.HypnogramSegment
 import emirkuljanin.one.ring.ui.charts.label
 import emirkuljanin.one.ring.ui.components.DASH
+import emirkuljanin.one.ring.ui.components.DayOption
+import emirkuljanin.one.ring.ui.components.DayPicker
 import emirkuljanin.one.ring.ui.components.clockLabel
 import emirkuljanin.one.ring.ui.components.fractionOf
 import emirkuljanin.one.ring.ui.components.hourTicks
@@ -42,7 +44,7 @@ internal fun sleepContent(
     val nights = mainSleeps.takeLast(PICKER_NIGHTS).reversed()
     val index = nights.indexOfFirst { it.wakeDate == picked }.coerceAtLeast(0)
     return SleepUiState.Content(
-        picker = NightPicker(nights.map { NightOption(it.wakeDate, nightTitle(it.wakeDate, today)) }, index),
+        picker = DayPicker(nights.map { DayOption(it.wakeDate, nightTitle(it.wakeDate, today)) }, index),
         night = nights[index].toDetails(timeZone),
         trend = sleepTrend(nightWindow(mainSleeps, today, TREND_NIGHTS), nights[index].wakeDate),
     )

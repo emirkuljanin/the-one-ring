@@ -20,5 +20,6 @@ internal object TodayPreviewData {
             hrv = UsualComparison("48 ms", "Same as usual"),
         ),
         Spo2Card(night = "Last night", average = UsualComparison("96 %", "−1 % vs usual")),
+        ActivityCard(subtitle = "So far today", steps = "5,200", activeKcal = "420 kcal"),
     )
 }

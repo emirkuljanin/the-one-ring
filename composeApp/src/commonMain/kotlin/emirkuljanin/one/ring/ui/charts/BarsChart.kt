@@ -29,7 +29,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 
 /**
- * One day. [values] stack from the bottom up; an empty list is a gap. A [partial] bar is drawn as an outline:
+ * One day or hour. [values] stack from the bottom up; an empty list is a gap. A [partial] bar is drawn as an outline:
  * the real total is higher.
  */
 data class Bar(
@@ -48,16 +48,18 @@ data class BarsModel(
     /** Values that get a gridline and a label. */
     val gridlines: List<Int>,
     val selected: Int?,
+    /** Bars that get a label. `null`: as many as fit, the newest day always. */
+    val labelled: Set<Int>? = null,
     /** One sentence for screen readers. */
     val description: String,
 )
 
 /**
- * Daily bars, stacked when a bar has several values. [colors] match the order of [Bar.values].
- * Tapping anywhere in a day's column calls [onSelect] with its index.
+ * Bars per day or hour, stacked when a bar has several values. [colors] match the order of [Bar.values].
+ * Tapping anywhere in a bar's column calls [onSelect] with its index.
  */
 @Composable
-fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit = {}, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val selectionColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val textStyle = chartTextStyle()
@@ -97,7 +99,7 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit, mo
             val centre = plot.x(i)
             drawStack(bar, colors, centre - barWidth / 2, barWidth, plot::y)
             // Counted from the right, so the newest day always has its label.
-            if ((model.bars.lastIndex - i) % every == 0) {
+            if (model.labelled?.contains(i) ?: ((model.bars.lastIndex - i) % every == 0)) {
                 drawXLabel(measurer.measure(bar.label, if (i == model.selected) selectedStyle else textStyle), centre)
             }
         }

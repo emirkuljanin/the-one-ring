@@ -21,6 +21,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import emirkuljanin.one.ring.ui.AppContainer
+import emirkuljanin.one.ring.ui.activity.ActivityScreen
+import emirkuljanin.one.ring.ui.activity.ActivityViewModel
 import emirkuljanin.one.ring.ui.device.DeviceNavigation
 import emirkuljanin.one.ring.ui.device.DeviceScreen
 import emirkuljanin.one.ring.ui.device.DeviceViewModel
@@ -160,7 +162,13 @@ fun AppShell(container: AppContainer) {
                     isDemo = demoMode == true,
                 )
             }
-            composable<ActivityRoute> { ComingSoonScreen("Activity", "Steps and calories") }
+            composable<ActivityRoute> {
+                val demoMode by container.demoMode.collectAsStateWithLifecycle()
+                ActivityScreen(
+                    viewModel { ActivityViewModel(container.summaryRepository, today = container::today) },
+                    isDemo = demoMode == true,
+                )
+            }
             composable<DeviceRoute> {
                 DeviceScreen(
                     viewModel {

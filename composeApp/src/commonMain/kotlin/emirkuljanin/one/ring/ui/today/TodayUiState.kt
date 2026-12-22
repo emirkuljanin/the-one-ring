@@ -5,12 +5,18 @@ import emirkuljanin.one.ring.ui.components.UsualComparison
 /** What the Today screen renders. All values are UI-ready strings (compose-ui skill). */
 sealed interface TodayUiState {
     data object Loading : TodayUiState
-    data class Empty(val message: String) : TodayUiState
+
+    /** [activity] is there when the ring was worn, but not to sleep yet. */
+    data class Empty(
+        val message: String,
+        val activity: ActivityCard? = null,
+    ) : TodayUiState
     data class Error(val message: String) : TodayUiState
     data class Content(
         val lastNight: LastNightCard,
         val heart: HeartCard,
         val spo2: Spo2Card,
+        val activity: ActivityCard,
     ) : TodayUiState
 }
 
@@ -36,4 +42,12 @@ data class Spo2Card(
     /** Which night this is, worded like [LastNightCard.title]. */
     val night: String,
     val average: UsualComparison,
+)
+
+/** Today's movement so far. Missing values are "—". */
+data class ActivityCard(
+    /** "So far today", or what to do when there's nothing yet. */
+    val subtitle: String,
+    val steps: String,
+    val activeKcal: String,
 )

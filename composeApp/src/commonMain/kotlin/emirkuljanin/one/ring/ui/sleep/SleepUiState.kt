@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.ui.sleep
 import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.ui.charts.BarsModel
 import emirkuljanin.one.ring.ui.charts.HypnogramModel
+import emirkuljanin.one.ring.ui.components.DayPicker
 import kotlinx.datetime.LocalDate
 
 /** What the Sleep screen renders. All values are UI-ready (compose-ui skill). */
@@ -11,26 +12,11 @@ sealed interface SleepUiState {
     data class Empty(val message: String) : SleepUiState
     data class Error(val message: String) : SleepUiState
     data class Content(
-        val picker: NightPicker,
+        val picker: DayPicker,
         val night: NightDetails,
         val trend: SleepTrend,
     ) : SleepUiState
 }
-
-/** Every night that can be shown, newest first. */
-data class NightPicker(
-    val nights: List<NightOption>,
-    val selectedIndex: Int,
-) {
-    val selected: NightOption get() = nights[selectedIndex]
-    val older: NightOption? get() = nights.getOrNull(selectedIndex + 1)
-    val newer: NightOption? get() = nights.getOrNull(selectedIndex - 1)
-}
-
-data class NightOption(
-    val wakeDate: LocalDate,
-    val label: String,
-)
 
 /** The chosen night. Missing values are "—". */
 data class NightDetails(

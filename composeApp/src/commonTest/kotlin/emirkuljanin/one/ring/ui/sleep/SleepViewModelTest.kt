@@ -182,13 +182,13 @@ class SleepViewModelTest {
 
         val content = vm.content()
         assertEquals("Night to Mon 14 Dec", content.picker.selected.label)
-        assertEquals(daysAgo(3), content.picker.newer?.wakeDate)
-        assertEquals(daysAgo(6), content.picker.older?.wakeDate, "the night without data is skipped")
+        assertEquals(daysAgo(3), content.picker.newer?.date)
+        assertEquals(daysAgo(6), content.picker.older?.date, "the night without data is skipped")
         assertEquals(9, content.trend.bars.selected)
 
         vm.select(daysAgo(5)) // a gap in the chart
         advanceUntilIdle()
-        assertEquals(daysAgo(4), vm.content().picker.selected.wakeDate)
+        assertEquals(daysAgo(4), vm.content().picker.selected.date)
 
         vm.select(daysAgo(19)) // before the chart starts
         advanceUntilIdle()
@@ -208,18 +208,18 @@ class SleepViewModelTest {
 
         repo.refresh()
         advanceUntilIdle()
-        assertEquals(today, vm.content().picker.selected.wakeDate)
+        assertEquals(today, vm.content().picker.selected.date)
 
         vm.select(daysAgo(4))
         repo.nextRefresh = ready(nights.drop(1))
         repo.refresh()
         advanceUntilIdle()
-        assertEquals(daysAgo(4), vm.content().picker.selected.wakeDate)
+        assertEquals(daysAgo(4), vm.content().picker.selected.date)
 
         repo.nextRefresh = ready(nights.filter { it.wakeDate != daysAgo(4) })
         repo.refresh()
         advanceUntilIdle()
-        assertEquals(today, vm.content().picker.selected.wakeDate, "a night that's gone can't stay picked")
+        assertEquals(today, vm.content().picker.selected.date, "a night that's gone can't stay picked")
     }
 
     @Test
@@ -297,8 +297,8 @@ class SleepViewModelTest {
     fun thePickerHoldsTheNewestSixtyNights() {
         val many = (69 downTo 0).map { nights.last().copy(wakeDate = daysAgo(it)) }
         val picker = content(many).picker
-        assertEquals(60, picker.nights.size)
-        assertEquals(today, picker.nights.first().wakeDate)
+        assertEquals(60, picker.options.size)
+        assertEquals(today, picker.options.first().date)
     }
 
     @Test

@@ -1,7 +1,6 @@
 package emirkuljanin.one.ring.ui.sleep
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,30 +9,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.charts.HypnogramChart
 import emirkuljanin.one.ring.ui.charts.label
 import emirkuljanin.one.ring.ui.components.ChartCard
+import emirkuljanin.one.ring.ui.components.DayPickerRow
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import kotlinx.datetime.LocalDate
@@ -70,58 +59,11 @@ fun SleepContent(
             }
 
             is SleepUiState.Content -> {
-                NightPickerRow(state.picker, onSelect)
+                DayPickerRow(state.picker, noun = "night", onSelect)
                 NightCard(state.night)
                 TrendCard(state.trend, onSelect)
             }
         }
-    }
-}
-
-/** ‹ and › step through the nights; the title opens the whole list. */
-@Composable
-private fun NightPickerRow(picker: NightPicker, onSelect: (LocalDate) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Step("‹", "Previous night", picker.older, onSelect)
-        Box {
-            TextButton(
-                onClick = { open = true },
-                // The gold accent is too faint for text on a light background.
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                modifier = Modifier.semantics { onClick(label = "Choose a night", action = null) },
-            ) {
-                Text(picker.selected.label, style = MaterialTheme.typography.titleMedium)
-                Text(" ▾", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium)
-            }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                picker.nights.forEach { night ->
-                    DropdownMenuItem(
-                        text = { Text(night.label) },
-                        onClick = {
-                            open = false
-                            onSelect(night.wakeDate)
-                        },
-                    )
-                }
-            }
-        }
-        Step("›", "Next night", picker.newer, onSelect)
-    }
-}
-
-@Composable
-private fun Step(glyph: String, description: String, target: NightOption?, onSelect: (LocalDate) -> Unit) {
-    IconButton(onClick = { target?.let { onSelect(it.wakeDate) } }, enabled = target != null) {
-        Text(
-            glyph,
-            Modifier.clearAndSetSemantics { contentDescription = description },
-            style = MaterialTheme.typography.headlineMedium,
-        )
     }
 }
 

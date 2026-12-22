@@ -1,0 +1,36 @@
+package emirkuljanin.one.ring.ui.activity
+
+import emirkuljanin.one.ring.ui.charts.BarsModel
+import emirkuljanin.one.ring.ui.components.DayPicker
+import kotlinx.datetime.LocalDate
+
+/** What the Activity screen renders. All values are UI-ready (compose-ui skill). */
+sealed interface ActivityUiState {
+    data object Loading : ActivityUiState
+    data class Empty(val message: String) : ActivityUiState
+    data class Error(val message: String) : ActivityUiState
+    data class Content(
+        val picker: DayPicker,
+        val day: DayDetails,
+        val trend: StepsTrend,
+    ) : ActivityUiState
+}
+
+/** The chosen day. Missing values are "—". */
+data class DayDetails(
+    val steps: String,
+    val activeKcal: String,
+    val totalKcal: String,
+    val distance: String,
+    /** Says that there's no data, or how the numbers were made. */
+    val note: String,
+    /** Movement by the hour. `null` when there is none. */
+    val byHour: BarsModel?,
+)
+
+/** Steps per day. [emptyNote] replaces the chart when no day has any. */
+data class StepsTrend(
+    val dates: List<LocalDate>,
+    val bars: BarsModel,
+    val emptyNote: String?,
+)

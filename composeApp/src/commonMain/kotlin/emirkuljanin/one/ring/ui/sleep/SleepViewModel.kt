@@ -42,8 +42,8 @@ class SleepViewModel(
 
     /** Shows the night that ended on [wakeDate]. A date without a night is ignored. */
     fun select(wakeDate: LocalDate) {
-        val nights = (state.value as? SleepUiState.Content)?.picker?.nights.orEmpty()
-        val index = nights.indexOfFirst { it.wakeDate == wakeDate }
+        val nights = (state.value as? SleepUiState.Content)?.picker?.options.orEmpty()
+        val index = nights.indexOfFirst { it.date == wakeDate }
         if (index >= 0) picked.value = wakeDate.takeIf { index > 0 }
     }
 

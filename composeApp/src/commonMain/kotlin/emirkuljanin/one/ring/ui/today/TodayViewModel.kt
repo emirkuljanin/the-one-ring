@@ -12,8 +12,10 @@ import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.components.compare
+import emirkuljanin.one.ring.ui.components.countLabel
 import emirkuljanin.one.ring.ui.components.dayChanges
 import emirkuljanin.one.ring.ui.components.everyMinute
+import emirkuljanin.one.ring.ui.components.kcalLabel
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.minutesLabel
 import emirkuljanin.one.ring.ui.components.newestPoint
@@ -31,9 +33,9 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /**
- * Today tab. It shows last night's sleep, heart and SpO2. The other cards from docs/product.md come
- * with their features. It observes the shared [SummaryRepository], which `AppContainer`
- * loads at the start. Pull to refresh runs a sync through the shared [SyncCoordinator].
+ * Today tab. It shows last night's sleep, heart and SpO2, and today's activity. It observes the shared
+ * [SummaryRepository], which `AppContainer` loads at the start. Pull to refresh runs a sync through the shared
+ * [SyncCoordinator].
  *
  * @param ticks when to look at the date again, so "Last night" stays true after midnight.
  */
@@ -74,8 +76,20 @@ internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when 
 
     is SummaryState.Ready ->
         summary.lastNight
-            ?.let { TodayUiState.Content(it.toCard(today), summary.heartCard(it, today), summary.spo2Card(it, today)) }
-            ?: TodayUiState.Empty(NO_NIGHTS_YET)
+            ?.let {
+                TodayUiState.Content(
+                    it.toCard(today),
+                    summary.heartCard(it, today),
+                    summary.spo2Card(it, today),
+                    summary.activityCard(today),
+                )
+            }
+            ?: TodayUiState.Empty(
+                NO_NIGHTS_YET,
+                summary.activityCard(today).takeIf {
+                    summary.activityDays.isNotEmpty()
+                },
+            )
 }
 
 private fun Summary.heartCard(newest: Night, today: LocalDate) = HeartCard(
@@ -86,6 +100,15 @@ private fun Summary.heartCard(newest: Night, today: LocalDate) = HeartCard(
 
 private fun Summary.spo2Card(newest: Night, today: LocalDate) =
     Spo2Card(nightTitle(newest.wakeDate, today), spo2Comparison())
+
+private fun Summary.activityCard(today: LocalDate): ActivityCard {
+    val day = activityDays.find { it.date == today }
+    return ActivityCard(
+        subtitle = if (day == null) "Nothing yet: sync your ring" else "So far today",
+        steps = countLabel(day?.steps),
+        activeKcal = kcalLabel(day?.activeKcal),
+    )
+}
 
 internal fun Night.toCard(today: LocalDate) = LastNightCard(
     title = nightTitle(wakeDate, today),
