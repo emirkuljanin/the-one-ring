@@ -12,6 +12,8 @@ import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.ui.charts.labelStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -49,7 +51,7 @@ class SleepViewModelTest {
 
     private fun ready(nights: List<Night>) = SummaryState.Ready(Summary(nights, null))
 
-    private fun viewModel(repo: FakeSummaryRepository) = SleepViewModel(repo, TimeZone.UTC) { today }
+    private fun viewModel(repo: FakeSummaryRepository) = SleepViewModel(repo, TimeZone.UTC, flowOf(Unit)) { today }
 
     private fun SleepViewModel.content() = assertIs<SleepUiState.Content>(state.value)
 
@@ -205,6 +207,23 @@ class SleepViewModelTest {
     }
 
     @Test
+    fun midnightMovesTheTitleAndTheWindow() = runTest(dispatcher) {
+        var now = today
+        val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
+        val vm = SleepViewModel(FakeSummaryRepository(ready(nights)), TimeZone.UTC, ticks) { now }
+        advanceUntilIdle()
+        assertEquals("Last night", vm.content().picker.selected.label)
+
+        now = LocalDate(2026, 12, 19)
+        ticks.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals("Night to Fri 18 Dec", vm.content().picker.selected.label)
+        assertEquals(now, vm.content().trend.dates.last())
+        assertEquals(12, vm.content().trend.bars.selected)
+    }
+
+    @Test
     fun missingStagesAreExplainedNotShownAsZero() {
         val noStages = nights.last().copy(hypnogram = null, stageMinutes = null, asleepMin = null)
         val night = content(listOf(noStages)).night
@@ -224,6 +243,8 @@ class SleepViewModelTest {
         val content = content(listOf(old))
         assertEquals("Night to Wed 18 Nov", content.picker.selected.label)
         assertEquals("No nights with sleep stages in the last 14", content.trend.bars.description)
+        assertEquals("No nights with sleep stages in the last 14", content.trend.emptyNote)
+        assertNull(content(nights).trend.emptyNote)
         assertNull(content.trend.bars.selected)
     }
 
@@ -260,5 +281,6 @@ class SleepViewModelTest {
         assertEquals(1, labelStep(labelWidth = 20f, slotWidth = 24f))
         assertEquals(2, labelStep(labelWidth = 25f, slotWidth = 24f))
         assertEquals(3, labelStep(labelWidth = 70f, slotWidth = 24f))
+        assertEquals(1, labelStep(labelWidth = 20f, slotWidth = 0f), "no width: must not loop forever")
     }
 }

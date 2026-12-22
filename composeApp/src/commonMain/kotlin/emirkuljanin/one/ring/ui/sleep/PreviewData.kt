@@ -37,6 +37,9 @@ internal object SleepPreviewData {
             },
     )
 
+    /** The newest night is a month old, so the 14-night chart has nothing to show. */
+    val old: SleepUiState = state(listOf(night(30)))
+
     private fun state(nights: List<Night>) = sleepContent(nights, picked = null, today, TimeZone.UTC)
 
     /** 20 nights with one gap, five nights ago. */

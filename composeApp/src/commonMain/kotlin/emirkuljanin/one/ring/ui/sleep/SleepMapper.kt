@@ -29,6 +29,7 @@ internal val asleepStages = listOf(SleepStage.Deep, SleepStage.Light, SleepStage
 
 private const val PICKER_NIGHTS = 60
 private const val TREND_NIGHTS = 14
+private const val NO_RECENT_STAGES = "No nights with sleep stages in the last $TREND_NIGHTS"
 private const val SECONDS_PER_HOUR = 3600L
 private const val MINUTES_PER_HOUR = 60f
 private const val TICK_EVERY_HOURS = 2
@@ -101,6 +102,7 @@ private fun sleepTrend(window: List<NightSlot>, selected: LocalDate): SleepTrend
     val max = ceil(longestHours).coerceAtLeast(MIN_AXIS_HOURS)
     return SleepTrend(
         dates = window.map { it.wakeDate },
+        emptyNote = NO_RECENT_STAGES.takeIf { stages.all { it == null } },
         bars = BarsModel(
             bars = window.zip(stages) { slot, minutes ->
                 Bar(
@@ -118,7 +120,7 @@ private fun sleepTrend(window: List<NightSlot>, selected: LocalDate): SleepTrend
 }
 
 private fun trendDescription(nights: List<StageMinutes>): String {
-    if (nights.isEmpty()) return "No nights with sleep stages in the last $TREND_NIGHTS"
+    if (nights.isEmpty()) return NO_RECENT_STAGES
     val (complete, partial) = nights.partition { it.isComplete }
     val asleep = complete.map { it.asleep }
     return listOfNotNull(

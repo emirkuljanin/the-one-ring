@@ -3,10 +3,10 @@ package emirkuljanin.one.ring.ui.sleep
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
@@ -85,25 +84,24 @@ class SleepScreenTest {
         compose.onNode(next).assertIsNotEnabled()
         compose.onNode(hasContentDescription("Previous night") and hasClickAction()).assertIsEnabled().performClick()
 
-        compose.onNodeWithText("Last night ▾").performClick()
+        compose.onNodeWithText("Last night").performClick()
         compose.onNodeWithText("Night to Mon 14 Dec").performClick()
 
         assertEquals(listOf(LocalDate(2026, 12, 17), LocalDate(2026, 12, 14)), selected)
     }
 
     @Test
-    fun tappingABarPicksItsNight() {
+    fun theNightTitleSaysItOpensAList() {
         show(SleepPreviewData.content)
-        val chart = compose.onNodeWithContentDescription("Time asleep", substring = true).performScrollTo()
-        chart.performTouchInput { click(centerRight.copy(x = width - 10f)) }
-        chart.performTouchInput { click(centerRight.copy(x = 1f)) } // the axis labels
-        assertEquals(listOf(LocalDate(2026, 12, 18)), selected)
+        val action = compose.onNodeWithText("Last night").fetchSemanticsNode().config[SemanticsActions.OnClick]
+        assertEquals("Choose a night", action.label)
     }
 
     @Test
     fun emptyExplainsWhy() {
         show(SleepPreviewData.empty)
         compose.onNodeWithText("Not paired yet: pair your ring on the Device tab").assertIsDisplayed()
+        capture()
     }
 
     @Test
@@ -113,5 +111,6 @@ class SleepScreenTest {
         compose.onNodeWithText("couldn't decode the summary").assertIsDisplayed()
         compose.onNodeWithText("Retry").performClick()
         assertEquals(1, retries)
+        capture()
     }
 }

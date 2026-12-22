@@ -71,7 +71,7 @@ Field names below were checked against that rev. **When you use a field not list
 
 **Stage codes:** `1` = deep, `2` = light, `3` = REM, `4` = awake, anything else = unknown or no data.
 - **Stage minutes:** count codes in `stages_full` × 0.5 min. If `stages_full` is null, use `*_pct` × in-bed minutes. Codes outside 1–4 count for nothing. Upstream leaves `metrics` (and so `asleep_min`) null for a night with any such code
-- `*_pct` are shares of **all staged in-bed epochs** (awake included), rounded.
+- `*_pct` are rounded shares. For nights the ring staged, upstream divides by **all** epochs in bed, those without a stage included. So on a partly staged night they add up to less than 100 %, and they are lower than ours (scores.md → Stage shares), which divide by the staged minutes only.
 - **Hypnogram time axis:** epoch `i` starts at `stages_t0_unix + 30·i` (falling back to `start_unix`).
 - The display array `stages` spans `start_unix…end_unix` evenly. Sleep stages need **no ML model**: they come from the ring or the signal stager.
 

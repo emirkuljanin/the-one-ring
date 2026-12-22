@@ -13,6 +13,8 @@ import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -46,7 +48,7 @@ class TodayViewModelTest {
     @Test
     fun showsLastNightCard() = runTest(dispatcher) {
         val repo = FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
-        val vm = TodayViewModel(repo, FakeSyncCoordinator()) { FIXTURE_TODAY }
+        val vm = TodayViewModel(repo, FakeSyncCoordinator(), flowOf(Unit)) { FIXTURE_TODAY }
         advanceUntilIdle()
 
         val card = assertIs<TodayUiState.Content>(vm.state.value).lastNight
@@ -60,6 +62,21 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun lastNightGetsItsDateAfterMidnight() = runTest(dispatcher) {
+        var today = FIXTURE_TODAY
+        val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
+        val repo = FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
+        val vm = TodayViewModel(repo, FakeSyncCoordinator(), ticks) { today }
+        advanceUntilIdle()
+
+        today = LocalDate(2026, 12, 19)
+        ticks.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals("Night to Fri 18 Dec", assertIs<TodayUiState.Content>(vm.state.value).lastNight.title)
+    }
+
+    @Test
     fun labelsAnOlderNightWithItsDate() {
         val older = night(LocalDate(2026, 12, 14))
         assertEquals("Night to Mon 14 Dec", older.toCard(FIXTURE_TODAY).title)
@@ -68,7 +85,11 @@ class TodayViewModelTest {
     @Test
     fun notPairedIsAnExplainedEmptyState() = runTest(dispatcher) {
         val vm =
-            TodayViewModel(FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired)), FakeSyncCoordinator()) {
+            TodayViewModel(
+                FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired)),
+                FakeSyncCoordinator(),
+                flowOf(Unit),
+            ) {
                 FIXTURE_TODAY
             }
         advanceUntilIdle()
@@ -78,7 +99,7 @@ class TodayViewModelTest {
     @Test
     fun errorShowsRetryWhichRefreshesAgain() = runTest(dispatcher) {
         val repo = FakeSummaryRepository(SummaryState.Failed(RingError.Query("boom")))
-        val vm = TodayViewModel(repo, FakeSyncCoordinator()) { FIXTURE_TODAY }
+        val vm = TodayViewModel(repo, FakeSyncCoordinator(), flowOf(Unit)) { FIXTURE_TODAY }
         advanceUntilIdle()
         assertEquals(TodayUiState.Error("boom"), vm.state.value)
 
@@ -93,7 +114,7 @@ class TodayViewModelTest {
     fun pullToRefreshSyncsAndReloadsWhenTheSyncDidNotRun() = runTest(dispatcher) {
         val repo = FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired))
         val sync = FakeSyncCoordinator(outcome = SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired))
-        val vm = TodayViewModel(repo, sync) { FIXTURE_TODAY }
+        val vm = TodayViewModel(repo, sync, flowOf(Unit)) { FIXTURE_TODAY }
         advanceUntilIdle()
         val before = repo.refreshCalls
 
@@ -107,7 +128,7 @@ class TodayViewModelTest {
     @Test
     fun aSuccessfulSyncLeavesTheReloadToTheCoordinator() = runTest(dispatcher) {
         val repo = FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotSynced))
-        val vm = TodayViewModel(repo, FakeSyncCoordinator()) { FIXTURE_TODAY }
+        val vm = TodayViewModel(repo, FakeSyncCoordinator(), flowOf(Unit)) { FIXTURE_TODAY }
         advanceUntilIdle()
         val before = repo.refreshCalls
 
@@ -120,7 +141,7 @@ class TodayViewModelTest {
     @Test
     fun refreshingFollowsTheSharedSyncState() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator()
-        val vm = TodayViewModel(FakeSummaryRepository(SummaryState.Loading), sync) { FIXTURE_TODAY }
+        val vm = TodayViewModel(FakeSummaryRepository(SummaryState.Loading), sync, flowOf(Unit)) { FIXTURE_TODAY }
 
         sync.mutableState.value = SyncState(isSyncing = true)
         advanceUntilIdle()

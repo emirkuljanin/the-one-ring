@@ -107,8 +107,13 @@ class DefaultSummaryRepository(
         }
         val offsetHours = timeZone.offsetAt(clock.now()).totalSeconds / SECONDS_PER_HOUR
         val json = ringCore.summaryJson(dbPath, offsetHours)
+        return withContext(dispatcher) { decode(json) }
+    }
+
+    /** Heavy: every night has about a thousand stage epochs. Call it on [dispatcher]. */
+    private fun decode(json: String): SummaryState {
         val dto = try {
-            withContext(dispatcher) { JsonFormat.decodeFromString<SummaryDto>(json) }
+            JsonFormat.decodeFromString<SummaryDto>(json)
         } catch (_: IllegalArgumentException) { // SerializationException is an IllegalArgumentException
             // A fixed message: kotlinx messages quote the JSON input, which is health data.
             return SummaryState.Failed(RingError.Query(DECODE_FAILED))

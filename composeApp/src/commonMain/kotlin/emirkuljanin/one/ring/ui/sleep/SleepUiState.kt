@@ -53,8 +53,9 @@ data class StageTotal(
     val share: String,
 )
 
-/** Time asleep per night, stacked by stage. */
+/** Time asleep per night, stacked by stage. [emptyNote] replaces the chart when no night has anything to draw. */
 data class SleepTrend(
     val dates: List<LocalDate>,
     val bars: BarsModel,
+    val emptyNote: String?,
 )

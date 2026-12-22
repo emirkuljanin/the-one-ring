@@ -119,7 +119,7 @@ fun AppShell(container: AppContainer) {
                 val demoMode by container.demoMode.collectAsStateWithLifecycle()
                 TodayScreen(
                     viewModel {
-                        TodayViewModel(container.summaryRepository, container.syncCoordinator, container::today)
+                        TodayViewModel(container.summaryRepository, container.syncCoordinator, today = container::today)
                     },
                     isDemo = demoMode == true,
                 )
@@ -127,7 +127,9 @@ fun AppShell(container: AppContainer) {
             composable<SleepRoute> {
                 val demoMode by container.demoMode.collectAsStateWithLifecycle()
                 SleepScreen(
-                    viewModel { SleepViewModel(container.summaryRepository, container.timeZone, container::today) },
+                    viewModel {
+                        SleepViewModel(container.summaryRepository, container.timeZone, today = container::today)
+                    },
                     isDemo = demoMode == true,
                 )
             }

@@ -78,9 +78,8 @@ data class StageMinutes(
                 ?.copy(unknown = epochs.count { it == null } * EPOCH_MIN)
 
         /** The fallback when a night has only its stage shares. `null` when one is missing. */
-        fun fromShares(sharesPct: Map<SleepStage, Double?>, inBedHours: Double?): StageMinutes? {
-            val inBedMin = (inBedHours ?: return null) * MINUTES_PER_HOUR
-            if (SleepStage.entries.any { sharesPct[it] == null }) return null
+        fun fromShares(sharesPct: Map<SleepStage, Double?>, inBedMin: Double?): StageMinutes? {
+            if (inBedMin == null || SleepStage.entries.any { sharesPct[it] == null }) return null
             return of { stage -> (sharesPct[stage] ?: 0.0) / PERCENT * inBedMin }
         }
 
@@ -90,7 +89,5 @@ data class StageMinutes(
             rem = minutes(SleepStage.Rem),
             awake = minutes(SleepStage.Awake),
         ).takeIf { it.asleep + it.awake > 0 }
-
-        private const val MINUTES_PER_HOUR = 60
     }
 }

@@ -22,7 +22,7 @@ internal fun SummaryDto.toDomain(): Summary = Summary(
 private fun NightDto.toDomain(): Night? {
     val date = wakeYmd?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
     val epochs = stagesFull.orEmpty().map(SleepStage::fromCode)
-    return Night(
+    val night = Night(
         wakeDate = date,
         startUnixS = startUnix,
         endUnixS = endUnix,
@@ -33,7 +33,9 @@ private fun NightDto.toDomain(): Night? {
         hrvRmssdMs = hrvMs,
         spo2Percent = spo2Mean,
         hypnogram = hypnogram(epochs),
-        stageMinutes = StageMinutes.fromEpochs(epochs) ?: StageMinutes.fromShares(stageShares(), inBedH),
+    )
+    return night.copy(
+        stageMinutes = StageMinutes.fromEpochs(epochs) ?: StageMinutes.fromShares(stageShares(), night.inBedMin),
     )
 }
 

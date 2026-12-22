@@ -108,11 +108,11 @@ class AppShellTest {
     fun theSleepTabShowsLastNight() {
         compose.setContent { App(UiTestSupport.demoContainer()) }
         compose.onNode(hasText("Sleep") and hasClickAction()).performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Last night ▾"), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Previous night"), timeoutMillis = 10_000)
         compose.onNodeWithText("Demo data").assertIsDisplayed()
 
         compose.onNode(hasContentDescription("Previous night") and hasClickAction()).performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Night to Thu 17 Dec ▾"), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasText("Night to Thu 17 Dec"), timeoutMillis = 10_000)
     }
 
     @Test

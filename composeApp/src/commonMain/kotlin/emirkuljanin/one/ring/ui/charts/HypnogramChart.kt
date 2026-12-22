@@ -47,7 +47,7 @@ fun HypnogramChart(model: HypnogramModel, modifier: Modifier = Modifier) {
     val stageColors = LocalStageColors.current
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val measurer = rememberTextMeasurer()
+    val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)
     val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
 
     Canvas(

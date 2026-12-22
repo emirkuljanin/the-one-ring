@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
+import emirkuljanin.one.ring.ui.components.dayChanges
+import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.message
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,16 +18,25 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
-/** Sleep tab: one night in detail, and the last 14 nights. It reads the shared [SummaryRepository]. */
+/**
+ * Sleep tab: one night in detail, and the last 14 nights. It reads the shared [SummaryRepository].
+ *
+ * @param ticks when to look at the date again, so "Last night" and the window stay true after midnight.
+ */
 class SleepViewModel(
     private val summaryRepository: SummaryRepository,
     private val timeZone: TimeZone,
+    ticks: Flow<Unit> = everyMinute(),
     private val today: () -> LocalDate,
 ) : ViewModel() {
     /** `null` follows the newest night, so a sync moves the screen on to it. */
     private val picked = MutableStateFlow<LocalDate?>(null)
 
-    val state: StateFlow<SleepUiState> = combine(summaryRepository.state, picked) { summary, date ->
+    val state: StateFlow<SleepUiState> = combine(summaryRepository.state, picked, dayChanges(ticks, today)) {
+            summary,
+            date,
+            _,
+        ->
         summary.toSleepUiState(date, today(), timeZone)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SleepUiState.Loading)
 

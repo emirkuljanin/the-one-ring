@@ -2,7 +2,10 @@ package emirkuljanin.one.ring.ui.components
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
@@ -17,6 +20,13 @@ internal fun everyMinute(): Flow<Unit> = flow {
         delay(1.minutes)
     }
 }
+
+/**
+ * Emits when the date changes, for screens that say "last night" or end a window today.
+ * [today] is read again on every tick, so it notices midnight within a minute.
+ */
+internal fun dayChanges(ticks: Flow<Unit>, today: () -> LocalDate): Flow<LocalDate> =
+    ticks.map { today() }.distinctUntilChanged()
 
 /** "06:00 · 3 h ago": the local time of a sync and its age. */
 @OptIn(ExperimentalTime::class)

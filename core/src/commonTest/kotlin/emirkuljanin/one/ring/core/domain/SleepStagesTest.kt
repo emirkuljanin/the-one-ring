@@ -46,9 +46,9 @@ class SleepStagesTest {
     @Test
     fun sharesOfTheTimeInBedAreTheFallback() {
         val shares = mapOf(Deep to 20.0, Light to 50.0, Rem to 20.0, Awake to 10.0)
-        assertEquals(StageMinutes(96.0, 240.0, 96.0, 48.0), StageMinutes.fromShares(shares, inBedHours = 8.0))
-        assertNull(StageMinutes.fromShares(shares - Rem, inBedHours = 8.0), "a missing stage is not zero")
-        assertNull(StageMinutes.fromShares(shares, inBedHours = null))
+        assertEquals(StageMinutes(96.0, 240.0, 96.0, 48.0), StageMinutes.fromShares(shares, inBedMin = 480.0))
+        assertNull(StageMinutes.fromShares(shares - Rem, inBedMin = 480.0), "a missing stage is not zero")
+        assertNull(StageMinutes.fromShares(shares, inBedMin = null))
     }
 
     @Test

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 
 /**
  * One day. [values] stack from the bottom up; an empty list is a gap. A [partial] bar is drawn as an outline:
@@ -38,6 +39,9 @@ data class Bar(
     val values: List<Float>,
     val partial: Boolean = false,
 )
+
+/** More than the labels of one chart, so that drawing again measures nothing. The default is 8. */
+internal const val LABEL_CACHE = 32
 
 /** Outline width of a partial bar, and of its legend mark. */
 internal val PARTIAL_STROKE = 1.5.dp
@@ -63,7 +67,7 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit, mo
     val selectionColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val selectedStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
-    val measurer = rememberTextMeasurer()
+    val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)
     val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val currentOnSelect by rememberUpdatedState(onSelect)
 
@@ -85,6 +89,7 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit, mo
         val top = labelHeight / 2f
         val bottom = size.height - labelHeight - 6.dp.toPx()
         val slot = (size.width - left) / model.bars.size
+        if (slot <= 0f) return@Canvas
         val barWidth = (slot * 0.65f).coerceAtMost(24.dp.toPx())
         fun y(value: Float) = bottom - value / model.max * (bottom - top)
 
@@ -116,11 +121,8 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit, mo
 }
 
 /** Label every n-th bar, so that large text doesn't overlap. */
-internal fun labelStep(labelWidth: Float, slotWidth: Float): Int {
-    var step = 1
-    while (labelWidth > slotWidth * step) step++
-    return step
-}
+internal fun labelStep(labelWidth: Float, slotWidth: Float): Int =
+    if (slotWidth <= 0f) 1 else ceil(labelWidth / slotWidth).toInt().coerceAtLeast(1)
 
 private fun gutter(measurer: TextMeasurer, model: BarsModel, style: TextStyle, gap: Float): Float =
     (model.gridlines.maxOfOrNull { measurer.measure("$it", style).size.width } ?: 0) + gap

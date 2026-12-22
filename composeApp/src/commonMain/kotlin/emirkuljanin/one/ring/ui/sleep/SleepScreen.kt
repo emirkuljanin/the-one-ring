@@ -1,19 +1,13 @@
 package emirkuljanin.one.ring.ui.sleep
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,7 +16,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,17 +27,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import emirkuljanin.one.ring.core.domain.model.SleepStage
-import emirkuljanin.one.ring.ui.charts.BarsChart
 import emirkuljanin.one.ring.ui.charts.HypnogramChart
-import emirkuljanin.one.ring.ui.charts.PARTIAL_STROKE
 import emirkuljanin.one.ring.ui.charts.label
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.ScreenTitle
-import emirkuljanin.one.ring.ui.theme.LocalStageColors
 import kotlinx.datetime.LocalDate
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
@@ -102,8 +92,10 @@ private fun NightPickerRow(picker: NightPicker, onSelect: (LocalDate) -> Unit) {
                 onClick = { open = true },
                 // The gold accent is too faint for text on a light background.
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                modifier = Modifier.semantics { onClick(label = "Choose a night", action = null) },
             ) {
-                Text("${picker.selected.label} ▾", style = MaterialTheme.typography.titleMedium)
+                Text(picker.selected.label, style = MaterialTheme.typography.titleMedium)
+                Text(" ▾", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 picker.nights.forEach { night ->
@@ -169,45 +161,3 @@ private fun StageRow(total: StageTotal) {
         )
     }
 }
-
-@Composable
-private fun TrendCard(trend: SleepTrend, onSelect: (LocalDate) -> Unit) = ChartCard {
-    val colors = LocalStageColors.current
-    Column {
-        Text("Last ${trend.dates.size} nights", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Hours asleep, by stage",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    BarsChart(trend.bars, asleepStages.map { colors[it] }, onSelect = { onSelect(trend.dates[it]) })
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        asleepStages.forEach { stage ->
-            LegendItem(stage.label) { Swatch(stage) }
-        }
-        if (trend.bars.bars.any { it.partial }) {
-            LegendItem("Parts missing") {
-                Box(Modifier.size(12.dp).border(PARTIAL_STROKE, colors[SleepStage.Light], RoundedCornerShape(3.dp)))
-            }
-        }
-    }
-}
-
-@Composable
-private fun LegendItem(label: String, mark: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        mark()
-        Text(label, style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-/** On the plain surface colour: the lightest stage colour needs the contrast. */
-@Composable
-private fun ChartCard(content: @Composable ColumnScope.() -> Unit) = OutlinedCard(Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
-}
-
-@Composable
-private fun Swatch(stage: SleepStage) =
-    Box(Modifier.size(12.dp).background(LocalStageColors.current[stage], RoundedCornerShape(3.dp)))
