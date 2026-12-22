@@ -21,8 +21,9 @@ This page holds every metric definition, trend method and score formula the app 
 | Stage shares | stage minutes ÷ all staged minutes in bed, awake included | % | Stage minutes: data-model.md. Equal to upstream's `*_pct` (apart from rounding) only on a night the ring staged fully: see data-model.md, and signal-staged nights are smoothed after upstream computes its shares. Upstream's are the fallback when a night has no `stages_full` |
 | Hypnogram | `nights[].stages` (display) / `stages_full` (30 s) | stage code | 1 deep, 2 light, 3 REM, 4 awake |
 | SpO2 (night) | main sleep `nights[].spo2_mean`; curve `series_t.spo2` | % | Null when measurement is off |
-| Skin temperature | main sleep `nights[].skin_temp` | °C | Trend uses the deviation from the baseline |
+| Skin temperature | main sleep `nights[].skin_temp` | °C | Only the deviation from the baseline is shown: on its own the value reads like a fever thermometer |
 | Breathing rate | main sleep `nights[].breath_rate` | /min | |
+| Sleep need | `sleep_debt.need_h` | h | Upstream's personal need for the newest day: the mean time asleep of the 90 days before it without outliers, naps included, kept within 7 to 9 h. 8 h until there are 14 days |
 | Steps, active kcal | `activity_daily[date]` | steps, kcal | Estimated from movement, not counted. Steps are rounded to 100 upstream. A calendar day, not a wake date |
 | Battery | `device.battery_pct`, `battery_history` | % | Last reading logged by the ring |
 
@@ -37,7 +38,29 @@ The standard method, unless a screen spec says otherwise:
 - **"vs usual":** today's value minus the baseline, shown as a signed difference with the unit.
 
 ## Scores
-_None defined yet. The first is **Recharge** (phase 5). Use the template below with `Status: Proposed`. The owner flips it to `Accepted`._
+The owner flips a score from `Proposed` to `Accepted`. Until then the app labels it "beta".
+
+### Recharge (0–100). Status: Proposed
+- **Question:** how recovered am I after last night, compared with my own usual?
+- **Night:** the newest main sleep. Only the nights before it say what's usual.
+
+| Input | Weight | Sub-score (Score defaults below) | At your usual |
+|---|---|---|---|
+| HRV | 35 % | one-sided, higher is better | 75 |
+| Resting HR | 25 % | one-sided, lower is better | 75 |
+| Asleep time | 20 % | target: the sleep need, or 8 h | 100 |
+| Skin temperature | 10 % | two-sided | 90 |
+| Breathing rate | 10 % | two-sided | 90 |
+
+- **Weights:** HRV and resting HR answer the question most directly, so they make up 60 %. Temperature and breathing rate hardly change on ordinary nights: they matter when something is off. These weights are a judgement, not a fit to data. Review them after a month with the ring.
+- **Baseline:** Trends → Baseline, with the 60-night fallback and at least 5 nights.
+- **Formula:** the weighted mean of the sub-scores that exist, rounded once at the end. With every input exactly at its usual (and the sleep need reached) that is **83**, and the highest possible score is 98. Most ordinary nights land a little below 83, because sleep, temperature and breathing rate can only lower it.
+- **What moved it:** an input's points are `weight ÷ available weights × (sub-score − its sub-score at your usual)`. The usual score plus all points is the score. The app lists the inputs with a point or more, the biggest first.
+- **Missing data:** a missing input leaves its weight to the others, and the app names it. Under 50 % of the weights there is no score. So it needs HRV or resting HR, and not every combination with them is enough.
+- **Confidence:** Score defaults. With all inputs, "low confidence" goes away at the ninth earlier night. Asleep time has no baseline, so it doesn't limit it.
+- **Not included:** naps, activity and SpO2.
+- **Tests:** `RechargeTest` (usual and bad night, spread, clamping, monotonicity, renormalisation, cold start, confidence, target) and `RechargeMapperTest` (wording).
+- **Changelog:** 2026-12-22: first version.
 
 ## Score defaults (use unless a score documents otherwise)
 - **Scale anchor:** a night at your usual (z = 0) scores **75**. That way "typical" reads as a good, ordinary day, not 50.

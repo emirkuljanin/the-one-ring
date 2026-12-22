@@ -38,6 +38,8 @@ enum class NightMetric(
     RestingHr(minHalfWidth = 1.0, of = Night::restingHrBpm),
     Hrv(minHalfWidth = 3.0, of = Night::hrvRmssdMs),
     Spo2(minHalfWidth = 1.0, of = Night::spo2Percent, max = 100.0),
+    SkinTemperature(minHalfWidth = 0.1, of = Night::skinTemperatureC),
+    BreathingRate(minHalfWidth = 0.5, of = Night::breathsPerMin),
 }
 
 /** The last [nights] wake dates up to [today], each with the baseline of the nights before it. */
@@ -51,6 +53,10 @@ fun nightlyTrend(mainSleeps: List<Night>, metric: NightMetric, today: LocalDate,
         TrendPoint(slot.wakeDate, slot.night?.let(metric.of), baseline, prior.size)
     }
 }
+
+/** The newest of [mainSleeps] against the nights before it. There must be one. */
+fun newestNight(mainSleeps: List<Night>, metric: NightMetric): TrendPoint =
+    nightlyTrend(mainSleeps, metric, mainSleeps.last().wakeDate, nights = 1).single()
 
 private fun baselineFrom(prior: List<Pair<LocalDate, Double>>, date: LocalDate, minHalfWidth: Double): Baseline? {
     val recent = prior.count { (day, _) -> day >= date.minus(DatePeriod(days = BASELINE_NIGHTS)) }

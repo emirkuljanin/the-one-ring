@@ -14,6 +14,7 @@ sealed interface TodayUiState {
     data class Error(val message: String) : TodayUiState
     data class Content(
         val lastNight: LastNightCard,
+        val recharge: RechargeCard,
         val heart: HeartCard,
         val spo2: Spo2Card,
         val activity: ActivityCard,
@@ -27,6 +28,25 @@ data class LastNightCard(
     val asleep: String,
     val inBed: String,
     val efficiency: String,
+)
+
+/** Our own recovery score for the newest night. */
+data class RechargeCard(
+    /** Which night this is, worded like [LastNightCard.title]. */
+    val night: String,
+    /** "78", or "—" when there is none: [explanation] says why. */
+    val score: String,
+    val explanation: String,
+    /** What moved it by a point or more, the biggest first. */
+    val movers: List<Mover> = emptyList(),
+    val notes: List<String> = emptyList(),
+)
+
+/** One line of "What moved it": "HRV", "48 ms, −6 ms vs usual" and "−5". */
+data class Mover(
+    val name: String,
+    val detail: String,
+    val points: String,
 )
 
 /** The newest night's resting heart rate and HRV against what's usual for the user. */

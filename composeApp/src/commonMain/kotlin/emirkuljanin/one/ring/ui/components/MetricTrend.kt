@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import emirkuljanin.one.ring.core.domain.trends.TrendPoint
+import emirkuljanin.one.ring.core.domain.trends.newestNight
 import emirkuljanin.one.ring.core.domain.trends.nightlyTrend
 import emirkuljanin.one.ring.ui.charts.BAND_ALPHA
 import emirkuljanin.one.ring.ui.charts.BandPoint
@@ -47,7 +48,7 @@ internal fun metricTrend(mainSleeps: List<Night>, metric: NightMetric, today: Lo
         LineModel(points, axis, description(trend.mapNotNull { it.value }, metric))
     }
     return MetricTrend(
-        latest = newestPoint(mainSleeps, metric).compare(metric),
+        latest = newestNight(mainSleeps, metric).compare(metric),
         chart = chart,
         note = if (chart == null) "No values in the last $TREND_NIGHTS nights" else null,
         hasBand = points.any { it.band != null },
@@ -63,6 +64,8 @@ private fun description(values: List<Double>, metric: NightMetric): String {
         NightMetric.RestingHr -> "Resting heart rate"
         NightMetric.Hrv -> "Heart rate variability"
         NightMetric.Spo2 -> "SpO2"
+        NightMetric.SkinTemperature -> "Skin temperature"
+        NightMetric.BreathingRate -> "Breathing rate"
     }
     return "$name in the last $TREND_NIGHTS nights: ${values.size} with data, " +
         "from ${metric.label(values.min())} to ${metric.label(values.max())}"

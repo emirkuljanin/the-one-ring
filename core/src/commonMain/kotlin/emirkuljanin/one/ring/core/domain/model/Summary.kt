@@ -22,6 +22,8 @@ data class Summary(
     /** Oldest first. Days without data are missing. */
     val activityDays: List<ActivityDay> = emptyList(),
     val caloriesFor: CaloriesFor = CaloriesFor.Unknown,
+    /** Upstream's personal need: the usual time asleep of the last 3 months, between 7 and 9 h, or 8 h at first. */
+    val sleepNeedHours: Double? = null,
 ) {
     /** One main sleep per wake date, oldest first (docs/scores.md → Main sleep). */
     val mainSleeps: List<Night> by lazy { selectMainSleeps(nights) }
@@ -57,6 +59,8 @@ data class Night(
     val stageMinutes: StageMinutes? = null,
     /** In %, in time order. Empty when it wasn't measured. */
     val spo2Curve: List<TimedValue> = emptyList(),
+    val skinTemperatureC: Double? = null,
+    val breathsPerMin: Double? = null,
 ) {
     /** From bedtime to wake time. [inBedHours] is rounded to 0.1 h, so it only fills in when a time is missing. */
     val inBedMin: Double?

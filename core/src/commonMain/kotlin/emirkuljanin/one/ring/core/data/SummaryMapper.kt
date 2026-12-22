@@ -31,6 +31,7 @@ internal fun SummaryDto.toDomain(person: Person? = null): Summary = Summary(
     spo2MeasurementOn = device?.measuring?.firstOrNull { it.feature == SPO2_FEATURE }?.on,
     activityDays = activityDays(),
     caloriesFor = caloriesFor(person),
+    sleepNeedHours = sleepDebt?.needH?.takeIf { it > 0 },
 )
 
 private val upstreamDefault = Person(Sex.Male, ageYears = 30, weightKg = 75.0)
@@ -86,6 +87,8 @@ private fun NightDto.toDomain(): Night? {
         spo2Percent = spo2Mean,
         spo2Curve = seriesT?.spo2.orEmpty().mapNotNull(::timedValue).sortedBy { it.unixS },
         hypnogram = hypnogram(epochs),
+        skinTemperatureC = skinTemp,
+        breathsPerMin = breathRate,
     )
     return night.copy(
         stageMinutes = StageMinutes.fromEpochs(epochs) ?: StageMinutes.fromShares(stageShares(), night.inBedMin),

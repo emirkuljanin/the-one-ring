@@ -167,7 +167,7 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 
 ## Scores
 - Our scores, with our own names:
-  - **Recharge**: recovery, the answer to "how recovered am I?"
+  - **Recharge**: recovery, the answer to "how recovered am I?". On Today, below "last night": the score, what the same night gives with everything at your usual, "What moved it" (signed points, no good or bad), what was left out, and a note while the confidence is low. No score says why
   - **Rest**: sleep quality and quantity
   - **Motion**: activity
 - Never use Oura's terms ("Readiness", "Sleep Score", "Activity Score", "Contributors" as a branded term).

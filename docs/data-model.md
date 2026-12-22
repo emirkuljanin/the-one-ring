@@ -109,8 +109,9 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 
 | JSON | DTO | Domain model | Status |
 |---|---|---|---|
-| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile`, `profile` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`, `caloriesFor`) | built (phase 2, step 1) |
-| `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix` | `Night` (`hypnogram`, `stageMinutes`) | built |
+| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile`, `profile`, `sleep_debt` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`, `caloriesFor`, `sleepNeedHours`) | built (phase 2, step 1) |
+| `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `skin_temp`, `breath_rate`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix` | `Night` (`hypnogram`, `stageMinutes`) | built |
+| `sleep_debt` | `SleepDebtDto`: `need_h` | `Summary.sleepNeedHours` | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
 | `nights[].series_t` | `NightSeriesDto`: `spo2` | `Night.spo2Curve` (`TimedValue`; `stretches()` splits it at gaps) | built |
 | `device`, `device.measuring[]` | `DeviceDto`: `measuring`; `MeasuringDto`: `feature`, `on` | `Summary.spo2MeasurementOn` | built (SpO2 only) |

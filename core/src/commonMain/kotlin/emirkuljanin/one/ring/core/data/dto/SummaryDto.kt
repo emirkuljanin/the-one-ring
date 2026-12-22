@@ -18,6 +18,7 @@ data class SummaryDto(
     /** Keyed by local date: 96 quarter-hours each. */
     @SerialName("activity_profile") val activityProfile: Map<String, List<Double?>>? = null,
     val profile: ProfileDto? = null,
+    @SerialName("sleep_debt") val sleepDebt: SleepDebtDto? = null,
 )
 
 /** One sleep period from `summary_json.nights[]`, naps included. */
@@ -30,6 +31,8 @@ data class NightDto(
     val rhr: Double? = null,
     @SerialName("hrv_ms") val hrvMs: Double? = null,
     @SerialName("spo2_mean") val spo2Mean: Double? = null,
+    @SerialName("skin_temp") val skinTemp: Double? = null,
+    @SerialName("breath_rate") val breathRate: Double? = null,
     val efficiency: Double? = null,
     @SerialName("deep_pct") val deepPct: Double? = null,
     @SerialName("light_pct") val lightPct: Double? = null,
@@ -79,3 +82,7 @@ data class ProfileDto(
     val age: Double? = null,
     @SerialName("weight_kg") val weightKg: Double? = null,
 )
+
+/** `sleep_debt`: only the personal need, never upstream's debt (docs/product.md → Scores). */
+@Serializable
+data class SleepDebtDto(@SerialName("need_h") val needH: Double? = null)

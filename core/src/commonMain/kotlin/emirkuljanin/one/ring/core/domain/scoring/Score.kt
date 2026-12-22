@@ -1,0 +1,63 @@
+package emirkuljanin.one.ring.core.domain.scoring
+
+import kotlin.math.abs
+
+/**
+ * One of our own scores, 0 to 100 (docs/scores.md).
+ *
+ * @property value `null` when too little was measured, or there are too few earlier nights to compare with.
+ * @property usual what the same inputs give when each of them is exactly as usual. `null` like [value].
+ * @property confidence 0 to 1: how much was measured, and compared with how many nights.
+ */
+data class ScoreResult(
+    val value: Int?,
+    val usual: Int?,
+    val confidence: Double,
+    val contributors: List<Contributor>,
+) {
+    val isLowConfidence: Boolean get() = confidence < LOW_CONFIDENCE
+}
+
+/** One input of a score. */
+data class Contributor(
+    val input: ScoreInput,
+    /** In % of the whole score. */
+    val weight: Int,
+    /** `null` when it wasn't measured. */
+    val value: Double?,
+    /** What [value] is compared with: the baseline, or the target. `null` while there is none. */
+    val reference: Double?,
+    /** How far this input moved the score away from [ScoreResult.usual]. `null` when it isn't part of the score. */
+    val points: Double?,
+    /** How many nights it was compared with. `null` for an input with a target. */
+    val earlierNights: Int?,
+)
+
+/** In the units of the domain model: ms, bpm, minutes, °C, breaths a minute. */
+enum class ScoreInput { Hrv, RestingHr, Asleep, SkinTemperature, BreathingRate }
+
+/** How an input turns into 0 to 100 (docs/scores.md → Score defaults). [usual] is its result on a usual night. */
+internal enum class SubScore(val usual: Double) {
+    HigherIsBetter(usual = 75.0),
+    LowerIsBetter(usual = 75.0),
+
+    /** Any change from the usual lowers it. */
+    UsualIsBest(usual = 90.0),
+
+    /** Reaching the target gives all of it. */
+    Target(usual = 100.0),
+    ;
+
+    /** From the distance to the baseline in standard deviations. */
+    fun fromZ(z: Double): Double = when (this) {
+        HigherIsBetter -> usual + POINTS_PER_SIGMA * z
+        LowerIsBetter -> usual - POINTS_PER_SIGMA * z
+        UsualIsBest -> usual - POINTS_PER_SIGMA_AWAY * abs(z)
+        Target -> error("a target has no baseline")
+    }.coerceIn(0.0, MAX_SCORE)
+}
+
+internal const val MAX_SCORE = 100.0
+private const val LOW_CONFIDENCE = 0.6
+private const val POINTS_PER_SIGMA = 12.5
+private const val POINTS_PER_SIGMA_AWAY = 20.0

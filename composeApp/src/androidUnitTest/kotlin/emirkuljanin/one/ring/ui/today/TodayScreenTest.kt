@@ -1,12 +1,19 @@
 package emirkuljanin.one.ring.ui.today
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
@@ -34,9 +41,34 @@ class TodayScreenTest {
     fun contentShowsTheLastNightCard() {
         show(TodayPreviewData.content)
         // Every card names its night.
-        compose.onAllNodesWithText("Last night").assertCountEquals(3)
-        compose.onNodeWithText("7 h 12 min").assertIsDisplayed()
+        compose.onAllNodesWithText("Last night").assertCountEquals(4)
+        compose.onNodeWithText("6 h 20 min").assertIsDisplayed()
         compose.onNodeWithText("Demo data").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+    }
+
+    @Test
+    fun rechargeShowsWhatMovedIt() {
+        show(TodayPreviewData.content)
+        compose.onNodeWithText("71").assertIsDisplayed()
+        compose.onNodeWithText("What moved it").assertIsDisplayed()
+        // One row is one thing for a screen reader.
+        compose.onNode(hasText("Resting HR") and hasText("56 bpm, +4 bpm vs usual") and hasText("−8")).assertExists()
+    }
+
+    @Test
+    fun rechargeWithFewNightsAndWithoutAScore() {
+        compose.setContent {
+            OneRingTheme(darkTheme = true) {
+                Surface {
+                    Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
+                        Recharge(TodayPreviewData.firstScore)
+                        Recharge(TodayPreviewData.noScore)
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Not enough nights yet (3/5)").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 

@@ -1,11 +1,10 @@
 package emirkuljanin.one.ring.ui.components
 
-import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.trends.MIN_NIGHTS
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import emirkuljanin.one.ring.core.domain.trends.TrendPoint
-import emirkuljanin.one.ring.core.domain.trends.nightlyTrend
+import emirkuljanin.one.ring.core.domain.trends.newestNight
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -22,22 +21,31 @@ internal val NightMetric.unit: String
         NightMetric.RestingHr -> "bpm"
         NightMetric.Hrv -> "ms"
         NightMetric.Spo2 -> "%"
+        NightMetric.SkinTemperature -> "°C"
+        NightMetric.BreathingRate -> "a minute"
     }
 
-internal fun NightMetric.label(value: Double?): String = value?.let { "${it.roundToInt()} $unit" } ?: DASH
+/** These two are measured in tenths, and differ by no more than a few of them. */
+private val NightMetric.isInTenths: Boolean
+    get() = this == NightMetric.SkinTemperature || this == NightMetric.BreathingRate
 
-/** The newest of [mainSleeps] against the nights before it. */
-internal fun newestPoint(mainSleeps: List<Night>, metric: NightMetric): TrendPoint =
-    nightlyTrend(mainSleeps, metric, mainSleeps.last().wakeDate, nights = 1).single()
+internal fun NightMetric.label(value: Double?): String = value?.let { "${number(it)} $unit" } ?: DASH
+
+/** For values from 0. */
+private fun NightMetric.number(value: Double): String {
+    if (!isInTenths) return value.roundToInt().toString()
+    val tenths = (value * TENTHS).roundToInt()
+    return "${tenths / TENTHS}.${tenths % TENTHS}"
+}
 
 internal fun TrendPoint.compare(metric: NightMetric): UsualComparison {
     val difference = vsUsual
     // The size is rounded, not the signed value: +0.5 and −0.5 must read the same.
-    val size = abs(difference ?: 0.0).roundToInt()
+    val size = metric.number(abs(difference ?: 0.0))
     val comparison = when {
         value == null -> "Not measured"
         difference == null -> "Not enough nights yet ($earlierNights/$MIN_NIGHTS)"
-        size == 0 -> "Same as usual"
+        size == metric.number(0.0) -> "Same as usual"
         else -> "${if (difference > 0) "+" else "−"}$size ${metric.unit} vs usual"
     }
     return UsualComparison(metric.label(value), comparison)
@@ -45,7 +53,9 @@ internal fun TrendPoint.compare(metric: NightMetric): UsualComparison {
 
 /** The newest night's SpO2. Without a value it says whether the ring still measures SpO2. */
 internal fun Summary.spo2Comparison(): UsualComparison {
-    val comparison = newestPoint(mainSleeps, NightMetric.Spo2).compare(NightMetric.Spo2)
+    val comparison = newestNight(mainSleeps, NightMetric.Spo2).compare(NightMetric.Spo2)
     val stopped = mainSleeps.last().spo2Percent == null && spo2MeasurementOn == false
     return if (stopped) comparison.copy(comparison = "Not measured lately") else comparison
 }
+
+private const val TENTHS = 10

@@ -11,6 +11,7 @@ import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
+import emirkuljanin.one.ring.core.domain.trends.newestNight
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.components.compare
 import emirkuljanin.one.ring.ui.components.countLabel
@@ -19,7 +20,6 @@ import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.kcalLabel
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.minutesLabel
-import emirkuljanin.one.ring.ui.components.newestPoint
 import emirkuljanin.one.ring.ui.components.nightTitle
 import emirkuljanin.one.ring.ui.components.percentLabel
 import emirkuljanin.one.ring.ui.components.spo2Comparison
@@ -34,8 +34,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /**
- * Today tab. It shows last night's sleep, heart and SpO2, and today's activity. It observes the shared
- * [SummaryRepository], which `AppContainer` loads at the start. Pull to refresh runs a sync through the shared
+ * Today tab. It shows last night's sleep, our Recharge score, heart and SpO2, and today's activity. It observes the
+ * shared [SummaryRepository], which `AppContainer` loads at the start. Pull to refresh runs a sync through the shared
  * [SyncCoordinator].
  *
  * @param ticks when to look at the date again, so "Last night" stays true after midnight.
@@ -80,6 +80,7 @@ internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when 
             ?.let {
                 TodayUiState.Content(
                     it.toCard(today),
+                    summary.rechargeCard(it, today),
                     summary.heartCard(it, today),
                     summary.spo2Card(it, today),
                     summary.activityCard(today),
@@ -95,8 +96,8 @@ internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when 
 
 private fun Summary.heartCard(newest: Night, today: LocalDate) = HeartCard(
     night = nightTitle(newest.wakeDate, today),
-    restingHr = newestPoint(mainSleeps, NightMetric.RestingHr).compare(NightMetric.RestingHr),
-    hrv = newestPoint(mainSleeps, NightMetric.Hrv).compare(NightMetric.Hrv),
+    restingHr = newestNight(mainSleeps, NightMetric.RestingHr).compare(NightMetric.RestingHr),
+    hrv = newestNight(mainSleeps, NightMetric.Hrv).compare(NightMetric.Hrv),
 )
 
 private fun Summary.spo2Card(newest: Night, today: LocalDate) =
