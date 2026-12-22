@@ -25,6 +25,12 @@ interface RingCore {
     suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String
 
     /**
+     * Heart rate per hour of the local clock (docs/data-model.md → Other queries), for the last [days] days
+     * before the newest reading. It never throws: failures come back as `{"error": "…"}`.
+     */
+    suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String
+
+    /**
      * Device and data-health JSON for the Device screen and "last sync" (docs/data-model.md).
      * It never throws: failures come back as `{"error": "…"}`.
      */

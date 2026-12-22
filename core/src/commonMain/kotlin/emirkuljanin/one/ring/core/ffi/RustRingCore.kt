@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import emirkuljanin.one.ring.core.ffi.bindings.coreVersion as ffiCoreVersion
+import emirkuljanin.one.ring.core.ffi.bindings.hourlyHrJson as ffiHourlyHrJson
 import emirkuljanin.one.ring.core.ffi.bindings.isValidKeyHex as ffiIsValidKeyHex
 import emirkuljanin.one.ring.core.ffi.bindings.mintKeyHex as ffiMintKeyHex
 import emirkuljanin.one.ring.core.ffi.bindings.quickSummaryJson as ffiQuickSummaryJson
@@ -25,12 +26,16 @@ import emirkuljanin.one.ring.core.ffi.bindings.summaryJson as ffiSummaryJson
  * Android, cinterop on iOS), so one implementation serves both platforms. Only this
  * package may import `...ffi.bindings`. Map binding types to our own types here.
  */
+@Suppress("TooManyFunctions") // One function per RingCore member, and nothing else.
 class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Default) : RingCore {
     override suspend fun coreVersion(): String = call { ffiCoreVersion() }
 
     // The JSON queries never throw: a panic comes back as an error body, like any query failure.
     override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
         query { ffiSummaryJson(dbPath, tzOffsetHours) }
+
+    override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =
+        query { ffiHourlyHrJson(dbPath, tzOffsetHours, days.toUInt()) }
 
     override suspend fun quickSummaryJson(dbPath: String): String = query { ffiQuickSummaryJson(dbPath) }
 

@@ -14,7 +14,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.offsetAt
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -105,8 +104,7 @@ class DefaultSummaryRepository(
         if (!demo && !databaseExists()) {
             return SummaryState.NoData(if (isPaired()) NoDataReason.NotSynced else NoDataReason.NotPaired)
         }
-        val offsetHours = timeZone.offsetAt(clock.now()).totalSeconds / SECONDS_PER_HOUR
-        val json = ringCore.summaryJson(dbPath, offsetHours)
+        val json = ringCore.summaryJson(dbPath, timeZone.offsetHoursAt(clock.now()))
         return withContext(dispatcher) { decode(json) }
     }
 
@@ -122,10 +120,7 @@ class DefaultSummaryRepository(
         return if (error.startsWith(NO_DECODED_EVENTS)) {
             SummaryState.NoData(NoDataReason.NotSynced)
         } else {
-            // Upstream errors can include the DB path, so keep only the first clause.
-            SummaryState.Failed(
-                RingError.Query(error.substringBefore(" in /").substringBefore(" — ").take(MAX_DETAIL_CHARS)),
-            )
+            SummaryState.Failed(error.toQueryError())
         }
     }
 
@@ -137,8 +132,6 @@ class DefaultSummaryRepository(
     private companion object {
         /** Upstream's message for a missing or empty DB (oura-summary build_summary). */
         const val NO_DECODED_EVENTS = "no decoded events"
-        const val SECONDS_PER_HOUR = 3600.0
-        const val MAX_DETAIL_CHARS = 160
         const val DECODE_FAILED = "couldn't decode the summary"
     }
 }

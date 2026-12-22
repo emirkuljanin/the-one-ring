@@ -94,7 +94,7 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 
 | Function | Returns | Used for |
 |---|---|---|
-| `hourly_hr_json(db, tzHours: Double, days)` | Hourly `{low, high, mean, count}` bars plus `latest` | Heart screen, "today" bars |
+| `hourly_hr_json(db, tzHours: Double, days)` | `hours[]`: `{unix, ymd, hour, low, high, median, min, max, count}` per hour with beats, plus `latest`. `low` and `high` are the 5th and 95th percentile. `days` counts back from the newest reading | Heart screen, "today" bars |
 | `quick_summary_json(db)` | `{ serials, device{serial, hardware_id, firmware, api_version, mac, updated_unix, last_sync_unix, next_cursor}, event_counts, total_events, raw_events, decoded_events }`, fast, no history scan. **No battery** | Device screen header, last sync |
 | `events_json(db, filter, limit)` | `{ counts, events }` | Diagnostics → raw event browser |
 | `backup_database(db, dest)` | `ULong` bytes (Rust `u64`; map it to `Long` in `ffi/`), throws `SyncException` | Data export ([product.md](product.md#feature-defaults)) |
@@ -109,3 +109,4 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 | `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights` | `Summary` (`mainSleeps`, `lastNight`) | built (phase 2, step 1) |
 | `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix` | `Night` (`hypnogram`, `stageMinutes`) | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
+| `hourly_hr_json` | `HourlyHrDto`: `error`, `hours`; `HourDto`: `ymd`, `hour`, `low`, `high`, `median` | `HourHeartRate` | built |

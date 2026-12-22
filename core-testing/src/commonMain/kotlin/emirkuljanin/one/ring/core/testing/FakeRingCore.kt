@@ -19,6 +19,7 @@ class FakeRingCore(
     var version: String = "ring-bridge 0.0.0-fake",
     var summary: String = "{\"nights\":[]}",
     var quickSummary: String = "{\"device\":null}",
+    var hourlyHr: String = "{\"hours\":[]}",
     var serial: String = "FAKE00001234",
     var syncResult: SyncResult = SyncResult(serial = "FAKE00001234", eventsSynced = 12, inserted = 10, nextCursor = 12),
     /** Thrown by [sync] instead of returning [syncResult]. */
@@ -56,6 +57,8 @@ class FakeRingCore(
         summaryCalls += dbPath to tzOffsetHours
         return summary
     }
+
+    override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String = hourlyHr
 
     override suspend fun quickSummaryJson(dbPath: String): String = quickSummary
 

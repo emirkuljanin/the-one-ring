@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -36,6 +37,9 @@ class DemoRingCore(
 
     override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
         SyntheticSummary.json(today = clock.todayIn(timeZone), timeZone = timeZone)
+
+    override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =
+        SyntheticHeartRate.json(clock.now().toLocalDateTime(timeZone))
 
     override suspend fun quickSummaryJson(dbPath: String): String {
         val lastSync = (clock.now() - DEMO_LAST_SYNC_AGE).epochSeconds

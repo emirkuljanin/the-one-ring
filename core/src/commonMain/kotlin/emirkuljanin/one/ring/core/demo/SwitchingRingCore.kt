@@ -22,6 +22,9 @@ class SwitchingRingCore(
     override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
         current().summaryJson(dbPath, tzOffsetHours)
 
+    override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =
+        current().hourlyHrJson(dbPath, tzOffsetHours, days)
+
     override suspend fun quickSummaryJson(dbPath: String): String = current().quickSummaryJson(dbPath)
 
     override suspend fun mintKeyHex(): String = current().mintKeyHex()
