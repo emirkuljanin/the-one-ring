@@ -21,14 +21,24 @@ data class Summary(
     val spo2MeasurementOn: Boolean? = null,
     /** Oldest first. Days without data are missing. */
     val activityDays: List<ActivityDay> = emptyList(),
-    /** Who the calories are for: the user, or null for upstream's default person, a man of 30 and 75 kg. */
-    val caloriesFor: Person? = null,
+    val caloriesFor: CaloriesFor = CaloriesFor.Unknown,
 ) {
     /** One main sleep per wake date, oldest first (docs/scores.md → Main sleep). */
     val mainSleeps: List<Night> by lazy { selectMainSleeps(nights) }
 
     /** The newest main sleep, the "last night" of every screen. */
     val lastNight: Night? get() = mainSleeps.lastOrNull()
+}
+
+/** Whose weight, age and sex upstream really used. */
+enum class CaloriesFor {
+    User,
+
+    /** Upstream's: a man of 30 and 75 kg. */
+    DefaultPerson,
+
+    /** Upstream doesn't say, or it used details we didn't ask for. */
+    Unknown,
 }
 
 /** One sleep period. The day it belongs to is its wake date. */

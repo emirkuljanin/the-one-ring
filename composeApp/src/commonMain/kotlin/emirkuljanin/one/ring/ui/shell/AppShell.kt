@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.ui.shell
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -124,7 +125,9 @@ fun AppShell(container: AppContainer) {
             }
         },
     ) { padding ->
-        NavHost(navController, startDestination = TodayRoute, modifier = Modifier.padding(padding)) {
+        // Consumed, so a screen's imePadding() adds only what the keyboard covers above the tab bar.
+        val insets = Modifier.padding(padding).consumeWindowInsets(padding)
+        NavHost(navController, startDestination = TodayRoute, modifier = insets) {
             composable<TodayRoute> {
                 val demoMode by container.demoMode.collectAsStateWithLifecycle()
                 TodayScreen(

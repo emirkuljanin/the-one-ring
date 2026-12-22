@@ -114,6 +114,6 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
 | `nights[].series_t` | `NightSeriesDto`: `spo2` | `Night.spo2Curve` (`TimedValue`; `stretches()` splits it at gaps) | built |
 | `device`, `device.measuring[]` | `DeviceDto`: `measuring`; `MeasuringDto`: `feature`, `on` | `Summary.spo2MeasurementOn` | built (SpO2 only) |
-| `profile` | `ProfileDto`: `sex`, `age`, `weight_kg` | `Summary.caloriesFor`: the `Person` asked for, or null when upstream used its default | built |
+| `profile` | `ProfileDto`: `sex`, `age`, `weight_kg` | `Summary.caloriesFor`: `User` (the person asked for), `DefaultPerson`, or `Unknown` | built |
 | `activity_daily[date]` | `ActivityDayDto`: `steps`, `active_kcal`, `total_kcal`, `distance_m` | `ActivityDay` (with `intensityByHour` from `activity_profile`: the average of four quarter-hours) | built |
 | `hourly_hr_json` | `HourlyHrDto`: `error`, `hours`; `HourDto`: `ymd`, `hour`, `low`, `high`, `median` | `HourHeartRate` | built |

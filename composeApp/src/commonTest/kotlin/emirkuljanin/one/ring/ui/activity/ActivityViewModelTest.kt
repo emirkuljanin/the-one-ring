@@ -4,9 +4,7 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
-import emirkuljanin.one.ring.core.domain.model.Person
-import emirkuljanin.one.ring.core.domain.model.Sex
-import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,8 +38,7 @@ class ActivityViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun ready(days: List<ActivityDay>) =
-        SummaryState.Ready(Summary(emptyList(), null, activityDays = days), fromDemo = false)
+    private fun ready(days: List<ActivityDay>) = SummaryState.Ready(ActivityPreviewData.summary(days), fromDemo = false)
 
     private fun TestScope.observed(repo: FakeSummaryRepository) = ActivityViewModel(repo, ticks) { today }.also { vm ->
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
@@ -66,11 +63,16 @@ class ActivityViewModelTest {
     }
 
     @Test
-    fun saysWhenTheCaloriesAreTheUsers() {
-        val me = Person(Sex.Female, ageYears = 41, weightKg = 62.5)
-        val summary = ActivityPreviewData.summary(ActivityPreviewData.days(), caloriesFor = me)
+    fun saysWhoseCaloriesTheyAre() {
+        fun note(caloriesFor: CaloriesFor) = activityContent(
+            ActivityPreviewData.summary(ActivityPreviewData.days(), caloriesFor),
+            picked = null,
+            ActivityPreviewData.today,
+        ).day.note
 
-        assertEquals(FOR_YOU, activityContent(summary, picked = null, ActivityPreviewData.today).day.note)
+        assertEquals(FOR_YOU, note(CaloriesFor.User))
+        assertEquals(FOR_THE_DEFAULT_PERSON, note(CaloriesFor.DefaultPerson))
+        assertEquals(FOR_AN_UNKNOWN_PERSON, note(CaloriesFor.Unknown))
     }
 
     @Test

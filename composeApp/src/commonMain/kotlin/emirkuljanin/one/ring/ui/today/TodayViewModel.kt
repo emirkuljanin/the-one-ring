@@ -7,6 +7,7 @@ import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncTrigger
+import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
@@ -101,8 +102,8 @@ private fun Summary.heartCard(newest: Night, today: LocalDate) = HeartCard(
 private fun Summary.spo2Card(newest: Night, today: LocalDate) =
     Spo2Card(nightTitle(newest.wakeDate, today), spo2Comparison())
 
-/** Short for the Activity tab's notes: with the user's own details, and with upstream's default person. */
-private const val FOR_YOU = "Estimated"
+/** Short for the Activity tab's notes. */
+private const val ESTIMATED = "Estimated"
 private const val FOR_THE_DEFAULT_PERSON = "Estimated, with calories for a man of 75 kg"
 
 private fun Summary.activityCard(today: LocalDate): ActivityCard {
@@ -113,8 +114,8 @@ private fun Summary.activityCard(today: LocalDate): ActivityCard {
         activeKcal = kcalLabel(day?.activeKcal),
         note = when {
             day == null -> null
-            caloriesFor != null -> FOR_YOU
-            else -> FOR_THE_DEFAULT_PERSON
+            caloriesFor == CaloriesFor.DefaultPerson -> FOR_THE_DEFAULT_PERSON
+            else -> ESTIMATED
         },
     )
 }

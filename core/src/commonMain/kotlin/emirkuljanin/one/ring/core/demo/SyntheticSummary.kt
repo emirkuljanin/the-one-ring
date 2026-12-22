@@ -1,6 +1,5 @@
 package emirkuljanin.one.ring.core.demo
 
-import emirkuljanin.one.ring.core.data.code
 import emirkuljanin.one.ring.core.domain.model.Person
 import emirkuljanin.one.ring.core.domain.model.Sex
 import kotlinx.datetime.DatePeriod
@@ -70,7 +69,7 @@ object SyntheticSummary {
             val days = (nights - 1 downTo 0).filter { it !in missing }.map { today.minus(DatePeriod(days = it)) }
             putActivity(days, now, person.weightKg)
             putJsonObject("profile") {
-                put("sex", person.sex.code)
+                put("sex", upstreamCodes.getValue(person.sex))
                 put("age", person.ageYears.toDouble())
                 put("weight_kg", person.weightKg)
             }
@@ -85,6 +84,9 @@ object SyntheticSummary {
             }
         }
     }
+
+    /** Written out here on purpose: with the mapper's own codes, a wrong one would go unnoticed in demo mode. */
+    private val upstreamCodes = mapOf(Sex.Female to "F", Sex.Male to "M", Sex.Unspecified to "O")
 
     private fun mainSleep(wakeDate: LocalDate, tz: TimeZone, random: Random, spo2Measured: Boolean): JsonObject {
         val inBedMin = 390 + random.nextInt(0, 110) // 6.5–8.3 h

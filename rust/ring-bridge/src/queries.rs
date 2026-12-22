@@ -64,12 +64,15 @@ fn use_person(db: &std::path::Path, person: Option<&Person>) -> Result<(), Strin
 /// field map is in docs/data-model.md.
 ///
 /// `person` is who the calories are for. The answer's `profile` says whose details were really
-/// used, so a failed write below can't pass someone else's calories off as theirs.
+/// used, so a failed write below can't pass someone else's calories off as theirs. The file is
+/// removed again right after the query, so the details don't stay behind.
 #[uniffi::export]
 pub fn summary_json(db_path: String, tz_offset_hours: f64, person: Option<Person>) -> String {
     let db = std::path::Path::new(&db_path);
     let _ = use_person(db, person.as_ref());
-    match oura_summary::build_summary(db, tz_offset_hours, &oura_summary::NoModelRunner) {
+    let summary = oura_summary::build_summary(db, tz_offset_hours, &oura_summary::NoModelRunner);
+    let _ = use_person(db, None);
+    match summary {
         Ok(v) => v.to_string(),
         Err(e) => json!({ "error": e.to_string() }).to_string(),
     }
@@ -316,24 +319,66 @@ mod tests {
     }
 
     #[test]
-    fn the_person_is_used_and_forgotten_again() {
+    fn the_calories_are_for_the_given_person_and_no_details_stay_behind() {
         let db = temp_db("person");
-        use_person(
-            &db,
-            Some(&Person {
-                sex: Sex::Female,
+        let store = Store::open(db.to_str().unwrap()).unwrap();
+        let event = oura_protocol::events::RingEvent {
+            tag: 0x42,
+            name: "time_sync",
+            timestamp: 1_000,
+            body: vec![0],
+            decoded: Some(json!({ "unix_time": 1_766_000_000 })),
+        };
+        assert!(store.insert_event("SYNTHETIC", &event).unwrap());
+        drop(store);
+        let profile_of = |person: Option<Person>| {
+            let out = summary_json(db.to_str().unwrap().into(), 0.0, person);
+            assert!(!oura_summary::profile_path(&db).exists());
+            serde_json::from_str::<serde_json::Value>(&out).unwrap()["profile"].clone()
+        };
+
+        for (sex, code) in [
+            (Sex::Female, "F"),
+            (Sex::Male, "M"),
+            (Sex::Unspecified, "O"),
+        ] {
+            let used = profile_of(Some(Person {
+                sex,
+                age_years: 41.0,
+                weight_kg: 62.5,
+            }));
+            assert_eq!(
+                (&used["sex"], &used["age"], &used["weight_kg"]),
+                (&json!(code), &json!(41.0), &json!(62.5))
+            );
+        }
+        // Left behind by a process that was killed during a query.
+        std::fs::write(
+            oura_summary::profile_path(&db),
+            r#"{"sex":"F","weight_kg":62.5}"#,
+        )
+        .unwrap();
+        let default = profile_of(None);
+        assert_eq!(
+            (&default["sex"], &default["age"], &default["weight_kg"]),
+            (&json!("M"), &json!(30.0), &json!(75.0))
+        );
+    }
+
+    #[test]
+    fn a_failed_summary_leaves_no_details_behind() {
+        let db = temp_db("person-error");
+        let out = summary_json(
+            db.to_str().unwrap().into(),
+            0.0,
+            Some(Person {
+                sex: Sex::Male,
                 age_years: 41.0,
                 weight_kg: 62.5,
             }),
-        )
-        .unwrap();
-        let used = oura_summary::read_profile(&db);
-        assert_eq!((used.sex, used.age, used.weight_kg), ('F', 41.0, 62.5));
-
-        use_person(&db, None).unwrap();
-        use_person(&db, None).unwrap(); // nothing left to remove
+        );
+        assert!(out.contains("error"), "{out}");
         assert!(!oura_summary::profile_path(&db).exists());
-        assert_eq!(oura_summary::read_profile(&db).weight_kg, 75.0);
     }
 
     #[test]

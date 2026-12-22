@@ -1,7 +1,7 @@
 package emirkuljanin.one.ring.ui.activity
 
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
-import emirkuljanin.one.ring.core.domain.model.Person
+import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Summary
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -18,10 +18,10 @@ internal object ActivityPreviewData {
     /** Before today's first sync. */
     val nothingToday: ActivityUiState = activityContent(summary(days().dropLast(1)), picked = null, today)
 
-    /** 20 days without one of them, five days ago. */
-    fun summary(days: List<ActivityDay>, caloriesFor: Person? = null) =
+    fun summary(days: List<ActivityDay>, caloriesFor: CaloriesFor = CaloriesFor.DefaultPerson) =
         Summary(emptyList(), null, activityDays = days, caloriesFor = caloriesFor)
 
+    /** 20 days without one of them, five days ago. */
     fun days(): List<ActivityDay> = (19 downTo 0).filter { it != 5 }.map { day(it) }
 
     fun day(daysAgo: Int, steps: Int = 5_200 + daysAgo * 1_700 % 6_000): ActivityDay = ActivityDay(

@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.data.dto.NightDto
 import emirkuljanin.one.ring.core.data.dto.ProfileDto
 import emirkuljanin.one.ring.core.data.dto.SummaryDto
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Hypnogram
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Person
@@ -29,14 +30,22 @@ internal fun SummaryDto.toDomain(person: Person? = null): Summary = Summary(
     generatedAt = generatedAt?.let { Instant.fromEpochMilliseconds((it * MILLIS_PER_SECOND).toLong()) },
     spo2MeasurementOn = device?.measuring?.firstOrNull { it.feature == SPO2_FEATURE }?.on,
     activityDays = activityDays(),
-    caloriesFor = person?.takeIf { profile?.isFor(it) == true },
+    caloriesFor = caloriesFor(person),
 )
+
+private val upstreamDefault = Person(Sex.Male, ageYears = 30, weightKg = 75.0)
+
+private fun SummaryDto.caloriesFor(person: Person?): CaloriesFor = when {
+    person != null && profile?.isFor(person) == true -> CaloriesFor.User
+    profile?.isFor(upstreamDefault) == true -> CaloriesFor.DefaultPerson
+    else -> CaloriesFor.Unknown
+}
 
 private fun ProfileDto.isFor(person: Person): Boolean =
     sex == person.sex.code && age == person.ageYears.toDouble() && weightKg == person.weightKg
 
 /** Upstream's code. */
-internal val Sex.code: String
+private val Sex.code: String
     get() = when (this) {
         Sex.Female -> "F"
         Sex.Male -> "M"

@@ -7,9 +7,8 @@ import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Night
-import emirkuljanin.one.ring.core.domain.model.Person
-import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
@@ -229,7 +228,7 @@ class TodayViewModelTest {
     @Test
     fun todaysActivityShowsWithAndWithoutANight() {
         val day = ActivityDay(FIXTURE_TODAY, steps = 12_300, activeKcal = 410, totalKcal = 2_160, distanceM = 9_372.6)
-        fun state(nights: List<Night>, caloriesFor: Person? = null) = SummaryState.Ready(
+        fun state(nights: List<Night>, caloriesFor: CaloriesFor = CaloriesFor.DefaultPerson) = SummaryState.Ready(
             Summary(nights, null, activityDays = listOf(day), caloriesFor = caloriesFor),
             fromDemo = false,
         )
@@ -239,8 +238,9 @@ class TodayViewModelTest {
         assertEquals(card, assertIs<TodayUiState.Content>(state(listOf(night(FIXTURE_TODAY)))).activity)
         assertEquals(TodayUiState.Empty(NO_NIGHTS_YET, card), state(emptyList()))
 
-        val me = Person(Sex.Female, ageYears = 41, weightKg = 62.5)
-        assertEquals(TodayUiState.Empty(NO_NIGHTS_YET, card.copy(note = "Estimated")), state(emptyList(), me))
+        val estimated = TodayUiState.Empty(NO_NIGHTS_YET, card.copy(note = "Estimated"))
+        assertEquals(estimated, state(emptyList(), CaloriesFor.User))
+        assertEquals(estimated, state(emptyList(), CaloriesFor.Unknown))
     }
 
     @Test

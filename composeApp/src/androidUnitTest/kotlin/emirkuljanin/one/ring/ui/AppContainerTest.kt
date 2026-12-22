@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.demo.awaitKnown
+import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Person
 import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.platform.AppPaths
@@ -119,10 +120,12 @@ class AppContainerTest {
 
         container.settings.userDetails.save(UserDetails(Sex.Female, birthYear = 1985, weightKg = 62.5))
 
-        val mine = withTimeout(10_000) {
-            container.summaryRepository.state.first { it is SummaryState.Ready && it.summary.caloriesFor != null }
+        withTimeout(10_000) {
+            container.summaryRepository.state.first {
+                it is SummaryState.Ready &&
+                    it.summary.caloriesFor == CaloriesFor.User
+            }
         }
-        assertEquals(Person(Sex.Female, 41, 62.5), (mine as SummaryState.Ready).summary.caloriesFor)
         container.stop()
     }
 }

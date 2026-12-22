@@ -1,11 +1,13 @@
 package emirkuljanin.one.ring.ui.details
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -24,6 +26,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,8 +64,14 @@ fun DetailsScreen(viewModel: DetailsViewModel, onDone: () -> Unit) {
 
 @Composable
 fun DetailsContent(state: DetailsUiState, actions: DetailsActions) {
+    val focus = LocalFocusManager.current
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        // iPhone's number pads have no key that closes them, so a tap next to the fields does.
+        modifier = Modifier.fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Your details", style = MaterialTheme.typography.headlineMedium)
@@ -80,9 +90,15 @@ private fun DetailsForm(form: DetailsUiState.Form, actions: DetailsActions) {
             "app, and never sent to the ring.",
         style = MaterialTheme.typography.bodyMedium,
     )
-    NumberField("Weight in kg", form.weight, form.weightProblem, KeyboardType.Decimal, actions.onWeight)
-    NumberField("Birth year", form.birthYear, form.birthYearProblem, KeyboardType.Number, actions.onBirthYear)
-    SexChoice(form.sex, actions.onSex)
+    val weightKeys = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
+    val yearKeys = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
+    val focus = LocalFocusManager.current
+    NumberField("Weight in kg", form.weight, form.weightProblem, weightKeys, actions.onWeight)
+    NumberField("Birth year", form.birthYear, form.birthYearProblem, yearKeys, actions.onBirthYear)
+    SexChoice(form.sex) {
+        focus.clearFocus() // done typing: show the rest of the form
+        actions.onSex(it)
+    }
     form.problem?.let { ProblemText(it) }
     Button(onClick = actions.onSave, enabled = form.canSave) { Text("Save") }
     if (form.isStored) {
@@ -100,7 +116,7 @@ private fun NumberField(
     label: String,
     value: String,
     problem: String?,
-    keyboard: KeyboardType,
+    keyboard: KeyboardOptions,
     onChange: (String) -> Unit,
 ) {
     OutlinedTextField(
@@ -110,7 +126,7 @@ private fun NumberField(
         singleLine = true,
         isError = problem != null,
         supportingText = problem?.let { { Text(it) } },
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next),
+        keyboardOptions = keyboard,
         modifier = Modifier.fillMaxWidth(),
     )
 }

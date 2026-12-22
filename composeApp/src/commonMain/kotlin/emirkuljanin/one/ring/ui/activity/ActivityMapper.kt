@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.ui.activity
 
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.ui.charts.Bar
 import emirkuljanin.one.ring.ui.charts.BarsModel
@@ -29,6 +30,9 @@ private const val MIN_AXIS_STEPS = 1_000
 internal const val FOR_YOU =
     "Estimated from your movement and your details on the Device tab. The total includes a whole day at rest."
 
+/** For the rare case that the core didn't say whose details it used. */
+internal const val FOR_AN_UNKNOWN_PERSON = "Estimated from your movement. The total includes a whole day at rest."
+
 /** Without them, upstream assumes this person. */
 internal const val FOR_THE_DEFAULT_PERSON =
     "Estimated from your movement. Calories assume a 30-year-old man of 75 kg: add your details on the Device " +
@@ -42,20 +46,27 @@ internal fun activityContent(summary: Summary, picked: LocalDate?, today: LocalD
     val index = newestFirst.indexOf(picked).coerceAtLeast(0)
     return ActivityUiState.Content(
         picker = DayPicker(newestFirst.map { DayOption(it, dayTitle(it, today)) }, index),
-        day = byDate[newestFirst[index]].toDetails(isToday = index == 0, isForUser = summary.caloriesFor != null),
+        day = byDate[newestFirst[index]].toDetails(isToday = index == 0, caloriesFor = summary.caloriesFor),
         trend = stepsTrend(window, window.map { byDate[it]?.steps }, newestFirst[index]),
     )
 }
 
 private fun dayTitle(date: LocalDate, today: LocalDate) = if (date == today) "Today" else date.shortLabel()
 
-private fun ActivityDay?.toDetails(isToday: Boolean, isForUser: Boolean) = DayDetails(
+private val CaloriesFor.note: String
+    get() = when (this) {
+        CaloriesFor.User -> FOR_YOU
+        CaloriesFor.DefaultPerson -> FOR_THE_DEFAULT_PERSON
+        CaloriesFor.Unknown -> FOR_AN_UNKNOWN_PERSON
+    }
+
+private fun ActivityDay?.toDetails(isToday: Boolean, caloriesFor: CaloriesFor) = DayDetails(
     steps = countLabel(this?.steps),
     activeKcal = kcalLabel(this?.activeKcal),
     totalKcal = kcalLabel(this?.totalKcal),
     distance = this?.distanceLabel() ?: DASH,
     note = when {
-        this != null -> if (isForUser) FOR_YOU else FOR_THE_DEFAULT_PERSON
+        this != null -> caloriesFor.note
         isToday -> "No activity for today yet: sync your ring"
         else -> "No activity for this day"
     },

@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.core.data
 import emirkuljanin.one.ring.core.data.dto.SummaryDto
 import emirkuljanin.one.ring.core.demo.SyntheticSummary
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Person
 import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.domain.model.Summary
@@ -53,13 +54,30 @@ class ActivityDataTest {
 
     @Test
     fun theCaloriesAreOnlyTheUsersWhenTheCoreUsedTheirDetails() {
-        val me = Person(Sex.Female, ageYears = 41, weightKg = 62.5)
-        fun caloriesFor(profile: String) =
-            JsonFormat.decodeFromString<SummaryDto>("""{"profile":$profile}""").toDomain(me).caloriesFor
+        fun caloriesFor(profile: String, person: Person? = Person(Sex.Female, ageYears = 41, weightKg = 62.5)) =
+            JsonFormat.decodeFromString<SummaryDto>("""{"profile":$profile}""").toDomain(person).caloriesFor
+        val default = """{"sex":"M","age":30.0,"weight_kg":75.0}"""
 
-        assertEquals(me, caloriesFor("""{"sex":"F","age":41.0,"weight_kg":62.5,"height_m":1.78}"""))
-        assertNull(caloriesFor("""{"sex":"M","age":30.0,"weight_kg":75.0}"""), "upstream used its default")
-        assertNull(caloriesFor("null"))
+        assertEquals(CaloriesFor.User, caloriesFor("""{"sex":"F","age":41.0,"weight_kg":62.5,"height_m":1.78}"""))
+        assertEquals(CaloriesFor.DefaultPerson, caloriesFor(default))
+        assertEquals(CaloriesFor.DefaultPerson, caloriesFor(default, person = null))
+        assertEquals(CaloriesFor.User, caloriesFor(default, Person(Sex.Male, 30, 75.0)), "the user can be like that")
+        assertEquals(CaloriesFor.Unknown, caloriesFor("""{"sex":"F","age":41.0,"weight_kg":70.0}"""), "older details")
+        assertEquals(CaloriesFor.Unknown, caloriesFor("null"))
+    }
+
+    @Test
+    fun everySexIsRecognised() {
+        val codes = mapOf(Sex.Female to "F", Sex.Male to "M", Sex.Unspecified to "O")
+        Sex.entries.forEach { sex ->
+            val me = Person(sex, ageYears = 41, weightKg = 62.5)
+            val profile = """{"profile":{"sex":"${codes[sex]}","age":41.0,"weight_kg":62.5}}"""
+            val demo = SyntheticSummary.json(LocalDateTime(FIXTURE_TODAY, LocalTime(9, 0)), TimeZone.UTC, person = me)
+
+            listOf(profile, demo).forEach {
+                assertEquals(CaloriesFor.User, JsonFormat.decodeFromString<SummaryDto>(it).toDomain(me).caloriesFor)
+            }
+        }
     }
 
     @Test
