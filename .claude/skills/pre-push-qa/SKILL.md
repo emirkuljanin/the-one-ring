@@ -9,8 +9,9 @@ The rubric, modes and records are in [`docs/qa.md`](../../../docs/qa.md), and th
 
 ## 0. Commit first
 Everything to push must be committed in house style (AGENTS.md → Git workflow). QA reviews the committed range.
+- **In a linked worktree** (`.claude/worktrees`), fetch and merge the newest `origin/main` into the branch before you start. QA must cover the commit that will land on `main`.
 - The gate blocks commits too while the git hooks are off. If a commit is refused with "the git hooks are off", stop and ask the owner to run `git config core.hooksPath .githooks` once for this clone.
-- If it's refused with ".githooks/pre-commit or .githooks/pre-push is missing or empty", restore the file from git (`git checkout -- .githooks/<name>`). If it was changed on purpose, stop and ask the owner.
+- If it's refused with ".githooks/pre-commit or .githooks/pre-push is missing or empty", restore the file from git (`git checkout -- .githooks/<name>`). In a worktree whose hooks path is the main checkout's, the file is missing there, not in the worktree. If it was changed on purpose, stop and ask the owner.
 - Write commit messages to a file and use `git commit -F <file>`. A heredoc that mentions the gate's trigger words is blocked (docs/qa.md).
 
 ## 1. Scope
@@ -19,6 +20,9 @@ Everything to push must be committed in house style (AGENTS.md → Git workflow)
 # .githooks. Anything else: STOP and ask the owner to enable the hooks once per clone (the gate blocks
 # agents from changing core.hooksPath). Without them, commits and pushes are blocked.
 git config --get core.hooksPath
+```
+Run that line on its own: with another git command under it, the gate reads it as an attempt to change the setting.
+```bash
 git fetch -q origin
 bash scripts/qa-gate.sh classify      # none | docs | code, for merge-base(origin/main)..HEAD
 git diff --stat origin/main..HEAD
@@ -93,7 +97,7 @@ git push
 ```
 Run `record` and the push as **two separate commands**. The gate checks HEAD before a command runs, so a push in the same command as `record` is still blocked.
 
-**In a linked worktree** (`.claude/worktrees`), a plain `git push` fails, because the branch has no upstream. Merge the newest `origin/main` into the branch first, run this skill on the result, record the pass there, and push that commit with `git push origin HEAD:main`. If GitHub rejects it because `main` moved again, start over from the merge.
+**In a linked worktree**, a plain `git push` fails, because the branch has no upstream. Record the pass there and use `git push origin HEAD:main`. If GitHub rejects it because `main` moved meanwhile, start over from the merge in step 0.
 
 After pushing, watch CI (`gh run list`, `gh run watch <id>`). Fixing a red build goes through this same skill.
 
