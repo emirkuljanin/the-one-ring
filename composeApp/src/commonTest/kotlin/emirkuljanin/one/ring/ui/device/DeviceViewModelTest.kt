@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
+import emirkuljanin.one.ring.ui.components.lastSyncLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

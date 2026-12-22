@@ -43,7 +43,7 @@ class SyncRunCardTest {
     fun beforeTheFirstRunItSaysSo() {
         show(SyncRunUiState.Empty)
 
-        compose.onNodeWithText("No sync has run yet").assertIsDisplayed()
+        compose.onNodeWithText("No sync recorded").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 }

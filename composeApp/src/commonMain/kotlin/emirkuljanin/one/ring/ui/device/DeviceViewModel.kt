@@ -10,27 +10,23 @@ import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.security.redactSerial
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
+import emirkuljanin.one.ring.ui.components.everyMinute
+import emirkuljanin.one.ring.ui.components.lastSyncLabel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 /**
  * Device tab. Phase 2 builds its Sync section on the shared [SyncCoordinator].
@@ -122,30 +118,6 @@ class DeviceViewModel(
     )
 }
 
-/** Emits now and then once a minute, for labels that show an age. */
-internal fun everyMinute(): Flow<Unit> = flow {
-    while (true) {
-        emit(Unit)
-        delay(1.minutes)
-    }
-}
-
-/** "06:00 · 3 h ago": the local time of the last sync and its age. */
-@OptIn(ExperimentalTime::class)
-internal fun lastSyncLabel(at: Instant, now: Instant, timeZone: TimeZone): String {
-    val local = at.toLocalDateTime(timeZone)
-    val time = "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
-    return "$time · ${ageLabel(now - at)}"
-}
-
-private fun ageLabel(age: Duration): String = when {
-    age.inWholeMinutes < 1 -> "just now"
-    age.inWholeHours < 1 -> "${age.inWholeMinutes} min ago"
-    age.inWholeHours < HOURS_SHOWN_AS_HOURS -> "${age.inWholeHours} h ago"
-    else -> "${age.inWholeDays} days ago"
-}
-
-private const val HOURS_SHOWN_AS_HOURS = 48
 private const val STOP_TIMEOUT_MS = 5_000L
 private val NOTICE_SHOWN_FOR = 4.seconds
 

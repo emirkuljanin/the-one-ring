@@ -38,8 +38,8 @@ class SyncRunViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun showsTheNewestRunAndItsAge() = runTest(dispatcher) {
-        val vm = SyncRunViewModel(store, clock, TimeZone.UTC)
+    fun showsTheNewestRunItsLocalTimeAndItsAge() = runTest(dispatcher) {
+        val vm = SyncRunViewModel(store, clock, TimeZone.of("+05:30"))
         assertEquals(SyncRunUiState.Loading, vm.state.value)
         backgroundScope.launch { vm.state.collect {} }
         runCurrent()
@@ -47,12 +47,12 @@ class SyncRunViewModelTest {
 
         store.record(SyncRecord(now - 3.hours, "Background", "Skipped: demo data"))
         runCurrent()
-        assertEquals(SyncRunUiState.Content("Background · 06:00 · 3 h ago", "Skipped: demo data"), vm.state.value)
+        assertEquals(SyncRunUiState.Content("Background · 11:30 · 3 h ago", "Skipped: demo data"), vm.state.value)
 
         store.record(SyncRecord(now, "Manual", "Synced 240 events"))
         now += 1.minutes
         advanceTimeBy(1.minutes)
         runCurrent()
-        assertEquals(SyncRunUiState.Content("Manual · 09:00 · 1 min ago", "Synced 240 events"), vm.state.value)
+        assertEquals(SyncRunUiState.Content("Manual · 14:30 · 1 min ago", "Synced 240 events"), vm.state.value)
     }
 }

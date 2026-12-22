@@ -90,13 +90,6 @@ class DefaultSyncCoordinator(
     /** One sync, and whether a manual pull joined it. Read and written under [lock]. */
     private class Run(val result: Deferred<SyncOutcome>) {
         var joined = false
-
-        /** Stops the run and waits for its end. False when it goes on for a manual pull, or is over already. */
-        suspend fun stopUnlessJoined(): Boolean {
-            if (joined || !result.isActive) return false
-            result.cancelAndJoin()
-            return true
-        }
     }
 
     init {
@@ -118,7 +111,7 @@ class DefaultSyncCoordinator(
         val run = lock.withLock {
             val active = running?.takeIf { it.result.isActive }
             when {
-                active == null -> Run(scope.async { runSync(trigger) }).also { running = it }
+                active == null -> Run(start(trigger)).also { running = it }
                 trigger == SyncTrigger.Background -> null
                 else -> active.also { it.joined = true }
             }
@@ -134,8 +127,18 @@ class DefaultSyncCoordinator(
         } catch (e: CancellationException) {
             if (trigger == SyncTrigger.Background) {
                 // Under the lock until the link is closed, so a new sync can't start halfway through.
-                withContext(NonCancellable) { lock.withLock { if (run.stopUnlessJoined()) record(trigger, STOPPED) } }
+                withContext(NonCancellable) { lock.withLock { if (!run.joined) run.result.cancelAndJoin() } }
             }
+            throw e
+        }
+    }
+
+    /** Only [syncNow] cancels a run, when its worker is gone. Without an outcome, it's recorded as stopped. */
+    private fun start(trigger: SyncTrigger): Deferred<SyncOutcome> = scope.async {
+        try {
+            runSync(trigger)
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { record(trigger, STOPPED) }
             throw e
         }
     }
@@ -152,7 +155,7 @@ class DefaultSyncCoordinator(
         var outcome: SyncOutcome? = null
         try {
             outcome = try {
-                attempt(trigger, startedInDemo)
+                if (startedInDemo) demoSync(trigger) else ringSync(trigger)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RingError) {
@@ -177,17 +180,17 @@ class DefaultSyncCoordinator(
             }
         }
         val result = checkNotNull(outcome) // set: the try completed normally
-        record(trigger, result)
-        if (result is SyncOutcome.Success) quietly { afterSync() }
+        // Stopping the worker now can't undo the sync: record how it ended, and show the new data.
+        withContext(NonCancellable) {
+            record(trigger, result)
+            if (result is SyncOutcome.Success) quietly { afterSync() }
+        }
         return result
     }
 
     /** The record is for Diagnostics only: failing to write it must not fail the sync. */
     private suspend fun record(trigger: SyncTrigger, outcome: SyncOutcome) =
         quietly { statusStore.record(SyncRecord(clock.now(), trigger.name, outcome.describe())) }
-
-    private suspend fun attempt(trigger: SyncTrigger, demo: Boolean): SyncOutcome =
-        if (demo) demoSync(trigger) else ringSync(trigger)
 
     /** Demo mode: no link, no key, no paired check. Background runs are skipped. */
     private suspend fun demoSync(trigger: SyncTrigger): SyncOutcome {

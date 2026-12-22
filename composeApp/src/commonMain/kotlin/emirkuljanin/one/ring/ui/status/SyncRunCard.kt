@@ -20,7 +20,7 @@ fun SyncRunCard(state: SyncRunUiState) {
             when (state) {
                 SyncRunUiState.Loading -> Text("…", style = MaterialTheme.typography.bodyMedium)
 
-                SyncRunUiState.Empty -> Text("No sync has run yet", style = MaterialTheme.typography.bodyMedium)
+                SyncRunUiState.Empty -> Text("No sync recorded", style = MaterialTheme.typography.bodyMedium)
 
                 is SyncRunUiState.Content -> {
                     Text(state.outcome, style = MaterialTheme.typography.bodyMedium)

@@ -55,6 +55,7 @@ class SyncCoordinatorTest {
     private val pairedStore = FakePairedRingStore()
     private val status = FakeSyncStatusStore()
     private var refreshed = 0
+    private var afterSync: suspend () -> Unit = { refreshed++ }
     private val gate = RingLinkGate()
 
     private fun coordinator(
@@ -74,7 +75,7 @@ class SyncCoordinatorTest {
         databaseExists = { dbExists },
         clock = clock,
         scope = scope,
-        afterSync = { refreshed++ },
+        afterSync = { afterSync() },
     )
 
     private suspend fun pairWithKey() {
@@ -431,6 +432,28 @@ class SyncCoordinatorTest {
         assertFalse(sync.state.value.isSyncing)
         assertEquals("Background", status.records.single().trigger)
         assertTrue("stopped before it finished" in status.records.single().outcome)
+    }
+
+    @Test
+    fun aWorkerStoppedRightAfterItsSyncKeepsTheSuccess() = runTest {
+        pairWithKey()
+        val refresh = CompletableDeferred<Unit>()
+        afterSync = {
+            refresh.await()
+            refreshed++
+        }
+        val sync = coordinator(backgroundScope)
+        val worker = launch { sync.syncNow(SyncTrigger.Background) }
+        runCurrent()
+        assertIs<SyncOutcome.Success>(sync.state.value.lastOutcome)
+
+        worker.cancel()
+        runCurrent()
+        refresh.complete(Unit)
+        worker.join()
+
+        assertEquals(1, refreshed, "the new data still reaches Today")
+        assertEquals(sync.state.value.lastOutcome?.describe(), status.records.single().outcome)
     }
 
     @Test

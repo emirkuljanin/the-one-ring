@@ -131,7 +131,7 @@ Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no p
 - **Background sync (Android):**
   - WorkManager unique periodic work `ring-sync`, roughly every **4 h** with a 1 h flex, battery-not-low, exponential backoff from 10 min (10, 20, 40), so the ring has time to come back into range. The first run is about 3 h after the install.
   - Up to 3 retries for retryable outcomes, then it waits for the next period.
-  - Each run has a timeout of 8 min, under WorkManager's 10-minute limit. When the time is up, or the system stops the worker, the sync stops too: the link closes and the record says "stopped before it finished". A timeout counts as retryable. If a manual pull joined that sync, it goes on for the user.
+  - Each run has a timeout of 8 min, under WorkManager's 10-minute limit. When the time is up, or the system stops the worker, the sync stops too: the link closes and the record says "stopped before it finished". A sync that already ended keeps its own record and still refreshes the summary. A timeout counts as retryable. If a manual pull joined that sync, it goes on for the user.
   - It connects to the bonded ring directly and never scans. There is no notification. It never brings up the phone's pairing dialog: without a bond the run ends in `BondRequired` before connecting (not retried).
   - It's skipped when demo mode is on or no ring is paired. If permission is missing, the outcome is `PermissionMissing` and there's no retry.
   - The outcome and time go to `SyncStatusStore` (DataStore), shown in Device → Diagnostics as "Last sync run" (manual runs too).

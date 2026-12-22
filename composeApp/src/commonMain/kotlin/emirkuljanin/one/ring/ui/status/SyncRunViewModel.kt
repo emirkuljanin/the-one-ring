@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import emirkuljanin.one.ring.core.settings.SyncRecord
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
-import emirkuljanin.one.ring.ui.device.everyMinute
-import emirkuljanin.one.ring.ui.device.lastSyncLabel
+import emirkuljanin.one.ring.ui.components.everyMinute
+import emirkuljanin.one.ring.ui.components.lastSyncLabel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine

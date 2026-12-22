@@ -20,7 +20,7 @@ interface RingTransport {
     /** Scan (or connect directly to the remembered ring), connect, MTU, discover, subscribe. */
     suspend fun connect(target: RingTarget): ConnectedRing
 }
-sealed interface RingTarget { data class Remembered(val peripheralId: String) : RingTarget; data object Nearby : RingTarget }
+sealed interface RingTarget { data class Remembered(val peripheralId: String, val bondedOnly: Boolean = false) : RingTarget; data object Nearby : RingTarget }
 interface ConnectedRing : AutoCloseable {
     val peripheralId: String                        // Android MAC / iOS UUID. Sensitive: log redacted only
     val frames: Flow<ByteArray>                     // every notification from 0003..0006, in arrival order
@@ -33,7 +33,7 @@ sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, Bl
 - Only `:core` sees `TransportError`; the UI sees `RingError`.
 - **Error mapping:** `TransportError.toRingError()` turns every `TransportError` into `RingError.Transport(kind, message)`, which has the same kind names. One exception: a dropped link (`Gatt` with operation `TransportError.LINK`) becomes `RingError.Interrupted`, retryable for sync and the expected answer from a ring that belongs to another app.
 - **One link at a time:** everything connects through `RingConnector.withRing(target) { … }` (the transport behind the app-wide `RingLinkGate`). A second caller gets "busy" instead of a second GATT client. A build rule (`:architecture-tests`) rejects any other class, object, extension or top-level declaration that holds or takes a `RingTransport` (only `RingConnector`, `AppContainer` and `OneRingApplication` may), and any `connect(` call or `::connect` reference outside `RingConnector` and the platform transport files.
-- `RingTarget.Remembered(peripheralId)` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore). The caller (`SyncCoordinator`) passes the ID, so the transport needs no store.
+- `RingTarget.Remembered(peripheralId)` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore). With `bondedOnly` (background sync), Android gives `BondRequired` before connecting to an unbonded ring; iOS ignores it, because it doesn't tell apps about bonds. The caller (`SyncCoordinator`) passes the ID, so the transport needs no store.
 - `Nearby` scans for the nearest ring: pairing, and Diagnostics' tier-0 "Test connection" on an unpaired phone. The transport can't tell whether the ring was reset.
 - The transport **never** builds a `BleWriter` or talks to `RingSession`. `RingSessionAdapter` in `ffi/` does that.
 
