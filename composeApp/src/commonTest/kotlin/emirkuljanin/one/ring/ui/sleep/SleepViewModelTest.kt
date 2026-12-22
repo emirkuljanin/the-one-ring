@@ -12,9 +12,16 @@ import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.ui.charts.labelStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -33,6 +40,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
@@ -51,7 +59,15 @@ class SleepViewModelTest {
 
     private fun ready(nights: List<Night>) = SummaryState.Ready(Summary(nights, null))
 
-    private fun viewModel(repo: FakeSummaryRepository) = SleepViewModel(repo, TimeZone.UTC, flowOf(Unit)) { today }
+    private fun TestScope.viewModel(
+        repo: FakeSummaryRepository,
+        ticks: Flow<Unit> = flowOf(Unit),
+        today: () -> LocalDate = { this@SleepViewModelTest.today },
+    ) = SleepViewModel(repo, TimeZone.UTC, ticks, today).also { observe(it) }
+
+    /** Stands for the screen: the state only runs while something collects it. */
+    private fun TestScope.observe(vm: SleepViewModel) =
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 
     private fun SleepViewModel.content() = assertIs<SleepUiState.Content>(state.value)
 
@@ -210,7 +226,7 @@ class SleepViewModelTest {
     fun midnightMovesTheTitleAndTheWindow() = runTest(dispatcher) {
         var now = today
         val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
-        val vm = SleepViewModel(FakeSummaryRepository(ready(nights)), TimeZone.UTC, ticks) { now }
+        val vm = viewModel(FakeSummaryRepository(ready(nights)), ticks) { now }
         advanceUntilIdle()
         assertEquals("Last night", vm.content().picker.selected.label)
 
@@ -221,6 +237,34 @@ class SleepViewModelTest {
         assertEquals("Night to Fri 18 Dec", vm.content().picker.selected.label)
         assertEquals(now, vm.content().trend.dates.last())
         assertEquals(12, vm.content().trend.bars.selected)
+    }
+
+    @Test
+    fun comingBackTheNextMorningReadsTheDateAgain() = runTest(dispatcher) {
+        var now = today
+        val oneTickPerVisit = flow {
+            emit(Unit)
+            awaitCancellation()
+        }
+        val vm = SleepViewModel(FakeSummaryRepository(ready(nights)), TimeZone.UTC, oneTickPerVisit) { now }
+        val visit = observe(vm)
+        advanceUntilIdle()
+        visit.cancel()
+        advanceTimeBy(10.seconds)
+
+        now = LocalDate(2026, 12, 19)
+        observe(vm)
+        advanceUntilIdle()
+
+        assertEquals("Night to Fri 18 Dec", vm.content().picker.selected.label)
+    }
+
+    @Test
+    fun onlyPartlyStagedNightsStillMakeSense() {
+        val trend = content(listOf(SleepPreviewData.partlyStagedNight)).trend
+
+        assertEquals("Time asleep in the last 14 nights: 1 with parts missing", trend.bars.description)
+        assertNull(trend.emptyNote)
     }
 
     @Test

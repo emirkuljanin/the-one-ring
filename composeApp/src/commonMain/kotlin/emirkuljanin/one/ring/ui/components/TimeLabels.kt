@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.ui.components
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -20,6 +21,12 @@ internal fun everyMinute(): Flow<Unit> = flow {
         delay(1.minutes)
     }
 }
+
+/**
+ * For states that follow the clock: they stop shortly after their screen is gone, and read the time again
+ * as soon as it comes back. The delay keeps them running through a rotation.
+ */
+internal val whileOnScreen: SharingStarted = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000)
 
 /**
  * Emits when the date changes, for screens that say "last night" or end a window today.

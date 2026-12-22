@@ -123,13 +123,12 @@ private fun trendDescription(nights: List<StageMinutes>): String {
     if (nights.isEmpty()) return NO_RECENT_STAGES
     val (complete, partial) = nights.partition { it.isComplete }
     val asleep = complete.map { it.asleep }
-    return listOfNotNull(
-        "Time asleep in the last $TREND_NIGHTS nights: ${complete.size} with data",
-        "from ${minutesLabel(asleep.minOrNull())} to ${minutesLabel(asleep.maxOrNull())}".takeIf {
-            asleep.isNotEmpty()
-        },
-        "and ${partial.size} with parts missing".takeIf { partial.isNotEmpty() },
-    ).joinToString()
+    val parts = listOfNotNull(
+        asleep.takeIf { it.isNotEmpty() }
+            ?.let { "${it.size} with data, from ${minutesLabel(it.min())} to ${minutesLabel(it.max())}" },
+        partial.takeIf { it.isNotEmpty() }?.let { "${it.size} with parts missing" },
+    )
+    return "Time asleep in the last $TREND_NIGHTS nights: " + parts.joinToString(", and ")
 }
 
 private fun Long.fractionOf(whole: Long): Float = (toDouble() / whole).toFloat()

@@ -8,9 +8,9 @@ import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.components.dayChanges
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.message
+import emirkuljanin.one.ring.ui.components.whileOnScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -38,7 +38,7 @@ class SleepViewModel(
             _,
         ->
         summary.toSleepUiState(date, today(), timeZone)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, SleepUiState.Loading)
+    }.stateIn(viewModelScope, whileOnScreen, SleepUiState.Loading)
 
     /** Shows the night that ended on [wakeDate]. A date without a night is ignored. */
     fun select(wakeDate: LocalDate) {

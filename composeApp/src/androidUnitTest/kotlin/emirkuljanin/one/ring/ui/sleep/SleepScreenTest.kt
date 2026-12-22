@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -95,6 +96,8 @@ class SleepScreenTest {
         show(SleepPreviewData.content)
         val action = compose.onNodeWithText("Last night").fetchSemanticsNode().config[SemanticsActions.OnClick]
         assertEquals("Choose a night", action.label)
+        // The whole spoken text: the arrow glyph stays silent.
+        compose.onNodeWithText("Last night").assertTextEquals("Last night")
     }
 
     @Test

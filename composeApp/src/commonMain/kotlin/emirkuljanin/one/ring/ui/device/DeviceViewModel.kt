@@ -12,10 +12,10 @@ import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.lastSyncLabel
+import emirkuljanin.one.ring.ui.components.whileOnScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -64,7 +64,7 @@ class DeviceViewModel(
         // WhileSubscribed: the minute ticker runs only while the screen observes the state.
         .stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            whileOnScreen,
             toUiState(syncCoordinator.state.value, demoMode.value == true, RingCard()),
         )
 
@@ -118,7 +118,6 @@ class DeviceViewModel(
     )
 }
 
-private const val STOP_TIMEOUT_MS = 5_000L
 private val NOTICE_SHOWN_FOR = 4.seconds
 
 /** The last run's outcome in words (docs/product.md → Sync). Never includes the key. */

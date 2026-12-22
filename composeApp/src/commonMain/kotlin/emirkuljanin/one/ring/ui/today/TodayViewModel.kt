@@ -16,6 +16,7 @@ import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.minutesLabel
 import emirkuljanin.one.ring.ui.components.nightTitle
 import emirkuljanin.one.ring.ui.components.percentLabel
+import emirkuljanin.one.ring.ui.components.whileOnScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,7 +43,7 @@ class TodayViewModel(
     val state: StateFlow<TodayUiState> = combine(summaryRepository.state, dayChanges(ticks, today)) { summary, _ ->
         summary.toTodayUiState(today())
     }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, TodayUiState.Loading)
+        .stateIn(viewModelScope, whileOnScreen, TodayUiState.Loading)
 
     /** True while any sync runs, whoever started it. */
     val isRefreshing: StateFlow<Boolean> = syncCoordinator.state
