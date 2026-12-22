@@ -41,7 +41,7 @@ iOS builds need macOS and Xcode. CI builds the iOS app on every push.
 1. ✅ Scaffold, plus a Rust ↔ Kotlin round trip (`core_version()`) on Android and iOS (built on CI)
 2. Android BLE transport, pair and sync, a basic summary screen, and enabling HR/SpO2 measurement (with approval). Done so far: the summary data path, demo mode, the nav shell, the ring-session API, `SyncCoordinator`, `KeyVault`, the settings stores, the Android BLE transport and Diagnostics → "Test connection"
 3. The real UI: Today, Sleep, Heart/HRV, SpO2, Activity, Device/Sync
-4. iOS: CoreBluetooth transport, Keychain and the Xcode host
+4. iOS: CoreBluetooth transport, Keychain and the Xcode host. Built and compiled by CI; the Bluetooth link hasn't run on a real iPhone yet
 5. Own scores, trends and polish
 
 ## Credits and licence

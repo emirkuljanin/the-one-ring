@@ -25,7 +25,10 @@ Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry 
 - `iosMain` and Swift can't be compiled on Windows. **Push and let `ios.yml` compile them**, then read the failure log with `gh run view <id> --log-failed`.
 - Keep Swift to the thin host in `iosApp/iosApp/` (`iOSApp.swift`). Features go in Kotlin.
 - The Xcode project is generated, never committed. To change build settings, Info.plist keys (for example the Bluetooth usage text) or linker flags, edit `iosApp/project.yml`.
-- The simulator has **no Bluetooth**. CoreBluetooth only runs on the real iPhone, so test it on pairing day (ADR 0004) or with a sideloaded build.
+- The simulator has **no Bluetooth**. CoreBluetooth only runs on the real iPhone, so test it with a sideloaded build:
+  1. Put the ring on its charger next to the iPhone. A ring that's connected to the official Oura app doesn't show up in a scan: close that app if it's on this iPhone, or turn Bluetooth off on the other phone that runs it.
+  2. Device → Diagnostics → "Test connection". Allow Bluetooth when iOS asks (it asks only once; later it's Settings → The One Ring).
+  3. If iOS asks to **pair** with the ring, tap Cancel. "The link dropped" or "paired elsewhere" is the expected answer until pairing day.
 - On a Mac (optional):
   ```
   brew install xcodegen

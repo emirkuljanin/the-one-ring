@@ -5,14 +5,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** One GATT operation at a time, and callbacks only finish the operation they belong to. Plain JVM. */
+/** One GATT operation at a time, and callbacks only finish the operation they belong to. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GattOpQueueTest {
     private val queue = GattOpQueue(timeout = 10.seconds, busyBackoff = listOf(50.milliseconds, 100.milliseconds))
@@ -38,7 +38,7 @@ class GattOpQueueTest {
         // ...and the late MTU answer arrives during discovery: it must be ignored.
         queue.complete(GattOp.Mtu, 0)
         runCurrent()
-        assertFalse("discovery is still waiting for its own callback", discover.isCompleted)
+        assertFalse(discover.isCompleted, "discovery is still waiting for its own callback")
 
         queue.complete(GattOp.Discover, 0)
         assertEquals(0, discover.await())
@@ -65,7 +65,7 @@ class GattOpQueueTest {
     }
 
     @Test
-    fun aRefusalIsReportedWithAndroidsOwnCodeAndNotRetried() = runTest {
+    fun aRefusalIsReportedWithThePlatformsOwnCodeAndNotRetried() = runTest {
         var attempts = 0
         val error = assertFailsWith<TransportError.Gatt> {
             queue.run(GattOp.Write) {
@@ -90,7 +90,7 @@ class GattOpQueueTest {
 
     @Test
     fun aLinkLostWhileStartingIsReportedAsTheLinkNotAsBusy() = runTest {
-        // The drop arrives on a binder thread while the stack is refusing the start.
+        // The drop arrives on the platform's callback thread while the stack is refusing the start.
         val error = assertFailsWith<TransportError.Gatt> {
             queue.run(GattOp.Write) {
                 queue.fail(TransportError.Gatt(TransportError.LINK, 8))
@@ -115,7 +115,7 @@ class GattOpQueueTest {
         }
 
         assertEquals(TransportError.LINK, error.operation)
-        assertFalse("nothing is sent on a dead link", started)
+        assertFalse(started, "nothing is sent on a dead link")
     }
 
     @Test
@@ -123,7 +123,7 @@ class GattOpQueueTest {
         val subscribe = async { queue.run(GattOp.Subscribe, timeout = 60.seconds, start = accepted) }
         advanceTimeBy(30.seconds)
         runCurrent()
-        assertFalse("still waiting while the user reads the pairing dialog", subscribe.isCompleted)
+        assertFalse(subscribe.isCompleted, "still waiting while the user reads the pairing dialog")
 
         queue.complete(GattOp.Subscribe, 0)
 

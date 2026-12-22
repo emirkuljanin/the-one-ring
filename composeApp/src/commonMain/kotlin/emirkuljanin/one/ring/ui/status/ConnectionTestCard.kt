@@ -32,7 +32,7 @@ fun ConnectionTestCard(state: ConnectionTestUiState, onRun: () -> Unit) {
             )
             // Bonding belongs to the approved first pairing (ADR 0004), so the test must not start one.
             Text(
-                "If Android asks to pair, tap Cancel: pairing waits for pairing day.",
+                "If the phone asks to pair, tap Cancel: pairing waits for pairing day.",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
             )

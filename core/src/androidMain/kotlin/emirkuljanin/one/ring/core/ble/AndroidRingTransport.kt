@@ -72,7 +72,7 @@ class AndroidRingTransport(private val context: Context) : RingTransport {
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val record = result.scanRecord
-                val uuids = record?.serviceUuids.orEmpty().map { it.uuid }
+                val uuids = record?.serviceUuids.orEmpty().map { it.uuid.toString() }
                 if (OuraGatt.isRing(record?.deviceName, uuids)) found.complete(result.device)
             }
 

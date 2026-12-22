@@ -64,6 +64,14 @@ Accept a device that advertises the Oura **service UUID**, **or** whose name con
 - Shared UI shows the rationale text, and the ViewModel calls the seam. Without permission, the transport throws `TransportError.PermissionMissing`.
 - The owner's phone is API 36.1, so the legacy path can only be checked on an API 26–30 emulator. That needs a system image that isn't installed, so installing it is a hard stop: ask first, or flag the path as untested.
 
+## Shared by both platforms, in `core/src/commonMain/.../ble/`
+- `OuraGatt`: UUIDs (as strings, compared in any case), the scan rules and the 0003 check.
+- `GattOpQueue`: one operation at a time, on both platforms.
+- `RingLinkState`: connected, running operation, frames, and what a drop or a close does to them. The platform callbacks only report events to it.
+- `CoreBluetoothErrors`: iOS error codes → `TransportError`. It's in commonMain so Windows can test it.
+
+Put new link logic here when it isn't tied to a platform API: it's then tested on the JVM and on Kotlin/Native.
+
 ## Android (BluetoothGatt), in `core/src/androidMain/.../ble/AndroidRingTransport.kt`
 - `connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)`.
 - **One GATT operation at a time.** `GattOpQueue` (each callback completes only an operation of its own kind, so a late MTU answer can't finish discovery) (Mutex plus `CompletableDeferred` per operation) runs MTU → discover → each CCCD write → each characteristic write. Retry `ERROR_GATT_WRITE_REQUEST_BUSY` up to 3 times with 50, 100 and 200 ms backoff. On API 33+, use the `writeCharacteristic(c, value, type)` and `writeDescriptor(d, value)` overloads. On API 26–32, use the deprecated `c.value = …` / `writeCharacteristic(c)` and `d.value = …` / `writeDescriptor(d)`. Put both behind one `if (Build.VERSION.SDK_INT >= 33)` helper.
@@ -73,11 +81,17 @@ Accept a device that advertises the Oura **service UUID**, **or** whose name con
 - Status 133 (`GATT_ERROR`) or 257 (`GATT_FAILURE`) while connecting: close the GATT, wait about 1 s, reconnect (at most 3 tries). Any other status surfaces at once as a GATT error. Always call `gatt.close()` on disconnect or close.
 - `frames`: a `callbackFlow`/`Channel` fed from `onCharacteristicChanged`. **Close the channel on `STATE_DISCONNECTED` and on `close()`**, or fail it with the `TransportError`: `RingSessionAdapter` stops the Rust session as soon as `frames` ends. A `callbackFlow` that only `awaitClose`s never ends, so a dropped link would wait for Rust's reply timeouts. Override both the API 33+ `(gatt, c, value)` overload and the deprecated `(gatt, c)` one, which reads `c.value`, for 26–32. Buffer is unlimited, because frames must not drop.
 
-## iOS (CoreBluetooth, phase 4), in `core/src/iosMain/.../ble/IosRingTransport.kt`
-- `CBCentralManager` plus a delegate class extending `NSObject`. Mirror `BLETransport.swift`.
-- Info.plist needs `NSBluetoothAlwaysUsageDescription`.
-- Write `.withResponse`. Call `setNotifyValue(true)` on each notify characteristic found; 0003 is required, as on Android. `NSData` ↔ `ByteArray` at the boundary.
-- CoreBluetooth hides MACs. `peripheralId` is `CBPeripheral.identifier`, stored in `PairedRingStore`.
+## iOS (CoreBluetooth), in `core/src/iosMain/.../ble/`
+- `IosBluetooth` owns the app's one `CBCentralManager`, shared by `IosRingTransport` and `IosBlePermissions`. **It's created on first use, never at launch**, because creating it shows iOS's permission dialog. Info.plist needs `NSBluetoothAlwaysUsageDescription` (`iosApp/project.yml`).
+- **Every CoreBluetooth call runs on its serial queue** (`send`, `onQueue`), and callbacks arrive there too. CoreBluetooth holds delegates weakly, so keep a strong reference.
+- Delegate callbacks that differ only in their Objective-C selector need `@ObjCSignatureOverride`.
+- `IosGattLink`: connect → discover the service → discover characteristics → `setNotifyValue(true)` on each notify characteristic found (0003 required) → ready. Writes use `.withResponse`. No MTU step: iOS negotiates it.
+- **Permission:** iOS asks once, so any "no" is `Denied(permanently = true)`. The transport never triggers the dialog; it throws `PermissionMissing`.
+- **Errors:** `CBATTErrorDomain` and `CBErrorDomain` reuse the same numbers. ATT 5 and 15, and CB 14 and 15, mean `BondRequired`. Turning Bluetooth off ends links without a disconnect callback, so the state callback ends them.
+- **Connecting never times out by itself**, so a failed attempt must cancel the connection. `Remembered` gets 35 s (scan + connect time), because iOS waits for the ring's next advertisement inside the connect.
+- Scan with duplicates on: the ring's name can arrive in a later report.
+- CoreBluetooth hides MACs. `peripheralId` is `CBPeripheral.identifier`, which is different on every iPhone.
+- An iPhone that also runs the official Oura app may already hold the ring's connection, and then the ring isn't found by a scan.
 
 ## Background (Android)
 - Background sync (WorkManager, `docs/product.md`) connects with `RingTarget.Remembered` directly. **It doesn't scan in the background.** Connecting to a bonded device with the screen off is allowed.
@@ -99,5 +113,6 @@ Pixel 7 Pro (API 36.1), Ring 5 still paired with the official app, "Test connect
 - No crash, no reconnect loop, and no bond left on the phone.
 
 ## Testing
+- `commonTest` covers the shared link pieces; `iosTest` covers what the simulator can (byte conversion, no permission prompt).
 - Host tests use `FakeRingTransport` (`:core-testing`), which replays scripted frames.
 - Real BLE is checked only on the Pixel 7 Pro (the emulator has no BLE), using the `testing` skill's hardware checklist, and only when AGENTS.md "Hardware state" allows.

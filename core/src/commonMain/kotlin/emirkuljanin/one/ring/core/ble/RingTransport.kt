@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The platform's BLE link to the ring (ble-transport skill). It **only moves bytes**: auth, sync
  * and storage happen in Rust, and `core/ffi/RingSessionAdapter` does the bridging.
- * Implementations: Android `AndroidRingTransport` (`BluetoothGatt`); iOS uses [UnavailableRingTransport]
- * until its CoreBluetooth transport lands in phase 4.
+ * Implementations: `AndroidRingTransport` (`BluetoothGatt`) and `IosRingTransport` (CoreBluetooth). Both
+ * keep their state in [RingLinkState] and run their operations through [GattOpQueue].
  */
 interface RingTransport {
     /** Scan (or connect directly to the remembered ring), connect, set the MTU, discover and subscribe. */
@@ -90,7 +90,7 @@ fun TransportError.toRingError(): RingError {
     return RingError.Transport(kind, message ?: kind.name)
 }
 
-/** Production stand-in until the platform transports exist (docs/product.md → Building ahead). */
+/** The default where no platform transport is wired, such as previews (docs/product.md → Building ahead). */
 class UnavailableRingTransport : RingTransport {
     override suspend fun connect(target: RingTarget): ConnectedRing = throw RingError.NotBuiltYet("The Bluetooth link")
 }

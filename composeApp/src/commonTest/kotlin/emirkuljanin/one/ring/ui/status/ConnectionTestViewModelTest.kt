@@ -120,7 +120,7 @@ class ConnectionTestViewModelTest {
     }
 
     @Test
-    fun onIosTheStubsSayItIsComingLater() = runTest(dispatcher) {
+    fun withoutAPlatformLinkTheStubsSayItIsComingLater() = runTest(dispatcher) {
         // UnavailableBlePermissions answers "granted"; UnavailableRingTransport then says what's missing.
         val notBuilt = FakeConnectionTester(ConnectionTestResult.Failed(RingError.NotBuiltYet("The Bluetooth link")))
         val vm = ConnectionTestViewModel(UnavailableBlePermissions(), notBuilt)

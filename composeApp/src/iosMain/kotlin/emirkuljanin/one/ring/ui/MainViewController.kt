@@ -1,7 +1,10 @@
 package emirkuljanin.one.ring.ui
 
 import androidx.compose.ui.window.ComposeUIViewController
+import emirkuljanin.one.ring.core.ble.IosBluetooth
+import emirkuljanin.one.ring.core.ble.IosRingTransport
 import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.core.platform.IosBlePermissions
 import emirkuljanin.one.ring.core.security.IosKeyVault
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
@@ -17,6 +20,7 @@ import kotlin.experimental.ExperimentalNativeApi
 @OptIn(ExperimentalNativeApi::class)
 private val container: AppContainer by lazy {
     val support = directory(NSApplicationSupportDirectory)
+    val bluetooth = IosBluetooth() // shared by both; creating it doesn't touch Bluetooth or ask for permission
     AppContainer(
         paths = AppPaths(
             dbPath = "$support/ring.db",
@@ -24,7 +28,9 @@ private val container: AppContainer by lazy {
             cacheDir = directory(NSCachesDirectory),
         ),
         isDebug = Platform.isDebugBinary,
+        ringTransport = IosRingTransport(bluetooth),
         keyVault = IosKeyVault(),
+        blePermissions = IosBlePermissions(bluetooth),
     )
 }
 

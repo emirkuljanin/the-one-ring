@@ -45,12 +45,11 @@ import kotlin.time.ExperimentalTime
  *   It gates payload logging and the demo default.
  * @param demo synthetic data instead of the ring (docs/product.md → Demo mode). It defaults
  *   to [isDebug] until a ring is paired; `PairedRingStore` decides once pairing exists.
- * @param ringTransport the BLE link: `AndroidRingTransport` on Android, and `UnavailableRingTransport`
- *   on iOS until phase 4.
+ * @param ringTransport the BLE link: `AndroidRingTransport` or `IosRingTransport`.
  * @param keyVault `AndroidKeyVault` / `IosKeyVault`, passed in by the platform entry point.
  * @param realRingCore the Rust core. Demo mode wraps it in [ringCore]; Diagnostics' connection test
  *   always uses it, because it tests the real link.
- * @param blePermissions `AndroidBlePermissions` (Activity-bound, from `:androidApp`).
+ * @param blePermissions `AndroidBlePermissions` (Activity-bound, from `:androidApp`) or `IosBlePermissions`.
  */
 @OptIn(ExperimentalTime::class)
 class AppContainer(
