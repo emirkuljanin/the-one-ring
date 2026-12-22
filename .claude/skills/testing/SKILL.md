@@ -70,7 +70,7 @@ Take screenshots with the Bash tool: `adb exec-out screencap -p > <scratchpad>/s
 
 ## Hardware checklist (Pixel 7 Pro + ring)
 Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fail or skipped.
-1. Ring on the charger, the official Oura app uninstalled, phone Bluetooth on.
+1. Ring on the charger, the official Oura app uninstalled, phone Bluetooth on. The phone's date and time are right and set automatically: every sync, background ones included, sets the ring's clock from them.
 2. Fresh install. BLE permission rationale shown, permission granted.
 3. Connect: services discovered, all four notify characteristics subscribed (debug log).
 4. (Pairing only, **with the owner's approval**) `pair()`: key stored in `KeyVault`, the backup screen shown with FLAG_SECURE, the ring remembered in `PairedRingStore`.

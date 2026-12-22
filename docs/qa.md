@@ -67,5 +67,6 @@ Rules for findings:
 
 ## Records
 - Each run writes its report to `.git/qa-gate/reports/<sha>.md` and a pass marker `.git/qa-gate/<sha>`. They live inside `.git/`, so they're never committed.
+- In a linked worktree both are in `.git/worktrees/<name>/qa-gate/` instead. They are removed with the worktree, and a pass there doesn't count in the main checkout. So put deferred findings in the reply to the owner too.
 - The pass marker is written **only** by `scripts/qa-gate.sh record`, and only after a PASS verdict with every critical and major finding resolved, and (in `ask` mode) the owner's answers applied.
 - Writing a marker by hand, or bypassing the hook, breaks a non-negotiable.

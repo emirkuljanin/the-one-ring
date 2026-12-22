@@ -8,8 +8,8 @@
 #   scripts/qa-gate.sh status             Print whether HEAD has passed QA.
 #   scripts/qa-gate.sh classify [base]    Print "none", "docs" or "code" for the commits in base..HEAD.
 #
-# Markers live in .git/qa-gate/, so they're never committed. Writing one by hand defeats the
-# gate and breaks a non-negotiable (AGENTS.md).
+# Markers live in .git/qa-gate/ (in a linked worktree: .git/worktrees/<name>/qa-gate/), never committed.
+# Writing one by hand defeats the gate and breaks a non-negotiable (AGENTS.md).
 set -euo pipefail
 
 gate_dir() { echo "$(git rev-parse --git-dir)/qa-gate"; }
@@ -83,7 +83,8 @@ case "$cmd" in
     # markers. The hook JSON says where the command runs; a folder of any other repo is ignored.
     # Layer 2 still checks the commits really pushed, wherever the command goes from there.
     common_dir() { git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null; }
-    real_dir() { (cd "$1" 2>/dev/null && pwd -P); }
+    # $2 as seen from $1. Git reads a relative core.hooksPath from the top of the checkout, so do the same.
+    real_dir() { (cd "$1" 2>/dev/null && cd "$2" 2>/dev/null && pwd -P); }
     cwd="$(perl -CO -MJSON::PP -0777 -ne 'my $c = decode_json($_)->{cwd}; print $c if defined $c' <<<"$input")"
     if [[ -n "$cwd" ]] && at="$(common_dir "$cwd")" && [[ "$at" == "$(common_dir "$root")" ]]; then
       root="$(git -C "$cwd" rev-parse --show-toplevel)"
@@ -96,8 +97,8 @@ case "$cmd" in
     if [[ "$hooks" == ".githooks" ]]; then
       hooks_dir="$top/.githooks"
     # Claude Code gives a worktree the full path of the main checkout's hooks: that's "on" too.
-    elif [[ -n "$hooks" ]] && main_hooks="$(real_dir "$(common_dir "$root")/../.githooks")" &&
-      [[ "$(real_dir "$hooks")" == "$main_hooks" ]]; then
+    elif [[ -n "$hooks" ]] && main_hooks="$(real_dir "$(common_dir "$root")" ../.githooks)" &&
+      [[ "$(real_dir "$top" "$hooks")" == "$main_hooks" ]]; then
       hooks_dir="$main_hooks"
     fi
     if [[ -z "$hooks_dir" ]]; then

@@ -121,7 +121,7 @@ gitleaks git --staged                         # before every commit
 ## Git workflow
 - **Commits:** a precise title line, then a blank line and a few short `- ` bullets of what was added or changed. **No `Co-Authored-By` or other attribution trailers.** The author is `Emir Kuljanin <emirkuljanin@gmail.com>` (set in this repo's local git config). Never use another email.
 - **Pre-push QA is mandatory for agents** (`pre-push-qa` skill, `docs/qa.md`, ADR 0008). It runs the checks, then the `qa-reviewer` and `code-analyzer` agents; fixes critical and major findings; and asks the owner about minor findings and suggestions (mode `ask`). A Claude Code hook blocks `git push` until HEAD has a recorded pass. Never bypass it.
-- **Commits need the git hooks on.** In Claude Code, any command that mentions commit or push is blocked unless `core.hooksPath` is `.githooks`. Enabling it is a one-time owner step per clone: `git config core.hooksPath .githooks`. If it's off, stop and ask the owner.
+- **Commits need the git hooks on.** In Claude Code, any command that mentions commit or push is blocked unless `core.hooksPath` is `.githooks` (in a linked worktree, the main checkout's `.githooks` by full path is fine too). Enabling it is a one-time owner step per clone: `git config core.hooksPath .githooks`. If it's off, stop and ask the owner.
 - **Pushing to `main` is allowed** once QA has passed. The gitleaks pre-commit hook must pass too. Never use `--no-verify`, force-push or rewrite pushed history.
 - **Fixing a failing GitHub build is in scope, with no need to ask.** Read the failed job log (`gh run view <id> --log-failed`), fix the root cause, push, and confirm the next run. Don't relax an architecture rule or a pin to make it pass (hard stop).
 - Repo: https://github.com/emirkuljanin/the-one-ring (public). CI: `android.yml` (ubuntu) and `ios.yml` (macOS).
@@ -158,7 +158,7 @@ gitleaks git --staged                         # before every commit
 - **Hardware state:**
   - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.
   - The Pixel 7 Pro (API 36.1) is the test phone, plugged in over USB when the owner is testing; check `adb devices` first. The app is installed on it. Running "Test connection" (tier 0) on it is allowed.
-  - Check the Pixel's date before any sync, because a sync sets the ring's clock from the phone (on 2026-12-22 it was months behind).
+  - Check the Pixel's date before any sync, because a sync sets the ring's clock from the phone (on 2026-12-22 it was months behind). Before pairing, automatic date and time must be on: from then on, background sync sets the ring's clock every few hours with nobody watching.
   - The Pixel is not bonded to the ring: the owner cancelled the pairing dialog during "Test connection".
   - On-device sync tests are impossible until pairing day. Never suggest resetting the ring before then.
 - **Pairing day is deferred** (ADR 0004, decision d). The ring stays on the official Oura app until both the Android and the iOS pairing flows exist. Build and verify everything against demo mode and fakes. On pairing day the owner resets the ring, both phones bond, one pairs, and the other imports the key.

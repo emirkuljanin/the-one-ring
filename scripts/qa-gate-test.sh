@@ -22,9 +22,9 @@ json() { perl -MJSON::PP -e 'print encode_json({tool_name => "Bash", tool_input 
 expect() { # want got label
   if [[ "$2" == "$1" ]]; then echo "ok   $2  $3"; else echo "FAIL $2 (want $1)  $3"; fail=1; fi
 }
-hook() { # json [env...] -> exit code, run from another directory
+hook() { # json [env...] -> exit code, run from another directory, or from $from
   local j="$1"; shift
-  (cd "$here/../rust" 2>/dev/null || cd /; printf '%s' "$j" | env "$@" bash "$here/qa-gate.sh" hook >/dev/null 2>&1)
+  (cd "${from:-$here/../rust}" 2>/dev/null || cd /; printf '%s' "$j" | env "$@" bash "$here/qa-gate.sh" hook >/dev/null 2>&1)
   echo $?
 }
 check() { expect "$1" "$(hook "$(json "$2" "${4:-}")")" "$3"; }
@@ -158,20 +158,31 @@ wt="$main/wt"
 git -C "$tmp" worktree add -q -b side "$wt" || { echo "worktree add failed" >&2; exit 1; }
 stub_hooks "$wt" && mkdir -p "$wt/sub" && empty_commit "$wt" side
 expect 2 "$(hook "$(at "$wt" 'git push')")" 'worktree without a pass, main checkout has one'
+expect 0 "$(hook "$(at "$off" 'git push')")" "another repo's folder: the project has a pass, the other repo's hooks are off"
+expect 0 "$(hook "$(at "$wt/gone" 'git push')")" 'missing folder: the project has a pass'
 (cd "$wt" && bash "$here/qa-gate.sh" record "$tmp/report.md" >/dev/null)
 empty_commit "$tmp" newer
 expect 0 "$(hook "$(at "$wt" 'git push')")" 'worktree with a pass, main checkout has none'
 expect 0 "$(hook "$(at "$wt/sub" 'git push')")" 'subfolder of that worktree'
 expect 2 "$(hook "$(at "$main" 'git push')")" 'main checkout without a pass, worktree has one'
-expect 2 "$(hook "$(at "$off" 'git push')")" "another repo's folder falls back to the project"
-expect 2 "$(hook "$(at "$wt/gone" 'git push')")" 'missing folder falls back to the project'
+git -C "$off" config core.hooksPath .githooks && stub_hooks "$off"
+(cd "$off" && bash "$here/qa-gate.sh" record "$tmp/report.md" >/dev/null)
+expect 0 "$(hook "$(at "$off" 'git push')" CLAUDE_PROJECT_DIR="$off")" 'the other repo has a pass of its own'
+expect 2 "$(hook "$(at "$off" 'git push')")" "another repo's pass doesn't count for the project"
+mv "$wt/.githooks/pre-commit" "$tmp/pre-commit.bak"
+expect 2 "$(hook "$(at "$wt" 'git commit -F m.txt')")" 'worktree on its own hooks, pre-commit file missing there'
+mv "$tmp/pre-commit.bak" "$wt/.githooks/pre-commit"
+mkdir -p "$main/sub"
+expect 0 "$(from="$main/sub" hook "$(at "$main/sub" 'git commit -F m.txt')")" 'commit from a subfolder, hooks on'
+git -C "$main" config core.hooksPath ../.githooks   # exists as seen from sub/, but git looks from the top
+expect 2 "$(from="$main/sub" hook "$(at "$main/sub" 'git commit -F m.txt')")" 'relative hooks path that git would not find'
+git -C "$main" config core.hooksPath .githooks
 git -C "$tmp" config extensions.worktreeConfig true
 git -C "$wt" config --worktree core.hooksPath "$main/.githooks"
 expect 0 "$(hook "$(at "$wt" 'git push')")" "worktree on the main checkout's hooks, by full path"
 mv "$tmp/.githooks/pre-push" "$tmp/pre-push.bak"
 expect 2 "$(hook "$(at "$wt" 'git commit -F m.txt')")" 'the same, pre-push file missing there'
 mv "$tmp/pre-push.bak" "$tmp/.githooks/pre-push"
-stub_hooks "$off"
 git -C "$wt" config --worktree core.hooksPath "$(git -C "$off" rev-parse --show-toplevel)/.githooks"
 expect 2 "$(hook "$(at "$wt" 'git commit -F m.txt')")" "worktree, another repo's hooks"
 

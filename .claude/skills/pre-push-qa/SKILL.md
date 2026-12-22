@@ -15,8 +15,9 @@ Everything to push must be committed in house style (AGENTS.md → Git workflow)
 
 ## 1. Scope
 ```bash
-# Must print .githooks. If it doesn't, STOP and ask the owner to enable the hooks once per clone
-# (the gate blocks agents from changing core.hooksPath). Without them, commits and pushes are blocked.
+# Must print .githooks or, in a linked worktree (.claude/worktrees), the full path of the main checkout's
+# .githooks. Anything else: STOP and ask the owner to enable the hooks once per clone (the gate blocks
+# agents from changing core.hooksPath). Without them, commits and pushes are blocked.
 git config --get core.hooksPath
 git fetch -q origin
 bash scripts/qa-gate.sh classify      # none | docs | code, for merge-base(origin/main)..HEAD
@@ -92,6 +93,8 @@ git push
 ```
 Run `record` and the push as **two separate commands**. The gate checks HEAD before a command runs, so a push in the same command as `record` is still blocked.
 
+**In a linked worktree** (`.claude/worktrees`), a plain `git push` fails, because the branch has no upstream. Merge the newest `origin/main` into the branch first, run this skill on the result, record the pass there, and push that commit with `git push origin HEAD:main`. If GitHub rejects it because `main` moved again, start over from the merge.
+
 After pushing, watch CI (`gh run list`, `gh run watch <id>`). Fixing a red build goes through this same skill.
 
 ## Reply to the owner
@@ -101,4 +104,4 @@ Include:
 - what you deferred or dropped, and why
 - the CI status
 
-Keep it short; the full report is in `.git/qa-gate/reports/<sha>.md`.
+Keep it short; the full report is in `.git/qa-gate/reports/<sha>.md` (in a worktree: docs/qa.md → Records).
