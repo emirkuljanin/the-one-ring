@@ -150,7 +150,7 @@ gitleaks git --staged                         # before every commit
 
 ## Status (update when it changes)
 - **Phase 1 is done on Android and iOS.** `core_version()` renders on the Android emulator (2026-12-18) and on the iOS simulator in CI (2026-12-19). Both CI workflows are green.
-- **Next: the rest of phase 2.** The iOS BLE transport (phase 4 on iOS), a hardware check of the Android transport with "Test connection" on the Pixel, the pairing flow (Device → "Pair ring", built now, run only on pairing day: ADR 0004), background sync (WorkManager), and an `enable_measurements` export (tier 2, needs approval). The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
+- **Next: the rest of phase 2.** The iOS BLE transport (phase 4 on iOS), the pairing flow (Device → "Pair ring", built now, run only on pairing day: ADR 0004), background sync (WorkManager), and an `enable_measurements` export (tier 2, needs approval). The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
 - **Built so far** (check this before building prerequisites):
   - **Exists:**
     - Rust `ring-bridge`: queries, `mint_key_hex`, `RingSession` (`read_serial`, `pair`, `sync`)
@@ -176,11 +176,12 @@ gitleaks git --staged                         # before every commit
     - the runtime demo toggle (`SwitchingRingCore`; `PairedRingStore` already stores the override) and real tab icons (text glyphs for now)
     - the other seams (`FileExporter`, `SecureScreen`) and their `Unavailable*` stubs
     - the iOS CoreBluetooth transport and permissions, the pairing flow, background sync (WorkManager)
-    - the Android transport against a real ring: untested on hardware until "Test connection" runs on the Pixel
+    - the Android transport past the bond. "Test connection" on the Pixel (2026-12-22) proved scan, connect, MTU, discovery and the bond request on the real ring. Notify channels, `read_serial` and frames stay untested on hardware until pairing day
   - The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).
 - **Hardware state:**
   - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.
-  - The Pixel 7 Pro (API 36.1) is the test phone (adb device `27141FDH30002M`), plugged in over USB when the owner is testing; check `adb devices` first (it was unplugged on 2026-12-21). The app is installed on it. Running "Test connection" (tier 0) on it is allowed.
-  - The Pixel is not bonded to the ring.
+  - The Pixel 7 Pro (API 36.1) is the test phone (adb device `27141FDH30002M`), plugged in over USB when the owner is testing; check `adb devices` first. The app is installed on it. Running "Test connection" (tier 0) on it is allowed.
+  - Check the Pixel's date before any sync, because a sync sets the ring's clock from the phone (on 2026-12-22 it was months behind).
+  - The Pixel is not bonded to the ring: the owner cancelled the pairing dialog during "Test connection".
   - On-device sync tests are impossible until pairing day. Never suggest resetting the ring before then.
 - **Pairing day is deferred** (ADR 0004, decision d). The ring stays on the official Oura app until both the Android and the iOS pairing flows exist. Build and verify everything against demo mode and fakes. On pairing day the owner resets the ring, both phones bond, one pairs, and the other imports the key.

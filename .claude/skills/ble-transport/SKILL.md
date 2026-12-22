@@ -91,6 +91,13 @@ Use tag `ble`. Log the operation names and statuses. **Never** log frame payload
 - Only one central at a time: after the reset, the official app must be uninstalled.
 - A dropped link means reconnecting and calling `sync` again, because the cursor is checkpointed per batch.
 
+## Seen on hardware
+Pixel 7 Pro (API 36.1), Ring 5 still paired with the official app, "Test connection" on 2026-12-22:
+- Connected in about 2 s with status 0. MTU: 517 requested, 247 granted. Services were discovered, 0003 included.
+- **Android's pairing dialog appeared at the first subscribe (0003).** The run got no further, so the other notify channels, `read_serial` and frames are still unproven.
+- The owner tapped Cancel. The link ended with **status 147** (`GATT_CONNECTION_TIMEOUT`) about 8 s after the subscribe started, as a disconnect and not a failed CCCD write. So a refused bond can surface as `RingError.Interrupted`, not only as `BondRequired`: the pairing flow must handle both.
+- No crash, no reconnect loop, and no bond left on the phone.
+
 ## Testing
 - Host tests use `FakeRingTransport` (`:core-testing`), which replays scripted frames.
 - Real BLE is checked only on the Pixel 7 Pro (the emulator has no BLE), using the `testing` skill's hardware checklist, and only when AGENTS.md "Hardware state" allows.
