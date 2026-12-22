@@ -85,7 +85,13 @@ class DeviceViewModel(
 
     /** The "Demo data" switch. Off means the real ring, even before one is paired. */
     fun setDemo(on: Boolean) {
-        viewModelScope.launch { pairedRingStore.setDemoOverride(on) }
+        viewModelScope.launch {
+            try {
+                pairedRingStore.setDemoOverride(on)
+            } catch (_: RingError) {
+                showNotice("Couldn't save the demo data setting: try again")
+            }
+        }
     }
 
     private fun showNotice(message: String) {

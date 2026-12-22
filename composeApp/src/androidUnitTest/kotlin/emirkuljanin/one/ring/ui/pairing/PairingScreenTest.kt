@@ -94,9 +94,39 @@ class PairingScreenTest {
     }
 
     @Test
+    fun aKeyThatCannotBeReadNowCanBeTriedAgainOrLater() {
+        val taps = mutableListOf<String>()
+        show(
+            PairingUiState.KeyNotShown("The storage didn't respond", canRetry = true),
+            PairingActions(onRetry = { taps += "again" }, onClose = { taps += "later" }),
+        )
+
+        compose.onNodeWithText("Your ring's key still needs a backup.").assertIsDisplayed()
+        capture()
+        compose.onNodeWithText("Try again").performClick()
+        compose.onNodeWithText("Later").performClick()
+        assertEquals(listOf("again", "later"), taps)
+    }
+
+    @Test
+    fun aLostKeyCanBeImportedOrARingPaired() {
+        val taps = mutableListOf<String>()
+        show(
+            PairingUiState.KeyNotShown("The key is gone", canRetry = false),
+            PairingActions(onRetry = { taps += "pair" }, onImportKey = { taps += "import" }),
+        )
+
+        compose.onNodeWithText("Your ring's key still needs a backup.").assertDoesNotExist()
+        capture()
+        compose.onNodeWithText("Import a key").performClick()
+        compose.onNodeWithText("Pair a ring").performClick()
+        assertEquals(listOf("import", "pair"), taps)
+    }
+
+    @Test
     fun demoDataSaysHowToContinue() {
         var turnedOff = 0
-        show(PairingUiState.DemoData, PairingActions(onTurnOffDemo = { turnedOff++ }))
+        show(PairingUiState.DemoData(), PairingActions(onTurnOffDemo = { turnedOff++ }))
 
         compose.onNodeWithText("Turn off demo data").performClick()
         assertEquals(1, turnedOff)

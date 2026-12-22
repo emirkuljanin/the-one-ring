@@ -34,8 +34,9 @@ class KeyImportViewModel(
         if (_state.value is KeyImportUiState.Working) return
         _state.value = KeyImportUiState.Working("Checking the key")
         viewModelScope.launch {
-            if (!repository.isValidKey(typedKey)) {
-                _state.value = KeyImportUiState.Form(INVALID_KEY)
+            val valid = repository.isValidKey(typedKey)
+            if (valid != true) {
+                _state.value = KeyImportUiState.Form(if (valid == null) CHECK_FAILED else INVALID_KEY)
                 return@launch
             }
             val target = ring ?: repository.linkedRing() ?: findRing() ?: return@launch
@@ -70,5 +71,6 @@ class KeyImportViewModel(
 
     private companion object {
         const val INVALID_KEY = "That isn't a ring key: it has 32 characters, 0–9 and a–f"
+        const val CHECK_FAILED = "Something went wrong on this phone: try again"
     }
 }

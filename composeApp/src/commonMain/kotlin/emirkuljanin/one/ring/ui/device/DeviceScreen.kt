@@ -34,29 +34,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.shell.ComingSoonCard
 
 /** Where the Device tab's sections lead. */
-class DeviceActions(
-    val onSyncNow: () -> Unit = {},
-    val onDemoChange: (Boolean) -> Unit = {},
+class DeviceNavigation(
     val onPair: () -> Unit = {},
     val onBackUpKey: () -> Unit = {},
     val onImportKey: () -> Unit = {},
     val onDiagnostics: () -> Unit = {},
 )
 
-/** Stateful entry: collects the ViewModel's state and forwards events. [navigation] holds the other screens. */
+/** What the tab does itself. */
+class DeviceActions(
+    val onSyncNow: () -> Unit = {},
+    val onDemoChange: (Boolean) -> Unit = {},
+)
+
+/** Stateful entry: collects the ViewModel's state and forwards events. */
 @Composable
-fun DeviceScreen(viewModel: DeviceViewModel, navigation: DeviceActions) {
+fun DeviceScreen(viewModel: DeviceViewModel, navigation: DeviceNavigation) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DeviceContent(
         state = state,
-        actions = DeviceActions(
-            onSyncNow = viewModel::syncNow,
-            onDemoChange = viewModel::setDemo,
-            onPair = navigation.onPair,
-            onBackUpKey = navigation.onBackUpKey,
-            onImportKey = navigation.onImportKey,
-            onDiagnostics = navigation.onDiagnostics,
-        ),
+        actions = DeviceActions(onSyncNow = viewModel::syncNow, onDemoChange = viewModel::setDemo),
+        navigation = navigation,
     )
 }
 
@@ -67,7 +65,7 @@ fun DeviceScreen(viewModel: DeviceViewModel, navigation: DeviceActions) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DeviceContent(state: DeviceUiState, actions: DeviceActions) {
+fun DeviceContent(state: DeviceUiState, actions: DeviceActions, navigation: DeviceNavigation = DeviceNavigation()) {
     PullToRefreshBox(
         isRefreshing = state.sync.isSyncing,
         onRefresh = actions.onSyncNow,
@@ -80,11 +78,11 @@ fun DeviceContent(state: DeviceUiState, actions: DeviceActions) {
             Text("Device", style = MaterialTheme.typography.headlineMedium)
             ComingSoonCard("Ring and battery", "serial, firmware, battery and its history")
             SyncSection(state.sync, actions.onSyncNow)
-            LinkCard("Pair ring", state.ring.pairingDetail(), actions.onPair)
-            RingKeySection(state.ring, actions)
+            LinkCard("Pair ring", state.ring.pairingDetail(), navigation.onPair)
+            RingKeySection(state.ring, navigation)
             ComingSoonCard("Data export", "save ring.db to a file (never includes the key)")
             DemoSwitch(state.isDemo, enabled = !state.sync.isSyncing, actions.onDemoChange)
-            LinkCard("Diagnostics", "Rust core version, platform and connection test", actions.onDiagnostics)
+            LinkCard("Diagnostics", "Rust core version, platform and connection test", navigation.onDiagnostics)
         }
     }
 }
@@ -103,7 +101,7 @@ private fun LinkCard(title: String, detail: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RingKeySection(ring: RingCard, actions: DeviceActions) {
+private fun RingKeySection(ring: RingCard, navigation: DeviceNavigation) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Ring key", style = MaterialTheme.typography.titleSmall)
@@ -115,8 +113,8 @@ private fun RingKeySection(ring: RingCard, actions: DeviceActions) {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = actions.onBackUpKey, enabled = ring.serialTail != null) { Text("Back up") }
-                OutlinedButton(onClick = actions.onImportKey) { Text("Import") }
+                OutlinedButton(onClick = navigation.onBackUpKey, enabled = ring.serialTail != null) { Text("Back up") }
+                OutlinedButton(onClick = navigation.onImportKey) { Text("Import") }
             }
         }
     }

@@ -1,15 +1,19 @@
 package emirkuljanin.one.ring.ui
 
+import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.testing.FakeRingCore
+import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -20,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -74,6 +79,31 @@ class AppContainerTest {
 
         assertFalse(container.demoMode.awaitKnown())
         assertTrue(container.pairingRepository.needsBackup.first())
+        container.stop()
+    }
+
+    /** The screens only watch: nobody else asks for the first load. */
+    @Test
+    fun aStartLoadsTheSummaryOnce() = runBlocking {
+        val paths = UiTestSupport.tempPaths()
+        val first = UiTestSupport.demoContainer(paths)
+        first.settings.pairedRing.save(ring, keyNeedsBackup = false)
+        first.stop()
+        File(paths.dbPath).writeText("exists")
+        var loads = 0
+        val fake = FakeRingCore(summary = syntheticSummaryJson(nights = 3))
+        val counting = object : RingCore by fake {
+            override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String {
+                loads++
+                return fake.summaryJson(dbPath, tzOffsetHours)
+            }
+        }
+
+        val container = UiTestSupport.demoContainer(paths, counting)
+        container.summaryRepository.state.first { it is SummaryState.Ready }
+        delay(300) // long enough for a second load to start
+
+        assertEquals(1, loads)
         container.stop()
     }
 }

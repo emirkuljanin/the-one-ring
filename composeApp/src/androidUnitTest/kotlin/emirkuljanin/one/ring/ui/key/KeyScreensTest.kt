@@ -53,7 +53,19 @@ class KeyScreensTest {
 
         compose.onNodeWithText("I've saved it").performClick()
         compose.onNodeWithText("0123", substring = true).assertDoesNotExist()
+        assertEquals("the copied key doesn't stay on the clipboard", 1, secureScreen.clearedCopies)
         compose.runOnIdle { assertFalse(secureScreen.isSecure) }
+    }
+
+    /** Nobody can confirm a backup of a key they don't see. */
+    @Test
+    fun aHiddenKeyCannotBeConfirmedAsSaved() {
+        compose.setContent {
+            OneRingTheme(darkTheme = false) { KeyBackupCard({ null }, FakeSecureScreen(), onSaved = {}) }
+        }
+
+        compose.onNodeWithText("The key is hidden").assertExists()
+        compose.onNodeWithText("I've saved it").assertIsNotEnabled()
     }
 
     /** While one screen fades into the next, both are shown for a moment. */

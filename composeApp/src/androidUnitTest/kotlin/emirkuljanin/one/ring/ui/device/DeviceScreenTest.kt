@@ -76,7 +76,11 @@ class DeviceScreenTest {
         )
         compose.setContent {
             OneRingTheme(darkTheme = false) {
-                DeviceContent(state, DeviceActions(onBackUpKey = { backups++ }, onDemoChange = { switched += it }))
+                DeviceContent(
+                    state,
+                    DeviceActions(onDemoChange = { switched += it }),
+                    DeviceNavigation(onBackUpKey = { backups++ }),
+                )
             }
         }
 

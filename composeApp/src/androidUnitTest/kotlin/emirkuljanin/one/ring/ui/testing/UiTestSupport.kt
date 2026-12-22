@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.ui.testing
 
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
+import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeRingCore
@@ -48,7 +49,10 @@ object UiTestSupport {
 
     /** A demo-mode container pinned to [FIXTURE_TODAY] 09:00 UTC, so the whole app renders deterministically. */
     @OptIn(ExperimentalTime::class)
-    fun demoContainer(paths: AppPaths = tempPaths()): AppContainer {
+    fun demoContainer(
+        paths: AppPaths = tempPaths(),
+        realRingCore: RingCore = FakeRingCore(version = "ring-bridge 0.1.0"),
+    ): AppContainer {
         val zone = TimeZone.UTC
         val clock = object : Clock {
             override fun now(): Instant = LocalDateTime(FIXTURE_TODAY, LocalTime(9, 0)).toInstant(zone)
@@ -60,7 +64,7 @@ object UiTestSupport {
             clock = clock,
             timeZone = zone,
             // The real core is a fake: Robolectric must never load the native library.
-            realRingCore = FakeRingCore(version = "ring-bridge 0.1.0"),
+            realRingCore = realRingCore,
         )
     }
 }

@@ -8,6 +8,8 @@ class FakeSecureScreen(var canCopy: Boolean = true) : SecureScreen {
     val isSecure: Boolean get() = holders > 0
     var copies = 0
         private set
+    var clearedCopies = 0
+        private set
 
     override fun protect() {
         holders++
@@ -20,5 +22,9 @@ class FakeSecureScreen(var canCopy: Boolean = true) : SecureScreen {
     override fun copySecret(secret: String): Boolean {
         if (canCopy) copies++
         return canCopy
+    }
+
+    override fun clearCopiedSecret() {
+        clearedCopies++
     }
 }

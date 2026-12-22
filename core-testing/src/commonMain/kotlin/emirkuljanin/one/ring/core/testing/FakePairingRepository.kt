@@ -14,12 +14,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** [PairingRepository] with scripted results. It records calls, but never a key. */
 class FakePairingRepository(
-    var found: FindRingResult = FindRingResult.Found(RING),
+    var found: FindRingResult = FindRingResult.Found(RING, StoredKey.None),
     var installed: InstallKeyResult = InstallKeyResult.Paired,
     var imported: ImportKeyResult = ImportKeyResult.Imported(RING.serialTail),
     var backup: KeyBackupResult = KeyBackupResult.Ready(KeyOffer()),
     var linked: FoundRing? = null,
-    var validKey: Boolean = true,
+    var validKey: Boolean? = true,
 ) : PairingRepository {
     override val installation = MutableStateFlow<Installation?>(null)
     override val needsBackup = MutableStateFlow(false)
@@ -50,7 +50,7 @@ class FakePairingRepository(
         installation.value = null
     }
 
-    override suspend fun isValidKey(keyHex: String): Boolean = validKey
+    override suspend fun isValidKey(keyHex: String): Boolean? = validKey
 
     override suspend fun importKey(ring: FoundRing, keyHex: String, replace: Boolean): ImportKeyResult {
         importCalls += ring to replace
@@ -67,6 +67,6 @@ class FakePairingRepository(
     }
 
     companion object {
-        val RING = FoundRing("FAKE00001234", "00:11:22:33:44:55", StoredKey.None)
+        val RING = FoundRing("FAKE00001234", "00:11:22:33:44:55")
     }
 }

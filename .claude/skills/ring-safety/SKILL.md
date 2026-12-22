@@ -42,8 +42,8 @@ Only the official Oura app resets the ring (the owner's decision). After the fir
    - **`PairedRingStore.keyNeedsBackup`** is the reminder. It's stored before the key is sent and ends only with "I've saved it", so it survives failed pairings and restarts. An imported key doesn't need it.
    - The pairing repository (`offerBackup`) puts the key in the app-scoped **`KeyBackupTicket`** (`core/security`). It's an in-memory holder owned by `AppContainer`, so it survives Activity recreation and rotation, but **not** process death. It's never persisted, never in a `StateFlow`, never in `SavedStateHandle`.
    - ViewModels never see the key. The **composable** `KeyBackupCard` is the only place that draws it: it reads `ticket.peek()` while drawing, and has a Copy button (marked sensitive on Android). While it's visible it holds `SecureScreen.protect()` (FLAG_SECURE). Calls are counted, because two protected screens overlap during a transition.
-   - "I've saved it" calls `confirmBackup()`: it clears the ticket and the reminder.
-   - Leaving either screen withdraws the key from the ticket (`withdraw(offer)`), so it stays in memory only while it can be shown.
+   - "I've saved it" calls `confirmBackup()`, which clears the ticket and the reminder, and `SecureScreen.clearCopiedSecret()`, which empties the clipboard if our key is still on it. It's off while no key is shown.
+   - **"Back up ring key"** withdraws the key from the ticket (`withdraw(offer)`) whenever it leaves the screen, also on a tab switch. **"Pair ring"** does so when it's closed. A tab switch keeps its ViewModel, so there the key stays in memory (never on screen) until the user comes back or closes it.
    - Process death before confirming is harmless: the key is in `KeyVault`, the reminder is stored, and "Pair ring" opens on the backup step.
    - If `keyVault.store` fails, or the key doesn't read back the same, **stop**: `pair` never runs, so the ring never had that key and there is nothing to back up.
 4. Re-show it later only through Device → "Back up ring key", which loads it from `KeyVault` behind a confirm step, with the same display rules.

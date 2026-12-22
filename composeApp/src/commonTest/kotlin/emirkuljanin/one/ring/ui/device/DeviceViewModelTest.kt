@@ -6,6 +6,7 @@ import emirkuljanin.one.ring.core.data.SyncStage
 import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import kotlinx.coroutines.Dispatchers
@@ -106,6 +107,27 @@ class DeviceViewModelTest {
         vm.setDemo(false)
         advanceUntilIdle()
         assertEquals(false, pairedStore.demoOverride.first())
+    }
+
+    @Test
+    fun aDemoSwitchThatCannotBeSavedSaysSo() = runTest(dispatcher) {
+        val full = object : PairedRingStore by pairedStore {
+            override suspend fun setDemoOverride(on: Boolean?) = throw RingError.Internal("disk full")
+        }
+        val vm = DeviceViewModel(
+            FakeSyncCoordinator(),
+            MutableStateFlow(false),
+            full,
+            clock,
+            TimeZone.UTC,
+            flowOf(Unit),
+        )
+        observe(vm)
+
+        vm.setDemo(true)
+        runCurrent()
+
+        assertEquals("Couldn't save the demo data setting: try again", vm.state.value.sync.notice)
     }
 
     @Test

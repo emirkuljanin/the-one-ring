@@ -9,10 +9,13 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Test double for [SummaryRepository]. Set [nextRefresh] to the state the next `refresh()`
- * should produce; [state] starts as [SummaryState.Loading].
+ * should produce. [state] starts as `initial`.
  */
-class FakeSummaryRepository(var nextRefresh: SummaryState = SummaryState.Loading) : SummaryRepository {
-    private val _state = MutableStateFlow<SummaryState>(SummaryState.Loading)
+class FakeSummaryRepository(
+    initial: SummaryState = SummaryState.Loading,
+    var nextRefresh: SummaryState = initial,
+) : SummaryRepository {
+    private val _state = MutableStateFlow(initial)
     override val state: StateFlow<SummaryState> = _state
 
     var refreshCalls = 0

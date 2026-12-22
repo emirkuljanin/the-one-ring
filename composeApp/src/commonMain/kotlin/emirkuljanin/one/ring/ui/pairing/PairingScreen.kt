@@ -29,8 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
+import emirkuljanin.one.ring.ui.components.ProblemText
+import emirkuljanin.one.ring.ui.components.WorkingRow
 import emirkuljanin.one.ring.ui.key.KeyBackupCard
-import emirkuljanin.one.ring.ui.key.ProblemText
 
 /** What the pairing steps can do. */
 class PairingActions(
@@ -81,8 +82,9 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
         when (state) {
             PairingUiState.Starting -> Unit
 
-            PairingUiState.DemoData -> {
+            is PairingUiState.DemoData -> {
                 BodyText("Turn off demo data to pair: pairing needs your real ring.")
+                state.problem?.let { ProblemText(it) }
                 Button(onClick = actions.onTurnOffDemo) { Text("Turn off demo data") }
             }
 
@@ -108,14 +110,7 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
                 keyCard()
             }
 
-            is PairingUiState.KeyNotShown -> {
-                BodyText("Your ring's key still needs a backup.")
-                ProblemText(state.problem)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = actions.onRetry) { Text("Try again") }
-                    OutlinedButton(onClick = actions.onClose) { Text("Later") }
-                }
-            }
+            is PairingUiState.KeyNotShown -> KeyNotShownStep(state, actions)
 
             PairingUiState.Done -> {
                 BodyText("The key is backed up. Sync to check that your ring works with this phone.")
@@ -168,14 +163,17 @@ private fun ConfirmStep(state: PairingUiState.Confirm, actions: PairingActions) 
 }
 
 @Composable
-internal fun WorkingRow(message: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-        Text(
-            message,
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyMedium,
-        )
+private fun KeyNotShownStep(state: PairingUiState.KeyNotShown, actions: PairingActions) {
+    if (state.canRetry) BodyText("Your ring's key still needs a backup.")
+    ProblemText(state.problem)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (state.canRetry) {
+            Button(onClick = actions.onRetry) { Text("Try again") }
+            OutlinedButton(onClick = actions.onClose) { Text("Later") }
+        } else {
+            Button(onClick = actions.onImportKey) { Text("Import a key") }
+            OutlinedButton(onClick = actions.onRetry) { Text("Pair a ring") }
+        }
     }
 }
 

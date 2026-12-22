@@ -10,11 +10,13 @@ import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
+import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairingRepository
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -125,6 +127,66 @@ class PairingViewModelTest {
         assertEquals(PairingUiState.BackUpKey, vm.state.value, "reads the key again, never a ticked checklist")
     }
 
+    @Test
+    fun readingTheKeyAgainShowsProgressAndRunsOnce() = runTest(dispatcher) {
+        repository.needsBackup.value = true
+        repository.backup = KeyBackupResult.Failed(RingError.Internal("keystore"))
+        val vm = viewModel()
+        repository.backupGate = CompletableDeferred()
+
+        vm.retry()
+        assertIs<PairingUiState.Working>(vm.state.value)
+        vm.retry() // a double tap
+        assertIs<PairingUiState.Working>(vm.state.value)
+
+        repository.backupGate?.complete(Unit)
+        advanceUntilIdle()
+        assertIs<PairingUiState.KeyNotShown>(vm.state.value)
+    }
+
+    /** Never "backed up", never "your backup", and a way on: import it, or pair a ring. */
+    @Test
+    fun aLostKeySaysSoAndDoesNotBlockPairing() = runTest(dispatcher) {
+        repository.needsBackup.value = true
+        for (lost in listOf(KeyBackupResult.NoKey, KeyBackupResult.Failed(RingError.Failed("unreadable")))) {
+            repository.backup = lost
+            repository.installation.value = Installation.Ended(InstallKeyResult.Paired)
+            val vm = viewModel()
+            val state = assertIs<PairingUiState.KeyNotShown>(vm.state.value)
+            assertFalse(state.canRetry)
+            assertTrue("never backed up" in state.problem)
+
+            vm.retry()
+            assertEquals(PairingUiState.Checklist(), vm.state.value, "nothing is ticked for the user")
+        }
+    }
+
+    @Test
+    fun afterAnEarlierInstallFailedTheChecklistStartsUnticked() = runTest(dispatcher) {
+        val failure = InstallKeyResult.Failed(RingError.Interrupted("link dropped"), ringMayHaveKey = true)
+        repository.installation.value = Installation.Ended(failure)
+        val vm = viewModel()
+
+        vm.retry()
+
+        assertFalse(assertIs<PairingUiState.Checklist>(vm.state.value).canContinue)
+    }
+
+    @Test
+    fun aSettingThatCannotBeSavedIsSaid() = runTest(dispatcher) {
+        demoMode.value = true
+        val full = object : PairedRingStore by store {
+            override suspend fun setDemoOverride(on: Boolean?) = throw RingError.Internal("disk full")
+        }
+        val vm = PairingViewModel(repository, permissions, sync, full, ticket, demoMode)
+        advanceUntilIdle()
+
+        vm.turnOffDemo()
+        advanceUntilIdle()
+
+        assertTrue("try again" in assertIs<PairingUiState.DemoData>(vm.state.value).problem.orEmpty())
+    }
+
     /** Installed, left, and backed up on the Device tab: the key isn't shown again without asking. */
     @Test
     fun aKeyThatWasBackedUpMeanwhileIsNotShownAgain() = runTest(dispatcher) {
@@ -184,7 +246,7 @@ class PairingViewModelTest {
         assertTrue("different ring" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.DifferentRing)).message)
         assertTrue("Import the key" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.KeyUnreadable)).message)
         assertTrue("busy" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.Busy)).message)
-        assertEquals(PairingUiState.DemoData, after(InstallKeyResult.Demo))
+        assertEquals(PairingUiState.DemoData(), after(InstallKeyResult.Demo))
     }
 
     @Test
@@ -200,10 +262,10 @@ class PairingViewModelTest {
 
     @Test
     fun aStoredKeyIsOfferedAgain() = runTest(dispatcher) {
-        repository.found = FindRingResult.Found(FakePairingRepository.RING.copy(storedKey = StoredKey.Present))
+        repository.found = FindRingResult.Found(FakePairingRepository.RING, StoredKey.Present)
         assertTrue(assertIs<PairingUiState.Confirm>(atConfirm().state.value).reusesKey)
 
-        repository.found = FindRingResult.Found(FakePairingRepository.RING.copy(storedKey = StoredKey.Unreadable))
+        repository.found = FindRingResult.Found(FakePairingRepository.RING, StoredKey.Unreadable)
         val vm = viewModel()
         vm.tickAll()
         vm.findRing()
@@ -279,7 +341,7 @@ class PairingViewModelTest {
     fun demoDataHasToBeTurnedOffFirst() = runTest(dispatcher) {
         demoMode.value = true
         val vm = viewModel()
-        assertEquals(PairingUiState.DemoData, vm.state.value)
+        assertEquals(PairingUiState.DemoData(), vm.state.value)
 
         vm.turnOffDemo()
         advanceUntilIdle()

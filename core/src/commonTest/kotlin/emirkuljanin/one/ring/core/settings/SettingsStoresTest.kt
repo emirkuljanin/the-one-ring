@@ -3,13 +3,20 @@ package emirkuljanin.one.ring.core.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import emirkuljanin.one.ring.core.RingError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -17,13 +24,15 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-@OptIn(ExperimentalTime::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class SettingsStoresTest {
     private val ring = PairedRing("FAKE00001234", "00:11:22:33:44:55", Instant.fromEpochSeconds(1_799_000_000))
 
@@ -104,12 +113,52 @@ class SettingsStoresTest {
         assertEquals(latest, store.last.first())
     }
 
+    @Test
+    fun settingsThatCannotBeReadLookUntouchedUntilTheyCan() = runTest {
+        val disk = MemoryDataStore()
+        val store = DataStorePairedRingStore(disk)
+        store.save(ring, keyNeedsBackup = true)
+        disk.broken = true
+
+        val seen = mutableListOf<PairedRing?>()
+        backgroundScope.launch { store.pairedRing.collect { seen += it } }
+        runCurrent()
+        assertEquals(listOf<PairedRing?>(null), seen)
+        assertFalse(store.keyNeedsBackup.first())
+
+        disk.broken = false
+        advanceTimeBy(6.seconds)
+        assertEquals(listOf(null, ring), seen, "read again by itself")
+    }
+
+    /** "Not paired" and "couldn't tell" must stay different where something acts on the answer. */
+    @Test
+    fun oneOffReadsAndWritesReportADiskProblem() = runTest {
+        val store = DataStorePairedRingStore(MemoryDataStore().apply { broken = true })
+
+        assertFailsWith<RingError.Internal> { store.current() }
+        assertFailsWith<RingError.Internal> { store.save(ring, keyNeedsBackup = true) }
+        assertFailsWith<RingError.Internal> { store.confirmKeyBackup() }
+        val problem = assertFailsWith<RingError.Internal> { store.setDemoOverride(true) }
+        assertFalse(DISK_PATH in problem.toString(), "the original message can contain the path")
+    }
+
     /** DataStore semantics without the file: enough to test the stores' own mapping. */
     private class MemoryDataStore : DataStore<Preferences> {
         private val state = MutableStateFlow(emptyPreferences())
-        override val data: Flow<Preferences> = state
+        var broken = false
+        override val data: Flow<Preferences> = flow {
+            if (broken) error(DISK_PATH)
+            emitAll(state)
+        }
 
-        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
-            transform(state.value).also { state.value = it }
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            if (broken) error(DISK_PATH)
+            return transform(state.value).also { state.value = it }
+        }
+    }
+
+    private companion object {
+        const val DISK_PATH = "/data/user/0/settings"
     }
 }

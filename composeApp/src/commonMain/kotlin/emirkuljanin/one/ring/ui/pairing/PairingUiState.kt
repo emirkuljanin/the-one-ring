@@ -14,7 +14,7 @@ sealed interface PairingUiState {
     data object Starting : PairingUiState
 
     /** Pairing needs the real ring. */
-    data object DemoData : PairingUiState
+    data class DemoData(val problem: String? = null) : PairingUiState
 
     data class Checklist(
         val ticked: Set<PairingCheck> = emptySet(),
@@ -40,8 +40,11 @@ sealed interface PairingUiState {
     /** The key on this phone has no backup yet, and is on offer in the ticket. */
     data object BackUpKey : PairingUiState
 
-    /** The key needs its backup, but this phone couldn't read it just now. */
-    data class KeyNotShown(val problem: String) : PairingUiState
+    /** The key needs its backup, but can't be shown. Without [canRetry] it's lost: import it, or pair a ring. */
+    data class KeyNotShown(
+        val problem: String,
+        val canRetry: Boolean,
+    ) : PairingUiState
 
     data object Done : PairingUiState
 }

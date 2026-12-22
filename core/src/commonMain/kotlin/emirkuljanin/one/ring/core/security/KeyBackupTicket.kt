@@ -11,15 +11,17 @@ import kotlin.concurrent.Volatile
 class KeyBackupTicket {
     private class Held(
         val offer: KeyOffer,
-        val secret: String,
-    )
+        val keyHex: String,
+    ) {
+        override fun toString(): String = REDACTED_KEY
+    }
 
     @Volatile private var held: Held? = null
 
     /** Replaces what was on offer. The answer is what [withdraw] needs. */
     fun offer(keyHex: String): KeyOffer = KeyOffer().also { held = Held(it, keyHex) }
 
-    fun peek(): String? = held?.secret
+    fun peek(): String? = held?.keyHex
 
     /** Only takes back its own [offer]: a screen that is fading out can't hide the key from the next one. */
     fun withdraw(offer: KeyOffer) {

@@ -9,13 +9,11 @@ import emirkuljanin.one.ring.core.security.redactSerial
 data class FoundRing(
     val serial: String,
     val peripheralId: String,
-    val storedKey: StoredKey,
 ) {
     /** "…1234", for the UI. */
     val serialTail: String get() = redactSerial(serial)
 
-    override fun toString(): String =
-        "FoundRing(serial=$serialTail, peripheralId=${redactId(peripheralId)}, storedKey=$storedKey)"
+    override fun toString(): String = "FoundRing(serial=$serialTail, peripheralId=${redactId(peripheralId)})"
 }
 
 /** Whether this phone already holds a key for a ring. */
@@ -30,7 +28,10 @@ enum class StoredKey {
 }
 
 sealed interface FindRingResult {
-    data class Found(val ring: FoundRing) : FindRingResult
+    data class Found(
+        val ring: FoundRing,
+        val storedKey: StoredKey,
+    ) : FindRingResult
 
     data class Failed(val error: RingError) : FindRingResult
 

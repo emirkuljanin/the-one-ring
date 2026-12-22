@@ -45,7 +45,7 @@ class TodayViewModelTest {
 
     @Test
     fun showsLastNightCard() = runTest(dispatcher) {
-        val repo = FakeSummaryRepository(nextRefresh = SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
+        val repo = FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
         val vm = TodayViewModel(repo, FakeSyncCoordinator()) { FIXTURE_TODAY }
         advanceUntilIdle()
 
@@ -56,7 +56,7 @@ class TodayViewModelTest {
         assertEquals("92 %", card.efficiency)
         assertEquals("52 bpm", card.restingHr)
         assertEquals("48 ms", card.hrv)
-        assertEquals(1, repo.refreshCalls)
+        assertEquals(0, repo.refreshCalls, "AppContainer does the first load, once")
     }
 
     @Test
@@ -86,7 +86,7 @@ class TodayViewModelTest {
         vm.retry()
         advanceUntilIdle()
         assertIs<TodayUiState.Content>(vm.state.value)
-        assertEquals(2, repo.refreshCalls)
+        assertEquals(1, repo.refreshCalls)
     }
 
     @Test

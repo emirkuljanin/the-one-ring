@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.android
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.view.WindowManager
@@ -48,5 +49,17 @@ class AndroidSecureScreenTest {
 
         val clip = context.getSystemService(ClipboardManager::class.java).primaryClipDescription
         assertTrue(clip?.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true)
+    }
+
+    @Test
+    fun onlyOurOwnCopyIsCleared() {
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        screen.copySecret("0123456789abcdef0123456789abcdef")
+        screen.clearCopiedSecret()
+        assertFalse(clipboard.hasPrimaryClip())
+
+        clipboard.setPrimaryClip(ClipData.newPlainText("note", "milk"))
+        screen.clearCopiedSecret()
+        assertTrue("something the user copied since stays", clipboard.hasPrimaryClip())
     }
 }

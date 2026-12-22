@@ -42,7 +42,7 @@ interface PairingRepository {
      */
     suspend fun findRing(): FindRingResult
 
-    /** The ring this phone is already linked to, or null. No Bluetooth. */
+    /** The ring this phone is linked to. No Bluetooth. Null if there is none, or the settings can't be read. */
     suspend fun linkedRing(): FoundRing?
 
     /**
@@ -54,8 +54,8 @@ interface PairingRepository {
     /** The user has seen how the last install ended: clears [installation]. */
     fun installationSeen()
 
-    /** Whether [keyHex] looks like a ring key, checked before anything connects for an import. */
-    suspend fun isValidKey(keyHex: String): Boolean
+    /** Whether [keyHex] looks like a ring key, checked before an import connects. Null if it couldn't be checked. */
+    suspend fun isValidKey(keyHex: String): Boolean?
 
     /**
      * Stores a backed-up key for [ring] on this phone: after a reinstall, or on the second phone.
@@ -105,14 +105,13 @@ class DefaultPairingRepository(
         return guarded(FindRingResult::Failed) {
             connector.withRing(RingTarget.Nearby) { link ->
                 val serial = realCore.readSerial(link)
-                FindRingResult.Found(FoundRing(serial, link.peripheralId, keys.state(serial)))
+                FindRingResult.Found(FoundRing(serial, link.peripheralId), keys.state(serial))
             } ?: FindRingResult.Busy
         }
     }
 
-    override suspend fun linkedRing(): FoundRing? = pairedRingStore.current()?.let { ring ->
-        val storedKey = guarded({ StoredKey.Unreadable }) { keys.state(ring.serial) }
-        FoundRing(ring.serial, ring.peripheralId, storedKey)
+    override suspend fun linkedRing(): FoundRing? = guarded({ null }) {
+        pairedRingStore.current()?.let { FoundRing(it.serial, it.peripheralId) }
     }
 
     override suspend fun installKey(ring: FoundRing): InstallKeyResult {
@@ -155,7 +154,8 @@ class DefaultPairingRepository(
         _installation.update { if (it is Installation.Ended) null else it }
     }
 
-    override suspend fun isValidKey(keyHex: String): Boolean = realCore.isValidKeyHex(keyHex.withoutSpaces())
+    override suspend fun isValidKey(keyHex: String): Boolean? =
+        guarded({ null }) { realCore.isValidKeyHex(keyHex.withoutSpaces()) }
 
     override suspend fun importKey(ring: FoundRing, keyHex: String, replace: Boolean): ImportKeyResult {
         if (!keyLock.tryLock()) return ImportKeyResult.Busy
@@ -167,7 +167,7 @@ class DefaultPairingRepository(
     }
 
     private suspend fun import(ring: FoundRing, key: String, replace: Boolean): ImportKeyResult = when {
-        !isValidKey(key) -> ImportKeyResult.InvalidKey
+        !realCore.isValidKeyHex(key) -> ImportKeyResult.InvalidKey
 
         !replace && keys.wouldReplace(ring.serial, key) -> ImportKeyResult.NeedsReplace
 
@@ -203,10 +203,11 @@ private class RingKeys(private val vault: KeyVault) {
         StoredKey.Unreadable
     }
 
-    suspend fun wouldReplace(serial: String, key: String): Boolean = when (state(serial)) {
-        StoredKey.None -> false
-        StoredKey.Present -> !load(serial).equals(key, ignoreCase = true)
-        StoredKey.Unreadable -> true
+    /** A key that can't be read counts as a different one. */
+    suspend fun wouldReplace(serial: String, key: String): Boolean = try {
+        load(serial)?.equals(key, ignoreCase = true) == false
+    } catch (_: RingError.Failed) {
+        true
     }
 
     /** Reads the key back: a vault that silently failed must stop the flow before the ring is touched. */

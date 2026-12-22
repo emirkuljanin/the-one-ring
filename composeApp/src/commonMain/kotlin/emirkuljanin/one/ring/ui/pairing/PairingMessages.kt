@@ -3,15 +3,23 @@ package emirkuljanin.one.ring.ui.pairing
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.FindRingResult
 import emirkuljanin.one.ring.core.data.InstallKeyResult
+import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.bluetooth.advice
 import emirkuljanin.one.ring.ui.bluetooth.connectProblem
+import emirkuljanin.one.ring.ui.key.STORAGE_SILENT
 
 // Fixed texts: messages from the core can contain the ring's full serial.
 
 private const val KEY_UNREADABLE =
     "This phone has a key for this ring that it can't read. Import the key from your backup first."
+
+private const val KEY_LOST =
+    "This phone can't read your ring's key any more, and it was never backed up. If you did save it, import it."
+
+private const val KEY_GONE =
+    "This phone doesn't have your ring's key any more, and it was never backed up. If you did save it, import it."
 
 /** Only pairing may mention a reset: it's the one flow that needs a freshly reset ring. */
 internal const val NOT_RESET_YET =
@@ -19,16 +27,16 @@ internal const val NOT_RESET_YET =
         "didn't show one, the ring isn't factory-reset yet."
 
 internal fun FindRingResult.toState(checklist: PairingUiState.Checklist): PairingUiState = when (this) {
-    is FindRingResult.Found -> when (ring.storedKey) {
+    is FindRingResult.Found -> when (storedKey) {
         StoredKey.Unreadable -> PairingUiState.Failed(KEY_UNREADABLE)
-        else -> PairingUiState.Confirm(ring.serialTail, reusesKey = ring.storedKey == StoredKey.Present)
+        else -> PairingUiState.Confirm(ring.serialTail, reusesKey = storedKey == StoredKey.Present)
     }
 
     is FindRingResult.Failed -> checklist.copy(problem = connectProblem(error, NOT_RESET_YET))
 
     FindRingResult.Busy -> checklist.copy(problem = RING_BUSY)
 
-    FindRingResult.Demo -> PairingUiState.DemoData
+    FindRingResult.Demo -> PairingUiState.DemoData()
 }
 
 /** Every end of an install but a paired ring, which leads to the key backup. */
@@ -43,9 +51,21 @@ internal fun InstallKeyResult.toProblem(): PairingUiState = when (this) {
 
     InstallKeyResult.Busy -> PairingUiState.Failed(RING_BUSY)
 
-    InstallKeyResult.Demo -> PairingUiState.DemoData
+    InstallKeyResult.Demo -> PairingUiState.DemoData()
 
     InstallKeyResult.Paired -> PairingUiState.BackUpKey
+}
+
+/** The backup step. Nothing here asks for "your backup": the key has none yet. */
+internal fun KeyBackupResult.toState(): PairingUiState = when (this) {
+    is KeyBackupResult.Ready -> PairingUiState.BackUpKey
+
+    KeyBackupResult.NoKey -> PairingUiState.KeyNotShown(KEY_GONE, canRetry = false)
+
+    is KeyBackupResult.Failed -> when (error) {
+        is RingError.Internal -> PairingUiState.KeyNotShown(STORAGE_SILENT, canRetry = true)
+        else -> PairingUiState.KeyNotShown(KEY_LOST, canRetry = false)
+    }
 }
 
 /** Why installing the key failed. [ringMayHaveKey]: it had already been sent. */

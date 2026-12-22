@@ -146,6 +146,18 @@ class SyncCoordinatorTest {
     }
 
     @Test
+    fun unreadableSettingsFailTheSyncWithTheirOwnMessage() = runTest {
+        val unreadable = object : PairedRingStore by pairedStore {
+            override suspend fun current(): PairedRing? = throw RingError.Internal("settings")
+        }
+
+        val outcome = coordinator(backgroundScope, pairedRingStore = unreadable).syncNow(SyncTrigger.Manual)
+
+        assertEquals("settings", assertIs<SyncOutcome.Failed>(outcome).error.message)
+        assertTrue(transport.connectTargets.isEmpty())
+    }
+
+    @Test
     fun aSyncWaitsUntilTheSettingsSayWhichDataSourceItIs() = runTest {
         val demoMode = MutableStateFlow<Boolean?>(null)
         val sync = coordinator(backgroundScope, demoMode = demoMode)

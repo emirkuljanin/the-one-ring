@@ -21,7 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import emirkuljanin.one.ring.ui.AppContainer
-import emirkuljanin.one.ring.ui.device.DeviceActions
+import emirkuljanin.one.ring.ui.device.DeviceNavigation
 import emirkuljanin.one.ring.ui.device.DeviceScreen
 import emirkuljanin.one.ring.ui.device.DeviceViewModel
 import emirkuljanin.one.ring.ui.key.KeyBackupScreen
@@ -136,11 +136,11 @@ fun AppShell(container: AppContainer) {
                             container.timeZone,
                         )
                     },
-                    navigation = DeviceActions(
-                        onPair = { navController.navigate(PairingRoute) },
-                        onBackUpKey = { navController.navigate(KeyBackupRoute) },
-                        onImportKey = { navController.navigate(KeyImportRoute) },
-                        onDiagnostics = { navController.navigate(DiagnosticsRoute) },
+                    navigation = DeviceNavigation(
+                        onPair = { navController.open(PairingRoute) },
+                        onBackUpKey = { navController.open(KeyBackupRoute) },
+                        onImportKey = { navController.open(KeyImportRoute) },
+                        onDiagnostics = { navController.open(DiagnosticsRoute) },
                     ),
                 )
             }
@@ -154,6 +154,9 @@ fun AppShell(container: AppContainer) {
         }
     }
 }
+
+/** Opens a screen on top of a tab. A double tap opens it once. */
+private fun NavController.open(route: Any) = navigate(route) { launchSingleTop = true }
 
 /** Device → pairing, key backup and key import. All three may show or take the ring's key. */
 private fun NavGraphBuilder.keyAndPairingScreens(container: AppContainer, navController: NavController) {
@@ -172,7 +175,7 @@ private fun NavGraphBuilder.keyAndPairingScreens(container: AppContainer, navCon
             },
             container.keyBackupTicket,
             container.secureScreen,
-            onImportKey = { navController.navigate(KeyImportRoute) },
+            onImportKey = { navController.open(KeyImportRoute) },
             onClose = backToDevice,
         )
     }

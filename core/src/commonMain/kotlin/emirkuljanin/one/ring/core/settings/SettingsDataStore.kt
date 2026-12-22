@@ -5,8 +5,14 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import emirkuljanin.one.ring.core.RingError
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.retryWhen
 import okio.Path.Companion.toPath
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The app's settings stores, each in its own DataStore Preferences file under
@@ -25,6 +31,32 @@ class SettingsStores(
     val pairedRing: PairedRingStore = DataStorePairedRingStore(settingsDataStore(settingsDir, "paired_ring", scope))
     val syncStatus: SyncStatusStore = DataStoreSyncStatusStore(settingsDataStore(settingsDir, "sync_status", scope))
 }
+
+/**
+ * For what the app keeps observing. While the file can't be read, the settings count as untouched and the
+ * read is tried again, so a disk problem never crashes a collector. One-off reads and writes use [settingsAccess].
+ */
+internal fun DataStore<Preferences>.observe(): Flow<Preferences> = data.retryWhen { cause, _ ->
+    val unreadable = cause is Exception && cause !is CancellationException
+    if (unreadable) {
+        emit(emptyPreferences())
+        delay(READ_AGAIN_AFTER)
+    }
+    unreadable
+}
+
+/** A one-off read or write. A disk problem becomes a [RingError], which every caller already handles. */
+@Suppress("TooGenericExceptionCaught") // the storage throws different IO exceptions on Android and iOS
+internal suspend fun <T> settingsAccess(block: suspend () -> T): T = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    // A fixed message: the original one can contain the path.
+    throw RingError.Internal("the app's settings couldn't be read or saved")
+}
+
+private val READ_AGAIN_AFTER = 5.seconds
 
 /** One DataStore Preferences file. KMP: the same code runs on Android and iOS. */
 internal fun settingsDataStore(settingsDir: String, name: String, scope: CoroutineScope): DataStore<Preferences> =

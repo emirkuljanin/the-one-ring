@@ -15,6 +15,9 @@ interface SecureScreen {
 
     /** Copies [secret], marked as sensitive so the phone doesn't preview it. False if it couldn't. */
     fun copySecret(secret: String): Boolean
+
+    /** Empties the clipboard if it still holds what [copySecret] put there. Anything else stays. */
+    fun clearCopiedSecret()
 }
 
 /**
@@ -27,4 +30,6 @@ class UnavailableSecureScreen : SecureScreen {
     override fun release() = Unit
 
     override fun copySecret(secret: String): Boolean = false
+
+    override fun clearCopiedSecret() = Unit
 }

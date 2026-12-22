@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.ui.pairing
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.FindRingResult
 import emirkuljanin.one.ring.core.data.FoundRing
 import emirkuljanin.one.ring.core.data.InstallKeyResult
@@ -16,7 +17,6 @@ import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyOffer
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.ui.bluetooth.problem
-import emirkuljanin.one.ring.ui.key.keyReadProblem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,28 +71,25 @@ class PairingViewModel(
     }
 
     private suspend fun firstState(): PairingUiState =
-        backup() ?: if (demoMode.awaitKnown()) PairingUiState.DemoData else PairingUiState.Checklist()
+        backup() ?: if (demoMode.awaitKnown()) PairingUiState.DemoData() else PairingUiState.Checklist()
 
     /** Null when there is nothing to back up. */
     private suspend fun backup(): PairingUiState? {
         if (!repository.needsBackup.first()) return null
-        return when (val result = repository.offerBackup()) {
-            is KeyBackupResult.Ready -> {
-                offer = result.offer
-                PairingUiState.BackUpKey
-            }
-
-            is KeyBackupResult.Failed -> PairingUiState.KeyNotShown(keyReadProblem(result.error))
-
-            KeyBackupResult.NoKey -> null
-        }
+        val result = repository.offerBackup()
+        if (result is KeyBackupResult.Ready) offer = result.offer
+        return result.toState()
     }
 
     fun turnOffDemo() {
         viewModelScope.launch {
-            pairedRingStore.setDemoOverride(false)
-            demoMode.first { it == false }
-            _state.value = PairingUiState.Checklist()
+            _state.value = try {
+                pairedRingStore.setDemoOverride(false)
+                demoMode.first { it == false }
+                PairingUiState.Checklist()
+            } catch (_: RingError) {
+                PairingUiState.DemoData("Couldn't save the setting: try again")
+            }
         }
     }
 
@@ -125,10 +122,12 @@ class PairingViewModel(
 
     /** Reads the key again, or goes back to the checklist as it was: the next try finds the ring and asks again. */
     fun retry() {
-        ring = null
-        if (_state.value is PairingUiState.KeyNotShown) {
+        val current = _state.value
+        if (current is PairingUiState.KeyNotShown && current.canRetry) {
+            _state.value = PairingUiState.Working("Reading the key")
             viewModelScope.launch { _state.value = firstState() }
-        } else {
+        } else if (current is PairingUiState.KeyNotShown || current is PairingUiState.Failed) {
+            ring = null
             _state.value = PairingUiState.Checklist(ticked)
         }
     }

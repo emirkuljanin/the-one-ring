@@ -35,6 +35,8 @@ ui/<feature>/
 - Pull-to-refresh: Material3 `PullToRefreshBox` on **Today** and **Device**. `isRefreshing` comes from `SyncState`.
 - Show the stage label (auth → setup → time → sync), the event count, the last sync time, and errors with Retry. When there's no paired ring, show the "Pair your ring" call to action instead.
 
+Views that several features share (`WorkingRow`, `ProblemText`) live in `ui/components/`, so features don't import from each other for them.
+
 ## Charts (`ui/charts/`, Canvas only, no chart library)
 Read the `dataviz` skill before choosing colours or building stat tiles. Apply its palette, form and labelling rules to Compose Canvas. Ignore the HTML-only parts (hover tooltips, table views), and don't run its Node validator: that would be a new tool. The primitives:
 - **`Hypnogram`:** a step chart. Rows from top to bottom are Awake, REM, Light, Deep. X is time from `start_unix`, with 30 s epochs (`stages_full`) or display cells (`stages`). It uses one ordinal colour ramp, with Awake as a neutral accent.

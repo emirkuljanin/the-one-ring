@@ -44,7 +44,7 @@ interface SyncCoordinator {
     /**
      * Runs one sync, or **joins** the one already running (a manual pull during a sync).
      * `Skipped(Busy)` comes back for a background trigger during a sync, and for any trigger while
-     * another task (the connection test, later pairing) holds the ring link.
+     * another task (the connection test, pairing) holds the ring link.
      */
     suspend fun syncNow(trigger: SyncTrigger): SyncOutcome
 }
@@ -127,6 +127,8 @@ class DefaultSyncCoordinator(
                 attempt(trigger, startedInDemo)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: RingError) {
+                e.toSyncOutcome()
             } catch (e: Exception) {
                 // A fixed message with the type only: an unexpected message could carry a path.
                 SyncOutcome.Failed(RingError.Internal("unexpected error (${e::class.simpleName ?: "unknown"})"), false)

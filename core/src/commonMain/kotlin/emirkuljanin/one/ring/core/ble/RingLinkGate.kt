@@ -3,7 +3,7 @@ package emirkuljanin.one.ring.core.ble
 import kotlinx.coroutines.sync.Mutex
 
 /**
- * **One link to the ring at a time**, app-wide. Sync, Diagnostics' connection test and (later)
+ * **One link to the ring at a time**, app-wide. Sync, Diagnostics' connection test and
  * pairing each open their connection inside [tryWithLink]. Two GATT clients on the same ring would
  * see each other's notifications, so a second caller gets `null` (busy) instead of waiting.
  * `AppContainer` owns the single instance.

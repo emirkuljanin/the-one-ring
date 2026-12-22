@@ -28,6 +28,9 @@ data class PairedRing(
 /**
  * Who we're paired with, and the "Demo data" override (secrets-and-privacy skill → Storage).
  * It holds nothing secret: the key lives only in `KeyVault`.
+ *
+ * The flows never fail: settings that can't be read look untouched until they can. The suspend functions
+ * throw a `RingError` instead.
  */
 interface PairedRingStore {
     /** The paired ring, or null before pairing. */
@@ -42,6 +45,7 @@ interface PairedRingStore {
      */
     val keyNeedsBackup: Flow<Boolean>
 
+    /** One read, for whoever acts on the answer: "not paired" and "couldn't tell" are different here. */
     suspend fun current(): PairedRing? = pairedRing.first()
 
     /** Saved right after `KeyVault.store`, before `pair` (store-first, ring-safety skill). One write for both. */
@@ -56,34 +60,40 @@ interface PairedRingStore {
 /** [PairedRingStore] in a DataStore Preferences file. */
 @OptIn(ExperimentalTime::class)
 internal class DataStorePairedRingStore(private val store: DataStore<Preferences>) : PairedRingStore {
-    override val pairedRing: Flow<PairedRing?> = store.data.map { prefs ->
-        val serial = prefs[SERIAL] ?: return@map null
-        PairedRing(
-            serial = serial,
-            peripheralId = prefs[PERIPHERAL_ID].orEmpty(),
-            pairedAt = Instant.fromEpochSeconds(prefs[PAIRED_AT] ?: 0),
-        )
-    }
+    override val pairedRing: Flow<PairedRing?> = store.observe().map(::toRing)
 
-    override val demoOverride: Flow<Boolean?> = store.data.map { it[DEMO] }
+    override val demoOverride: Flow<Boolean?> = store.observe().map { it[DEMO] }
 
-    override val keyNeedsBackup: Flow<Boolean> = store.data.map { it[NEEDS_BACKUP] == true }
+    override val keyNeedsBackup: Flow<Boolean> = store.observe().map { it[NEEDS_BACKUP] == true }
+
+    override suspend fun current(): PairedRing? = settingsAccess { toRing(store.data.first()) }
 
     override suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean) {
-        store.edit {
-            it[SERIAL] = ring.serial
-            it[PERIPHERAL_ID] = ring.peripheralId
-            it[PAIRED_AT] = ring.pairedAt.epochSeconds
-            it[NEEDS_BACKUP] = keyNeedsBackup
+        settingsAccess {
+            store.edit {
+                it[SERIAL] = ring.serial
+                it[PERIPHERAL_ID] = ring.peripheralId
+                it[PAIRED_AT] = ring.pairedAt.epochSeconds
+                it[NEEDS_BACKUP] = keyNeedsBackup
+            }
         }
     }
 
     override suspend fun confirmKeyBackup() {
-        store.edit { it.remove(NEEDS_BACKUP) }
+        settingsAccess { store.edit { it.remove(NEEDS_BACKUP) } }
     }
 
     override suspend fun setDemoOverride(on: Boolean?) {
-        store.edit { if (on == null) it.remove(DEMO) else it[DEMO] = on }
+        settingsAccess { store.edit { if (on == null) it.remove(DEMO) else it[DEMO] = on } }
+    }
+
+    private fun toRing(prefs: Preferences): PairedRing? {
+        val serial = prefs[SERIAL] ?: return null
+        return PairedRing(
+            serial = serial,
+            peripheralId = prefs[PERIPHERAL_ID].orEmpty(),
+            pairedAt = Instant.fromEpochSeconds(prefs[PAIRED_AT] ?: 0),
+        )
     }
 
     private companion object {

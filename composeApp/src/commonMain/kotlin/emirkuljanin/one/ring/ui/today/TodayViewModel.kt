@@ -19,8 +19,8 @@ import kotlin.math.roundToInt
 
 /**
  * Today tab. Phase 2 shows the "last night" card. The other cards from docs/product.md come
- * with their features. It observes the shared [SummaryRepository], and asks for a refresh if
- * nothing is loaded yet. Pull to refresh runs a sync through the shared [SyncCoordinator].
+ * with their features. It observes the shared [SummaryRepository], which `AppContainer`
+ * loads at the start. Pull to refresh runs a sync through the shared [SyncCoordinator].
  */
 class TodayViewModel(
     private val summaryRepository: SummaryRepository,
@@ -35,10 +35,6 @@ class TodayViewModel(
     val isRefreshing: StateFlow<Boolean> = syncCoordinator.state
         .map { it.isSyncing }
         .stateIn(viewModelScope, SharingStarted.Eagerly, syncCoordinator.state.value.isSyncing)
-
-    init {
-        if (summaryRepository.state.value is SummaryState.Loading) retry()
-    }
 
     fun retry() {
         viewModelScope.launch { summaryRepository.refresh() }

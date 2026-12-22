@@ -1,11 +1,12 @@
 package emirkuljanin.one.ring.ui.shell
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -29,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = UiTestSupport.PIXEL_7_PRO)
 class AppShellTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun opensOnTodayWithDemoData() {
@@ -80,6 +81,22 @@ class AppShellTest {
             hasText("Not paired yet: pair your ring on the Device tab"),
             timeoutMillis = 10_000,
         )
+    }
+
+    @Test
+    fun aDoubleTapOpensPairingOnce() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.onNode(hasText("Device") and hasClickAction()).performClick()
+        val pairRing = compose.onNodeWithText("Pair ring").performScrollTo()
+        compose.mainClock.autoAdvance = false // both taps land before the next screen covers the card
+        pairRing.performClick()
+        pairRing.performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitUntilAtLeastOneExists(hasText("Turn off demo data"), timeoutMillis = 10_000)
+
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+        compose.onNodeWithText("Diagnostics").assertExists()
     }
 
     @Test

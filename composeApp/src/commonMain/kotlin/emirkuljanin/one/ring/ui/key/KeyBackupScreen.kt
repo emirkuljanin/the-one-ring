@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
+import emirkuljanin.one.ring.ui.components.ProblemText
 
 /** Stateful entry of Device → "Back up ring key". */
 @Composable
@@ -106,7 +107,13 @@ fun KeyBackupCard(readKey: () -> String?, secureScreen: SecureScreen, onSaved: (
                     copyNotice =
                         if (copied) "Copied: paste it into your password manager" else "Couldn't copy: type it over"
                 }) { Text("Copy") }
-                Button(onClick = onSaved, enabled = readKey() != null) { Text("I've saved it") }
+                Button(
+                    onClick = {
+                        secureScreen.clearCopiedSecret()
+                        onSaved()
+                    },
+                    enabled = readKey() != null,
+                ) { Text("I've saved it") }
             }
             copyNotice?.let {
                 Text(
@@ -126,16 +133,6 @@ internal fun ProtectScreen(secureScreen: SecureScreen) {
         secureScreen.protect()
         onDispose { secureScreen.release() }
     }
-}
-
-@Composable
-internal fun ProblemText(problem: String) {
-    Text(
-        problem,
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-    )
 }
 
 /** Two lines of four groups. */

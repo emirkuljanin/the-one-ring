@@ -2,7 +2,7 @@ package emirkuljanin.one.ring.core.ble
 
 /**
  * How `:core` opens a link to the ring: through [transport], and only while holding the app-wide
- * [gate] (one link at a time). Sync, the connection test and (later) pairing all go through
+ * [gate] (one link at a time). Sync, the connection test and pairing all go through
  * [withRing], so none of them can open a second link while another one is open.
  */
 class RingConnector(

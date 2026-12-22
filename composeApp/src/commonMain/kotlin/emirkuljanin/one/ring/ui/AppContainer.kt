@@ -149,7 +149,7 @@ class AppContainer(
     )
 
     init {
-        // Another data source, or a ring linked for the first time: what the screens show is out of date.
+        // The first load, and a new one when the data source or the linked ring changes. Screens only observe it.
         appScope.launch {
             combine(
                 demoMode.filterNotNull(),

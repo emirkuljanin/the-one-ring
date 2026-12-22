@@ -24,7 +24,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.core.platform.SecureScreen
-import emirkuljanin.one.ring.ui.pairing.WorkingRow
+import emirkuljanin.one.ring.ui.components.ProblemText
+import emirkuljanin.one.ring.ui.components.WorkingRow
 
 /** Stateful entry of Device → "Import ring key". */
 @Composable

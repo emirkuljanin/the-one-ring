@@ -63,6 +63,22 @@ class SummaryRepositoryTest {
     }
 
     @Test
+    fun unreadableSettingsAreAnErrorNotACrash() = runTest {
+        val repository = DefaultSummaryRepository(
+            ringCore = FakeRingCore(),
+            dbPath = "/data/ring.db",
+            databaseExists = { false },
+            demoMode = demoMode,
+            clock = fixedClock,
+            timeZone = zone,
+            isPaired = { throw RingError.Internal("settings") },
+        )
+
+        assertTrue(repository.refresh().isFailure)
+        assertIs<SummaryState.Failed>(repository.state.value)
+    }
+
+    @Test
     fun nothingLoadsUntilTheSettingsAreRead() = runTest {
         demoMode.value = null
         val repository = repo(FakeRingCore(summary = syntheticSummaryJson(nights = 5)))

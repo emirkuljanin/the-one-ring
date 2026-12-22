@@ -31,7 +31,7 @@ interface SyncStatusStore {
 /** [SyncStatusStore] in a DataStore Preferences file. */
 @OptIn(ExperimentalTime::class)
 internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences>) : SyncStatusStore {
-    override val last: Flow<SyncRecord?> = store.data.map { prefs ->
+    override val last: Flow<SyncRecord?> = store.observe().map { prefs ->
         val at = prefs[AT] ?: return@map null
         SyncRecord(Instant.fromEpochSeconds(at), prefs[TRIGGER].orEmpty(), prefs[OUTCOME].orEmpty())
     }

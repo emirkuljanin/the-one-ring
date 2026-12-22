@@ -36,8 +36,8 @@ enum class NoDataReason {
 
 /**
  * The single source of the decoded summary. All screens share one decode through [state].
- * It refreshes when a screen first needs it, after a sync, and on Retry
- * (health-data-and-scoring skill → Data path).
+ * `AppContainer` loads it as soon as the data source is known, and again when that or the linked ring
+ * changes. A sync and Retry refresh it too (health-data-and-scoring skill → Data path).
  */
 interface SummaryRepository {
     val state: StateFlow<SummaryState>
@@ -81,7 +81,7 @@ class DefaultSummaryRepository(
             is SummaryState.Ready -> Result.success(next.summary)
             is SummaryState.Failed -> Result.failure(next.error)
             is SummaryState.NoData -> Result.failure(next.reason.toError())
-            SummaryState.Loading -> error("load() never returns Loading")
+            SummaryState.Loading -> error("a load never ends in Loading")
         }
     }
 
@@ -95,7 +95,13 @@ class DefaultSummaryRepository(
         }
     }
 
-    private suspend fun load(demo: Boolean): SummaryState {
+    private suspend fun load(demo: Boolean): SummaryState = try {
+        read(demo)
+    } catch (e: RingError) { // for example, settings that can't be read
+        SummaryState.Failed(e)
+    }
+
+    private suspend fun read(demo: Boolean): SummaryState {
         if (!demo && !databaseExists()) {
             return SummaryState.NoData(if (isPaired()) NoDataReason.NotSynced else NoDataReason.NotPaired)
         }

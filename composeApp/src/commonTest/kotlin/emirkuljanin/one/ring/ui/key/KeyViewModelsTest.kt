@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.FindRingResult
 import emirkuljanin.one.ring.core.data.ImportKeyResult
 import emirkuljanin.one.ring.core.data.KeyBackupResult
+import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
@@ -164,9 +165,12 @@ class KeyViewModelsTest {
         permissions.result = PermissionResult.Granted
         repository.found = FindRingResult.Demo
         assertEquals("Turn off demo data first", problem())
-        repository.found = FindRingResult.Found(FakePairingRepository.RING)
+        repository.found = FindRingResult.Found(FakePairingRepository.RING, StoredKey.None)
         repository.imported = ImportKeyResult.Failed(RingError.Failed("keystore"))
         assertEquals("Couldn't save the key on this phone: try again", problem())
+        repository.validKey = null
+        assertEquals("Something went wrong on this phone: try again", problem(), "not \"that isn't a ring key\"")
+        repository.validKey = true
         repository.imported = ImportKeyResult.Busy
         assertTrue("busy" in problem().orEmpty())
     }

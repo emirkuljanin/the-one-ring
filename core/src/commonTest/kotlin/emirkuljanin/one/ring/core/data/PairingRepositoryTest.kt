@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.core.data
 
+import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingLinkGate
@@ -50,15 +51,16 @@ class PairingRepositoryTest {
     private val clock = object : Clock {
         override fun now(): Instant = now
     }
-    private val confirmed = FoundRing(serial, ring.peripheralId, StoredKey.None)
+    private val confirmed = FoundRing(serial, ring.peripheralId)
 
     private fun TestScope.repository(
         vault: KeyVault = FakeKeyVault(),
         demo: Boolean = false,
         pairedRingStore: PairedRingStore = store,
         scope: CoroutineScope = backgroundScope,
+        realCore: RingCore = core,
     ) = DefaultPairingRepository(
-        realCore = core,
+        realCore = realCore,
         connector = RingConnector(transport, gate),
         keyVault = vault,
         pairedRingStore = pairedRingStore,
@@ -72,7 +74,7 @@ class PairingRepositoryTest {
     fun findingARingOnlyReadsItsSerial() = runTest {
         val found = assertIs<FindRingResult.Found>(repository().findRing()).ring
 
-        assertEquals(FoundRing(serial, ring.peripheralId, StoredKey.None), found)
+        assertEquals(FoundRing(serial, ring.peripheralId), found)
         assertEquals(listOf<RingTarget>(RingTarget.Nearby), transport.connectTargets)
         assertTrue(ring.closed, "the link isn't held while the user decides")
         assertEquals(0, core.pairCalls + core.mintCalls)
@@ -148,7 +150,7 @@ class PairingRepositoryTest {
     fun anExistingKeyIsNeverReplacedByPairing() = runTest {
         val vault = FakeKeyVault(mapOf(serial to otherKey))
 
-        assertEquals(StoredKey.Present, assertIs<FindRingResult.Found>(repository(vault).findRing()).ring.storedKey)
+        assertEquals(StoredKey.Present, assertIs<FindRingResult.Found>(repository(vault).findRing()).storedKey)
         repository(vault).installKey(confirmed)
 
         assertEquals(otherKey, vault.load(serial))
@@ -161,9 +163,9 @@ class PairingRepositoryTest {
             override suspend fun load(serial: String): String? = throw RingError.Failed("tampered")
         }
 
-        val found = assertIs<FindRingResult.Found>(repository(unreadable).findRing()).ring
+        val found = assertIs<FindRingResult.Found>(repository(unreadable).findRing())
         assertEquals(StoredKey.Unreadable, found.storedKey)
-        assertEquals(InstallKeyResult.KeyUnreadable, repository(unreadable).installKey(found))
+        assertEquals(InstallKeyResult.KeyUnreadable, repository(unreadable).installKey(found.ring))
         assertEquals(0, core.pairCalls + core.mintCalls)
     }
 
@@ -306,7 +308,7 @@ class PairingRepositoryTest {
         val vault = FakeKeyVault()
         val typed = key.chunked(4).joinToString(" ")
 
-        assertTrue(repository(vault).isValidKey(typed))
+        assertEquals(true, repository(vault).isValidKey(typed))
         assertIs<ImportKeyResult.Imported>(repository(vault).importKey(confirmed, typed))
 
         assertEquals(key, vault.load(serial))
@@ -326,6 +328,22 @@ class PairingRepositoryTest {
             repository.importKey(confirmed, key.uppercase()),
             "the same key is no change",
         )
+    }
+
+    /** Settings that can't be read, or a native library that won't load: a result, never an exception. */
+    @Test
+    fun phoneProblemsNeverThrow() = runTest {
+        val unreadable = object : PairedRingStore by store {
+            override suspend fun current(): PairedRing? = throw RingError.Internal("settings")
+        }
+        val brokenCore = object : RingCore by core {
+            override suspend fun isValidKeyHex(hex: String): Boolean = throw RingError.Internal("panic")
+        }
+
+        assertNull(repository(pairedRingStore = unreadable).linkedRing())
+        assertIs<KeyBackupResult.Failed>(repository(pairedRingStore = unreadable).offerBackup())
+        assertNull(repository(realCore = brokenCore).isValidKey(key), "not checked is not the same as wrong")
+        assertIs<ImportKeyResult.Failed>(repository(realCore = brokenCore).importKey(confirmed, key))
     }
 
     @Test
@@ -353,7 +371,7 @@ class PairingRepositoryTest {
     @Test
     fun nothingThatPrintsShowsTheKeyOrTheFullSerial() {
         ticket.offer(key)
-        val printed = "$ticket $confirmed ${FindRingResult.Found(confirmed)}"
+        val printed = "$ticket $confirmed ${FindRingResult.Found(confirmed, StoredKey.None)}"
 
         assertFalse(key in printed)
         assertFalse(serial in printed)

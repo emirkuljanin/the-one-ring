@@ -54,8 +54,10 @@ class KeyBackupViewModel(
     }
 }
 
-/** Why the saved key can't be shown. Shared with pairing's backup step. */
-internal fun keyReadProblem(error: RingError): String = when (error) {
-    is RingError.Internal -> "The phone's key storage didn't respond: try again"
+internal const val STORAGE_SILENT = "This phone's storage didn't respond: try again"
+
+/** Why the saved key can't be shown. */
+private fun keyReadProblem(error: RingError): String = when (error) {
+    is RingError.Internal -> STORAGE_SILENT
     else -> "The key on this phone can't be read: import it from your backup"
 }
