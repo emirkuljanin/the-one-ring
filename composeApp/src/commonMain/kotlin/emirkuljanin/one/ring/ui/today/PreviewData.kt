@@ -15,6 +15,7 @@ internal object TodayPreviewData {
             efficiency = "92 %",
         ),
         HeartCard(
+            night = "Last night",
             restingHr = UsualComparison("52 bpm", "+2 bpm vs usual"),
             hrv = UsualComparison("48 ms", "Same as usual"),
         ),

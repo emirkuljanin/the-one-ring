@@ -78,6 +78,7 @@ class TodayViewModelTest {
         assertEquals("92 %", card.efficiency)
         assertEquals(
             HeartCard(
+                "Last night",
                 UsualComparison("52 bpm", "Not enough nights yet (0/5)"),
                 UsualComparison("48 ms", "Not enough nights yet (0/5)"),
             ),
@@ -98,7 +99,9 @@ class TodayViewModelTest {
         ticks.emit(Unit)
         advanceUntilIdle()
 
-        assertEquals("Night to Fri 18 Dec", assertIs<TodayUiState.Content>(vm.state.value).lastNight.title)
+        val content = assertIs<TodayUiState.Content>(vm.state.value)
+        assertEquals("Night to Fri 18 Dec", content.lastNight.title)
+        assertEquals("Night to Fri 18 Dec", content.heart.night)
     }
 
     @Test

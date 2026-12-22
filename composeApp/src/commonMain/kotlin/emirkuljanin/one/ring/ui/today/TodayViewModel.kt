@@ -73,11 +73,12 @@ internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when 
 
     is SummaryState.Ready ->
         summary.lastNight
-            ?.let { TodayUiState.Content(it.toCard(today), summary.heartCard()) }
+            ?.let { TodayUiState.Content(it.toCard(today), summary.heartCard(it, today)) }
             ?: TodayUiState.Empty(NO_NIGHTS_YET)
 }
 
-private fun Summary.heartCard() = HeartCard(
+private fun Summary.heartCard(newest: Night, today: LocalDate) = HeartCard(
+    night = nightTitle(newest.wakeDate, today),
     restingHr = newestPoint(mainSleeps, NightMetric.RestingHr).compare(NightMetric.RestingHr),
     hrv = newestPoint(mainSleeps, NightMetric.Hrv).compare(NightMetric.Hrv),
 )

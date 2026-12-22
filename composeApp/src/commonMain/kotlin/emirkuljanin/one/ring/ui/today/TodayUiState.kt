@@ -24,6 +24,8 @@ data class LastNightCard(
 
 /** The newest night's resting heart rate and HRV against what's usual for the user. */
 data class HeartCard(
+    /** Which night this is, worded like [LastNightCard.title]. */
+    val night: String,
     val restingHr: UsualComparison,
     val hrv: UsualComparison,
 )

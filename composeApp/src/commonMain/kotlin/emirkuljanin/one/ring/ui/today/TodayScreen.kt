@@ -110,6 +110,7 @@ private fun HeartVsUsual(card: HeartCard) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Heart vs usual", style = MaterialTheme.typography.titleMedium)
+            Text(card.night, style = MaterialTheme.typography.bodyMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Compared("Resting HR", card.restingHr)
                 Compared("HRV", card.hrv)

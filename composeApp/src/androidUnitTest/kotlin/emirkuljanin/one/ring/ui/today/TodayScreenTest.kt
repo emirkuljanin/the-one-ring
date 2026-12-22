@@ -1,7 +1,9 @@
 package emirkuljanin.one.ring.ui.today
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -30,7 +32,8 @@ class TodayScreenTest {
     @Test
     fun contentShowsTheLastNightCard() {
         show(TodayPreviewData.content)
-        compose.onNodeWithText("Last night").assertIsDisplayed()
+        // The sleep card and the heart card both name the night.
+        compose.onAllNodesWithText("Last night").assertCountEquals(2)
         compose.onNodeWithText("7 h 12 min").assertIsDisplayed()
         compose.onNodeWithText("Demo data").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
