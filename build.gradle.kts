@@ -22,14 +22,23 @@ plugins {
 // detekt: code smells and complexity, using config/detekt/detekt.yml on top of the defaults.
 // Both run in CI's "static" job and in the pre-push QA (pre-push-qa skill).
 spotless {
+    // .claude/worktrees: other sessions' checkouts inside this folder. Each is checked by its own build, and
+    // spotlessApply here must never rewrite them. The patterns are relative, so this holds inside a worktree too.
     kotlin {
         target("**/*.kt")
-        targetExclude("**/build/**", "**/.gradle/**", "**/.kotlin/**", "rust/target/**", "iosApp/**")
+        targetExclude(
+            "**/build/**",
+            "**/.gradle/**",
+            "**/.kotlin/**",
+            "rust/target/**",
+            "iosApp/**",
+            ".claude/worktrees/**",
+        )
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
         target("**/*.gradle.kts")
-        targetExclude("**/build/**", "**/.gradle/**", "rust/target/**")
+        targetExclude("**/build/**", "**/.gradle/**", "rust/target/**", ".claude/worktrees/**")
         ktlint(libs.versions.ktlint.get())
     }
 }
@@ -38,7 +47,7 @@ detekt {
     source.setFrom(
         fileTree(rootDir) {
             include("**/src/**/*.kt")
-            exclude("**/build/**", "rust/target/**", "iosApp/**")
+            exclude("**/build/**", "rust/target/**", "iosApp/**", ".claude/worktrees/**")
         },
     )
     config.setFrom(files("config/detekt/detekt.yml"))
