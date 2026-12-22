@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -397,6 +398,72 @@ class SyncCoordinatorTest {
         )
         assertEquals(first.await(), pull.await())
         assertEquals(1, core.syncCalls.size, "only one link at a time")
+    }
+
+    @Test
+    fun onlyABackgroundSyncInsistsOnAnExistingBond() = runTest {
+        pairWithKey()
+        val sync = coordinator(backgroundScope)
+
+        sync.syncNow(SyncTrigger.Background)
+        sync.syncNow(SyncTrigger.Manual)
+
+        val id = paired.peripheralId
+        assertEquals(
+            listOf<RingTarget>(RingTarget.Remembered(id, bondedOnly = true), RingTarget.Remembered(id)),
+            transport.connectTargets,
+        )
+    }
+
+    @Test
+    fun aStoppedBackgroundWorkerStopsItsSync() = runTest {
+        pairWithKey()
+        core.syncGate = CompletableDeferred()
+        val sync = coordinator(backgroundScope)
+        val worker = launch { sync.syncNow(SyncTrigger.Background) }
+        runCurrent()
+        assertTrue(sync.state.value.isSyncing)
+
+        worker.cancelAndJoin()
+
+        assertTrue(ring.closed, "the link is closed before the worker is gone")
+        assertFalse(gate.isBusy)
+        assertFalse(sync.state.value.isSyncing)
+        assertEquals("Background", status.records.single().trigger)
+        assertTrue("stopped before it finished" in status.records.single().outcome)
+    }
+
+    @Test
+    fun aBackgroundSyncThatAManualPullJoinedOutlivesItsWorker() = runTest {
+        pairWithKey()
+        core.syncGate = CompletableDeferred()
+        val sync = coordinator(backgroundScope)
+        val worker = launch { sync.syncNow(SyncTrigger.Background) }
+        runCurrent()
+        val pull = async { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+
+        worker.cancelAndJoin()
+        core.syncGate?.complete(Unit)
+
+        assertIs<SyncOutcome.Success>(pull.await())
+        assertEquals(1, core.syncCalls.size)
+    }
+
+    @Test
+    fun leavingTheScreenDoesNotStopAManualSync() = runTest {
+        pairWithKey()
+        core.syncGate = CompletableDeferred()
+        val sync = coordinator(backgroundScope)
+        val screen = launch { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+
+        screen.cancelAndJoin()
+        assertTrue(sync.state.value.isSyncing)
+        core.syncGate?.complete(Unit)
+        runCurrent()
+
+        assertIs<SyncOutcome.Success>(sync.state.value.lastOutcome)
     }
 
     @Test

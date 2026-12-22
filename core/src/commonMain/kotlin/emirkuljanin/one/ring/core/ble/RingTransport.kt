@@ -20,8 +20,14 @@ sealed interface RingTarget {
     /**
      * The paired ring, by the [peripheralId] stored in `PairedRingStore`, connected directly
      * without scanning (sync, including background sync). [toString] redacts the ID.
+     *
+     * @param bondedOnly fail with [TransportError.BondRequired] instead of letting the phone show its
+     *   pairing dialog (background sync). Android only: iOS doesn't tell apps about bonds.
      */
-    data class Remembered(val peripheralId: String) : RingTarget {
+    data class Remembered(
+        val peripheralId: String,
+        val bondedOnly: Boolean = false,
+    ) : RingTarget {
         override fun toString(): String = "Remembered(${redactId(peripheralId)})"
     }
 
@@ -60,7 +66,8 @@ sealed class TransportError(message: String) : Exception(message) {
 
     class NotFound : TransportError("ring not found")
 
-    class BondRequired : TransportError("the ring needs to be bonded: accept the pairing request")
+    class BondRequired(message: String = "the ring needs to be bonded: accept the pairing request") :
+        TransportError(message)
 
     class Timeout(val operation: String) : TransportError("timed out: $operation")
 

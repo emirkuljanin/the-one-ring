@@ -23,7 +23,8 @@ import kotlin.time.Duration.Companion.seconds
  * - [RingTarget.Nearby]: scans for 20 s for the ring, never the charging case.
  * - Status 133 (`GATT_ERROR`) or 257 (`GATT_FAILURE`) while connecting: close, wait about 1 s,
  *   reconnect (at most 3 tries). Any other status fails at once.
- * - Bonding is left to the OS: a missing bond surfaces as [TransportError.BondRequired].
+ * - Bonding is left to the OS: a missing bond surfaces as [TransportError.BondRequired]. With
+ *   `bondedOnly` that's checked before connecting, because subscribing would show the pairing dialog.
  *
  * Reference: open_health `apps/android/.../ble/BleTransport.kt` (MIT, Thomas Marchand), rewritten
  * for this contract.
@@ -35,21 +36,20 @@ class AndroidRingTransport(private val context: Context) : RingTransport {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
         if (adapter == null || !adapter.isEnabled) throw TransportError.BluetoothOff()
         val device = when (target) {
-            is RingTarget.Remembered -> remembered(adapter, target.peripheralId)
+            is RingTarget.Remembered -> remembered(adapter, target)
             RingTarget.Nearby -> scan(adapter)
         }
         return openWithRetries(device)
     }
 
-    private fun remembered(adapter: BluetoothAdapter, address: String): BluetoothDevice =
-        if (BluetoothAdapter.checkBluetoothAddress(
-                address,
-            )
-        ) {
-            adapter.getRemoteDevice(address)
-        } else {
-            throw TransportError.NotFound()
+    private fun remembered(adapter: BluetoothAdapter, target: RingTarget.Remembered): BluetoothDevice {
+        if (!BluetoothAdapter.checkBluetoothAddress(target.peripheralId)) throw TransportError.NotFound()
+        val device = adapter.getRemoteDevice(target.peripheralId)
+        if (target.bondedOnly && device.bondState != BluetoothDevice.BOND_BONDED) {
+            throw TransportError.BondRequired("this phone isn't bonded with the ring")
         }
+        return device
+    }
 
     @Suppress("SwallowedException") // Retryable carries only its status, which the final error keeps
     private suspend fun openWithRetries(device: BluetoothDevice): ConnectedRing {

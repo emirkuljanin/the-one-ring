@@ -69,7 +69,7 @@ Generated bindings live in `emirkuljanin.one.ring.core.ffi.bindings`. The app ID
 - Gobley 0.3.7 · UniFFI =0.29.4 · Rust 1.99.1 (`rust/rust-toolchain.toml`) · NDK 28.2.13676358
 - compile/target SDK 36, minSdk 26 (API 26–30 use the legacy BLE permission path; see the ble-transport skill)
 - JDK 21 for Gradle, downloaded through `gradle/gradle-daemon-jvm.properties`
-- Libraries available in the catalog: coroutines, serialization, kotlinx-datetime, navigation-compose, DataStore Preferences, lifecycle, kotlinx-io
+- Libraries available in the catalog: coroutines, serialization, kotlinx-datetime, navigation-compose, DataStore Preferences, lifecycle, kotlinx-io, WorkManager (Android only)
 - Test and analysis tools in the catalog (ADR 0008): junit4, Robolectric, Roborazzi, compose ui-test, androidx ui-test-manifest; plugins detekt, Spotless (ktlint), Roborazzi
 
 ## Environment
@@ -153,7 +153,7 @@ gitleaks git --staged                         # before every commit
 
 ## Status (update when it changes)
 - **Phase 1 is done on Android and iOS.** `core_version()` renders on the Android emulator (2026-12-18) and on the iOS simulator in CI (2026-12-19). Both CI workflows are green.
-- **Next: the rest of phase 2.** Background sync (WorkManager), and an `enable_measurements` export (tier 2, needs approval). The pairing flow is built but has never run against the ring: that waits for pairing day (ADR 0004). The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
+- **Next: the rest of phase 2.** An `enable_measurements` export (tier 2, needs approval). The pairing flow and Android background sync are built but have never run against the ring: that waits for pairing day (ADR 0004). The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
 - **Built so far:** [`docs/status.md`](docs/status.md) lists what exists and what doesn't. Read it before building a prerequisite, and update it with every feature.
 - **Hardware state:**
   - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.

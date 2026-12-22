@@ -96,6 +96,7 @@ Put new link logic here when it isn't tied to a platform API: it's then tested o
 
 ## Background (Android)
 - Background sync (WorkManager, `docs/product.md`) connects with `RingTarget.Remembered` directly. **It doesn't scan in the background.** Connecting to a bonded device with the screen off is allowed.
+- It passes `bondedOnly = true`: an unbonded phone ends in `BondRequired` before connecting, because the first subscribe would bring up the pairing dialog. On pairing day, check that the stored address still reads as bonded after a phone restart.
 - Keep a link well under WorkManager's 10-minute limit. Sync is resumable, so it doesn't need a foreground service. If one is ever needed, it's type `connectedDevice` and needs an ADR.
 
 ## Logging

@@ -123,7 +123,7 @@ class DeviceViewModel(
 }
 
 /** Emits now and then once a minute, for labels that show an age. */
-private fun everyMinute(): Flow<Unit> = flow {
+internal fun everyMinute(): Flow<Unit> = flow {
     while (true) {
         emit(Unit)
         delay(1.minutes)

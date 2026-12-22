@@ -17,7 +17,9 @@ import emirkuljanin.one.ring.core.settings.SyncStatusStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -45,6 +48,10 @@ interface SyncCoordinator {
      * Runs one sync, or **joins** the one already running (a manual pull during a sync).
      * `Skipped(Busy)` comes back for a background trigger during a sync, and for any trigger while
      * another task (the connection test, pairing) holds the ring link.
+     *
+     * Cancelling a **manual** caller (leaving the screen) leaves the sync running. Cancelling a
+     * **background** caller (its time is up, or the system stopped it) stops the sync too, unless a
+     * manual pull joined it: without its worker, nothing keeps the phone awake for it.
      */
     suspend fun syncNow(trigger: SyncTrigger): SyncOutcome
 }
@@ -55,6 +62,7 @@ interface SyncCoordinator {
  *   transport, the key and the paired check. Background sync is skipped.
  * - Otherwise: paired ring → key from [KeyVault] (local variable only) → connect → sync.
  * - Runs live in the app-scoped [scope], so leaving a screen doesn't cancel a sync.
+ * - A background run only uses an existing bond, so it never brings up a pairing dialog.
  *
  * @param afterSync called after a successful sync, e.g. to refresh the summary.
  * @param connector the transport behind the app-wide link gate (one link to the ring at a time).
@@ -77,7 +85,19 @@ class DefaultSyncCoordinator(
     override val state: StateFlow<SyncState> = _state.asStateFlow()
 
     private val lock = Mutex()
-    private var running: Deferred<SyncOutcome>? = null
+    private var running: Run? = null
+
+    /** One sync, and whether a manual pull joined it. Read and written under [lock]. */
+    private class Run(val result: Deferred<SyncOutcome>) {
+        var joined = false
+
+        /** Stops the run and waits for its end. False when it goes on for a manual pull, or is over already. */
+        suspend fun stopUnlessJoined(): Boolean {
+            if (joined || !result.isActive) return false
+            result.cancelAndJoin()
+            return true
+        }
+    }
 
     init {
         // Runs once at the start, and again when "Demo data" is switched: the last sync and its result
@@ -96,11 +116,11 @@ class DefaultSyncCoordinator(
 
     override suspend fun syncNow(trigger: SyncTrigger): SyncOutcome {
         val run = lock.withLock {
-            val active = running?.takeIf { it.isActive }
+            val active = running?.takeIf { it.result.isActive }
             when {
-                active == null -> scope.async { runSync(trigger) }.also { running = it }
+                active == null -> Run(scope.async { runSync(trigger) }).also { running = it }
                 trigger == SyncTrigger.Background -> null
-                else -> active
+                else -> active.also { it.joined = true }
             }
         }
         if (run == null) {
@@ -109,7 +129,15 @@ class DefaultSyncCoordinator(
             record(trigger, busy)
             return busy
         }
-        return run.await()
+        return try {
+            run.result.await()
+        } catch (e: CancellationException) {
+            if (trigger == SyncTrigger.Background) {
+                // Under the lock until the link is closed, so a new sync can't start halfway through.
+                withContext(NonCancellable) { lock.withLock { if (run.stopUnlessJoined()) record(trigger, STOPPED) } }
+            }
+            throw e
+        }
     }
 
     /**
@@ -159,7 +187,7 @@ class DefaultSyncCoordinator(
         quietly { statusStore.record(SyncRecord(clock.now(), trigger.name, outcome.describe())) }
 
     private suspend fun attempt(trigger: SyncTrigger, demo: Boolean): SyncOutcome =
-        if (demo) demoSync(trigger) else ringSync()
+        if (demo) demoSync(trigger) else ringSync(trigger)
 
     /** Demo mode: no link, no key, no paired check. Background runs are skipped. */
     private suspend fun demoSync(trigger: SyncTrigger): SyncOutcome {
@@ -169,16 +197,17 @@ class DefaultSyncCoordinator(
         return SyncOutcome.Success(result.inserted, result.eventsSynced)
     }
 
-    private suspend fun ringSync(): SyncOutcome {
+    private suspend fun ringSync(trigger: SyncTrigger): SyncOutcome {
         val paired = pairedRingStore.read().ring ?: return SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)
         // A connection test (or pairing) holds the ring: say busy without flashing the spinner.
         // The gate inside withRing still decides; this only avoids the flicker in the common case.
         if (connector.isBusy) return SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
         begin()
-        return syncWithKey(paired)
+        // Nobody is there to answer a pairing dialog in the background.
+        return syncWithKey(paired, bondedOnly = trigger == SyncTrigger.Background)
     }
 
-    private suspend fun syncWithKey(paired: PairedRing): SyncOutcome {
+    private suspend fun syncWithKey(paired: PairedRing, bondedOnly: Boolean): SyncOutcome {
         // The key stays in this local variable: never in state, logs or errors. An unreadable key is
         // a setup problem (import it again); a key store that didn't respond is worth retrying.
         val key = try {
@@ -190,7 +219,7 @@ class DefaultSyncCoordinator(
         } ?: return SyncOutcome.Failed(RingError.NotPaired, retryable = false)
         return try {
             // One link at a time: a connection test (or pairing) holding the ring makes this run busy.
-            connector.withRing(RingTarget.Remembered(paired.peripheralId)) { ring ->
+            connector.withRing(RingTarget.Remembered(paired.peripheralId, bondedOnly)) { ring ->
                 val result = ringCore.sync(ring, dbPath, key, ::onProgress)
                 SyncOutcome.Success(result.inserted, result.eventsSynced)
             } ?: SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
@@ -221,6 +250,14 @@ class DefaultSyncCoordinator(
             null
         } ?: return
         _state.update { if (it.lastSyncAt == null) it.copy(lastSyncAt = Instant.fromEpochSeconds(unix)) else it }
+    }
+
+    private companion object {
+        /** A background run whose worker ended first. Worth a retry: a sync resumes where it stopped. */
+        val STOPPED = SyncOutcome.Failed(
+            RingError.Interrupted("the background sync was stopped before it finished"),
+            retryable = true,
+        )
     }
 }
 

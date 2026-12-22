@@ -50,6 +50,7 @@ class AppShellTest {
 
         compose.onNodeWithText("Diagnostics").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("ring-bridge 0.1.0"), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasText("No sync has run yet"), timeoutMillis = 10_000)
     }
 
     @Test
@@ -63,6 +64,9 @@ class AppShellTest {
         // DemoRingCore walks auth → setup → time → sync with short real delays.
         compose.waitUntilAtLeastOneExists(hasText("Synced 240 events"), timeoutMillis = 15_000)
         compose.onNodeWithText("Last sync: 09:00 · just now").assertIsDisplayed()
+
+        compose.onNodeWithText("Diagnostics").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Manual · 09:00 · just now"), timeoutMillis = 10_000)
     }
 
     @Test
