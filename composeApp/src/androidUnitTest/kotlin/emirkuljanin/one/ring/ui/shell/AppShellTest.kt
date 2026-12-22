@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * The whole app in demo mode: real navigation, ViewModels and the SummaryRepository, over
@@ -58,7 +59,8 @@ class AppShellTest {
 
     @Test
     fun syncNowRunsADemoSyncThroughTheCoordinator() {
-        compose.setContent { App(UiTestSupport.demoContainer()) }
+        val paths = UiTestSupport.tempPaths()
+        compose.setContent { App(UiTestSupport.demoContainer(paths)) }
         compose.onNode(hasText("Device") and hasClickAction()).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Last sync: 06:00 · 3 h ago"), timeoutMillis = 10_000)
 
@@ -68,6 +70,8 @@ class AppShellTest {
         compose.waitUntilAtLeastOneExists(hasText("Synced 240 events"), timeoutMillis = 15_000)
         compose.onNodeWithText("Last sync: 09:00 · just now").assertIsDisplayed()
 
+        // Windows can't replace a file that is being read, so the record would be lost: open Diagnostics after it.
+        compose.waitUntil(10_000) { File(paths.settingsDir, "sync_status.preferences_pb").exists() }
         compose.onNodeWithText("Diagnostics").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Manual · 09:00 · just now"), timeoutMillis = 10_000)
     }

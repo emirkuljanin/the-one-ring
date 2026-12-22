@@ -8,10 +8,15 @@ import androidx.datastore.preferences.core.emptyPreferences
 import emirkuljanin.one.ring.core.RingError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.update
 import okio.Path.Companion.toPath
 import kotlin.time.Duration.Companion.seconds
 
@@ -63,8 +68,24 @@ private val READ_AGAIN_AFTER = 5.seconds
 
 /** One DataStore Preferences file. KMP: the same code runs on Android and iOS. */
 internal fun settingsDataStore(settingsDir: String, name: String, scope: CoroutineScope): DataStore<Preferences> =
-    PreferenceDataStoreFactory.createWithPath(
-        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-        scope = scope,
-        produceFile = { "${settingsDir.trimEnd('/', '\\')}/$name.preferences_pb".toPath() },
+    RereadingDataStore(
+        PreferenceDataStoreFactory.createWithPath(
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+            scope = scope,
+            produceFile = { "${settingsDir.trimEnd('/', '\\')}/$name.preferences_pb".toPath() },
+        ),
     )
+
+/**
+ * Reads again after every write. DataStore 1.1.7 needs that: it raises its version before the new values are in the
+ * file, so a collector that starts in between gets the old values as that version, and skips the new ones for good.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class RereadingDataStore(private val store: DataStore<Preferences>) : DataStore<Preferences> {
+    private val writes = MutableStateFlow(0)
+
+    override val data: Flow<Preferences> = writes.flatMapLatest { store.data }.distinctUntilChanged()
+
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+        store.updateData(transform).also { writes.update { it + 1 } }
+}
