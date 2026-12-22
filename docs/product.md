@@ -24,7 +24,7 @@ To change a default, the owner edits this file. An agent may add new defaults he
 State each such decision in one line in the reply.
 
 ## Building ahead of the current phase
-Features often depend on work that isn't built yet. AGENTS.md → Status → "Built so far" lists what exists.
+Features often depend on work that isn't built yet. [`status.md`](status.md) lists what exists.
 
 **Pure-code prerequisites: build them as part of the request, to their spec.**
 - facade methods, DTOs, repositories

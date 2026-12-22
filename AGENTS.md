@@ -9,6 +9,7 @@ This file is the single source of truth for every AI coding agent (Claude Code, 
 ## How to work here
 - For any "add/build/show/make X" request, start with the **`add-feature` skill**. Skills are plain Markdown playbooks in `.claude/skills/<name>/SKILL.md`. Claude Code loads them as skills; other agents open and follow the file directly.
 - **Don't ask the owner what a request means.** Resolve it with [`docs/product.md`](docs/product.md): screen specs, feature defaults and building ahead. Build it, then list your choices under "Decisions I made" in the reply.
+- **Keep the checkpoint current** (`.claude/checkpoint.md`, local, gitignored): the task, its state, the next step, blockers and open questions, under 25 lines. **Overwrite it, never append**, when a task starts, at each milestone and before you stop. Claude Code loads it at every start and after every summary; other agents read it first. Check it against `git log` and `git status`, which win. Never put a key, a serial, a device ID or health data in it.
 - **Ask only at the hard stops** listed in `docs/product.md` → "When to ask":
   - tier 2 or 3 ring commands
   - the first real pairing (pairing day waits until both Android and iOS pairing are built: ADR 0004)
@@ -38,10 +39,11 @@ architecture-tests/ Konsist + text rules that enforce this file. They run on eve
 composeApp/         Compose UI, ViewModels, theme, navigation, AppContainer. iOS framework "ComposeApp"
 androidApp/         Application (owns AppContainer), MainActivity, manifest, Activity-bound seams, workers
 iosApp/             SwiftUI host + XcodeGen spec (project.yml). Built on GitHub Actions; see docs/ios.md
-docs/               product.md (what to build), architecture.md, adr/, data-model.md (JSON field map),
+docs/               product.md (what to build), status.md (what exists), architecture.md, adr/, data-model.md (JSON field map),
                     scores.md (metrics, trends, scores), ring-safety.md, upstream.md, research/
 .github/workflows/  android.yml: static, unit, ui, then build. ios.yml: test, then build (ADR 0008)
 config/detekt/     detekt rules. scripts/: qa-gate.sh (QA gate). .claude/agents/: the review agents
+                    .claude/rules/: reminders Claude Code loads when it opens a matching file
 ```
 Packages:
 - `emirkuljanin.one.ring.core.*` (`:core`)
@@ -151,36 +153,7 @@ gitleaks git --staged                         # before every commit
 ## Status (update when it changes)
 - **Phase 1 is done on Android and iOS.** `core_version()` renders on the Android emulator (2026-12-18) and on the iOS simulator in CI (2026-12-19). Both CI workflows are green.
 - **Next: the rest of phase 2.** Background sync (WorkManager), and an `enable_measurements` export (tier 2, needs approval). The pairing flow is built but has never run against the ring: that waits for pairing day (ADR 0004). The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
-- **Built so far** (check this before building prerequisites):
-  - **Exists:**
-    - Rust `ring-bridge`: queries, `mint_key_hex`, `RingSession` (`read_serial`, `pair`, `sync`)
-    - `RingCore`: `coreVersion`, `summaryJson`, `quickSummaryJson`, `mintKeyHex`, `isValidKeyHex`, and the session members `readSerial`, `pair(ring, existingKeyHex: String)` (non-null: store-first by type), `sync`. `RustRingCore` bridges sessions through `ffi/RingSessionAdapter` (`runRingSession`, `SyncException` → `RingError`)
-    - `DemoRingCore` + `SyntheticSummary` (demo mode; debug builds start in it): demo `sync` walks the stages, demo `pair` refuses, `DemoConnectedRing`
-    - the data path: `SummaryDto`/`NightDto`/`NightMetricsDto`, `Summary`/`Night` with main-sleep selection, and `SummaryRepository` (`SummaryState`, missing-DB and no-data handling)
-    - sync: `SyncCoordinator` / `DefaultSyncCoordinator` (`core/data`: mutex, join, connects through `RingConnector`, `SyncState`, `SyncOutcome`, `SyncStage`, `SyncTrigger`, last sync from `quick_summary_json`), refreshing the summary after a success
-    - BLE: `ble/RingTransport` + `ConnectedRing` + `TransportError` (`RingTarget.Remembered(peripheralId)` / `Nearby`; a dropped link maps to `RingError.Interrupted`), `ble/RingConnector` + `RingLinkGate` (one app-wide link; a second caller gets busy; a build rule keeps it the only caller of `connect`), the shared link pieces in commonMain (`OuraGatt` UUIDs and scan rules, `RingLinkState`, and `GattOpQueue`: one GATT op at a time, callbacks matched to their kind, sticky link loss, busy retry), `AndroidRingTransport` (`GattLink`: 0003 required plus the other notify channels when present, subscribe waits 60 s, 133/257 reconnects, `frames` ends on disconnect), `IosRingTransport` (`IosBluetooth`: the one lazily created `CBCentralManager` and its serial queue; `IosGattLink`; `CoreBluetoothErrors` and `BluetoothState` in commonMain), BLE manifest permissions, and the `platform/BlePermissions` seam (`AndroidBlePermissions` in `:androidApp`, attached by `MainActivity`; `IosBlePermissions` in `:core`)
-    - Diagnostics → "Test connection" (tier 0): `data/ConnectionTester` over the real core (even in demo mode), `ConnectionTestViewModel` + card
-    - seams: `UnavailableRingTransport`, `UnavailableKeyVault`, `UnavailableBlePermissions`, `UnavailableSecureScreen` stubs, `security/KeyVault` (`AndroidKeyVault`: Keystore AES-GCM; `IosKeyVault`: Keychain), `security/Redact.kt`
-    - pairing: `data/PairingRepository` (`DefaultPairingRepository`: find → confirm → store-first install, key import, key backup; always the real core, refuses in demo mode), `security/KeyBackupTicket`, the screens `ui/pairing/` and `ui/key/` (backup and import), the `platform/SecureScreen` seam (`AndroidSecureScreen` in `:androidApp`), and shared Bluetooth messages in `ui/bluetooth/`
-    - the runtime demo switch: `demo/SwitchingRingCore`, `AppContainer.demoMode` (null until the settings are read: use `awaitKnown()`), and "Demo data" on the Device screen
-    - settings: `settings/SettingsStores` (DataStore files under `AppPaths.settingsDir`): `PairedRingStore` (ring, demo override, `keyNeedsBackup`) and `SyncStatusStore` (last run)
-    - the nav shell (`ui/shell/AppShell`, 6 tabs, type-safe routes): Today has the "last night" card and pull-to-refresh; Device has the Sync card (button, stage, last sync, last result, pull-to-refresh), Pair ring, Ring key, the Demo data switch, Coming soon cards and Diagnostics; the other tabs are Coming soon
-    - `RingError`, `JsonFormat`, `AppPaths`
-    - `AppContainer(paths, isDebug, demo, clock, timeZone, realRingCore, ringTransport, keyVault, blePermissions, secureScreen)` with `appScope`, `settings`, `demoMode`, `ringCore`, `keyBackupTicket`, `pairingRepository`, `summaryRepository`, `syncCoordinator`, `ringConnector`, `connectionTester`; owned by `OneRingApplication` (passes `AndroidKeyVault`, `AndroidRingTransport`, `AndroidBlePermissions`, `AndroidSecureScreen`) and `MainViewController` (passes `IosKeyVault`, `IosRingTransport`, `IosBlePermissions`)
-    - `App(container)` hosting `AppShell`. The screen templates are `ui/status/`, `ui/today/` and `ui/device/`
-    - the `:core-testing` module: `FakeRingCore`, `FakeRingTransport`/`FakeConnectedRing`, `FakeKeyVault`, `FakePairedRingStore`, `FakeSyncStatusStore`, `FakeSyncCoordinator`, `FakeBlePermissions`, `FakeConnectionTester`, `FakeSummaryRepository`, `FakePairingRepository`, `FakeSecureScreen`, `syntheticSummaryJson`, `FIXTURE_TODAY`
-    - catalog entries for navigation-compose, kotlinx-datetime, kotlinx-io and DataStore (all in use)
-    - `:architecture-tests` (Konsist, 21 rules) wired into `preBuild`, the module-graph guard and the gitleaks pre-commit hook (ADR 0007)
-    - the QA process (ADR 0008): `pre-push-qa` skill, `.claude/agents/qa-reviewer.md` and `code-analyzer.md`, the gate hook (`scripts/qa-gate.sh`), Spotless/ktlint, detekt, Android Lint, and Robolectric + Roborazzi UI and screenshot tests (`composeApp/src/androidUnitTest`)
-    - the serialization plugin on `:composeApp`
-  - **Not yet:**
-    - `hourlyHrJson`, `Log` (unknown sync progress tags are dropped until it exists)
-    - real tab icons (text glyphs for now)
-    - the `FileExporter` seam and its `Unavailable*` stub, and the iOS `SecureScreen` (iOS uses the `Unavailable` stub: no screen protection, and Copy says it can't)
-    - background sync (WorkManager)
-    - the iOS transport on a real iPhone: CI compiles it and tests the shared parts, but the simulator has no Bluetooth
-    - the Android transport past the bond. "Test connection" on the Pixel (2026-12-22) proved scan, connect, MTU, discovery and the bond request on the real ring. Notify channels, `read_serial` and frames stay untested on hardware until pairing day
-  - The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).
+- **Built so far:** [`docs/status.md`](docs/status.md) lists what exists and what doesn't. Read it before building a prerequisite, and update it with every feature.
 - **Hardware state:**
   - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.
   - The Pixel 7 Pro (API 36.1) is the test phone, plugged in over USB when the owner is testing; check `adb devices` first. The app is installed on it. Running "Test connection" (tier 0) on it is allowed.

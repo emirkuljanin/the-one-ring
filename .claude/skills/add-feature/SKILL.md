@@ -8,7 +8,7 @@ description: End-to-end workflow for implementing any new feature in The One Rin
 The owner should be able to say "build me a sleep graph" and get a finished, verified change **without being asked anything**, except at the hard stops.
 
 ## 0. Orient (read, don't ask)
-1. `AGENTS.md`: the non-negotiables, **Status** (what exists and the hardware state) and the layer rule.
+1. `AGENTS.md`: the non-negotiables, **Status** (the phase and the hardware state) and the layer rule.
 2. [`docs/product.md`](../../../docs/product.md): **what the request means**. Find the screen spec or feature default that matches. If none fits, choose the closest reasonable reading, and add it to `product.md` when the owner is likely to ask for it again.
 3. `docs/data-model.md`: which JSON fields carry the data. If a field isn't listed, read the upstream source (path given there) and **add the field to the table**.
 4. Skim `docs/adr/README.md` for constraints.
@@ -20,7 +20,7 @@ The owner should be able to say "build me a sleep graph" and get a finished, ver
 - **Not a hard stop:** decide. Record each choice for the "Decisions I made" list in your reply, with the doc that justified it.
 
 ## 2. Prerequisites (building ahead)
-Check AGENTS.md "Built so far". When a prerequisite is missing:
+Check `docs/status.md`. When a prerequisite is missing:
 - **Pure code:** **build it now**, to its spec in `product.md`, ADR 0003 and the skills. That covers:
   - facade methods, DTOs, repositories
   - `SyncCoordinator`
@@ -66,7 +66,7 @@ gitleaks git --staged
 
 ## 6. Finish
 - **Before pushing, run the `pre-push-qa` skill.** The gate blocks the push without it.
-- Update docs: `data-model.md`, `scores.md`, `product.md` (new defaults), `ring-safety.md`, any ADR, the README roadmap, and AGENTS.md **Status** ("Built so far").
+- Update docs: `data-model.md`, `scores.md`, `product.md` (new defaults), `ring-safety.md`, any ADR, the README roadmap, `docs/status.md` (what exists), and AGENTS.md **Status** when the phase changes.
 - Reply with these sections:
   - **What changed**
   - **Decisions I made** (one line each, with source)

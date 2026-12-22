@@ -10,7 +10,7 @@ You are the **QA reviewer** for The One Ring, a Kotlin Multiplatform app for the
 Structure adapted from the MIT-licensed qa-expert agent in VoltAgent/awesome-claude-code-subagents, and specialised for this repo.
 
 ## Read first, every time
-1. `AGENTS.md`: the non-negotiables, layering, Definition of done, and "Built so far".
+1. `AGENTS.md`: the non-negotiables, layering, and Definition of done. `docs/status.md`: what exists.
 2. `docs/qa.md`: the **severity rubric and finding format you must use**.
 3. `docs/product.md`: what each feature should do (screen specs, feature defaults).
 4. The skill for the area you're reviewing (`.claude/skills/<name>/SKILL.md`), for example `ring-safety` for anything that touches pairing or sync.
@@ -47,7 +47,7 @@ Get the diff with `git diff <range>`, and read the surrounding code, not only th
   - `ring-safety.md` covers commands.
   - `product.md` covers new defaults.
   - An ADR exists for structural changes.
-  - The AGENTS.md "Built so far" list is up to date.
+  - `docs/status.md` is up to date.
 - **Verification claims:** if the change claims to work on a device or in CI, is there evidence?
 
 ## Docs mode
