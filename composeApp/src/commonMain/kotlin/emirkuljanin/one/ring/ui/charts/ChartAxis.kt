@@ -13,11 +13,10 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import emirkuljanin.one.ring.ui.components.countLabel
 import kotlin.math.ceil
 import kotlin.math.floor
 
-/** A value axis that doesn't start at zero: for charts where position matters, not bar length. */
+/** A value axis with round gridlines, starting near the lowest value. Bar charts must include 0 in the values. */
 data class ValueAxis(val gridlines: List<Int>) {
     val min: Float get() = gridlines.first().toFloat()
     val max: Float get() = gridlines.last().toFloat()
@@ -101,7 +100,7 @@ internal fun DrawScope.plotArea(
 
 /** Width of the axis labels left of the plot. */
 internal fun Density.gutter(labels: ChartLabels, gridlines: List<Int>): Float =
-    (gridlines.maxOfOrNull { labels.measure(countLabel(it)).size.width } ?: 0) + 8.dp.toPx()
+    (gridlines.maxOfOrNull { labels.measure(groupedDigits(it)).size.width } ?: 0) + 8.dp.toPx()
 
 /** As wide as the slot allows with some room between the bars. */
 internal fun Density.barWidth(slot: Float): Float = (slot * BAR_SHARE).coerceAtMost(24.dp.toPx())
@@ -109,7 +108,7 @@ internal fun Density.barWidth(slot: Float): Float = (slot * BAR_SHARE).coerceAtM
 /** Horizontal lines with their values in the gutter. */
 internal fun DrawScope.drawGrid(gridlines: List<Int>, labels: ChartLabels, color: Color, plot: PlotArea) =
     gridlines.forEach { value ->
-        val label = labels.measure(countLabel(value))
+        val label = labels.measure(groupedDigits(value))
         val at = plot.y(value.toFloat())
         drawText(label, topLeft = Offset(0f, at - label.size.height / 2))
         drawLine(color, Offset(plot.left, at), Offset(size.width, at), 1.dp.toPx())

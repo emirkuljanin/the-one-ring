@@ -92,7 +92,7 @@ class TodayViewModelTest {
             assertIs<TodayUiState.Content>(vm.state.value).spo2,
         )
         assertEquals(
-            ActivityCard("Nothing yet: sync your ring", "—", "—"),
+            ActivityCard("Nothing yet: sync your ring", "—", "—", note = null),
             assertIs<TodayUiState.Content>(vm.state.value).activity,
         )
         assertEquals(0, repo.refreshCalls, "AppContainer does the first load, once")
@@ -231,7 +231,7 @@ class TodayViewModelTest {
             SummaryState.Ready(Summary(nights, null, activityDays = listOf(day)), fromDemo = false)
                 .toTodayUiState(FIXTURE_TODAY)
 
-        val card = ActivityCard("So far today", "12,300", "410 kcal")
+        val card = ActivityCard("So far today", "12,300", "410 kcal", "Estimated, with calories for a man of 75 kg")
         assertEquals(card, assertIs<TodayUiState.Content>(state(listOf(night(FIXTURE_TODAY)))).activity)
         assertEquals(TodayUiState.Empty(NO_NIGHTS_YET, card), state(emptyList()))
     }

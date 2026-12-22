@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
+import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
@@ -36,6 +37,15 @@ class TodayScreenTest {
         compose.onAllNodesWithText("Last night").assertCountEquals(3)
         compose.onNodeWithText("7 h 12 min").assertIsDisplayed()
         compose.onNodeWithText("Demo data").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+    }
+
+    @Test
+    fun activityShowsBeforeTheFirstNight() {
+        show(TodayPreviewData.activityBeforeTheFirstNight)
+        compose.onNodeWithText(NO_NIGHTS_YET).assertIsDisplayed()
+        compose.onNodeWithText("5,200").assertIsDisplayed()
+        compose.onNodeWithText("Estimated", substring = true).assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 

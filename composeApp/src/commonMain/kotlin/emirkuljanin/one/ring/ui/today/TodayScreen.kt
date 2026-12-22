@@ -112,18 +112,19 @@ private fun LastNight(card: LastNightCard) {
 }
 
 @Composable
-private fun Activity(card: ActivityCard) = ValuesCard("Activity", card.subtitle) {
+private fun Activity(card: ActivityCard) = ValuesCard("Activity", card.subtitle, card.note) {
     Metric("Steps", card.steps)
     Metric("Active", card.activeKcal)
 }
 
 @Composable
-private fun ValuesCard(title: String, subtitle: String, values: @Composable () -> Unit) {
+private fun ValuesCard(title: String, subtitle: String, note: String? = null, values: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp)) { values() }
+            note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

@@ -130,7 +130,7 @@ gitleaks git --staged                         # before every commit
 - **Key backup:** showing or copying the ring auth key once, so the owner can store it in a password manager.
 - **Data export:** writing `ring.db` to a user-chosen file with `backup_database`. It never includes the key.
 - **Auto Backup:** Android's cloud backup. Disabled (`allowBackup=false`).
-- **Day:** a wake date (`wake_ymd`).
+- **Day:** a wake date (`wake_ymd`), except for activity, which uses calendar days.
 - **Main sleep:** the longest sleep with 3 h or more in bed for that wake date.
 - **Demo mode:** synthetic data instead of the ring.
 

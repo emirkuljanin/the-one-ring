@@ -26,7 +26,7 @@ Field names below were checked against that rev. **When you use a field not list
   - `start_ds`/`end_ds`/`raw_*_ds` are **ring-clock deciseconds**, not wall time. Never show them.
   - Clock strings such as `start`, `end`, `date`, `ymd` and `*_hm` are preformatted for the `tz_offset_hours` the query was called with.
 - **Time zone:** pass `tzOffsetHours: Double` (fractional allowed) from `TimeZone.currentSystemDefault().offsetAt(clock.now())`. Inject the `Clock` and `TimeZone` into the repository so tests can fix them.
-- **A "day" is a wake date** (`wake_ymd`, `"YYYY-MM-DD"`). Several sleeps (naps) can share one wake date. The **main sleep** for a wake date is the longest one with `in_bed_h >= 3.0`, which is upstream's `MIN_BASELINE_SLEEP_DS` = 3 h. Day-level metrics come from the main sleep.
+- **A "day" is a wake date** (`wake_ymd`, `"YYYY-MM-DD"`). Several sleeps (naps) can share one wake date. The **main sleep** for a wake date is the longest one with `in_bed_h >= 3.0`, which is upstream's `MIN_BASELINE_SLEEP_DS` = 3 h. Day-level metrics come from the main sleep. **Exception:** activity (`activity_daily`, `activity_profile`) is keyed by calendar date.
 
 ## `summary_json(dbPath, tzOffsetHours)`: top-level keys
 

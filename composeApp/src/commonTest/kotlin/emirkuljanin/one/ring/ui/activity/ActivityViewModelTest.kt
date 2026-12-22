@@ -136,6 +136,14 @@ class ActivityViewModelTest {
     }
 
     @Test
+    fun aQuietDayLooksQuiet() {
+        fun axis(steps: Int) = content(listOf(ActivityPreviewData.day(0, steps))).trend.bars.max
+
+        assertEquals(1_000f, axis(0))
+        assertEquals(1_000f, axis(100))
+    }
+
+    @Test
     fun theHoursShowWhenMovementHappened() {
         val hours = assertNotNull(content(ActivityPreviewData.days()).day.byHour)
 

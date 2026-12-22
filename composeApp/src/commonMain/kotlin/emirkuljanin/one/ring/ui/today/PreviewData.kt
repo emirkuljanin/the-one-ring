@@ -1,9 +1,17 @@
 package emirkuljanin.one.ring.ui.today
 
+import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.components.UsualComparison
 
 /** Synthetic UiStates for previews and screenshot checks. Never real data. */
 internal object TodayPreviewData {
+    private val activity = ActivityCard(
+        subtitle = "So far today",
+        steps = "5,200",
+        activeKcal = "420 kcal",
+        note = "Estimated, with calories for a man of 75 kg",
+    )
+
     val loading: TodayUiState = TodayUiState.Loading
     val empty: TodayUiState = TodayUiState.Empty("Not paired yet: pair your ring on the Device tab")
     val error: TodayUiState = TodayUiState.Error("couldn't decode the summary")
@@ -20,6 +28,9 @@ internal object TodayPreviewData {
             hrv = UsualComparison("48 ms", "Same as usual"),
         ),
         Spo2Card(night = "Last night", average = UsualComparison("96 %", "−1 % vs usual")),
-        ActivityCard(subtitle = "So far today", steps = "5,200", activeKcal = "420 kcal"),
+        activity,
     )
+
+    /** Worn during the day, but no night yet. */
+    val activityBeforeTheFirstNight: TodayUiState = TodayUiState.Empty(NO_NIGHTS_YET, activity)
 }

@@ -21,6 +21,9 @@ private const val LABEL_HOURS = 6
 /** The hourly axis reaches at least this, so a quiet day looks quiet. */
 private const val MIN_AXIS_MET = 2f
 
+/** The same for the steps axis. */
+private const val MIN_AXIS_STEPS = 1_000
+
 /** The person is upstream's default: nothing in the app stores the user's own data yet (docs/data-model.md). */
 internal const val HOW_ESTIMATED =
     "Estimated from your movement. Calories assume a 30-year-old man of 75 kg, because the app doesn't know " +
@@ -72,7 +75,7 @@ private fun hourLabel(hour: Int) = "${hour.toString().padStart(2, '0')}:00"
 
 private fun stepsTrend(window: List<LocalDate>, steps: List<Int?>, selected: LocalDate): StepsTrend {
     val known = steps.filterNotNull()
-    val axis = ValueAxis.around(listOf(0f, (known.maxOrNull() ?: 0).toFloat()))
+    val axis = ValueAxis.around(listOf(0f, (known.maxOrNull() ?: 0).coerceAtLeast(MIN_AXIS_STEPS).toFloat()))
     val emptyNote = "No steps in the last $TREND_DAYS days".takeIf { known.isEmpty() }
     return StepsTrend(
         dates = window,

@@ -50,4 +50,6 @@ data class ActivityCard(
     val subtitle: String,
     val steps: String,
     val activeKcal: String,
+    /** That the numbers are estimates, and for whom. Null without data. */
+    val note: String?,
 )
