@@ -55,7 +55,7 @@ class DeviceViewModel(
         pairedRingStore.pairedRing,
         pairedRingStore.keyNeedsBackup,
     ) { ring, needsBackup ->
-        RingCard(ring?.let { redactSerial(it.serial) }, needsBackup)
+        RingCard(ring?.let { redactSerial(it.serial) }, needsBackup = needsBackup && ring != null)
     }
 
     val state: StateFlow<DeviceUiState> = combine(

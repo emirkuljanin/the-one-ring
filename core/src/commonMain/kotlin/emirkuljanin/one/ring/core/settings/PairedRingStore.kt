@@ -10,7 +10,6 @@ import emirkuljanin.one.ring.core.security.redactId
 import emirkuljanin.one.ring.core.security.redactSerial
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -29,19 +28,23 @@ data class PairedRing(
  * Who we're paired with, and the "Demo data" override (secrets-and-privacy skill → Storage).
  * It holds nothing secret: the key lives only in `KeyVault`.
  *
- * The flows never fail: settings that can't be read look untouched until they can. The suspend functions
- * throw a `RingError` instead.
+ * The flows never fail: settings that can't be read look empty until they can. The suspend functions throw
+ * a `RingError` instead.
  */
 interface PairedRingStore {
     /** The paired ring, or null before pairing. */
     val pairedRing: Flow<PairedRing?>
 
-    /** The Device screen's "Demo data" toggle, or null when the user hasn't touched it. */
+    /**
+     * The Device screen's "Demo data" toggle, or null when the user hasn't touched it. Off while the settings
+     * can't be read: made-up nights must never stand in for real ones.
+     */
     val demoOverride: Flow<Boolean?>
 
     /**
      * True from just before a key is installed until the user says it's saved elsewhere. Stored, so neither
      * a failed pairing nor a restart can lose the reminder.
+     * Also true while the settings can't be read, so a due backup is never skipped.
      */
     val keyNeedsBackup: Flow<Boolean>
 
@@ -60,11 +63,11 @@ interface PairedRingStore {
 /** [PairedRingStore] in a DataStore Preferences file. */
 @OptIn(ExperimentalTime::class)
 internal class DataStorePairedRingStore(private val store: DataStore<Preferences>) : PairedRingStore {
-    override val pairedRing: Flow<PairedRing?> = store.observe().map(::toRing)
+    override val pairedRing: Flow<PairedRing?> = store.observe(unreadable = null, ::toRing)
 
-    override val demoOverride: Flow<Boolean?> = store.observe().map { it[DEMO] }
+    override val demoOverride: Flow<Boolean?> = store.observe(unreadable = false) { it[DEMO] }
 
-    override val keyNeedsBackup: Flow<Boolean> = store.observe().map { it[NEEDS_BACKUP] == true }
+    override val keyNeedsBackup: Flow<Boolean> = store.observe(unreadable = true) { it[NEEDS_BACKUP] == true }
 
     override suspend fun current(): PairedRing? = settingsAccess { toRing(store.data.first()) }
 

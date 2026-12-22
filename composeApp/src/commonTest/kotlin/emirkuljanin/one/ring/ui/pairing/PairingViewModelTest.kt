@@ -161,6 +161,20 @@ class PairingViewModelTest {
         }
     }
 
+    /** One ring is the normal case: finding it again must not send the user to a backup that never was. */
+    @Test
+    fun theSameRingWithALostKeyIsNotSentToABackup() = runTest(dispatcher) {
+        repository.found = FindRingResult.Found(FakePairingRepository.RING, StoredKey.Unreadable)
+        val vm = viewModel()
+        PairingCheck.entries.forEach { vm.tick(it, true) }
+        vm.findRing()
+        advanceUntilIdle()
+
+        val message = assertIs<PairingUiState.Failed>(vm.state.value).message
+        assertFalse("backup" in message, message)
+        assertTrue("if you saved it" in message, message)
+    }
+
     @Test
     fun afterAnEarlierInstallFailedTheChecklistStartsUnticked() = runTest(dispatcher) {
         val failure = InstallKeyResult.Failed(RingError.Interrupted("link dropped"), ringMayHaveKey = true)

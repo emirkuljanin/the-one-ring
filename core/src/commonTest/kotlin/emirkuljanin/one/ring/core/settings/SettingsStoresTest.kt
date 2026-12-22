@@ -114,7 +114,7 @@ class SettingsStoresTest {
     }
 
     @Test
-    fun settingsThatCannotBeReadLookUntouchedUntilTheyCan() = runTest {
+    fun settingsThatCannotBeReadLookEmptyUntilTheyCan() = runTest {
         val disk = MemoryDataStore()
         val store = DataStorePairedRingStore(disk)
         store.save(ring, keyNeedsBackup = true)
@@ -124,7 +124,8 @@ class SettingsStoresTest {
         backgroundScope.launch { store.pairedRing.collect { seen += it } }
         runCurrent()
         assertEquals(listOf<PairedRing?>(null), seen)
-        assertFalse(store.keyNeedsBackup.first())
+        assertTrue(store.keyNeedsBackup.first(), "a due backup is never skipped")
+        assertEquals(false, store.demoOverride.first(), "never made-up nights instead of real ones")
 
         disk.broken = false
         advanceTimeBy(6.seconds)

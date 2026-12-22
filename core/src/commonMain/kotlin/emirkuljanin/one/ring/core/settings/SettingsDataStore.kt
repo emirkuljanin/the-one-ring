@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import okio.Path.Companion.toPath
 import kotlin.time.Duration.Companion.seconds
@@ -33,17 +34,18 @@ class SettingsStores(
 }
 
 /**
- * For what the app keeps observing. While the file can't be read, the settings count as untouched and the
- * read is tried again, so a disk problem never crashes a collector. One-off reads and writes use [settingsAccess].
+ * For what the app keeps observing. While the file can't be read this gives [unreadable] and tries again, so a
+ * disk problem never crashes a collector. One-off reads and writes use [settingsAccess].
  */
-internal fun DataStore<Preferences>.observe(): Flow<Preferences> = data.retryWhen { cause, _ ->
-    val unreadable = cause is Exception && cause !is CancellationException
-    if (unreadable) {
-        emit(emptyPreferences())
-        delay(READ_AGAIN_AFTER)
+internal fun <T> DataStore<Preferences>.observe(unreadable: T, read: (Preferences) -> T): Flow<T> =
+    data.map(read).retryWhen { cause, _ ->
+        val again = cause is Exception && cause !is CancellationException
+        if (again) {
+            emit(unreadable)
+            delay(READ_AGAIN_AFTER)
+        }
+        again
     }
-    unreadable
-}
 
 /** A one-off read or write. A disk problem becomes a [RingError], which every caller already handles. */
 @Suppress("TooGenericExceptionCaught") // the storage throws different IO exceptions on Android and iOS

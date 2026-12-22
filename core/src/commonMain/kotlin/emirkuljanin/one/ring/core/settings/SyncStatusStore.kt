@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -31,8 +30,8 @@ interface SyncStatusStore {
 /** [SyncStatusStore] in a DataStore Preferences file. */
 @OptIn(ExperimentalTime::class)
 internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences>) : SyncStatusStore {
-    override val last: Flow<SyncRecord?> = store.observe().map { prefs ->
-        val at = prefs[AT] ?: return@map null
+    override val last: Flow<SyncRecord?> = store.observe(unreadable = null) { prefs ->
+        val at = prefs[AT] ?: return@observe null
         SyncRecord(Instant.fromEpochSeconds(at), prefs[TRIGGER].orEmpty(), prefs[OUTCOME].orEmpty())
     }
 

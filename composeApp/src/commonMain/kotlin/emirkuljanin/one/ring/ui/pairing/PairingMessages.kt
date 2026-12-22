@@ -13,10 +13,11 @@ import emirkuljanin.one.ring.ui.key.STORAGE_SILENT
 // Fixed texts: messages from the core can contain the ring's full serial.
 
 private const val KEY_UNREADABLE =
-    "This phone has a key for this ring that it can't read. Import the key from your backup first."
+    "This phone has a key for this ring but can't read it, and won't replace it. Import the key if you saved it."
 
 private const val KEY_LOST =
-    "This phone can't read your ring's key any more, and it was never backed up. If you did save it, import it."
+    "This phone can't read your ring's key any more, and it was never backed up. If you did save it, import it. " +
+        "Without it, this phone can only pair another ring."
 
 private const val KEY_GONE =
     "This phone doesn't have your ring's key any more, and it was never backed up. If you did save it, import it."

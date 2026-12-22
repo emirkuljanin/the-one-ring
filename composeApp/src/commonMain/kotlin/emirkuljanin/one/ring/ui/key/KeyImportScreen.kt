@@ -72,8 +72,9 @@ fun KeyImportContent(
                 state.problem?.let { ProblemText(it) }
                 if (state.askReplace) {
                     ProblemText(
-                        "This phone already has a different key for this ring. Replacing deletes it for good. If you " +
-                            "don't have it saved elsewhere, back it up first: it may be the one your ring uses.",
+                        "This phone already has another key for this ring, or one it can't read. Replacing " +
+                            "deletes it for good. It may be the one your ring uses, so if it can still be " +
+                            "shown, back it up first.",
                     )
                     Button(onClick = { onImport(typedKey, true) }) { Text("Replace the key") }
                 } else {
