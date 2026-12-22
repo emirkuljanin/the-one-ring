@@ -19,6 +19,8 @@ data class Summary(
      * infers it from the data. `null` when upstream doesn't say.
      */
     val spo2MeasurementOn: Boolean? = null,
+    /** Oldest first. Days without data are missing. */
+    val activityDays: List<ActivityDay> = emptyList(),
 ) {
     /** One main sleep per wake date, oldest first (docs/scores.md → Main sleep). */
     val mainSleeps: List<Night> by lazy { selectMainSleeps(nights) }

@@ -23,7 +23,7 @@ This page holds every metric definition, trend method and score formula the app 
 | SpO2 (night) | main sleep `nights[].spo2_mean`; curve `series_t.spo2` | % | Null when measurement is off |
 | Skin temperature | main sleep `nights[].skin_temp` | °C | Trend uses the deviation from the baseline |
 | Breathing rate | main sleep `nights[].breath_rate` | /min | |
-| Steps, active kcal | `activity_daily[date]` | steps, kcal | Steps are rounded to 100 upstream |
+| Steps, active kcal | `activity_daily[date]` | steps, kcal | Estimated from movement, not counted. Steps are rounded to 100 upstream. A calendar day, not a wake date |
 | Battery | `device.battery_pct`, `battery_history` | % | Last reading logged by the ring |
 
 **Main sleep:** for each `wake_ymd`, the night with the longest `in_bed_h` among those with `in_bed_h >= 3.0`. Day-level metrics come from it.

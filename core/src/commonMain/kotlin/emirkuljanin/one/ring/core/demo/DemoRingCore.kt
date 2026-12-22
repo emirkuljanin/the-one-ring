@@ -35,8 +35,10 @@ class DemoRingCore(
 ) : RingCore {
     override suspend fun coreVersion(): String = real.coreVersion()
 
-    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
-        SyntheticSummary.json(today = clock.todayIn(timeZone), timeZone = timeZone)
+    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String {
+        val now = clock.now().toLocalDateTime(timeZone)
+        return SyntheticSummary.json(today = now.date, timeZone = timeZone, now = now.time)
+    }
 
     override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =
         SyntheticHeartRate.json(clock.now().toLocalDateTime(timeZone))

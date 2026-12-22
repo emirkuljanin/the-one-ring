@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.data.dto.NightDto
 import emirkuljanin.one.ring.core.data.dto.SummaryDto
+import emirkuljanin.one.ring.core.domain.model.ActivityDay
 import emirkuljanin.one.ring.core.domain.model.Hypnogram
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.SleepStage
@@ -9,6 +10,7 @@ import emirkuljanin.one.ring.core.domain.model.StageMinutes
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.model.TimedValue
 import kotlinx.datetime.LocalDate
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -19,7 +21,27 @@ internal fun SummaryDto.toDomain(): Summary = Summary(
     nights = nights.orEmpty().mapNotNull { it.toDomain() }.sortedBy { it.startUnixS ?: 0 },
     generatedAt = generatedAt?.let { Instant.fromEpochMilliseconds((it * MILLIS_PER_SECOND).toLong()) },
     spo2MeasurementOn = device?.measuring?.firstOrNull { it.feature == SPO2_FEATURE }?.on,
+    activityDays = activityDays(),
 )
+
+/** Days without a parseable date are dropped. */
+private fun SummaryDto.activityDays(): List<ActivityDay> = activityDaily.orEmpty().mapNotNull { (key, day) ->
+    val date = runCatching { LocalDate.parse(key) }.getOrNull() ?: return@mapNotNull null
+    ActivityDay(
+        date = date,
+        steps = day.steps?.roundToInt(),
+        activeKcal = day.activeKcal?.roundToInt(),
+        totalKcal = day.totalKcal?.roundToInt(),
+        distanceM = day.distanceM,
+        intensityByHour = byHour(activityProfile?.get(key).orEmpty()),
+    )
+}.sortedBy { it.date }
+
+private fun byHour(quarterHours: List<Double?>): List<Double> = if (quarterHours.size != QUARTERS_PER_DAY) {
+    emptyList()
+} else {
+    quarterHours.chunked(QUARTERS_PER_HOUR) { hour -> hour.sumOf { it ?: 0.0 } / QUARTERS_PER_HOUR }
+}
 
 private fun NightDto.toDomain(): Night? {
     val date = wakeYmd?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
@@ -63,3 +85,5 @@ private fun NightDto.stageShares(): Map<SleepStage, Double?> = mapOf(
 
 private const val MILLIS_PER_SECOND = 1000.0
 private const val SPO2_FEATURE = "spo2"
+private const val QUARTERS_PER_HOUR = 4
+private const val QUARTERS_PER_DAY = 96

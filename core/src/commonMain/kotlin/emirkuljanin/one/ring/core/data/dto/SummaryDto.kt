@@ -13,6 +13,10 @@ data class SummaryDto(
     @SerialName("generated_at") val generatedAt: Double? = null,
     val nights: List<NightDto>? = null,
     val device: DeviceDto? = null,
+    /** Keyed by local date. */
+    @SerialName("activity_daily") val activityDaily: Map<String, ActivityDayDto>? = null,
+    /** Keyed by local date: 96 quarter-hours each. */
+    @SerialName("activity_profile") val activityProfile: Map<String, List<Double?>>? = null,
 )
 
 /** One sleep period from `summary_json.nights[]`, naps included. */
@@ -55,4 +59,13 @@ data class DeviceDto(val measuring: List<MeasuringDto>? = null)
 data class MeasuringDto(
     val feature: String? = null,
     val on: Boolean? = null,
+)
+
+/** `activity_daily[date]`. */
+@Serializable
+data class ActivityDayDto(
+    val steps: Double? = null,
+    @SerialName("active_kcal") val activeKcal: Double? = null,
+    @SerialName("total_kcal") val totalKcal: Double? = null,
+    @SerialName("distance_m") val distanceM: Double? = null,
 )

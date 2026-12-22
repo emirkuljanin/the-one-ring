@@ -34,8 +34,9 @@ Field names below were checked against that rev. **When you use a field not list
 |---|---|---|
 | `nights` | array of Night (below), oldest → newest | Sleep, Heart, SpO2, Today |
 | `device` | Device object (below) | Device screen, battery |
-| `activity_daily` | object keyed by date → `{ steps, active_kcal, total_kcal, distance_m }` | Activity (steps are rounded to 100) |
-| `activity`, `activity_profile` | objects | Activity screen extras (inspect before use) |
+| `activity_daily` | object keyed by **calendar** date (local midnight to midnight, not a wake date) → `{ steps, active_kcal, total_kcal, distance_m }` | Activity, Today. **All estimates** from movement intensity (MET per minute): 105 steps a minute from 2.5 MET, 150 from 7 MET, rounded to 100; distance = steps × 0.762 m; active kcal = MET above rest × weight. `total_kcal` adds the resting calories of a whole day, also for today. Weight, age and sex come from a `profile.json` next to the database, which this app doesn't write yet, so upstream uses a 30-year-old man of 75 kg: say so next to the calories |
+| `activity_profile` | object keyed by calendar date → 96 numbers | Activity: average MET above rest per quarter-hour. **0 also means "no data"** (ring not worn, or later than now) |
+| `activity` | array of sessions | Always empty here: classifying them needs a model we don't ship |
 | `sleep_debt` | `{ need_h, valid_days, window_days, … }` | `need_h` = personal sleep need in hours, the default target for asleep-time sub-scores (docs/scores.md) |
 | `vitals` | `{ hrv: Trend, rhr: Trend, hr: { latest, date, hm, at_unix } }` | Latest HR. **`vitals.*.series` has no dates**, so build trends from `nights[]` instead |
 | `digest`, `symptoms`, `illness`, `cardio`, `fitness` | upstream interpretations | Diagnostics only, labelled "upstream reference" ([product.md](product.md#scores)) |
@@ -106,9 +107,10 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 
 | JSON | DTO | Domain model | Status |
 |---|---|---|---|
-| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`) | built (phase 2, step 1) |
+| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`) | built (phase 2, step 1) |
 | `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix` | `Night` (`hypnogram`, `stageMinutes`) | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
 | `nights[].series_t` | `NightSeriesDto`: `spo2` | `Night.spo2Curve` (`TimedValue`; `stretches()` splits it at gaps) | built |
 | `device`, `device.measuring[]` | `DeviceDto`: `measuring`; `MeasuringDto`: `feature`, `on` | `Summary.spo2MeasurementOn` | built (SpO2 only) |
+| `activity_daily[date]` | `ActivityDayDto`: `steps`, `active_kcal`, `total_kcal`, `distance_m` | `ActivityDay` (with `intensityByHour` from `activity_profile`: the average of four quarter-hours) | built |
 | `hourly_hr_json` | `HourlyHrDto`: `error`, `hours`; `HourDto`: `ymd`, `hour`, `low`, `high`, `median` | `HourHeartRate` | built |

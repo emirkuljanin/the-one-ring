@@ -9,6 +9,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonArray
@@ -27,8 +28,8 @@ import kotlin.time.ExperimentalTime
  * `:core-testing` re-exports it.
  *
  * It covers [nights] wake dates ending at [today]: one main sleep per night, a nap every 9th
- * day, two missing nights, and a 5-night stretch without SpO2 values. The same
- * [seed] and [today] always give the same JSON. No real person's data is involved.
+ * day, two missing nights, and a 5-night stretch without SpO2 values. Each day but the missing two
+ * has activity. The same [seed] and [today] always give the same JSON. No real person's data is involved.
  *
  * Extend it whenever a feature needs a field that isn't generated yet.
  */
@@ -36,11 +37,20 @@ import kotlin.time.ExperimentalTime
 object SyntheticSummary {
     private const val EPOCH_S = 30
     private const val SPO2_POINTS = 240
+    private const val QUARTERS_PER_DAY = 96
+    private const val QUARTER_S = 900
+    private const val DEMO_WEIGHT_KG = 75
+    private const val DEMO_RESTING_KCAL = 1750
 
-    fun json(today: LocalDate, timeZone: TimeZone, nights: Int = 60, seed: Int = 1): String =
-        build(today, timeZone, nights, seed).toString()
+    fun json(
+        today: LocalDate,
+        timeZone: TimeZone,
+        nights: Int = 60,
+        seed: Int = 1,
+        now: LocalTime = LocalTime(8, 30),
+    ): String = build(today, timeZone, nights, seed, now).toString()
 
-    fun build(today: LocalDate, timeZone: TimeZone, nights: Int = 60, seed: Int = 1): JsonObject {
+    fun build(today: LocalDate, timeZone: TimeZone, nights: Int, seed: Int, now: LocalTime): JsonObject {
         val random = Random(seed)
         val missing = setOf(17, 38)
         val spo2Off = 8..12
@@ -52,10 +62,17 @@ object SyntheticSummary {
                 if (daysAgo % 9 == 4) add(nap(wakeDate, timeZone, random))
             }
         }
-        val generatedAt = LocalDateTime(today, LocalTime(8, 30)).toInstant(timeZone).epochSeconds.toDouble()
+        val generatedAt = LocalDateTime(today, now).toInstant(timeZone).epochSeconds.toDouble()
         return buildJsonObject {
             put("generated_at", generatedAt)
             put("nights", nightsJson)
+            putActivity(
+                (nights - 1 downTo 0).filter {
+                    it !in missing
+                }.map { today.minus(DatePeriod(days = it)) },
+                today,
+                now,
+            )
             putJsonObject("sleep_debt") { put("need_h", 7.9) }
             putJsonObject("device") {
                 put("battery_pct", 63)
@@ -126,6 +143,51 @@ object SyntheticSummary {
             val dip = if (random.nextInt(25) == 0) random.nextInt(2, 5) else 0
             start + i * step to (usual + random.nextInt(-1, 2) - dip).coerceIn(85, 100)
         }
+    }
+
+    /** Upstream's `activity_daily` and `activity_profile`. [today] ends [now]. */
+    private fun JsonObjectBuilder.putActivity(days: List<LocalDate>, today: LocalDate, now: LocalTime) {
+        val intensity = days.associateWith { day ->
+            val passed = if (day == today) now.toSecondOfDay() / QUARTER_S else QUARTERS_PER_DAY
+            intensity(day).mapIndexed { i, met -> if (i < passed) met else 0.0 }
+        }
+        putJsonObject("activity_daily") {
+            intensity.forEach { (day, quarters) ->
+                val steps = quarters.sumOf { stepsPerMinute(it) * 15 } / 100 * 100
+                val activeKcal = (quarters.sum() * DEMO_WEIGHT_KG / 4).roundToInt()
+                putJsonObject(day.toString()) {
+                    put("steps", steps)
+                    put("active_kcal", activeKcal)
+                    put("total_kcal", DEMO_RESTING_KCAL + activeKcal)
+                    put("distance_m", steps * 0.762)
+                }
+            }
+        }
+        putJsonObject("activity_profile") {
+            intensity.forEach { (day, quarters) -> put(day.toString(), JsonArray(quarters.map { JsonPrimitive(it) })) }
+        }
+    }
+
+    /** MET above rest per quarter-hour: some walks every day, a run every third. It has its own random numbers. */
+    private fun intensity(day: LocalDate): List<Double> {
+        val random = Random(day.toEpochDays() + 1)
+        val walks = List(3 + random.nextInt(5)) { random.nextInt(30, 88) }
+        val run = if (day.day % 3 == 1) 72..73 else IntRange.EMPTY
+        return List(QUARTERS_PER_DAY) { i ->
+            when {
+                i in run -> 6.5
+                i in walks -> random.nextInt(160, 300) / 100.0
+                i in 28..91 -> random.nextInt(10, 50) / 100.0
+                else -> 0.0
+            }
+        }
+    }
+
+    /** Upstream's own rule: 150 a minute from 7 MET, 105 from 2.5 MET. */
+    private fun stepsPerMinute(aboveRest: Double): Int = when {
+        aboveRest >= 6.0 -> 150
+        aboveRest >= 1.5 -> 105
+        else -> 0
     }
 
     private fun nap(wakeDate: LocalDate, tz: TimeZone, random: Random): JsonObject {
