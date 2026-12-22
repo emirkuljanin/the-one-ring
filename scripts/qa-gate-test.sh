@@ -150,6 +150,31 @@ printf 'QA RESULT: PASS\n' > "$tmp/report.md"
 (cd "$tmp" && bash "$here/qa-gate.sh" record "$tmp/report.md" >/dev/null)
 expect 0 "$(hook "$(json 'git push')")" 'marked HEAD'
 
+echo "-- layer 1: a linked worktree is judged by its own commit and hooks"
+empty_commit() { git -C "$1" -c user.email=t@t -c user.name=t commit -q --allow-empty -m "$2"; }
+at() { perl -MJSON::PP -e 'print encode_json({cwd => $ARGV[0], tool_input => {command => $ARGV[1]}})' "$1" "$2"; }
+main="$(git -C "$tmp" rev-parse --show-toplevel)"   # a drive path on Windows, as Claude Code sends it
+wt="$main/wt"
+git -C "$tmp" worktree add -q -b side "$wt" || { echo "worktree add failed" >&2; exit 1; }
+stub_hooks "$wt" && mkdir -p "$wt/sub" && empty_commit "$wt" side
+expect 2 "$(hook "$(at "$wt" 'git push')")" 'worktree without a pass, main checkout has one'
+(cd "$wt" && bash "$here/qa-gate.sh" record "$tmp/report.md" >/dev/null)
+empty_commit "$tmp" newer
+expect 0 "$(hook "$(at "$wt" 'git push')")" 'worktree with a pass, main checkout has none'
+expect 0 "$(hook "$(at "$wt/sub" 'git push')")" 'subfolder of that worktree'
+expect 2 "$(hook "$(at "$main" 'git push')")" 'main checkout without a pass, worktree has one'
+expect 2 "$(hook "$(at "$off" 'git push')")" "another repo's folder falls back to the project"
+expect 2 "$(hook "$(at "$wt/gone" 'git push')")" 'missing folder falls back to the project'
+git -C "$tmp" config extensions.worktreeConfig true
+git -C "$wt" config --worktree core.hooksPath "$main/.githooks"
+expect 0 "$(hook "$(at "$wt" 'git push')")" "worktree on the main checkout's hooks, by full path"
+mv "$tmp/.githooks/pre-push" "$tmp/pre-push.bak"
+expect 2 "$(hook "$(at "$wt" 'git commit -F m.txt')")" 'the same, pre-push file missing there'
+mv "$tmp/pre-push.bak" "$tmp/.githooks/pre-push"
+stub_hooks "$off"
+git -C "$wt" config --worktree core.hooksPath "$(git -C "$off" rev-parse --show-toplevel)/.githooks"
+expect 2 "$(hook "$(at "$wt" 'git commit -F m.txt')")" "worktree, another repo's hooks"
+
 echo "-- layer 2: .githooks/pre-push"
 git -C "$tmp" -c user.email=t@t -c user.name=t commit -q --allow-empty -m next
 new="$(git -C "$tmp" rev-parse HEAD)"

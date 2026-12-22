@@ -10,6 +10,7 @@ Agent pushes are refused by two layers until the commit has a passing QA record:
 1. **A Claude Code hook** (`.claude/settings.json` → `scripts/qa-gate.sh hook`) stops push commands before they run.
    - It also blocks the common ways to switch off layer 2 or the pre-commit hook: `--no-verify` (and its abbreviations), `commit -n`, setting, unsetting or removing `core.hooksPath`, any mention of `CLAUDECODE` or `GIT_CONFIG_*`, `env -i`, and aliases for commit or push.
    - It also checks the real state. Any command that mentions "commit" or "push" is blocked unless the repo's `core.hooksPath` is `.githooks` and `.githooks/pre-commit` and `.githooks/pre-push` exist and are not empty. So in a clone where the owner hasn't enabled the hooks, agents can't commit at all.
+   - In a linked worktree (a session in `.claude/worktrees`), it checks that worktree's commit, QA pass and hooks, not the main checkout's. The hooks may also be the main checkout's `.githooks` by full path, which is how Claude Code sets up a worktree.
    - A block list can't be complete. The real-state check, layer 2 and the review agents are the backstop, and deliberately getting around the gate breaks a non-negotiable.
    - Every error path blocks.
    - `bash scripts/qa-gate-test.sh` is the regression table for both layers.

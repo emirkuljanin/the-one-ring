@@ -79,16 +79,33 @@ case "$cmd" in
         exit 2 ;;
     esac
     root="${CLAUDE_PROJECT_DIR:-$PWD}"
+    # A session can work in a linked worktree of this repo (.claude/worktrees), with its own HEAD and
+    # markers. The hook JSON says where the command runs; a folder of any other repo is ignored.
+    # Layer 2 still checks the commits really pushed, wherever the command goes from there.
+    common_dir() { git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null; }
+    real_dir() { (cd "$1" 2>/dev/null && pwd -P); }
+    cwd="$(perl -CO -MJSON::PP -0777 -ne 'my $c = decode_json($_)->{cwd}; print $c if defined $c' <<<"$input")"
+    if [[ -n "$cwd" ]] && at="$(common_dir "$cwd")" && [[ "$at" == "$(common_dir "$root")" ]]; then
+      root="$(git -C "$cwd" rev-parse --show-toplevel)"
+    fi
     # The real state, whatever the command looks like: commits and pushes need the repo's hooks
     # (gitleaks pre-commit, layer 2 pre-push) to be on, and their files to be there.
+    top="$(git -C "$root" rev-parse --show-toplevel 2>/dev/null || true)"
     hooks="$(git -C "$root" config --get core.hooksPath 2>/dev/null || true)"
-    if [[ "$hooks" != ".githooks" ]]; then
+    hooks_dir=""
+    if [[ "$hooks" == ".githooks" ]]; then
+      hooks_dir="$top/.githooks"
+    # Claude Code gives a worktree the full path of the main checkout's hooks: that's "on" too.
+    elif [[ -n "$hooks" ]] && main_hooks="$(real_dir "$(common_dir "$root")/../.githooks")" &&
+      [[ "$(real_dir "$hooks")" == "$main_hooks" ]]; then
+      hooks_dir="$main_hooks"
+    fi
+    if [[ -z "$hooks_dir" ]]; then
       echo "QA gate: the git hooks are off (core.hooksPath is '${hooks:-unset}', not .githooks)." >&2
       echo "Commits and pushes are blocked until the owner runs: git config core.hooksPath .githooks" >&2
       exit 2
     fi
-    top="$(git -C "$root" rev-parse --show-toplevel 2>/dev/null || true)"
-    if [[ -z "$top" || ! -s "$top/.githooks/pre-commit" || ! -s "$top/.githooks/pre-push" ]]; then
+    if [[ -z "$top" || ! -s "$hooks_dir/pre-commit" || ! -s "$hooks_dir/pre-push" ]]; then
       echo "QA gate: .githooks/pre-commit or .githooks/pre-push is missing or empty; command blocked." >&2
       exit 2
     fi
