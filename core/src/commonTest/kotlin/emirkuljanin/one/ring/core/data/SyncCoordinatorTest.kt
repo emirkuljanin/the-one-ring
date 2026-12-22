@@ -269,6 +269,9 @@ class SyncCoordinatorTest {
         assertTrue(timeout.retryable)
         assertEquals(RingError.Transport.Kind.Timeout, assertIs<RingError.Transport>(timeout.error).kind)
 
+        transport.connectError = TransportError.BluetoothNotReady() // passes by itself
+        assertTrue(assertIs<SyncOutcome.Failed>(sync.syncNow(SyncTrigger.Background)).retryable)
+
         transport.connectError = TransportError.BluetoothOff()
         assertFalse(assertIs<SyncOutcome.Failed>(sync.syncNow(SyncTrigger.Background)).retryable)
     }

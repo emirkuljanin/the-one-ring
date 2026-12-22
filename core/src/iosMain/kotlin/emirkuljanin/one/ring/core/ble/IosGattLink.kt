@@ -80,8 +80,12 @@ internal class IosGattLink private constructor(
             didUpdateValueForCharacteristic: CBCharacteristic,
             error: NSError?,
         ) {
-            // On an error the value is stale: never pass it on as a reply.
-            if (error == null) didUpdateValueForCharacteristic.value?.let { state.onFrame(it.toByteArray()) }
+            if (error == null) {
+                didUpdateValueForCharacteristic.value?.let { state.onFrame(it.toByteArray()) }
+            } else {
+                // A reply is lost, and its value is stale: end the link now, or Rust waits for a timeout.
+                state.onLost(CoreBluetoothErrors.error(TransportError.LINK, error.toStatus()))
+            }
         }
     }
 
@@ -98,11 +102,13 @@ internal class IosGattLink private constructor(
 
     fun onConnected() = state.onConnected()
 
-    fun onConnectFailed(error: NSError?) = end(CoreBluetoothErrors.error("connect", error.toLostStatus()))
+    fun onConnectFailed(error: NSError?) =
+        end(CoreBluetoothErrors.error(CoreBluetoothErrors.CONNECT, error.toLostStatus()))
 
     fun onDisconnected(error: NSError?) = end(CoreBluetoothErrors.error(TransportError.LINK, error.toLostStatus()))
 
-    fun onBluetoothOff() = end(TransportError.BluetoothOff())
+    /** Bluetooth went off or is resetting. */
+    fun onBluetoothLost(problem: TransportError) = end(problem)
 
     private fun end(error: TransportError) {
         state.onLost(error)
@@ -112,8 +118,13 @@ internal class IosGattLink private constructor(
     /** Connect, discover, then subscribe to the notify characteristics. */
     private suspend fun setUp(connectTimeout: Duration) {
         bluetooth.send {
-            peripheral.delegate = delegate
-            bluetooth.startConnecting(peripheral)
+            val problem = bluetooth.problem()
+            if (problem == null) {
+                peripheral.delegate = delegate
+                bluetooth.startConnecting(peripheral)
+            } else {
+                onBluetoothLost(problem)
+            }
         }
         state.awaitConnected(connectTimeout)
         run(GattOp.Discover) { peripheral.discoverServices(listOf(CBUUID.UUIDWithString(OuraGatt.SERVICE))) }
@@ -121,22 +132,28 @@ internal class IosGattLink private constructor(
             peripheral.services.orEmpty().filterIsInstance<CBService>().firstOrNull { it.UUID matches OuraGatt.SERVICE }
         } ?: throw TransportError.NotFound()
         run(GattOp.Discover) { peripheral.discoverCharacteristics(null, service) }
-        val found = bluetooth.onQueue { service.characteristics.orEmpty().filterIsInstance<CBCharacteristic>() }
-        writeCharacteristic = found.firstOrNull { it.UUID matches OuraGatt.WRITE }
-            ?: throw TransportError.Gatt("discover", GattOpQueue.NO_STATUS)
-        subscribe(found)
-    }
-
-    /** Subscribes to every notify characteristic the ring has. 0003, the main channel, is required. */
-    private suspend fun subscribe(found: List<CBCharacteristic>) {
-        val notify = OuraGatt.NOTIFY.mapNotNull { id -> found.firstOrNull { it.UUID matches id } }
-        if (!OuraGatt.hasMainChannel(notify.map { it.UUID.UUIDString })) {
-            throw TransportError.Gatt("discover", GattOpQueue.NO_STATUS)
-        }
-        for (characteristic in notify) {
+        val channels = bluetooth.onQueue { service.channels() }
+        writeCharacteristic = channels.write
+        for (characteristic in channels.notify) {
             // The first subscribe may wait while iOS shows its pairing dialog: give it time.
             run(GattOp.Subscribe, SUBSCRIBE_TIMEOUT) { peripheral.setNotifyValue(true, characteristic) }
         }
+    }
+
+    private class Channels(
+        val write: CBCharacteristic,
+        val notify: List<CBCharacteristic>,
+    )
+
+    /** The write channel and every notify channel the ring has. 0003, the main one, is required. */
+    private fun CBService.channels(): Channels {
+        val found = characteristics.orEmpty().filterIsInstance<CBCharacteristic>()
+        val write = found.firstOrNull { it.UUID matches OuraGatt.WRITE }
+        val notify = OuraGatt.NOTIFY.mapNotNull { id -> found.firstOrNull { it.UUID matches id } }
+        if (write == null || !OuraGatt.hasMainChannel(notify.map { it.UUID.UUIDString })) {
+            throw TransportError.Gatt("discover", GattOpQueue.NO_STATUS)
+        }
+        return Channels(write, notify)
     }
 
     /** One operation on the Bluetooth queue. CoreBluetooth never refuses a call: errors come in the callback. */
@@ -154,7 +171,7 @@ internal class IosGattLink private constructor(
 
         /** Opens and sets up a link. If set-up fails for any reason, the connection is cancelled first. */
         suspend fun open(bluetooth: IosBluetooth, peripheral: CBPeripheral, connectTimeout: Duration): IosGattLink {
-            val link = IosGattLink(bluetooth, peripheral)
+            val link = bluetooth.onQueue { IosGattLink(bluetooth, peripheral) }
             bluetooth.attach(link)
             var ready = false
             try {

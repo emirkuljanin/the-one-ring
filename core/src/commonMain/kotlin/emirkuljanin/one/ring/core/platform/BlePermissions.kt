@@ -20,6 +20,9 @@ sealed interface PermissionResult {
     data object LocationOff : PermissionResult
 
     data object BluetoothOff : PermissionResult
+
+    /** iOS only: Bluetooth is starting up or resetting, so a new try in a moment should work. */
+    data object BluetoothNotReady : PermissionResult
 }
 
 /**

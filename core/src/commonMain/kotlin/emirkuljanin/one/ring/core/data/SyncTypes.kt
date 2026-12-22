@@ -74,6 +74,7 @@ fun SyncOutcome.describe(): String = when (this) {
 }
 
 private val RETRYABLE_LINK_ERRORS = setOf(
+    RingError.Transport.Kind.BluetoothNotReady,
     RingError.Transport.Kind.NotFound,
     RingError.Transport.Kind.Timeout,
     RingError.Transport.Kind.Gatt,

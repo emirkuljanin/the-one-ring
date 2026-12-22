@@ -1,6 +1,5 @@
 package emirkuljanin.one.ring.core.platform
 
-import emirkuljanin.one.ring.core.ble.BluetoothState
 import emirkuljanin.one.ring.core.ble.IosBluetooth
 
 /**
@@ -13,10 +12,6 @@ import emirkuljanin.one.ring.core.ble.IosBluetooth
 class IosBlePermissions(private val bluetooth: IosBluetooth) : BlePermissions {
     override suspend fun ensureGranted(): PermissionResult {
         if (bluetooth.isDenied) return PermissionResult.Denied(permanently = true)
-        return when (bluetooth.settledState()) {
-            BluetoothState.On -> PermissionResult.Granted
-            BluetoothState.Unauthorized -> PermissionResult.Denied(permanently = true)
-            BluetoothState.Off, BluetoothState.Unknown -> PermissionResult.BluetoothOff
-        }
+        return bluetooth.settledState().toPermissionResult()
     }
 }

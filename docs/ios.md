@@ -3,7 +3,7 @@
 The iOS app is built on GitHub's macOS runners (`.github/workflows/ios.yml`, ADR 0006). Development happens on Windows. A Mac is optional: it's only useful for the Xcode debugger and live device logs.
 
 ## What CI produces (every push to `main`)
-- **Shared tests** on the iOS simulator (`:composeApp:iosSimulatorArm64Test`).
+- **Shared tests** on the iOS simulator (`:core:iosSimulatorArm64Test`, which includes `core/src/iosTest`, and `:composeApp:iosSimulatorArm64Test`).
 - **A simulator build** of the host app. CI generates the project from `iosApp/project.yml` with XcodeGen, then launches the app on a simulator and saves a screenshot. The job fails if the app crashes on launch.
 - **`TheOneRing-unsigned.ipa`**, an unsigned device build.
 
@@ -29,6 +29,7 @@ Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry 
   1. Put the ring on its charger next to the iPhone. A ring that's connected to the official Oura app doesn't show up in a scan: close that app if it's on this iPhone, or turn Bluetooth off on the other phone that runs it.
   2. Device → Diagnostics → "Test connection". Allow Bluetooth when iOS asks (it asks only once; later it's Settings → The One Ring).
   3. If iOS asks to **pair** with the ring, tap Cancel. "The link dropped" or "paired elsewhere" is the expected answer until pairing day.
+  4. "Connected to ring …" is also a normal answer if the official app paired the ring on **this** iPhone: iOS keeps the bond for the whole phone, so our app may be able to reuse it. The test only reads the serial, so nothing changes on the ring.
 - On a Mac (optional):
   ```
   brew install xcodegen

@@ -27,7 +27,7 @@ interface ConnectedRing : AutoCloseable {
                                                     // completes on disconnect, or fails with a TransportError
     suspend fun write(frame: ByteArray)             // write-with-response to 0002, serialized
 }
-sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, LocationOff, NotFound, BondRequired, Timeout(op), Gatt(op, status)
+sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, BluetoothNotReady, LocationOff, NotFound, BondRequired, Timeout(op), Gatt(op, status)
 ```
 - **Timeouts:** scan 20 s (gives `NotFound`), connect 15 s, each GATT operation 10 s, except a CCCD write 60 s (Android may show its pairing dialog meanwhile); both give `Timeout`. Reconnects use the 133/257 rule below.
 - Only `:core` sees `TransportError`; the UI sees `RingError`.
@@ -58,7 +58,7 @@ Accept a device that advertises the Oura **service UUID**, **or** whose name con
   - Always: `<uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>`.
 
   This mirrors open_health's manifest.
-- **Runtime:** through the **`BlePermissions` seam** (`suspend fun ensureGranted(): PermissionResult`, where `PermissionResult` is `Granted | Denied(permanently: Boolean) | LocationOff | BluetoothOff`), implemented in `:androidApp` with an `ActivityResultLauncher` registered in `MainActivity`. The API-level branch lives **only here**.
+- **Runtime:** through the **`BlePermissions` seam** (`suspend fun ensureGranted(): PermissionResult`, where `PermissionResult` is `Granted | Denied(permanently: Boolean) | LocationOff | BluetoothOff | BluetoothNotReady`), implemented in `:androidApp` with an `ActivityResultLauncher` registered in `MainActivity`. The API-level branch lives **only here**.
   - On 31+, request SCAN and CONNECT.
   - On 26–30, request FINE_LOCATION, and also check that Location services are on: on those versions scans return nothing when Location is off. In that case, return `PermissionResult.LocationOff`.
 - Shared UI shows the rationale text, and the ViewModel calls the seam. Without permission, the transport throws `TransportError.PermissionMissing`.
@@ -69,6 +69,7 @@ Accept a device that advertises the Oura **service UUID**, **or** whose name con
 - `GattOpQueue`: one operation at a time, on both platforms.
 - `RingLinkState`: connected, running operation, frames, and what a drop or a close does to them. The platform callbacks only report events to it.
 - `CoreBluetoothErrors`: iOS error codes → `TransportError`. It's in commonMain so Windows can test it.
+- `BluetoothState`: what iOS's Bluetooth states mean for the user (permission result, transport error). Same reason.
 
 Put new link logic here when it isn't tied to a platform API: it's then tested on the JVM and on Kotlin/Native.
 
@@ -83,11 +84,11 @@ Put new link logic here when it isn't tied to a platform API: it's then tested o
 
 ## iOS (CoreBluetooth), in `core/src/iosMain/.../ble/`
 - `IosBluetooth` owns the app's one `CBCentralManager`, shared by `IosRingTransport` and `IosBlePermissions`. **It's created on first use, never at launch**, because creating it shows iOS's permission dialog. Info.plist needs `NSBluetoothAlwaysUsageDescription` (`iosApp/project.yml`).
-- **Every CoreBluetooth call runs on its serial queue** (`send`, `onQueue`), and callbacks arrive there too. CoreBluetooth holds delegates weakly, so keep a strong reference.
+- **Every call on CoreBluetooth's objects runs on its serial queue**, reads included (`send`, `onQueue`), and callbacks arrive there too. CoreBluetooth holds delegates weakly, so keep a strong reference.
 - Delegate callbacks that differ only in their Objective-C selector need `@ObjCSignatureOverride`.
 - `IosGattLink`: connect → discover the service → discover characteristics → `setNotifyValue(true)` on each notify characteristic found (0003 required) → ready. Writes use `.withResponse`. No MTU step: iOS negotiates it.
 - **Permission:** iOS asks once, so any "no" is `Denied(permanently = true)`. The transport never triggers the dialog; it throws `PermissionMissing`.
-- **Errors:** `CBATTErrorDomain` and `CBErrorDomain` reuse the same numbers. ATT 5 and 15, and CB 14 and 15, mean `BondRequired`. Turning Bluetooth off ends links without a disconnect callback, so the state callback ends them.
+- **Errors:** `CBATTErrorDomain` and `CBErrorDomain` reuse the same numbers. ATT 5 and 15, and CB 14 and 15, mean `BondRequired`. CB 3, 6 and 7 mean the link dropped, even when a running operation reports them. A notification with an error ends the link. Turning Bluetooth off ends links without a disconnect callback, so the state callback ends them. Check `problem()` on the queue right before scanning or connecting: CoreBluetooth ignores the call while Bluetooth is off.
 - **Connecting never times out by itself**, so a failed attempt must cancel the connection. `Remembered` gets 35 s (scan + connect time), because iOS waits for the ring's next advertisement inside the connect.
 - Scan with duplicates on: the ring's name can arrive in a later report.
 - CoreBluetooth hides MACs. `peripheralId` is `CBPeripheral.identifier`, which is different on every iPhone.

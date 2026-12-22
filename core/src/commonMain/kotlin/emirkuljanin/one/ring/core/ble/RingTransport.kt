@@ -53,6 +53,9 @@ sealed class TransportError(message: String) : Exception(message) {
 
     class BluetoothOff : TransportError("Bluetooth is off")
 
+    /** iOS only: the phone's Bluetooth is starting up or resetting. */
+    class BluetoothNotReady : TransportError("Bluetooth isn't ready yet")
+
     class LocationOff : TransportError("Location is off (needed for BLE scans on Android 11 and older)")
 
     class NotFound : TransportError("ring not found")
@@ -81,6 +84,7 @@ fun TransportError.toRingError(): RingError {
     val kind = when (this) {
         is TransportError.PermissionMissing -> RingError.Transport.Kind.PermissionMissing
         is TransportError.BluetoothOff -> RingError.Transport.Kind.BluetoothOff
+        is TransportError.BluetoothNotReady -> RingError.Transport.Kind.BluetoothNotReady
         is TransportError.LocationOff -> RingError.Transport.Kind.LocationOff
         is TransportError.NotFound -> RingError.Transport.Kind.NotFound
         is TransportError.BondRequired -> RingError.Transport.Kind.BondRequired

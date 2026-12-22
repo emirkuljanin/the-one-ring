@@ -35,6 +35,16 @@ class CoreBluetoothErrorsTest {
     }
 
     @Test
+    fun aDropReportedByTheRunningOperationIsStillADrop() {
+        for (code in listOf(3L, 6L, 7L)) { // not connected, connection timeout, peripheral disconnected
+            assertIs<RingError.Interrupted>(error("CBErrorDomain", code, "subscribe").toRingError())
+        }
+        // A connection that never came up had no link to lose.
+        val connect = assertIs<TransportError.Gatt>(error("CBErrorDomain", 6, CoreBluetoothErrors.CONNECT))
+        assertEquals(CoreBluetoothErrors.CONNECT, connect.operation)
+    }
+
+    @Test
     fun anUnknownDomainStillGivesAnError() {
         assertEquals(GattOpQueue.NO_STATUS, assertIs<TransportError.Gatt>(error("NSPOSIXErrorDomain", 1)).status)
         assertEquals(GattOpQueue.NO_STATUS, assertIs<TransportError.Gatt>(error(null, 0)).status)

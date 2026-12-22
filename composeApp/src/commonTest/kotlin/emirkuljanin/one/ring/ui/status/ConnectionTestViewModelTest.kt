@@ -113,6 +113,9 @@ class ConnectionTestViewModelTest {
             "Bluetooth error (GATT error 8 during write): try again",
             transport(RingError.Transport.Kind.Gatt, "GATT error 8 during write").message,
         )
+        val notReady = "Bluetooth isn't ready: try again in a moment"
+        assertEquals(notReady, transport(RingError.Transport.Kind.BluetoothNotReady).message)
+        assertEquals(notReady, PermissionResult.BluetoothNotReady.toUiState().message)
         assertEquals(
             "The ring is busy with another task: try again in a moment",
             ConnectionTestResult.Busy.toUiState().message,

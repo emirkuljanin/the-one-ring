@@ -10,6 +10,7 @@ description: Test strategy for The One Ring, covering the test pyramid (Rust uni
 |---|---|---|---|
 | Rust unit | `rust/ring-bridge/src/*.rs` `#[cfg(test)]` | `cargo test` | Protocol handling with a scripted `BleWriter`, DB queries, keys |
 | Shared logic | `core`, `composeApp` `src/commonTest` | Host JVM (`testDebugUnitTest`), plus the iOS simulator in CI | Repositories, mappers, trends, scores and ViewModels, **with `:core-testing` fakes** |
+| iOS-only | `core/src/iosTest` | iOS simulator in CI only (`:core:iosSimulatorArm64Test`) | What works without Bluetooth: byte conversion, the permission checks |
 | Demo-mode UI | Emulator `Pixel_7_Pro_34` | Manual / Claude via adb | Screens render each state with synthetic data |
 | Instrumented | `androidApp/src/androidTest` (add when needed) | Emulator or phone | Real bindings load (`coreVersion()`), Keystore |
 | Hardware | Checklist below | Pixel 7 Pro + ring | BLE, pairing, sync |
@@ -64,7 +65,7 @@ Take screenshots with the Bash tool: `adb exec-out screencap -p > <scratchpad>/s
 
 ## CI (`.github/workflows`)
 - `android.yml` (ubuntu): `static` (fmt, clippy, cargo test, spotless, detekt, lint, architecture rules, gitleaks), `unit` (core tests) and `ui` (composeApp tests + screenshot verify) in parallel, then `build` (APK artifact) only if all three pass.
-- `ios.yml` (macos-latest): `test` (core + composeApp commonTest on the iOS simulator), then `build` (Xcode app, simulator screenshot, unsigned `.ipa`).
+- `ios.yml` (macos-latest): `test` (core + composeApp commonTest, plus core's iosTest, on the iOS simulator), then `build` (Xcode app, simulator screenshot, unsigned `.ipa`).
 - CI never needs secrets or real data.
 
 ## Hardware checklist (Pixel 7 Pro + ring)

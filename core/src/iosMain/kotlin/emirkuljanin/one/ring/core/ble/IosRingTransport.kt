@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.seconds
 class IosRingTransport(private val bluetooth: IosBluetooth) : RingTransport {
     override suspend fun connect(target: RingTarget): ConnectedRing {
         if (!bluetooth.isAuthorized) throw TransportError.PermissionMissing()
-        requireOn()
+        bluetooth.settledState().toTransportError()?.let { throw it }
         return when (target) {
             is RingTarget.Remembered ->
                 open(bluetooth.remembered(target.peripheralId), SCAN_TIMEOUT + CONNECT_TIMEOUT)
@@ -29,16 +29,6 @@ class IosRingTransport(private val bluetooth: IosBluetooth) : RingTransport {
 
     private suspend fun open(peripheral: CBPeripheral?, connectTimeout: Duration): ConnectedRing =
         IosGattLink.open(bluetooth, peripheral ?: throw TransportError.NotFound(), connectTimeout)
-
-    private suspend fun requireOn() {
-        val problem = when (bluetooth.settledState()) {
-            BluetoothState.On -> null
-            BluetoothState.Off -> TransportError.BluetoothOff()
-            BluetoothState.Unauthorized -> TransportError.PermissionMissing()
-            BluetoothState.Unknown -> TransportError.Timeout("bluetooth")
-        }
-        if (problem != null) throw problem
-    }
 
     private companion object {
         val SCAN_TIMEOUT = 20.seconds

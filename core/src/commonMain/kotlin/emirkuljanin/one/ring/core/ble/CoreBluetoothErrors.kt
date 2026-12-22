@@ -15,6 +15,9 @@ internal object CoreBluetoothErrors {
 
     private const val ATT_INSUFFICIENT_AUTHENTICATION = 5
     private const val ATT_INSUFFICIENT_ENCRYPTION = 15
+    private const val CB_NOT_CONNECTED = CB_ERROR_OFFSET + 3
+    private const val CB_CONNECTION_TIMEOUT = CB_ERROR_OFFSET + 6
+    private const val CB_PERIPHERAL_DISCONNECTED = CB_ERROR_OFFSET + 7
     private const val CB_PEER_REMOVED_PAIRING = CB_ERROR_OFFSET + 14
     private const val CB_ENCRYPTION_TIMED_OUT = CB_ERROR_OFFSET + 15
 
@@ -26,13 +29,25 @@ internal object CoreBluetoothErrors {
         CB_ENCRYPTION_TIMED_OUT,
     )
 
+    /** The link is gone, whichever callback says so first. */
+    private val LINK_LOST = setOf(CB_NOT_CONNECTED, CB_CONNECTION_TIMEOUT, CB_PERIPHERAL_DISCONNECTED)
+
+    /** The [error] operation for a connection that never came up, so there was no link to lose. */
+    const val CONNECT = "connect"
+
     fun status(domain: String?, code: Long): Int = when (domain) {
         ATT_DOMAIN -> code.toInt()
         CB_DOMAIN -> CB_ERROR_OFFSET + code.toInt()
         else -> GattOpQueue.NO_STATUS
     }
 
-    /** The error for a failed [operation], or for a lost link when it's [TransportError.LINK]. */
-    fun error(operation: String, status: Int): TransportError =
-        if (status in BOND_REQUIRED) TransportError.BondRequired() else TransportError.Gatt(operation, status)
+    /**
+     * The error for a failed [operation], or for a lost link when it's [TransportError.LINK]. iOS may
+     * report a drop through the running operation before its "disconnected" callback: same answer.
+     */
+    fun error(operation: String, status: Int): TransportError = when {
+        status in BOND_REQUIRED -> TransportError.BondRequired()
+        status in LINK_LOST && operation != CONNECT -> TransportError.Gatt(TransportError.LINK, status)
+        else -> TransportError.Gatt(operation, status)
+    }
 }

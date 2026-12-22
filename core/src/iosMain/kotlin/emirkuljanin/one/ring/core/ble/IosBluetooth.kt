@@ -15,6 +15,7 @@ import platform.CoreBluetooth.CBCentralManagerDelegateProtocol
 import platform.CoreBluetooth.CBCentralManagerOptionShowPowerAlertKey
 import platform.CoreBluetooth.CBCentralManagerScanOptionAllowDuplicatesKey
 import platform.CoreBluetooth.CBManager
+import platform.CoreBluetooth.CBManagerAuthorization
 import platform.CoreBluetooth.CBManagerAuthorizationAllowedAlways
 import platform.CoreBluetooth.CBManagerAuthorizationDenied
 import platform.CoreBluetooth.CBManagerAuthorizationRestricted
@@ -34,20 +35,21 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Bluetooth as iOS reports it. A device without Bluetooth (the simulator) counts as [Off]. */
-internal enum class BluetoothState { Unknown, On, Off, Unauthorized }
-
 /**
  * The app's one `CBCentralManager`, shared by [IosRingTransport] and `IosBlePermissions`.
  * - It's created on first use, never at launch: creating it is what shows iOS's permission dialog.
- * - Every CoreBluetooth call and callback runs on one serial queue, as CoreBluetooth requires.
+ * - Every call on CoreBluetooth's objects, and every callback, runs on one serial queue, as it requires.
  *   Coroutines go through [send] and [onQueue].
  * - CoreBluetooth holds its delegates weakly, so this object and the link keep them alive.
+ *
+ * [authorization] is a parameter so tests decide the permission, not the simulator.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-class IosBluetooth {
+class IosBluetooth internal constructor(private val authorization: () -> CBManagerAuthorization) {
+    constructor() : this({ CBManager.authorization })
+
     private val queue = dispatch_queue_create("emirkuljanin.one.ring.ble", null)
-    private val states = MutableStateFlow(BluetoothState.Unknown)
+    private val states = MutableStateFlow(BluetoothState.NotReady)
 
     @Volatile private var scan: CompletableDeferred<CBPeripheral>? = null
 
@@ -59,17 +61,12 @@ class IosBluetooth {
      */
     private val delegate = object : NSObject(), CBCentralManagerDelegateProtocol {
         override fun centralManagerDidUpdateState(central: CBCentralManager) {
-            val state = when (central.state) {
-                CBManagerStatePoweredOn -> BluetoothState.On
-                CBManagerStateUnauthorized -> BluetoothState.Unauthorized
-                CBManagerStateUnknown, CBManagerStateResetting -> BluetoothState.Unknown
-                else -> BluetoothState.Off
-            }
+            val state = central.bluetoothState()
             states.value = state
-            if (state != BluetoothState.On) {
+            state.toTransportError()?.let { problem ->
                 // iOS drops every link and scan without further callbacks.
-                scan?.completeExceptionally(TransportError.BluetoothOff())
-                link?.onBluetoothOff()
+                scan?.completeExceptionally(problem)
+                link?.onBluetoothLost(problem)
             }
         }
 
@@ -109,11 +106,11 @@ class IosBluetooth {
         CBCentralManager(delegate, queue, mapOf<Any?, Any>(CBCentralManagerOptionShowPowerAlertKey to false))
     }
 
-    internal val isAuthorized: Boolean get() = CBManager.authorization == CBManagerAuthorizationAllowedAlways
+    internal val isAuthorized: Boolean get() = authorization() == CBManagerAuthorizationAllowedAlways
 
     /** iOS asks only once, so after a "no" only the Settings app can change it. */
     internal val isDenied: Boolean
-        get() = CBManager.authorization.let {
+        get() = authorization().let {
             it == CBManagerAuthorizationDenied || it == CBManagerAuthorizationRestricted
         }
 
@@ -122,15 +119,15 @@ class IosBluetooth {
 
     /**
      * The first settled state. If the app was never allowed or refused, this shows iOS's
-     * permission dialog and waits for the answer; otherwise it's [BluetoothState.Unknown] when
+     * permission dialog and waits for the answer; otherwise it's [BluetoothState.NotReady] when
      * iOS doesn't answer in time.
      */
     internal suspend fun settledState(): BluetoothState {
         onQueue { manager.state } // creates the manager; its state arrives through the delegate
         val mayBeAsking = !isAuthorized && !isDenied
-        if (mayBeAsking) return states.first { it != BluetoothState.Unknown }
-        return withTimeoutOrNull(STATE_TIMEOUT) { states.first { it != BluetoothState.Unknown } }
-            ?: BluetoothState.Unknown
+        if (mayBeAsking) return states.first { it != BluetoothState.NotReady }
+        return withTimeoutOrNull(STATE_TIMEOUT) { states.first { it != BluetoothState.NotReady } }
+            ?: BluetoothState.NotReady
     }
 
     /** The first ring the scan sees, or null after [timeout]. */
@@ -140,7 +137,14 @@ class IosBluetooth {
         return try {
             // Duplicates on: the ring's name can arrive in a later report than its first one.
             val options = mapOf<Any?, Any>(CBCentralManagerScanOptionAllowDuplicatesKey to true)
-            send { manager.scanForPeripheralsWithServices(null, options) }
+            send {
+                val problem = problem()
+                if (problem == null) {
+                    manager.scanForPeripheralsWithServices(null, options)
+                } else {
+                    found.completeExceptionally(problem)
+                }
+            }
             withTimeoutOrNull(timeout) { found.await() }
         } finally {
             scan = null
@@ -152,6 +156,7 @@ class IosBluetooth {
     internal suspend fun remembered(peripheralId: String): CBPeripheral? {
         if (!UUID_FORMAT.matches(peripheralId)) return null
         return onQueue {
+            problem()?.let { throw it }
             manager.retrievePeripheralsWithIdentifiers(listOf(NSUUID(peripheralId))).firstOrNull() as? CBPeripheral
         }
     }
@@ -164,6 +169,12 @@ class IosBluetooth {
         link?.let { previous -> withTimeoutOrNull(DISCONNECT_GRACE) { previous.gone.await() } }
         link = next
     }
+
+    /**
+     * Why CoreBluetooth would ignore a call right now, or null. Call it on the queue, right before
+     * scanning or connecting: if Bluetooth went off since [settledState], no callback would follow.
+     */
+    internal fun problem(): TransportError? = manager.bluetoothState().toTransportError()
 
     internal fun startConnecting(peripheral: CBPeripheral) = manager.connectPeripheral(peripheral, null)
 
@@ -182,4 +193,11 @@ class IosBluetooth {
         val DISCONNECT_GRACE = 2.seconds
         val UUID_FORMAT = Regex("[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}")
     }
+}
+
+private fun CBCentralManager.bluetoothState(): BluetoothState = when (state) {
+    CBManagerStatePoweredOn -> BluetoothState.On
+    CBManagerStateUnauthorized -> BluetoothState.Unauthorized
+    CBManagerStateUnknown, CBManagerStateResetting -> BluetoothState.NotReady
+    else -> BluetoothState.Off
 }

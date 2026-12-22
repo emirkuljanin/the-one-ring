@@ -44,7 +44,16 @@ sealed class RingError(message: String) : Exception(message) {
         val kind: Kind,
         message: String,
     ) : RingError(message) {
-        enum class Kind { PermissionMissing, BluetoothOff, LocationOff, NotFound, BondRequired, Timeout, Gatt }
+        enum class Kind {
+            PermissionMissing,
+            BluetoothOff,
+            BluetoothNotReady,
+            LocationOff,
+            NotFound,
+            BondRequired,
+            Timeout,
+            Gatt,
+        }
     }
 
     /**
