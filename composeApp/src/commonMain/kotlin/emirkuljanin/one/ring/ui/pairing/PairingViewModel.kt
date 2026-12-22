@@ -47,7 +47,8 @@ class PairingViewModel(
     private var offer: KeyOffer? = null
 
     init {
-        addCloseable { offer?.let(ticket::withdraw) }
+        // The factory, not a bare lambda: only the JVM's AutoCloseable converts from one, so iOS wouldn't compile.
+        addCloseable(AutoCloseable { offer?.let(ticket::withdraw) })
         viewModelScope.launch {
             if (repository.installation.value == null) _state.value = firstState()
             // An install outlives this screen: one that was started earlier shows its progress and result here.
