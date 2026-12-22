@@ -32,8 +32,8 @@ class TodayScreenTest {
     @Test
     fun contentShowsTheLastNightCard() {
         show(TodayPreviewData.content)
-        // The sleep card and the heart card both name the night.
-        compose.onAllNodesWithText("Last night").assertCountEquals(2)
+        // Every card names its night.
+        compose.onAllNodesWithText("Last night").assertCountEquals(3)
         compose.onNodeWithText("7 h 12 min").assertIsDisplayed()
         compose.onNodeWithText("Demo data").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)

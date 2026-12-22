@@ -1,8 +1,7 @@
 package emirkuljanin.one.ring.ui.heart
 
-import emirkuljanin.one.ring.ui.charts.LineModel
 import emirkuljanin.one.ring.ui.charts.RangeBarsModel
-import emirkuljanin.one.ring.ui.components.UsualComparison
+import emirkuljanin.one.ring.ui.components.MetricTrend
 
 /** What the Heart screen renders. All values are UI-ready strings (compose-ui skill). */
 sealed interface HeartUiState {
@@ -17,15 +16,6 @@ sealed interface HeartUiState {
         val today: TodayByHour,
     ) : HeartUiState
 }
-
-/** The newest night's value and the 30 nights up to today. */
-data class MetricTrend(
-    val latest: UsualComparison,
-    /** `null` when none of these nights has a value: [note] says so. */
-    val chart: LineModel?,
-    val hasBand: Boolean,
-    val note: String?,
-)
 
 /** Today's heart rate by the hour, or a [note] that says why there's no chart. */
 data class TodayByHour(

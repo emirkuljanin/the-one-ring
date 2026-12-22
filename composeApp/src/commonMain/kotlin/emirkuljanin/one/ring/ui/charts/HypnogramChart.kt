@@ -25,12 +25,6 @@ data class HypnogramSegment(
     val to: Float,
 )
 
-/** A label under the time axis, at a fraction (0–1) of the chart's width. */
-data class AxisTick(
-    val label: String,
-    val at: Float,
-)
-
 data class HypnogramModel(
     val segments: List<HypnogramSegment>,
     val ticks: List<AxisTick>,
@@ -46,14 +40,13 @@ private val rows = listOf(SleepStage.Awake, SleepStage.Rem, SleepStage.Light, Sl
 fun HypnogramChart(model: HypnogramModel, modifier: Modifier = Modifier) {
     val stageColors = LocalStageColors.current
     val lineColor = MaterialTheme.colorScheme.outlineVariant
-    val textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)
+    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle())
     val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
 
     Canvas(
         modifier.fillMaxWidth().height(150.dp * textScale).semantics { contentDescription = model.description },
     ) {
-        val names = rows.map { measurer.measure(it.label, textStyle) }
+        val names = rows.map { labels.measure(it.label) }
         val left = names.maxOf { it.size.width } + 8.dp.toPx()
         val axisHeight = names.first().size.height + 6.dp.toPx()
         val rowHeight = (size.height - axisHeight) / rows.size
@@ -87,15 +80,7 @@ fun HypnogramChart(model: HypnogramModel, modifier: Modifier = Modifier) {
                 cornerRadius = CornerRadius(minOf(2.dp.toPx(), width / 2)),
             )
         }
-        var freeFrom = left
-        model.ticks.forEach { tick ->
-            val label = measurer.measure(tick.label, textStyle)
-            val start = x(tick.at) - label.size.width / 2
-            if (start >= freeFrom && start + label.size.width <= size.width) {
-                drawText(label, topLeft = Offset(start, size.height - label.size.height))
-                freeFrom = start + label.size.width + 8.dp.toPx()
-            }
-        }
+        drawTimeTicks(model.ticks, labels, left)
     }
 }
 

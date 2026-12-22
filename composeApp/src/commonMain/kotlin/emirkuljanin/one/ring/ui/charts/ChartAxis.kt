@@ -116,3 +116,22 @@ internal fun DrawScope.drawXLabel(label: TextLayoutResult, centre: Float) {
     val x = (centre - label.size.width / 2).coerceAtMost(size.width - label.size.width)
     drawText(label, topLeft = Offset(x, size.height - label.size.height))
 }
+
+/** A label under a time axis, at a fraction (0–1) of the plot's width. */
+data class AxisTick(
+    val label: String,
+    val at: Float,
+)
+
+/** The labels that fit, from left to right. */
+internal fun DrawScope.drawTimeTicks(ticks: List<AxisTick>, labels: ChartLabels, left: Float) {
+    var freeFrom = left
+    ticks.forEach { tick ->
+        val label = labels.measure(tick.label)
+        val start = left + tick.at * (size.width - left) - label.size.width / 2
+        if (start >= freeFrom && start + label.size.width <= size.width) {
+            drawText(label, topLeft = Offset(start, size.height - label.size.height))
+            freeFrom = start + label.size.width + 8.dp.toPx()
+        }
+    }
+}

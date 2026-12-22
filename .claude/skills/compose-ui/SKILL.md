@@ -43,7 +43,7 @@ Read the `dataviz` skill before choosing colours or building stat tiles. Apply i
   **Stage colour tokens** (define once in `Theme.kt`): Deep = the darkest step of one blue ordinal ramp, then Light and REM as lighter steps, with Awake as a neutral gray. The light theme uses ramp steps 600/450/300 and the dark theme 300/450/600. This is pre-approved, so it doesn't need the dataviz validator.
 - **`LineWithBand`:** a nightly series with gaps over the band of usual values (± MAD, `docs/scores.md`). It's used for RHR, HRV, SpO2 and temperature trends.
 - **`Bars`:** daily bars, optionally stacked (asleep time by stage, steps).
-- **`OvernightCurve`:** `series_t` points on a true time axis (SpO2 and HR overnight).
+- **`OvernightCurveChart`:** `series_t` points on a true time axis (SpO2 and HR overnight).
 
 Charts take plain models (`List<ChartPoint?>`, ranges, labels), never DTOs. Label the axes with units, and add a `semantics { contentDescription = "<one-sentence summary>" }`.
 

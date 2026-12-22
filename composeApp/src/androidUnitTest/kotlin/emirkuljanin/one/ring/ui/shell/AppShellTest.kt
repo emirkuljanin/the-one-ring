@@ -128,10 +128,17 @@ class AppShellTest {
     }
 
     @Test
+    fun theSpo2TabShowsTheCurve() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.onNode(hasText("SpO2") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("SpO2 from", substring = true), timeoutMillis = 10_000)
+        compose.onNodeWithText("Demo data").assertIsDisplayed()
+    }
+
+    @Test
     fun comingSoonTabsSayWhatsComing() {
         compose.setContent { App(UiTestSupport.demoContainer()) }
         val tabs = mapOf(
-            "SpO2" to "Overnight curve and a 30-night trend",
             "Activity" to "Steps and calories",
         )
         for ((tab, whatsComing) in tabs) {

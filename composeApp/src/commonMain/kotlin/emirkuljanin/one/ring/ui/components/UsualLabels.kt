@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.ui.components
 
 import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.trends.MIN_NIGHTS
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import emirkuljanin.one.ring.core.domain.trends.TrendPoint
@@ -20,6 +21,7 @@ internal val NightMetric.unit: String
     get() = when (this) {
         NightMetric.RestingHr -> "bpm"
         NightMetric.Hrv -> "ms"
+        NightMetric.Spo2 -> "%"
     }
 
 internal fun NightMetric.label(value: Double?): String = value?.let { "${it.roundToInt()} $unit" } ?: DASH
@@ -39,4 +41,11 @@ internal fun TrendPoint.compare(metric: NightMetric): UsualComparison {
         else -> "${if (difference > 0) "+" else "−"}$size ${metric.unit} vs usual"
     }
     return UsualComparison(metric.label(value), comparison)
+}
+
+/** The newest night's SpO2. Without a value it says whether the ring measures SpO2 at all. */
+internal fun Summary.spo2Comparison(): UsualComparison {
+    val comparison = newestPoint(mainSleeps, NightMetric.Spo2).compare(NightMetric.Spo2)
+    val isOff = mainSleeps.last().spo2Percent == null && spo2MeasurementOn == false
+    return if (isOff) comparison.copy(comparison = "Measurement is off") else comparison
 }

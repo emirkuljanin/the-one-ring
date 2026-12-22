@@ -34,6 +34,8 @@ import emirkuljanin.one.ring.ui.pairing.PairingScreen
 import emirkuljanin.one.ring.ui.pairing.PairingViewModel
 import emirkuljanin.one.ring.ui.sleep.SleepScreen
 import emirkuljanin.one.ring.ui.sleep.SleepViewModel
+import emirkuljanin.one.ring.ui.spo2.Spo2Screen
+import emirkuljanin.one.ring.ui.spo2.Spo2ViewModel
 import emirkuljanin.one.ring.ui.status.ConnectionTestViewModel
 import emirkuljanin.one.ring.ui.status.CoreStatusScreen
 import emirkuljanin.one.ring.ui.status.CoreStatusViewModel
@@ -149,7 +151,15 @@ fun AppShell(container: AppContainer) {
                     isDemo = demoMode == true,
                 )
             }
-            composable<Spo2Route> { ComingSoonScreen("SpO2", "Overnight curve and a 30-night trend") }
+            composable<Spo2Route> {
+                val demoMode by container.demoMode.collectAsStateWithLifecycle()
+                Spo2Screen(
+                    viewModel {
+                        Spo2ViewModel(container.summaryRepository, container.timeZone, today = container::today)
+                    },
+                    isDemo = demoMode == true,
+                )
+            }
             composable<ActivityRoute> { ComingSoonScreen("Activity", "Steps and calories") }
             composable<DeviceRoute> {
                 DeviceScreen(

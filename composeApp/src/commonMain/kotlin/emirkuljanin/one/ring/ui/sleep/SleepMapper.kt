@@ -6,7 +6,6 @@ import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.core.domain.model.StageMinutes
 import emirkuljanin.one.ring.core.domain.trends.NightSlot
 import emirkuljanin.one.ring.core.domain.trends.nightWindow
-import emirkuljanin.one.ring.ui.charts.AxisTick
 import emirkuljanin.one.ring.ui.charts.Bar
 import emirkuljanin.one.ring.ui.charts.BarsModel
 import emirkuljanin.one.ring.ui.charts.HypnogramModel
@@ -14,15 +13,14 @@ import emirkuljanin.one.ring.ui.charts.HypnogramSegment
 import emirkuljanin.one.ring.ui.charts.label
 import emirkuljanin.one.ring.ui.components.DASH
 import emirkuljanin.one.ring.ui.components.clockLabel
+import emirkuljanin.one.ring.ui.components.fractionOf
+import emirkuljanin.one.ring.ui.components.hourTicks
 import emirkuljanin.one.ring.ui.components.minutesLabel
 import emirkuljanin.one.ring.ui.components.nightTitle
 import emirkuljanin.one.ring.ui.components.percentLabel
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.math.ceil
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 /** The stages that count as sleep, in the order they stack from the bottom. */
 internal val asleepStages = listOf(SleepStage.Deep, SleepStage.Light, SleepStage.Rem)
@@ -30,9 +28,7 @@ internal val asleepStages = listOf(SleepStage.Deep, SleepStage.Light, SleepStage
 private const val PICKER_NIGHTS = 60
 private const val TREND_NIGHTS = 14
 private const val NO_RECENT_STAGES = "No nights with sleep stages in the last $TREND_NIGHTS"
-private const val SECONDS_PER_HOUR = 3600L
 private const val MINUTES_PER_HOUR = 60f
-private const val TICK_EVERY_HOURS = 2
 private const val GRID_EVERY_HOURS = 4
 private const val MIN_AXIS_HOURS = 8f
 
@@ -85,17 +81,6 @@ private fun Hypnogram.toModel(minutes: StageMinutes?, timeZone: TimeZone): Hypno
     )
 }
 
-/** Every second full hour on the wall clock, also in time zones that are off by half an hour. */
-@OptIn(ExperimentalTime::class)
-private fun hourTicks(start: Long, end: Long, timeZone: TimeZone): List<AxisTick> {
-    fun local(unixS: Long) = Instant.fromEpochSeconds(unixS).toLocalDateTime(timeZone)
-    val intoHour = local(start).let { it.minute * MINUTES_PER_HOUR.toLong() + it.second }
-    val firstFullHour = start + (SECONDS_PER_HOUR - intoHour) % SECONDS_PER_HOUR
-    return (firstFullHour..end step SECONDS_PER_HOUR)
-        .filter { local(it).hour % TICK_EVERY_HOURS == 0 }
-        .map { AxisTick(clockLabel(it, timeZone), (it - start).fractionOf(end - start)) }
-}
-
 private fun sleepTrend(window: List<NightSlot>, selected: LocalDate): SleepTrend {
     val stages = window.map { it.night?.stageMinutes }
     val longestHours = (stages.maxOfOrNull { it?.asleep ?: 0.0 } ?: 0.0).toFloat() / MINUTES_PER_HOUR
@@ -130,5 +115,3 @@ private fun trendDescription(nights: List<StageMinutes>): String {
     )
     return "Time asleep in the last $TREND_NIGHTS nights: " + parts.joinToString(", and ")
 }
-
-private fun Long.fractionOf(whole: Long): Float = (toDouble() / whole).toFloat()

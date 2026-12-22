@@ -77,10 +77,13 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
 
             is TodayUiState.Content -> {
                 LastNight(state.lastNight)
-                HeartVsUsual(state.heart)
+                CompareCard("Heart vs usual", state.heart.night) {
+                    Compared("Resting HR", state.heart.restingHr)
+                    Compared("HRV", state.heart.hrv)
+                }
+                CompareCard("SpO2", state.spo2.night) { Compared("Average", state.spo2.average) }
             }
         }
-        ComingSoonCard("SpO2", "last night's average")
         ComingSoonCard("Activity", "today's steps and active calories")
         ComingSoonCard("Recharge", "your recovery score")
     }
@@ -106,15 +109,12 @@ private fun LastNight(card: LastNightCard) {
 }
 
 @Composable
-private fun HeartVsUsual(card: HeartCard) {
+private fun CompareCard(title: String, night: String, values: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Heart vs usual", style = MaterialTheme.typography.titleMedium)
-            Text(card.night, style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Compared("Resting HR", card.restingHr)
-                Compared("HRV", card.hrv)
-            }
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(night, style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp)) { values() }
         }
     }
 }

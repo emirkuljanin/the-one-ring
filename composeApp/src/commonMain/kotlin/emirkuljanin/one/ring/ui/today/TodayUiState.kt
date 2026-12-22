@@ -10,6 +10,7 @@ sealed interface TodayUiState {
     data class Content(
         val lastNight: LastNightCard,
         val heart: HeartCard,
+        val spo2: Spo2Card,
     ) : TodayUiState
 }
 
@@ -28,4 +29,11 @@ data class HeartCard(
     val night: String,
     val restingHr: UsualComparison,
     val hrv: UsualComparison,
+)
+
+/** The newest night's average SpO2. */
+data class Spo2Card(
+    /** Which night this is, worded like [LastNightCard.title]. */
+    val night: String,
+    val average: UsualComparison,
 )

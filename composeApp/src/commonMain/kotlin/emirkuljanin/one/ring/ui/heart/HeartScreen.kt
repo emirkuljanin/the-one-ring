@@ -1,15 +1,10 @@
 package emirkuljanin.one.ring.ui.heart
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -21,14 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import emirkuljanin.one.ring.ui.charts.BAND_ALPHA
-import emirkuljanin.one.ring.ui.charts.LineWithBandChart
 import emirkuljanin.one.ring.ui.charts.RangeBarsChart
 import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.ChartTitle
-import emirkuljanin.one.ring.ui.components.LegendItem
+import emirkuljanin.one.ring.ui.components.MetricTrend
 import emirkuljanin.one.ring.ui.components.ScreenTitle
-import emirkuljanin.one.ring.ui.theme.SeriesColor
+import emirkuljanin.one.ring.ui.components.TrendChart
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
 @Composable
@@ -71,19 +64,8 @@ private fun MetricCard(title: String, subtitle: String, night: String, trend: Me
         Text(trend.latest.value, style = MaterialTheme.typography.displaySmall)
         Text("$night · ${trend.latest.comparison}", style = MaterialTheme.typography.bodyMedium)
     }
-    trend.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-    trend.chart?.let {
-        LineWithBandChart(it)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            LegendItem("Each night") { Mark(alpha = 1f) }
-            if (trend.hasBand) LegendItem("Your usual range") { Mark(BAND_ALPHA) }
-        }
-    }
+    TrendChart(trend)
 }
-
-@Composable
-private fun Mark(alpha: Float) =
-    Box(Modifier.size(12.dp).background(SeriesColor.copy(alpha = alpha), RoundedCornerShape(3.dp)))
 
 @Composable
 private fun TodayCard(today: TodayByHour) = ChartCard {

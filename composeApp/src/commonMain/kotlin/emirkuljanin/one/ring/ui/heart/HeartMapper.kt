@@ -3,21 +3,14 @@ package emirkuljanin.one.ring.ui.heart
 import emirkuljanin.one.ring.core.domain.model.HourHeartRate
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
-import emirkuljanin.one.ring.core.domain.trends.TrendPoint
-import emirkuljanin.one.ring.core.domain.trends.nightlyTrend
-import emirkuljanin.one.ring.ui.charts.BandPoint
-import emirkuljanin.one.ring.ui.charts.LineModel
 import emirkuljanin.one.ring.ui.charts.RangeBar
 import emirkuljanin.one.ring.ui.charts.RangeBarsModel
 import emirkuljanin.one.ring.ui.charts.ValueAxis
-import emirkuljanin.one.ring.ui.components.compare
-import emirkuljanin.one.ring.ui.components.label
-import emirkuljanin.one.ring.ui.components.newestPoint
+import emirkuljanin.one.ring.ui.components.metricTrend
 import emirkuljanin.one.ring.ui.components.nightTitle
 import kotlinx.datetime.LocalDate
 import kotlin.math.roundToInt
 
-private const val TREND_NIGHTS = 30
 private const val HOURS_PER_DAY = 24
 private const val LABEL_HOURS = 6
 
@@ -30,36 +23,6 @@ internal fun heartContent(mainSleeps: List<Night>, today: LocalDate, hours: Toda
     hrv = metricTrend(mainSleeps, NightMetric.Hrv, today),
     today = hours,
 )
-
-private fun metricTrend(mainSleeps: List<Night>, metric: NightMetric, today: LocalDate): MetricTrend {
-    val trend = nightlyTrend(mainSleeps, metric, today, TREND_NIGHTS)
-    val points = trend.map { BandPoint(it.wakeDate.day.toString(), it.value?.toFloat(), it.band()) }
-    val values = points.mapNotNull { it.value }
-    val chart = if (values.isEmpty()) {
-        null
-    } else {
-        val bands = points.mapNotNull { it.band }.flatMap { listOf(it.start, it.endInclusive) }
-        LineModel(points, ValueAxis.around(values + bands), description(trend.mapNotNull { it.value }, metric))
-    }
-    return MetricTrend(
-        latest = newestPoint(mainSleeps, metric).compare(metric),
-        chart = chart,
-        hasBand = points.any { it.band != null },
-        note = if (chart == null) "No values in the last $TREND_NIGHTS nights" else null,
-    )
-}
-
-private fun TrendPoint.band() =
-    baseline?.let { (it.median - it.halfWidth).toFloat()..(it.median + it.halfWidth).toFloat() }
-
-private fun description(values: List<Double>, metric: NightMetric): String {
-    val name = when (metric) {
-        NightMetric.RestingHr -> "Resting heart rate"
-        NightMetric.Hrv -> "Heart rate variability"
-    }
-    return "$name in the last $TREND_NIGHTS nights: ${values.size} with data, " +
-        "from ${metric.label(values.min())} to ${metric.label(values.max())}"
-}
 
 internal fun Result<List<HourHeartRate>>.toTodayByHour(): TodayByHour = fold(
     onSuccess = { hours ->

@@ -19,5 +19,6 @@ internal object TodayPreviewData {
             restingHr = UsualComparison("52 bpm", "+2 bpm vs usual"),
             hrv = UsualComparison("48 ms", "Same as usual"),
         ),
+        Spo2Card(night = "Last night", average = UsualComparison("96 %", "−1 % vs usual")),
     )
 }

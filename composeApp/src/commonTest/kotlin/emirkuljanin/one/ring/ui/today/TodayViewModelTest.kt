@@ -85,6 +85,10 @@ class TodayViewModelTest {
             ),
             assertIs<TodayUiState.Content>(vm.state.value).heart,
         )
+        assertEquals(
+            Spo2Card("Last night", UsualComparison("96 %", "Not enough nights yet (0/5)")),
+            assertIs<TodayUiState.Content>(vm.state.value).spo2,
+        )
         assertEquals(0, repo.refreshCalls, "AppContainer does the first load, once")
     }
 
@@ -104,6 +108,7 @@ class TodayViewModelTest {
         val content = assertIs<TodayUiState.Content>(vm.state.value)
         assertEquals("Night to Fri 18 Dec", content.lastNight.title)
         assertEquals("Night to Fri 18 Dec", content.heart.night)
+        assertEquals("Night to Fri 18 Dec", content.spo2.night)
     }
 
     @Test
@@ -211,5 +216,16 @@ class TodayViewModelTest {
         val nap = night(FIXTURE_TODAY).copy(inBedHours = 0.5)
         val state = SummaryState.Ready(Summary(listOf(nap), null), fromDemo = false).toTodayUiState(FIXTURE_TODAY)
         assertIs<TodayUiState.Empty>(state)
+    }
+
+    @Test
+    fun spo2SaysWhenTheRingDoesNotMeasureIt() {
+        val nights = listOf(night(FIXTURE_TODAY).copy(spo2Percent = null))
+        fun card(measurementOn: Boolean?) = assertIs<TodayUiState.Content>(
+            SummaryState.Ready(Summary(nights, null, measurementOn), fromDemo = false).toTodayUiState(FIXTURE_TODAY),
+        ).spo2.average
+
+        assertEquals(UsualComparison("—", "Measurement is off"), card(false))
+        assertEquals(UsualComparison("—", "Not measured"), card(null))
     }
 }

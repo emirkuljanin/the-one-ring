@@ -1,0 +1,135 @@
+package emirkuljanin.one.ring.ui.spo2
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.NoDataReason
+import emirkuljanin.one.ring.core.data.SummaryState
+import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.domain.model.TimedValue
+import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class Spo2ViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
+    private var today = Spo2PreviewData.today
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun ready(nights: List<Night>, measurementOn: Boolean? = true) =
+        SummaryState.Ready(Summary(nights, null, measurementOn), fromDemo = false)
+
+    private fun TestScope.observed(repo: FakeSummaryRepository) =
+        Spo2ViewModel(repo, TimeZone.UTC, ticks) { today }.also { vm ->
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        }
+
+    private fun Spo2ViewModel.content() = assertIs<Spo2UiState.Content>(state.value)
+
+    private fun content(nights: List<Night>, measurementOn: Boolean? = true) =
+        assertIs<Spo2UiState.Content>(ready(nights, measurementOn).toSpo2UiState(Spo2PreviewData.today, TimeZone.UTC))
+
+    @Test
+    fun showsTheNewestNightInTheFirstFrameAndItsDateAfterMidnight() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(ready(Spo2PreviewData.nights()))
+        assertEquals("Last night", Spo2ViewModel(repo, TimeZone.UTC, ticks) { today }.content().night)
+
+        val vm = observed(repo)
+        today = LocalDate(2026, 12, 19)
+        ticks.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals("Night to Fri 18 Dec", vm.content().night)
+        assertEquals("19", vm.content().trend.chart?.points?.last()?.label)
+    }
+
+    @Test
+    fun emptyErrorAndRetry() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired))
+        val vm = observed(repo)
+        advanceUntilIdle()
+        assertEquals(Spo2UiState.Empty("Not paired yet: pair your ring on the Device tab"), vm.state.value)
+
+        repo.nextRefresh = SummaryState.Failed(RingError.Query("boom"))
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(Spo2UiState.Error("boom"), vm.state.value)
+    }
+
+    @Test
+    fun comparesTheAverageWithEarlierNights() {
+        val before = (1..14).map { Spo2PreviewData.night(it, average = 97.0) }.reversed()
+        val content = content(before + Spo2PreviewData.night(0, average = 95.0))
+
+        assertEquals("95 %", content.average)
+        assertEquals("Average · −2 % vs usual", content.comparison)
+        assertEquals(96f..98f, content.trend.chart?.points?.last()?.band)
+    }
+
+    @Test
+    fun theUsualRangeNeverPassesAHundredPercent() {
+        val chart =
+            assertNotNull(content((0..20).map { Spo2PreviewData.night(it, average = 100.0) }.reversed()).trend.chart)
+
+        assertEquals(99f..100f, chart.points.last().band)
+        assertEquals(100f, chart.axis.max)
+    }
+
+    @Test
+    fun theCurveKeepsItsGapsAndTimes() {
+        val night = Spo2PreviewData.night(0)
+        val start = night.startUnixS!!
+        val length = night.endUnixS!! - start
+        val samples = listOf(0L, 300L, length - 300, length).map { TimedValue(start + it, 96.0) }
+        val curve = assertNotNull(content(listOf(night.copy(spo2Curve = samples))).curve)
+
+        assertEquals(listOf(2, 2), curve.stretches.map { it.size })
+        assertEquals(0f, curve.stretches.first().first().at)
+        assertEquals(1f, curve.stretches.last().last().at)
+        assertEquals(listOf(90, 95, 100), curve.axis.gridlines, "a quiet night looks quiet")
+        assertEquals("SpO2 from 23:16 to 06:52: between 96 % and 96 %", curve.description)
+        assertEquals(listOf("00:00", "02:00", "04:00", "06:00"), curve.ticks.map { it.label })
+    }
+
+    @Test
+    fun aNightWithoutValuesSaysWhy() {
+        val nights = Spo2PreviewData.nights().dropLast(1) + Spo2PreviewData.night(0, average = null)
+
+        val off = content(nights, measurementOn = false)
+        assertEquals("—", off.average)
+        assertEquals("Not measured", off.comparison)
+        assertEquals(MEASUREMENT_OFF, off.curveNote)
+        assertNull(off.curve)
+        assertNotNull(off.trend.chart, "older nights stay visible")
+
+        for (on in listOf(true, null)) {
+            val missing = content(nights, on)
+            assertEquals("Not measured", missing.comparison)
+            assertEquals("No SpO2 curve for this night", missing.curveNote)
+        }
+    }
+}

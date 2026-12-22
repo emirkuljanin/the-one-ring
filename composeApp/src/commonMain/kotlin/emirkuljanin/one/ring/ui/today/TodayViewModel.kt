@@ -19,6 +19,7 @@ import emirkuljanin.one.ring.ui.components.minutesLabel
 import emirkuljanin.one.ring.ui.components.newestPoint
 import emirkuljanin.one.ring.ui.components.nightTitle
 import emirkuljanin.one.ring.ui.components.percentLabel
+import emirkuljanin.one.ring.ui.components.spo2Comparison
 import emirkuljanin.one.ring.ui.components.whileOnScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /**
- * Today tab. It shows last night's sleep, and the heart against what's usual. The other cards from docs/product.md come
+ * Today tab. It shows last night's sleep, heart and SpO2. The other cards from docs/product.md come
  * with their features. It observes the shared [SummaryRepository], which `AppContainer`
  * loads at the start. Pull to refresh runs a sync through the shared [SyncCoordinator].
  *
@@ -73,7 +74,7 @@ internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when 
 
     is SummaryState.Ready ->
         summary.lastNight
-            ?.let { TodayUiState.Content(it.toCard(today), summary.heartCard(it, today)) }
+            ?.let { TodayUiState.Content(it.toCard(today), summary.heartCard(it, today), summary.spo2Card(it, today)) }
             ?: TodayUiState.Empty(NO_NIGHTS_YET)
 }
 
@@ -82,6 +83,9 @@ private fun Summary.heartCard(newest: Night, today: LocalDate) = HeartCard(
     restingHr = newestPoint(mainSleeps, NightMetric.RestingHr).compare(NightMetric.RestingHr),
     hrv = newestPoint(mainSleeps, NightMetric.Hrv).compare(NightMetric.Hrv),
 )
+
+private fun Summary.spo2Card(newest: Night, today: LocalDate) =
+    Spo2Card(nightTitle(newest.wakeDate, today), spo2Comparison())
 
 internal fun Night.toCard(today: LocalDate) = LastNightCard(
     title = nightTitle(wakeDate, today),
