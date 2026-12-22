@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -28,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
@@ -44,7 +46,8 @@ class HeartViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun ready(nights: List<Night>) = SummaryState.Ready(Summary(nights, null))
+    private fun ready(nights: List<Night>, fromDemo: Boolean = true) =
+        SummaryState.Ready(Summary(nights, null), fromDemo)
 
     private fun TestScope.viewModel(repo: FakeSummaryRepository) = HeartViewModel(repo, hours, {
         isDemo
@@ -119,6 +122,59 @@ class HeartViewModelTest {
     }
 
     @Test
+    fun anAnswerOlderThanTheSummaryIsNeverShown() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(ready(HeartPreviewData.nights().dropLast(1)), ready(HeartPreviewData.nights()))
+        val gate = CompletableDeferred<Unit>().also { hours.gate = it }
+        hours.result = Result.success(HeartPreviewData.hours().take(3))
+        val vm = viewModel(repo)
+        val shown = mutableListOf<Int?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.state.collect { state ->
+                shown += (state as HeartUiState.Content).today.chart?.bars?.count { it != null }
+            }
+        }
+        advanceUntilIdle()
+
+        hours.result = Result.success(HeartPreviewData.hours())
+        vm.retry()
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, 14), shown.distinct())
+    }
+
+    @Test
+    fun comingBackShowsTheOldChartAndNewNightsAtOnce() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(ready(HeartPreviewData.nights().dropLast(1)), ready(HeartPreviewData.nights()))
+        val vm = HeartViewModel(repo, hours, { isDemo }, ticks) { today }
+        fun visit() = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val first = visit()
+        advanceUntilIdle()
+        val chart = assertNotNull(vm.content().today.chart)
+
+        // Away while a query runs that outlasts every stop delay, and a sync brings a new night.
+        val gate = CompletableDeferred<Unit>().also { hours.gate = it }
+        repo.nextRefresh = ready(HeartPreviewData.nights().dropLast(2))
+        vm.retry()
+        advanceUntilIdle()
+        first.cancel()
+        advanceTimeBy(1.minutes)
+        repo.nextRefresh = ready(HeartPreviewData.nights())
+        vm.retry()
+        advanceUntilIdle()
+
+        visit()
+        advanceUntilIdle()
+        assertEquals("Last night", vm.content().night)
+        assertEquals(chart, vm.content().today.chart)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(3, hours.dates.size, "coming back reads the hours again")
+    }
+
+    @Test
     fun theChartStaysWhileTheSameDayIsReadAgain() = runTest(dispatcher) {
         val repo = FakeSummaryRepository(ready(HeartPreviewData.nights().dropLast(1)), ready(HeartPreviewData.nights()))
         val vm = viewModel(repo)
@@ -144,11 +200,35 @@ class HeartViewModelTest {
 
         hours.gate = CompletableDeferred()
         isDemo = false
+        repo.nextRefresh = ready(HeartPreviewData.nights(), fromDemo = false)
         vm.retry()
         advanceUntilIdle()
 
         assertEquals("Loading…", vm.content().today.note)
         hours.gate?.complete(Unit)
+    }
+
+    @Test
+    fun nightsOfTheOldSourceGetNoHoursOfTheNewOne() = runTest(dispatcher) {
+        // The switch is on already, but the real nights are still on screen: their reload is waiting.
+        val vm = viewModel(FakeSummaryRepository(ready(HeartPreviewData.nights(), fromDemo = false)))
+        advanceUntilIdle()
+
+        assertEquals("Loading…", vm.content().today.note)
+        assertEquals(emptyList(), hours.dates)
+    }
+
+    @Test
+    fun aSwitchDuringTheQueryDropsItsAnswer() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>().also { hours.gate = it }
+        val vm = viewModel(FakeSummaryRepository(ready(HeartPreviewData.nights())))
+        advanceUntilIdle()
+
+        isDemo = false
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("Loading…", vm.content().today.note)
     }
 
     @Test

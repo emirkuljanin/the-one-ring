@@ -21,7 +21,12 @@ import kotlin.time.ExperimentalTime
 sealed interface SummaryState {
     data object Loading : SummaryState
     data class NoData(val reason: NoDataReason) : SummaryState
-    data class Ready(val summary: Summary) : SummaryState
+
+    /** [fromDemo] says which data source the nights came from: the demo switch may have moved on since. */
+    data class Ready(
+        val summary: Summary,
+        val fromDemo: Boolean,
+    ) : SummaryState
     data class Failed(val error: RingError) : SummaryState
 }
 
@@ -105,18 +110,18 @@ class DefaultSummaryRepository(
             return SummaryState.NoData(if (isPaired()) NoDataReason.NotSynced else NoDataReason.NotPaired)
         }
         val json = ringCore.summaryJson(dbPath, timeZone.offsetHoursAt(clock.now()))
-        return withContext(dispatcher) { decode(json) }
+        return withContext(dispatcher) { decode(json, demo) }
     }
 
     /** Heavy: every night has about a thousand stage epochs. Call it on [dispatcher]. */
-    private fun decode(json: String): SummaryState {
+    private fun decode(json: String, demo: Boolean): SummaryState {
         val dto = try {
             JsonFormat.decodeFromString<SummaryDto>(json)
         } catch (_: IllegalArgumentException) { // SerializationException is an IllegalArgumentException
             // A fixed message: kotlinx messages quote the JSON input, which is health data.
             return SummaryState.Failed(RingError.Query(DECODE_FAILED))
         }
-        val error = dto.error ?: return SummaryState.Ready(dto.toDomain())
+        val error = dto.error ?: return SummaryState.Ready(dto.toDomain(), demo)
         return if (error.startsWith(NO_DECODED_EVENTS)) {
             SummaryState.NoData(NoDataReason.NotSynced)
         } else {

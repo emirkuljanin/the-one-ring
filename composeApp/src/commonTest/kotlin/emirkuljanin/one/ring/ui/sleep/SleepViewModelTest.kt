@@ -57,7 +57,7 @@ class SleepViewModelTest {
 
     private fun daysAgo(days: Int): LocalDate = today.minus(DatePeriod(days = days))
 
-    private fun ready(nights: List<Night>) = SummaryState.Ready(Summary(nights, null))
+    private fun ready(nights: List<Night>) = SummaryState.Ready(Summary(nights, null), fromDemo = false)
 
     private fun TestScope.viewModel(
         repo: FakeSummaryRepository,

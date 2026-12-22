@@ -11,11 +11,11 @@ import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.whileOnScreen
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -25,7 +25,8 @@ import kotlinx.datetime.LocalDate
  * Heart tab: resting heart rate and HRV over 30 nights from the shared [SummaryRepository], and today's heart
  * rate by the hour. The hours are a slower query of their own, and the nights never wait for it.
  *
- * @param isDemo the current data source. Hours of one source are never shown next to nights of the other.
+ * @param isDemo the current data source, which the hours are read from. Hours of one source are never shown
+ *   next to nights of the other.
  * @param ticks when to look at the date again, so "Last night" and the windows stay true after midnight.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -38,34 +39,34 @@ class HeartViewModel(
 ) : ViewModel() {
     private data class LoadedHours(
         val date: LocalDate,
-        val fromDemo: Boolean?,
+        val fromDemo: Boolean,
         val hours: TodayByHour,
     )
 
-    /** Outlives a visit: a new query for the same day keeps the old chart until its answer is there. */
-    private val loaded = MutableStateFlow<LoadedHours?>(null)
-
     private val summaryAndDate = combine(summaryRepository.state, dayChanges(ticks, today), ::Pair)
 
-    private val content: Flow<HeartUiState> = combine(summaryAndDate, loaded) { (summary, date), last ->
-        val sameSource = last?.takeIf { it.date == date && it.fromDemo == isDemo() }
-        summary.toHeartUiState(date, sameSource?.hours ?: loadingHours)
-    }
-
     /**
-     * Fills [loaded] and emits nothing. A new summary drops the answer of a query that still runs. The next
-     * query starts when that one has returned, because cancelling doesn't stop Rust.
+     * Shared on its own, so the nights never wait for it: cancelling doesn't stop Rust, and the next query only
+     * starts once the last one has returned. The last value outlives a visit, so the old chart stays until the
+     * same day has been read again.
      */
-    private val loadHours: Flow<HeartUiState> = summaryAndDate.transformLatest { (summary, date) ->
-        if (summary is SummaryState.Ready && summary.summary.mainSleeps.isNotEmpty()) {
-            val fromDemo = isDemo()
-            val hours = heartRateRepository.hours(date).toTodayByHour()
-            loaded.value = LoadedHours(date, fromDemo, hours)
-        }
-    }
+    private val loaded: StateFlow<LoadedHours?> = summaryAndDate.transformLatest { (summary, date) ->
+        if (summary !is SummaryState.Ready || summary.summary.mainSleeps.isEmpty()) return@transformLatest
+        if (!summary.isCurrent()) return@transformLatest
+        val hours = heartRateRepository.hours(date).toTodayByHour()
+        // A newer summary drops this answer, and so does a switch to the other source while it was read.
+        currentCoroutineContext().ensureActive()
+        if (summary.isCurrent()) emit(LoadedHours(date, summary.fromDemo, hours))
+    }.stateIn(viewModelScope, whileOnScreen, null)
 
-    val state: StateFlow<HeartUiState> = merge(content, loadHours)
-        .stateIn(viewModelScope, whileOnScreen, summaryRepository.state.value.toHeartUiState(today(), loadingHours))
+    val state: StateFlow<HeartUiState> = combine(summaryAndDate, loaded) { (summary, date), last ->
+        val source = (summary as? SummaryState.Ready)?.fromDemo
+        val matching = last?.takeIf { it.date == date && it.fromDemo == source }
+        summary.toHeartUiState(date, matching?.hours ?: loadingHours)
+    }.stateIn(viewModelScope, whileOnScreen, summaryRepository.state.value.toHeartUiState(today(), loadingHours))
+
+    /** The switch flips before the nights are reloaded. The hours are always read from the current source. */
+    private fun SummaryState.Ready.isCurrent() = fromDemo == isDemo()
 
     fun retry() {
         viewModelScope.launch { summaryRepository.refresh() }

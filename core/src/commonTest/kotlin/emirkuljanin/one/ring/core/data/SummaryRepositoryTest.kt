@@ -59,7 +59,7 @@ class SummaryRepositoryTest {
 
         val summary = repository.refresh().getOrThrow()
 
-        assertIs<SummaryState.Ready>(repository.state.value)
+        assertEquals(false, assertIs<SummaryState.Ready>(repository.state.value).fromDemo)
         assertEquals(29, summary.mainSleeps.size, "30 nights minus the generated gap 17 days ago")
         assertEquals(FIXTURE_TODAY, summary.lastNight?.wakeDate)
         assertTrue(summary.nights.size > summary.mainSleeps.size, "naps are kept but aren't main sleeps")
@@ -111,7 +111,7 @@ class SummaryRepositoryTest {
         demoMode.value = true
         refresh.join()
 
-        assertIs<SummaryState.Ready>(repository.state.value)
+        assertEquals(true, assertIs<SummaryState.Ready>(repository.state.value).fromDemo)
     }
 
     /** A slow demo load that ends after demo mode went off must not put made-up nights on screen. */

@@ -67,7 +67,8 @@ class TodayViewModelTest {
 
     @Test
     fun showsLastNightCard() = runTest(dispatcher) {
-        val repo = FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
+        val repo =
+            FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null), fromDemo = false))
         val vm = viewModel(repo, FakeSyncCoordinator(), flowOf(Unit)) { FIXTURE_TODAY }
         advanceUntilIdle()
 
@@ -91,7 +92,8 @@ class TodayViewModelTest {
     fun lastNightGetsItsDateAfterMidnight() = runTest(dispatcher) {
         var today = FIXTURE_TODAY
         val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
-        val repo = FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
+        val repo =
+            FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null), fromDemo = false))
         val vm = viewModel(repo, FakeSyncCoordinator(), ticks) { today }
         advanceUntilIdle()
 
@@ -111,7 +113,8 @@ class TodayViewModelTest {
             emit(Unit)
             awaitCancellation()
         }
-        val repo = FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
+        val repo =
+            FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null), fromDemo = false))
         val vm = TodayViewModel(repo, FakeSyncCoordinator(), oneTickPerVisit) { today }
         assertIs<TodayUiState.Content>(vm.state.value, "no Loading in the first frame when the data is there")
         val visit = observe(vm)
@@ -153,7 +156,11 @@ class TodayViewModelTest {
         advanceUntilIdle()
         assertEquals(TodayUiState.Error("boom"), vm.state.value)
 
-        repo.nextRefresh = SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY.minus(DatePeriod(days = 1)))), null))
+        repo.nextRefresh =
+            SummaryState.Ready(
+                Summary(listOf(night(FIXTURE_TODAY.minus(DatePeriod(days = 1)))), null),
+                fromDemo = false,
+            )
         vm.retry()
         advanceUntilIdle()
         assertIs<TodayUiState.Content>(vm.state.value)
@@ -202,7 +209,7 @@ class TodayViewModelTest {
     @Test
     fun noMainSleepIsEmptyNotError() {
         val nap = night(FIXTURE_TODAY).copy(inBedHours = 0.5)
-        val state = SummaryState.Ready(Summary(listOf(nap), null)).toTodayUiState(FIXTURE_TODAY)
+        val state = SummaryState.Ready(Summary(listOf(nap), null), fromDemo = false).toTodayUiState(FIXTURE_TODAY)
         assertIs<TodayUiState.Empty>(state)
     }
 }
