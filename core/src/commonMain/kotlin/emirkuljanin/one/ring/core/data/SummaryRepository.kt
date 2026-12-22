@@ -49,6 +49,7 @@ interface SummaryRepository {
  * @param databaseExists whether `dbPath` holds a synced database. Checking it first means a
  *   fresh install shows "not paired" instead of an error, and Rust never creates an empty DB
  *   just to read it. Demo mode passes `{ true }`.
+ * @param isPaired tells "nothing synced yet" from "not paired" while there is no database.
  */
 @OptIn(ExperimentalTime::class)
 class DefaultSummaryRepository(
@@ -57,6 +58,7 @@ class DefaultSummaryRepository(
     private val databaseExists: () -> Boolean,
     private val clock: Clock,
     private val timeZone: TimeZone,
+    private val isPaired: suspend () -> Boolean = { false },
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : SummaryRepository {
     private val _state = MutableStateFlow<SummaryState>(SummaryState.Loading)
@@ -75,7 +77,9 @@ class DefaultSummaryRepository(
     }
 
     private suspend fun load(): SummaryState {
-        if (!databaseExists()) return SummaryState.NoData(NoDataReason.NotPaired)
+        if (!databaseExists()) {
+            return SummaryState.NoData(if (isPaired()) NoDataReason.NotSynced else NoDataReason.NotPaired)
+        }
         val offsetHours = timeZone.offsetAt(clock.now()).totalSeconds / SECONDS_PER_HOUR
         val json = ringCore.summaryJson(dbPath, offsetHours)
         val dto = try {

@@ -6,22 +6,36 @@ import emirkuljanin.one.ring.core.ble.RingTransport
 import emirkuljanin.one.ring.core.ble.UnavailableRingTransport
 import emirkuljanin.one.ring.core.data.ConnectionTester
 import emirkuljanin.one.ring.core.data.DefaultConnectionTester
+import emirkuljanin.one.ring.core.data.DefaultPairingRepository
 import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
 import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
+import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.demo.DemoRingCore
+import emirkuljanin.one.ring.core.demo.SwitchingRingCore
 import emirkuljanin.one.ring.core.ffi.RustRingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.BlePermissions
+import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.core.platform.UnavailableBlePermissions
+import emirkuljanin.one.ring.core.platform.UnavailableSecureScreen
 import emirkuljanin.one.ring.core.platform.fileExists
+import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.security.UnavailableKeyVault
 import emirkuljanin.one.ring.core.settings.SettingsStores
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -43,41 +57,57 @@ import kotlin.time.ExperimentalTime
  *
  * @param isDebug true in debug builds (Android `BuildConfig.DEBUG`, iOS `Platform.isDebugBinary`).
  *   It gates payload logging and the demo default.
- * @param demo synthetic data instead of the ring (docs/product.md → Demo mode). It defaults
- *   to [isDebug] until a ring is paired; `PairedRingStore` decides once pairing exists.
+ * @param demo whether [demoMode] starts on while no ring is paired and the Device screen's "Demo data" switch
+ *   is untouched (docs/product.md → Demo mode). It defaults to [isDebug].
  * @param ringTransport the BLE link: `AndroidRingTransport` or `IosRingTransport`.
  * @param keyVault `AndroidKeyVault` / `IosKeyVault`, passed in by the platform entry point.
  * @param realRingCore the Rust core. Demo mode wraps it in [ringCore]; Diagnostics' connection test
  *   always uses it, because it tests the real link.
  * @param blePermissions `AndroidBlePermissions` (Activity-bound, from `:androidApp`) or `IosBlePermissions`.
+ * @param secureScreen protects the screen while the ring's key is visible: `AndroidSecureScreen`. iOS has none yet.
  */
 @OptIn(ExperimentalTime::class)
 class AppContainer(
     val paths: AppPaths,
     val isDebug: Boolean,
-    val demo: Boolean = isDebug,
+    demo: Boolean = isDebug,
     val clock: Clock = Clock.System,
     val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     val realRingCore: RingCore = RustRingCore(),
-    val ringCore: RingCore = if (demo) DemoRingCore(realRingCore, clock, timeZone) else realRingCore,
     private val ringTransport: RingTransport = UnavailableRingTransport(),
     val keyVault: KeyVault = UnavailableKeyVault(),
     val blePermissions: BlePermissions = UnavailableBlePermissions(),
+    val secureScreen: SecureScreen = UnavailableSecureScreen(),
 ) {
     /** Lives as long as the process: syncs and DataStore writes outlive any one screen. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings = SettingsStores(paths.settingsDir, appScope)
 
-    /** The transport behind one app-wide link gate: shared by sync, the connection test and (later) pairing. */
+    /**
+     * Synthetic data instead of the ring: the "Demo data" switch decides, or else [demo] until a ring is
+     * paired. It can change while the app runs. For the first moments after a start, until the settings
+     * are read, it has the default value.
+     */
+    val demoMode: StateFlow<Boolean> =
+        combine(settings.pairedRing.demoOverride, settings.pairedRing.pairedRing) { override, ring ->
+            override ?: (demo && ring == null)
+        }.stateIn(appScope, SharingStarted.Eagerly, demo)
+
+    /** The Rust core, or synthetic data while [demoMode] is on. */
+    val ringCore: RingCore =
+        SwitchingRingCore(realRingCore, DemoRingCore(realRingCore, clock, timeZone), isDemo = { demoMode.value })
+
+    /** The transport behind one app-wide link gate: shared by sync, the connection test and pairing. */
     val ringConnector = RingConnector(ringTransport)
 
     val summaryRepository: SummaryRepository = DefaultSummaryRepository(
         ringCore = ringCore,
         dbPath = paths.dbPath,
-        databaseExists = { demo || fileExists(paths.dbPath) },
+        databaseExists = { demoMode.value || fileExists(paths.dbPath) },
         clock = clock,
         timeZone = timeZone,
+        isPaired = { settings.pairedRing.current() != null },
     )
 
     val syncCoordinator: SyncCoordinator = DefaultSyncCoordinator(
@@ -87,7 +117,7 @@ class AppContainer(
         pairedRingStore = settings.pairedRing,
         statusStore = settings.syncStatus,
         dbPath = paths.dbPath,
-        isDemo = { demo },
+        demoMode = demoMode,
         databaseExists = { fileExists(paths.dbPath) },
         clock = clock,
         scope = appScope,
@@ -100,6 +130,31 @@ class AppContainer(
         connector = ringConnector,
         pairedRingStore = settings.pairedRing,
     )
+
+    /** Holds a key while the user backs it up. In memory only. */
+    val keyBackupTicket = KeyBackupTicket()
+
+    /** Pairing, key backup and key import. Always the real core: demo mode refuses to pair. */
+    val pairingRepository: PairingRepository = DefaultPairingRepository(
+        realCore = realRingCore,
+        connector = ringConnector,
+        keyVault = keyVault,
+        pairedRingStore = settings.pairedRing,
+        ticket = keyBackupTicket,
+        isDemo = { demoMode.value },
+        clock = clock,
+        scope = appScope,
+    )
+
+    init {
+        // Another data source, or a ring linked for the first time: what the screens show is out of date.
+        appScope.launch {
+            combine(demoMode, settings.pairedRing.pairedRing.map { it?.serial }) { demo, serial -> demo to serial }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { summaryRepository.refresh() }
+        }
+    }
 
     /** Today's local date, the anchor for "last night" and every trend window. */
     fun today(): LocalDate = clock.todayIn(timeZone)

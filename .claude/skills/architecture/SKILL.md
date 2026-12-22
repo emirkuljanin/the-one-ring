@@ -43,7 +43,7 @@ emirkuljanin.one.ring.core
    - **Needs an `Activity`** (`ActivityResultLauncher`, window flags, SAF): `:androidApp`. Examples:
      - `BlePermissions`: `suspend fun ensureGranted(): PermissionResult` (see ble-transport)
      - `FileExporter`: `suspend fun save(tempPath, suggestedName): ExportOutcome`
-     - `SecureScreen`: `fun setSecure(on: Boolean)`, which toggles FLAG_SECURE
+     - `SecureScreen`: `setSecure(on)`, which toggles FLAG_SECURE, and `copySecret(secret)`
 
      The Activity registers its launchers in `onCreate` and attaches itself to an `ActivitySeams` holder, which the container hands out. If the Activity is recreated mid-request (rotation), the new Activity re-attaches, and the pending `CompletableDeferred` completes from the new launcher. On process death the request is lost: return `Cancelled`.
    - **Android framework services** (WorkManager scheduling and workers, notification channels) live in `:androidApp`, even though they only need a `Context`.
@@ -55,7 +55,7 @@ emirkuljanin.one.ring.core
 3. Shared UI calls the seam through its ViewModel. The ViewModel never touches platform APIs.
 
 ## Wiring (DI)
-- `AppContainer(paths: AppPaths, isDebug: Boolean, demo: Boolean = isDebug, ringCore: RingCore = RustRingCore())` already exists in `:composeApp`. Add each seam as a further constructor parameter, defaulting to its `Unavailable*` stub. The container builds the pure-code graph (repositories, `SyncCoordinator`, stores) from these parameters.
+- `AppContainer(paths, isDebug, demo = isDebug, …)` already exists in `:composeApp`. Add each seam as a further constructor parameter, defaulting to its `Unavailable*` stub. The container builds the pure-code graph (repositories, `SyncCoordinator`, stores) from these parameters.
 - **Android:** `OneRingApplication.container` (already built, lazy) creates the single `AppContainer`, and passes in the `core/androidMain` implementations. `:androidApp` depends on `:core` directly for that. `MainActivity` and Workers read it with `(application as OneRingApplication).container`. `App(container)` takes it as a parameter.
 - **iOS:** `MainViewController.kt` builds it once (a top-level `lazy`).
 - **Paths:** `AppPaths(dbPath, settingsDir, cacheDir)` is already injected by both entry points. Never use `expect` for paths.

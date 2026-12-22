@@ -7,6 +7,9 @@ import emirkuljanin.one.ring.core.data.ConnectionTestResult
 import emirkuljanin.one.ring.core.data.ConnectionTester
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.PermissionResult
+import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
+import emirkuljanin.one.ring.ui.bluetooth.advice
+import emirkuljanin.one.ring.ui.bluetooth.problem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,22 +38,9 @@ class ConnectionTestViewModel(
     }
 }
 
-private const val BLUETOOTH_NOT_READY = "Bluetooth isn't ready: try again in a moment"
-
-internal fun PermissionResult.toUiState(): ConnectionTestUiState.Done = when (this) {
-    PermissionResult.Granted -> ConnectionTestUiState.Done("Bluetooth permission granted", isError = false)
-
-    is PermissionResult.Denied -> ConnectionTestUiState.Done(
-        "Bluetooth permission was denied" + if (permanently) ": allow it in the system settings" else "",
-        isError = true,
-    )
-
-    PermissionResult.LocationOff ->
-        ConnectionTestUiState.Done("Turn on Location: Android 11 and older need it for Bluetooth", isError = true)
-
-    PermissionResult.BluetoothOff -> ConnectionTestUiState.Done("Turn on Bluetooth", isError = true)
-
-    PermissionResult.BluetoothNotReady -> ConnectionTestUiState.Done(BLUETOOTH_NOT_READY, isError = true)
+internal fun PermissionResult.toUiState(): ConnectionTestUiState.Done = when (val problem = problem()) {
+    null -> ConnectionTestUiState.Done("Bluetooth permission granted", isError = false)
+    else -> ConnectionTestUiState.Done(problem, isError = true)
 }
 
 internal fun ConnectionTestResult.toUiState(): ConnectionTestUiState.Done = when (this) {
@@ -58,7 +48,7 @@ internal fun ConnectionTestResult.toUiState(): ConnectionTestUiState.Done = when
         ConnectionTestUiState.Done("Connected to ring $serialTail: the Bluetooth link and the Rust core work", false)
 
     ConnectionTestResult.Busy ->
-        ConnectionTestUiState.Done("The ring is busy with another task: try again in a moment", false)
+        ConnectionTestUiState.Done(RING_BUSY, false)
 
     is ConnectionTestResult.Failed -> error.toUiState(toPairedRing)
 }
@@ -81,31 +71,13 @@ private fun RingError.toUiState(toPairedRing: Boolean): ConnectionTestUiState.Do
     else -> ConnectionTestUiState.Done("Test failed: $message", true)
 }
 
-/** Bluetooth and link problems, each with what to do about it. */
-private fun RingError.Transport.linkProblem(toPairedRing: Boolean): ConnectionTestUiState.Done = when (kind) {
-    RingError.Transport.Kind.BondRequired -> if (toPairedRing) {
-        ConnectionTestUiState.Done("The phone lost its bond with the ring: pair it again", true)
-    } else {
-        ConnectionTestUiState.Done(
-            "The ring answered and asked for a bond: expected while it's paired elsewhere",
-            false,
-        )
-    }
+private fun RingError.Transport.linkProblem(toPairedRing: Boolean): ConnectionTestUiState.Done = when {
+    kind != RingError.Transport.Kind.BondRequired -> ConnectionTestUiState.Done(advice(), true)
 
-    RingError.Transport.Kind.NotFound ->
-        ConnectionTestUiState.Done("No ring found: put it on its charger next to the phone", true)
+    toPairedRing -> ConnectionTestUiState.Done("The phone lost its bond with the ring: pair it again", true)
 
-    RingError.Transport.Kind.Timeout ->
-        ConnectionTestUiState.Done("The ring didn't answer in time: put it on its charger and try again", true)
-
-    RingError.Transport.Kind.PermissionMissing -> ConnectionTestUiState.Done("Bluetooth permission is needed", true)
-
-    RingError.Transport.Kind.BluetoothOff -> ConnectionTestUiState.Done("Turn on Bluetooth", true)
-
-    RingError.Transport.Kind.BluetoothNotReady -> ConnectionTestUiState.Done(BLUETOOTH_NOT_READY, true)
-
-    RingError.Transport.Kind.LocationOff ->
-        ConnectionTestUiState.Done("Turn on Location: Android 11 and older need it for Bluetooth", true)
-
-    RingError.Transport.Kind.Gatt -> ConnectionTestUiState.Done("Bluetooth error ($message): try again", true)
+    else -> ConnectionTestUiState.Done(
+        "The ring answered and asked for a bond: expected while it's paired elsewhere",
+        false,
+    )
 }

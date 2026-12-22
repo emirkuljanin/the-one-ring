@@ -1,0 +1,42 @@
+package emirkuljanin.one.ring.core.demo
+
+import emirkuljanin.one.ring.core.PairResult
+import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.SyncProgress
+import emirkuljanin.one.ring.core.SyncResult
+import emirkuljanin.one.ring.core.ble.ConnectedRing
+
+/**
+ * Picks the [real] or the [demo] core on every call, so the Device screen's "Demo data" switch works
+ * without a restart (docs/product.md → Demo mode).
+ */
+class SwitchingRingCore(
+    private val real: RingCore,
+    private val demo: RingCore,
+    private val isDemo: () -> Boolean,
+) : RingCore {
+    private val current: RingCore get() = if (isDemo()) demo else real
+
+    override suspend fun coreVersion(): String = current.coreVersion()
+
+    override suspend fun summaryJson(dbPath: String, tzOffsetHours: Double): String =
+        current.summaryJson(dbPath, tzOffsetHours)
+
+    override suspend fun quickSummaryJson(dbPath: String): String = current.quickSummaryJson(dbPath)
+
+    override suspend fun mintKeyHex(): String = current.mintKeyHex()
+
+    override suspend fun isValidKeyHex(hex: String): Boolean = current.isValidKeyHex(hex)
+
+    override suspend fun readSerial(ring: ConnectedRing): String = current.readSerial(ring)
+
+    override suspend fun pair(ring: ConnectedRing, existingKeyHex: String): PairResult =
+        current.pair(ring, existingKeyHex)
+
+    override suspend fun sync(
+        ring: ConnectedRing,
+        dbPath: String,
+        keyHex: String,
+        onProgress: (SyncProgress) -> Unit,
+    ): SyncResult = current.sync(ring, dbPath, keyHex, onProgress)
+}

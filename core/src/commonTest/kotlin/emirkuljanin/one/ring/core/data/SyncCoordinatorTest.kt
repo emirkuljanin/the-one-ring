@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -55,7 +56,7 @@ class SyncCoordinatorTest {
 
     private fun coordinator(
         scope: CoroutineScope,
-        demo: Boolean = false,
+        demoMode: MutableStateFlow<Boolean> = MutableStateFlow(false),
         dbExists: Boolean = true,
         keyVault: KeyVault = vault,
         pairedRingStore: PairedRingStore = pairedStore,
@@ -66,7 +67,7 @@ class SyncCoordinatorTest {
         pairedRingStore = pairedRingStore,
         statusStore = status,
         dbPath = "/data/ring.db",
-        isDemo = { demo },
+        demoMode = demoMode,
         databaseExists = { dbExists },
         clock = clock,
         scope = scope,
@@ -101,7 +102,7 @@ class SyncCoordinatorTest {
 
     @Test
     fun demoManualSyncSkipsTheLinkTheKeyAndThePairedCheck() = runTest {
-        val sync = coordinator(backgroundScope, demo = true)
+        val sync = coordinator(backgroundScope, demoMode = MutableStateFlow(true))
 
         val outcome = sync.syncNow(SyncTrigger.Manual)
 
@@ -112,8 +113,40 @@ class SyncCoordinatorTest {
     }
 
     @Test
+    fun switchingDemoOffForgetsTheDemoResult() = runTest {
+        val demoMode = MutableStateFlow(true)
+        val sync = coordinator(backgroundScope, demoMode = demoMode, dbExists = false)
+        runCurrent()
+        sync.syncNow(SyncTrigger.Manual)
+        assertIs<SyncOutcome.Success>(sync.state.value.lastOutcome)
+
+        demoMode.value = false
+        runCurrent()
+
+        assertNull(sync.state.value.lastOutcome, "a demo result says nothing about the ring")
+        assertNull(sync.state.value.lastSyncAt)
+    }
+
+    @Test
+    fun aSyncThatOutlivesItsDataSourceLeavesNoResult() = runTest {
+        val demoMode = MutableStateFlow(true)
+        core.syncGate = CompletableDeferred()
+        val sync = coordinator(backgroundScope, demoMode = demoMode, dbExists = false)
+        val run = async { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+
+        demoMode.value = false
+        runCurrent()
+        core.syncGate?.complete(Unit)
+        run.await()
+
+        assertFalse(sync.state.value.isSyncing)
+        assertNull(sync.state.value.lastOutcome)
+    }
+
+    @Test
     fun demoBackgroundSyncIsSkipped() = runTest {
-        val outcome = coordinator(backgroundScope, demo = true).syncNow(SyncTrigger.Background)
+        val outcome = coordinator(backgroundScope, demoMode = MutableStateFlow(true)).syncNow(SyncTrigger.Background)
 
         assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Demo), outcome)
         assertTrue(core.syncCalls.isEmpty())

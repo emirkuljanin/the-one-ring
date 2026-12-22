@@ -5,10 +5,14 @@ import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncStage
 import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
+import emirkuljanin.one.ring.core.security.KeyBackupTicket
+import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -49,6 +53,12 @@ class DeviceViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private val pairedStore = FakePairedRingStore()
+    private val ticket = KeyBackupTicket()
+
+    private fun viewModel(sync: FakeSyncCoordinator, demo: Boolean = false, ticks: Flow<Unit> = flowOf(Unit)) =
+        DeviceViewModel(sync, MutableStateFlow(demo), pairedStore, ticket, clock, TimeZone.UTC, ticks)
+
     /** Like the screen: the state is only live while observed (WhileSubscribed). */
     private fun TestScope.observe(vm: DeviceViewModel) {
         backgroundScope.launch { vm.state.collect {} }
@@ -57,7 +67,7 @@ class DeviceViewModelTest {
     @Test
     fun syncingShowsTheStageAndProgress() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator()
-        val vm = DeviceViewModel(sync, isDemo = true, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        val vm = viewModel(sync, demo = true)
         observe(vm)
 
         sync.mutableState.value = SyncState(isSyncing = true, stage = SyncStage.Downloading, eventsSynced = 120)
@@ -72,7 +82,7 @@ class DeviceViewModelTest {
     @Test
     fun syncNowIsAManualSync() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator()
-        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        val vm = viewModel(sync)
         observe(vm)
 
         vm.syncNow()
@@ -87,7 +97,7 @@ class DeviceViewModelTest {
     @Test
     fun aTapWhileTheLinkIsBusySaysSoBriefly() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator(outcome = SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy))
-        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        val vm = viewModel(sync)
         observe(vm)
 
         vm.syncNow()
@@ -101,7 +111,7 @@ class DeviceViewModelTest {
     @Test
     fun theBusyNoticeClearsWhenAnotherSyncStarts() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator(outcome = SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy))
-        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        val vm = viewModel(sync)
         observe(vm)
         vm.syncNow()
         runCurrent()
@@ -120,7 +130,7 @@ class DeviceViewModelTest {
     fun theAgeLabelMovesOnWithTheClock() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator(initial = SyncState(lastSyncAt = now))
         val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
-        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks)
+        val vm = viewModel(sync, ticks = ticks)
         observe(vm)
         advanceUntilIdle()
         assertEquals("09:00 · just now", vm.state.value.sync.lastSync)
@@ -158,7 +168,7 @@ class DeviceViewModelTest {
     @Test
     fun failuresAreShownAsErrors() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator(outcome = SyncOutcome.PermissionMissing)
-        val vm = DeviceViewModel(sync, isDemo = false, clock, TimeZone.UTC, ticks = flowOf(Unit))
+        val vm = viewModel(sync)
         observe(vm)
 
         vm.syncNow()

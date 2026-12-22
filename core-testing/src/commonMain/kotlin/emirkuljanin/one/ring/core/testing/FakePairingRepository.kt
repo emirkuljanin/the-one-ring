@@ -1,0 +1,51 @@
+package emirkuljanin.one.ring.core.testing
+
+import emirkuljanin.one.ring.core.data.FindRingResult
+import emirkuljanin.one.ring.core.data.FoundRing
+import emirkuljanin.one.ring.core.data.ImportKeyResult
+import emirkuljanin.one.ring.core.data.InstallKeyResult
+import emirkuljanin.one.ring.core.data.KeyBackupResult
+import emirkuljanin.one.ring.core.data.PairingRepository
+import emirkuljanin.one.ring.core.data.StoredKey
+
+/** [PairingRepository] with scripted results. It records calls, but never a key. */
+class FakePairingRepository(
+    var found: FindRingResult = FindRingResult.Found(RING),
+    var installed: InstallKeyResult = InstallKeyResult.Paired(RING.serialTail),
+    var imported: ImportKeyResult = ImportKeyResult.Imported(RING.serialTail),
+    var backup: KeyBackupResult = KeyBackupResult.Ready,
+    var linked: FoundRing? = null,
+    var validKey: Boolean = true,
+) : PairingRepository {
+    var findCalls = 0
+        private set
+    val installCalls = mutableListOf<FoundRing>()
+
+    /** Every import as (ring, replace). */
+    val importCalls = mutableListOf<Pair<FoundRing, Boolean>>()
+
+    override suspend fun findRing(): FindRingResult {
+        findCalls++
+        return found
+    }
+
+    override suspend fun linkedRing(): FoundRing? = linked
+
+    override suspend fun installKey(ring: FoundRing): InstallKeyResult {
+        installCalls += ring
+        return installed
+    }
+
+    override suspend fun isValidKey(keyHex: String): Boolean = validKey
+
+    override suspend fun importKey(ring: FoundRing, keyHex: String, replace: Boolean): ImportKeyResult {
+        importCalls += ring to replace
+        return if (replace) ImportKeyResult.Imported(ring.serialTail) else imported
+    }
+
+    override suspend fun offerBackup(): KeyBackupResult = backup
+
+    companion object {
+        val RING = FoundRing("FAKE00001234", "00:11:22:33:44:55", StoredKey.None)
+    }
+}

@@ -150,7 +150,7 @@ gitleaks git --staged                         # before every commit
 
 ## Status (update when it changes)
 - **Phase 1 is done on Android and iOS.** `core_version()` renders on the Android emulator (2026-12-18) and on the iOS simulator in CI (2026-12-19). Both CI workflows are green.
-- **Next: the rest of phase 2.** The pairing flow (Device → "Pair ring", built now, run only on pairing day: ADR 0004), background sync (WorkManager), and an `enable_measurements` export (tier 2, needs approval). The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
+- **Next: the rest of phase 2.** Background sync (WorkManager), and an `enable_measurements` export (tier 2, needs approval). The pairing flow is built but has never run against the ring: that waits for pairing day (ADR 0004). The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
 - **Built so far** (check this before building prerequisites):
   - **Exists:**
     - Rust `ring-bridge`: queries, `mint_key_hex`, `RingSession` (`read_serial`, `pair`, `sync`)
@@ -160,22 +160,24 @@ gitleaks git --staged                         # before every commit
     - sync: `SyncCoordinator` / `DefaultSyncCoordinator` (`core/data`: mutex, join, connects through `RingConnector`, `SyncState`, `SyncOutcome`, `SyncStage`, `SyncTrigger`, last sync from `quick_summary_json`), refreshing the summary after a success
     - BLE: `ble/RingTransport` + `ConnectedRing` + `TransportError` (`RingTarget.Remembered(peripheralId)` / `Nearby`; a dropped link maps to `RingError.Interrupted`), `ble/RingConnector` + `RingLinkGate` (one app-wide link; a second caller gets busy; a build rule keeps it the only caller of `connect`), the shared link pieces in commonMain (`OuraGatt` UUIDs and scan rules, `RingLinkState`, and `GattOpQueue`: one GATT op at a time, callbacks matched to their kind, sticky link loss, busy retry), `AndroidRingTransport` (`GattLink`: 0003 required plus the other notify channels when present, subscribe waits 60 s, 133/257 reconnects, `frames` ends on disconnect), `IosRingTransport` (`IosBluetooth`: the one lazily created `CBCentralManager` and its serial queue; `IosGattLink`; `CoreBluetoothErrors` and `BluetoothState` in commonMain), BLE manifest permissions, and the `platform/BlePermissions` seam (`AndroidBlePermissions` in `:androidApp`, attached by `MainActivity`; `IosBlePermissions` in `:core`)
     - Diagnostics → "Test connection" (tier 0): `data/ConnectionTester` over the real core (even in demo mode), `ConnectionTestViewModel` + card
-    - seams: `UnavailableRingTransport`, `UnavailableKeyVault`, `UnavailableBlePermissions` stubs, `security/KeyVault` (`AndroidKeyVault`: Keystore AES-GCM; `IosKeyVault`: Keychain), `security/Redact.kt`
+    - seams: `UnavailableRingTransport`, `UnavailableKeyVault`, `UnavailableBlePermissions`, `UnavailableSecureScreen` stubs, `security/KeyVault` (`AndroidKeyVault`: Keystore AES-GCM; `IosKeyVault`: Keychain), `security/Redact.kt`
+    - pairing: `data/PairingRepository` (`DefaultPairingRepository`: find → confirm → store-first install, key import, key backup; always the real core, refuses in demo mode), `security/KeyBackupTicket`, the screens `ui/pairing/` and `ui/key/` (backup and import), the `platform/SecureScreen` seam (`AndroidSecureScreen` in `:androidApp`), and shared Bluetooth messages in `ui/bluetooth/`
+    - the runtime demo switch: `demo/SwitchingRingCore`, `AppContainer.demoMode`, and "Demo data" on the Device screen
     - settings: `settings/SettingsStores` (DataStore files under `AppPaths.settingsDir`): `PairedRingStore` (ring + demo override) and `SyncStatusStore` (last run)
-    - the nav shell (`ui/shell/AppShell`, 6 tabs, type-safe routes): Today has the "last night" card and pull-to-refresh; Device has the Sync card (button, stage, last sync, last result, pull-to-refresh), Coming soon cards and Diagnostics; the other tabs are Coming soon
+    - the nav shell (`ui/shell/AppShell`, 6 tabs, type-safe routes): Today has the "last night" card and pull-to-refresh; Device has the Sync card (button, stage, last sync, last result, pull-to-refresh), Pair ring, Ring key, the Demo data switch, Coming soon cards and Diagnostics; the other tabs are Coming soon
     - `RingError`, `JsonFormat`, `AppPaths`
-    - `AppContainer(paths, isDebug, demo, clock, timeZone, realRingCore, ringCore, ringTransport, keyVault, blePermissions)` with `appScope`, `settings`, `summaryRepository`, `syncCoordinator`, `ringConnector`, `connectionTester`; owned by `OneRingApplication` (passes `AndroidKeyVault`, `AndroidRingTransport`, `AndroidBlePermissions`) and `MainViewController` (passes `IosKeyVault`, `IosRingTransport`, `IosBlePermissions`)
+    - `AppContainer(paths, isDebug, demo, clock, timeZone, realRingCore, ringTransport, keyVault, blePermissions, secureScreen)` with `appScope`, `settings`, `demoMode`, `ringCore`, `keyBackupTicket`, `pairingRepository`, `summaryRepository`, `syncCoordinator`, `ringConnector`, `connectionTester`; owned by `OneRingApplication` (passes `AndroidKeyVault`, `AndroidRingTransport`, `AndroidBlePermissions`, `AndroidSecureScreen`) and `MainViewController` (passes `IosKeyVault`, `IosRingTransport`, `IosBlePermissions`)
     - `App(container)` hosting `AppShell`. The screen templates are `ui/status/`, `ui/today/` and `ui/device/`
-    - the `:core-testing` module: `FakeRingCore`, `FakeRingTransport`/`FakeConnectedRing`, `FakeKeyVault`, `FakePairedRingStore`, `FakeSyncStatusStore`, `FakeSyncCoordinator`, `FakeBlePermissions`, `FakeConnectionTester`, `FakeSummaryRepository`, `syntheticSummaryJson`, `FIXTURE_TODAY`
+    - the `:core-testing` module: `FakeRingCore`, `FakeRingTransport`/`FakeConnectedRing`, `FakeKeyVault`, `FakePairedRingStore`, `FakeSyncStatusStore`, `FakeSyncCoordinator`, `FakeBlePermissions`, `FakeConnectionTester`, `FakeSummaryRepository`, `FakePairingRepository`, `FakeSecureScreen`, `syntheticSummaryJson`, `FIXTURE_TODAY`
     - catalog entries for navigation-compose, kotlinx-datetime, kotlinx-io and DataStore (all in use)
     - `:architecture-tests` (Konsist, 21 rules) wired into `preBuild`, the module-graph guard and the gitleaks pre-commit hook (ADR 0007)
     - the QA process (ADR 0008): `pre-push-qa` skill, `.claude/agents/qa-reviewer.md` and `code-analyzer.md`, the gate hook (`scripts/qa-gate.sh`), Spotless/ktlint, detekt, Android Lint, and Robolectric + Roborazzi UI and screenshot tests (`composeApp/src/androidUnitTest`)
     - the serialization plugin on `:composeApp`
   - **Not yet:**
-    - `hourlyHrJson`, `Log` (unknown sync progress tags are dropped until it exists), `KeyBackupTicket`
-    - the runtime demo toggle (`SwitchingRingCore`; `PairedRingStore` already stores the override) and real tab icons (text glyphs for now)
-    - the other seams (`FileExporter`, `SecureScreen`) and their `Unavailable*` stubs
-    - the pairing flow, background sync (WorkManager)
+    - `hourlyHrJson`, `Log` (unknown sync progress tags are dropped until it exists)
+    - real tab icons (text glyphs for now)
+    - the `FileExporter` seam and its `Unavailable*` stub, and the iOS `SecureScreen` (iOS uses the `Unavailable` stub: no screen protection, and Copy says it can't)
+    - background sync (WorkManager)
     - the iOS transport on a real iPhone: CI compiles it and tests the shared parts, but the simulator has no Bluetooth
     - the Android transport past the bond. "Test connection" on the Pixel (2026-12-22) proved scan, connect, MTU, discovery and the bond request on the real ring. Notify channels, `read_serial` and frames stay untested on hardware until pairing day
   - The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).

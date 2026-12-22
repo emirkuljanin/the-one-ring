@@ -7,6 +7,11 @@ import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
+import emirkuljanin.one.ring.core.security.KeyBackupReason
+import emirkuljanin.one.ring.core.security.KeyBackupTicket
+import emirkuljanin.one.ring.core.security.redactSerial
+import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -37,7 +42,9 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 class DeviceViewModel(
     private val syncCoordinator: SyncCoordinator,
-    private val isDemo: Boolean,
+    private val demoMode: StateFlow<Boolean>,
+    private val pairedRingStore: PairedRingStore,
+    private val ticket: KeyBackupTicket,
     private val clock: Clock,
     private val timeZone: TimeZone,
     ticks: Flow<Unit> = everyMinute(),
@@ -47,14 +54,24 @@ class DeviceViewModel(
     private val notice = MutableStateFlow<String?>(null)
     private var noticeJob: Job? = null
 
-    val state: StateFlow<DeviceUiState> = combine(syncCoordinator.state, notice, ticks) { sync, notice, _ ->
-        toUiState(sync, notice)
+    private val ringCard: Flow<RingCard> = combine(pairedRingStore.pairedRing, ticket.pending) { ring, pending ->
+        RingCard(ring?.let { redactSerial(it.serial) }, needsBackup = pending == KeyBackupReason.JustPaired)
+    }
+
+    val state: StateFlow<DeviceUiState> = combine(
+        syncCoordinator.state,
+        notice,
+        demoMode,
+        ringCard,
+        ticks,
+    ) { sync, notice, demo, ring, _ ->
+        toUiState(sync, demo, ring, notice)
     }
         // WhileSubscribed: the minute ticker runs only while the screen observes the state.
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            toUiState(syncCoordinator.state.value),
+            toUiState(syncCoordinator.state.value, demoMode.value, RingCard()),
         )
 
     /** The button and pull-to-refresh. A pull during a sync joins it (SyncCoordinator). */
@@ -64,6 +81,11 @@ class DeviceViewModel(
             val outcome = syncCoordinator.syncNow(SyncTrigger.Manual)
             if (outcome == SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)) showNotice(outcomeMessage(outcome))
         }
+    }
+
+    /** The "Demo data" switch. Off means the real ring, even before one is paired. */
+    fun setDemo(on: Boolean) {
+        viewModelScope.launch { pairedRingStore.setDemoOverride(on) }
     }
 
     private fun showNotice(message: String) {
@@ -80,8 +102,9 @@ class DeviceViewModel(
         notice.value = null
     }
 
-    private fun toUiState(sync: SyncState, notice: String? = null) = DeviceUiState(
-        isDemo = isDemo,
+    private fun toUiState(sync: SyncState, demo: Boolean, ring: RingCard, notice: String? = null) = DeviceUiState(
+        isDemo = demo,
+        ring = ring,
         sync = SyncCard(
             isSyncing = sync.isSyncing,
             progress = sync.stage?.let { stage ->
@@ -129,7 +152,7 @@ internal fun outcomeMessage(outcome: SyncOutcome): String = when (outcome) {
     is SyncOutcome.Skipped -> when (outcome.reason) {
         SyncOutcome.SkipReason.NotPaired -> "No ring paired yet"
         SyncOutcome.SkipReason.Demo -> "Background sync is off with demo data"
-        SyncOutcome.SkipReason.Busy -> "The ring is busy with another task: try again in a moment"
+        SyncOutcome.SkipReason.Busy -> RING_BUSY
     }
 
     SyncOutcome.PermissionMissing -> "Bluetooth permission is needed to sync"

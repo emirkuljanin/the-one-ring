@@ -8,17 +8,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import emirkuljanin.one.ring.ui.AppContainer
+import emirkuljanin.one.ring.ui.device.DeviceActions
 import emirkuljanin.one.ring.ui.device.DeviceScreen
 import emirkuljanin.one.ring.ui.device.DeviceViewModel
+import emirkuljanin.one.ring.ui.key.KeyBackupScreen
+import emirkuljanin.one.ring.ui.key.KeyBackupViewModel
+import emirkuljanin.one.ring.ui.key.KeyImportScreen
+import emirkuljanin.one.ring.ui.key.KeyImportViewModel
+import emirkuljanin.one.ring.ui.pairing.PairingScreen
+import emirkuljanin.one.ring.ui.pairing.PairingViewModel
 import emirkuljanin.one.ring.ui.status.ConnectionTestViewModel
 import emirkuljanin.one.ring.ui.status.CoreStatusScreen
 import emirkuljanin.one.ring.ui.status.CoreStatusViewModel
@@ -42,11 +53,21 @@ import kotlinx.serialization.Serializable
 
 @Serializable object DiagnosticsRoute
 
+@Serializable object PairingRoute
+
+@Serializable object KeyBackupRoute
+
+@Serializable object KeyImportRoute
+
 private data class Tab(
     val route: Any,
     val label: String,
     val glyph: String,
-)
+    /** Screens opened from this tab: it stays highlighted on them. */
+    val children: List<Any> = emptyList(),
+) {
+    fun owns(destination: NavDestination): Boolean = (children + route).any { destination.hasRoute(it::class) }
+}
 
 // Text glyphs stand in for icons until the design tokens and icon set land in phase 3.
 private val tabs = listOf(
@@ -55,7 +76,12 @@ private val tabs = listOf(
     Tab(HeartRoute, "Heart", "♥\uFE0E"), // \uFE0E = text style, not the red emoji
     Tab(Spo2Route, "SpO2", "O₂"),
     Tab(ActivityRoute, "Activity", "↗"),
-    Tab(DeviceRoute, "Device", "⚙\uFE0E"),
+    Tab(
+        DeviceRoute,
+        "Device",
+        "⚙\uFE0E",
+        children = listOf(DiagnosticsRoute, PairingRoute, KeyBackupRoute, KeyImportRoute),
+    ),
 )
 
 /** The bottom-nav app shell. Tabs that aren't built yet show a "Coming soon" placeholder. */
@@ -70,7 +96,7 @@ fun AppShell(container: AppContainer) {
             NavigationBar {
                 tabs.forEach { tab ->
                     NavigationBarItem(
-                        selected = current?.hierarchy?.any { it.hasRoute(tab.route::class) } == true,
+                        selected = current?.hierarchy?.any(tab::owns) == true,
                         onClick = {
                             navController.navigate(tab.route) {
                                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -87,11 +113,12 @@ fun AppShell(container: AppContainer) {
     ) { padding ->
         NavHost(navController, startDestination = TodayRoute, modifier = Modifier.padding(padding)) {
             composable<TodayRoute> {
+                val isDemo by container.demoMode.collectAsStateWithLifecycle()
                 TodayScreen(
                     viewModel {
                         TodayViewModel(container.summaryRepository, container.syncCoordinator, container::today)
                     },
-                    isDemo = container.demo,
+                    isDemo = isDemo,
                 )
             }
             composable<SleepRoute> { ComingSoonScreen("Sleep", "Hypnogram and a 14-night chart") }
@@ -101,9 +128,21 @@ fun AppShell(container: AppContainer) {
             composable<DeviceRoute> {
                 DeviceScreen(
                     viewModel {
-                        DeviceViewModel(container.syncCoordinator, container.demo, container.clock, container.timeZone)
+                        DeviceViewModel(
+                            container.syncCoordinator,
+                            container.demoMode,
+                            container.settings.pairedRing,
+                            container.keyBackupTicket,
+                            container.clock,
+                            container.timeZone,
+                        )
                     },
-                    onDiagnostics = { navController.navigate(DiagnosticsRoute) },
+                    navigation = DeviceActions(
+                        onPair = { navController.navigate(PairingRoute) },
+                        onBackUpKey = { navController.navigate(KeyBackupRoute) },
+                        onImportKey = { navController.navigate(KeyImportRoute) },
+                        onDiagnostics = { navController.navigate(DiagnosticsRoute) },
+                    ),
                 )
             }
             composable<DiagnosticsRoute> {
@@ -112,6 +151,45 @@ fun AppShell(container: AppContainer) {
                     viewModel { ConnectionTestViewModel(container.blePermissions, container.connectionTester) },
                 )
             }
+            keyAndPairingScreens(container, navController)
         }
+    }
+}
+
+/** Device → pairing, key backup and key import. All three may show or take the ring's key. */
+private fun NavGraphBuilder.keyAndPairingScreens(container: AppContainer, navController: NavController) {
+    val backToDevice: () -> Unit = { navController.popBackStack<DeviceRoute>(inclusive = false) }
+    composable<PairingRoute> {
+        PairingScreen(
+            viewModel {
+                PairingViewModel(
+                    container.pairingRepository,
+                    container.blePermissions,
+                    container.syncCoordinator,
+                    container.settings.pairedRing,
+                    container.keyBackupTicket,
+                    container.demoMode,
+                )
+            },
+            container.keyBackupTicket,
+            container.secureScreen,
+            onImportKey = { navController.navigate(KeyImportRoute) },
+            onClose = backToDevice,
+        )
+    }
+    composable<KeyBackupRoute> {
+        KeyBackupScreen(
+            viewModel { KeyBackupViewModel(container.pairingRepository, container.keyBackupTicket) },
+            container.keyBackupTicket,
+            container.secureScreen,
+            onDone = backToDevice,
+        )
+    }
+    composable<KeyImportRoute> {
+        KeyImportScreen(
+            viewModel { KeyImportViewModel(container.pairingRepository, container.blePermissions) },
+            container.secureScreen,
+            onDone = backToDevice,
+        )
     }
 }

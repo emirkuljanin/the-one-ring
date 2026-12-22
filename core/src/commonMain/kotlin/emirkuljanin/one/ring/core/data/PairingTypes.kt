@@ -1,0 +1,86 @@
+package emirkuljanin.one.ring.core.data
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.security.redactId
+import emirkuljanin.one.ring.core.security.redactSerial
+
+/** A ring that answered, before anything is installed on it. Redacted when printed. */
+data class FoundRing(
+    val serial: String,
+    val peripheralId: String,
+    val storedKey: StoredKey,
+) {
+    /** "…1234", for the UI. */
+    val serialTail: String get() = redactSerial(serial)
+
+    override fun toString(): String =
+        "FoundRing(serial=$serialTail, peripheralId=${redactId(peripheralId)}, storedKey=$storedKey)"
+}
+
+/** Whether this phone already holds a key for a ring. */
+enum class StoredKey {
+    None,
+
+    /** Pairing installs this one again instead of a new one. */
+    Present,
+
+    /** There is an entry, but it can't be decrypted. Only importing a backup replaces it. */
+    Unreadable,
+}
+
+sealed interface FindRingResult {
+    data class Found(val ring: FoundRing) : FindRingResult
+
+    data class Failed(val error: RingError) : FindRingResult
+
+    /** Another task holds the ring link. */
+    data object Busy : FindRingResult
+
+    /** Pairing isn't available with demo data. */
+    data object Demo : FindRingResult
+}
+
+sealed interface InstallKeyResult {
+    /** The ring accepted the key and authenticated with it. The key is on offer for backup. */
+    data class Paired(val serialTail: String) : InstallKeyResult
+
+    /**
+     * [keySaved]: the key was already in `KeyVault`, so the ring may hold it. Trying again is safe
+     * (same key), and if the ring did accept it, a sync works too. When false, nothing was sent.
+     */
+    data class Failed(
+        val error: RingError,
+        val keySaved: Boolean,
+    ) : InstallKeyResult
+
+    /** Another ring answered than the one the user confirmed. Nothing was sent. */
+    data object DifferentRing : InstallKeyResult
+
+    /** This phone's key for the ring can't be read: import it from the backup. Nothing was sent. */
+    data object KeyUnreadable : InstallKeyResult
+
+    data object Busy : InstallKeyResult
+
+    data object Demo : InstallKeyResult
+}
+
+sealed interface ImportKeyResult {
+    data class Imported(val serialTail: String) : ImportKeyResult
+
+    /** Not 32 hex characters. */
+    data object InvalidKey : ImportKeyResult
+
+    /** A different (or unreadable) key is stored for this ring. Ask, then import with `replace`. */
+    data object NeedsReplace : ImportKeyResult
+
+    data class Failed(val error: RingError) : ImportKeyResult
+}
+
+sealed interface KeyBackupResult {
+    /** The key is on offer in the `KeyBackupTicket`. */
+    data object Ready : KeyBackupResult
+
+    data object NoKey : KeyBackupResult
+
+    data class Failed(val error: RingError) : KeyBackupResult
+}

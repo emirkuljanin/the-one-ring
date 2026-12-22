@@ -27,8 +27,12 @@ class SummaryRepositoryTest {
         override fun now(): Instant = LocalDateTime(FIXTURE_TODAY, LocalTime(9, 0)).toInstant(zone)
     }
 
+    private var paired = false
+
     private fun repo(core: FakeRingCore, dbExists: Boolean = true, timeZone: TimeZone = zone) =
-        DefaultSummaryRepository(core, "/data/ring.db", { dbExists }, fixedClock, timeZone, Dispatchers.Unconfined)
+        DefaultSummaryRepository(core, "/data/ring.db", {
+            dbExists
+        }, fixedClock, timeZone, { paired }, Dispatchers.Unconfined)
 
     @Test
     fun decodesSyntheticSummaryIntoMainSleeps() = runTest {
@@ -41,6 +45,16 @@ class SummaryRepositoryTest {
         assertEquals(29, summary.mainSleeps.size, "30 nights minus the generated gap 17 days ago")
         assertEquals(FIXTURE_TODAY, summary.lastNight?.wakeDate)
         assertTrue(summary.nights.size > summary.mainSleeps.size, "naps are kept but aren't main sleeps")
+    }
+
+    @Test
+    fun missingDatabaseOnAPairedPhoneIsNotSyncedYet() = runTest {
+        paired = true
+        val repository = repo(FakeRingCore(), dbExists = false)
+
+        repository.refresh()
+
+        assertEquals(SummaryState.NoData(NoDataReason.NotSynced), repository.state.value)
     }
 
     @Test

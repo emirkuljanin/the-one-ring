@@ -19,6 +19,9 @@ class OneRingApplication : Application() {
     /** App-scoped so a request survives rotation; [MainActivity] attaches its launcher. */
     val blePermissions: AndroidBlePermissions by lazy { AndroidBlePermissions(this) }
 
+    /** App-scoped for the same reason: the protection must survive rotation. */
+    val secureScreen: AndroidSecureScreen by lazy { AndroidSecureScreen(this) }
+
     val container: AppContainer by lazy {
         AppContainer(
             paths = AppPaths(
@@ -30,6 +33,7 @@ class OneRingApplication : Application() {
             keyVault = AndroidKeyVault(this),
             ringTransport = AndroidRingTransport(this),
             blePermissions = blePermissions,
+            secureScreen = secureScreen,
         )
     }
 }

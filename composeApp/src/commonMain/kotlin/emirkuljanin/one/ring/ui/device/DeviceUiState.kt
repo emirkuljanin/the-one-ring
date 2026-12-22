@@ -4,6 +4,17 @@ package emirkuljanin.one.ring.ui.device
 data class DeviceUiState(
     val isDemo: Boolean,
     val sync: SyncCard,
+    val ring: RingCard = RingCard(),
+)
+
+/**
+ * The "Pair ring" and "Ring key" sections.
+ * @param serialTail the linked ring as "…1234", or null when this phone isn't linked to one
+ * @param needsBackup a new key was installed and the user hasn't confirmed saving it yet
+ */
+data class RingCard(
+    val serialTail: String? = null,
+    val needsBackup: Boolean = false,
 )
 
 /**

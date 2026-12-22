@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -22,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -29,11 +33,31 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.shell.ComingSoonCard
 
-/** Stateful entry: collects the ViewModel's state and forwards events. */
+/** Where the Device tab's sections lead. */
+class DeviceActions(
+    val onSyncNow: () -> Unit = {},
+    val onDemoChange: (Boolean) -> Unit = {},
+    val onPair: () -> Unit = {},
+    val onBackUpKey: () -> Unit = {},
+    val onImportKey: () -> Unit = {},
+    val onDiagnostics: () -> Unit = {},
+)
+
+/** Stateful entry: collects the ViewModel's state and forwards events. [navigation] holds the other screens. */
 @Composable
-fun DeviceScreen(viewModel: DeviceViewModel, onDiagnostics: () -> Unit) {
+fun DeviceScreen(viewModel: DeviceViewModel, navigation: DeviceActions) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DeviceContent(state = state, onSyncNow = viewModel::syncNow, onDiagnostics = onDiagnostics)
+    DeviceContent(
+        state = state,
+        actions = DeviceActions(
+            onSyncNow = viewModel::syncNow,
+            onDemoChange = viewModel::setDemo,
+            onPair = navigation.onPair,
+            onBackUpKey = navigation.onBackUpKey,
+            onImportKey = navigation.onImportKey,
+            onDiagnostics = navigation.onDiagnostics,
+        ),
+    )
 }
 
 /**
@@ -43,27 +67,79 @@ fun DeviceScreen(viewModel: DeviceViewModel, onDiagnostics: () -> Unit) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DeviceContent(state: DeviceUiState, onSyncNow: () -> Unit, onDiagnostics: () -> Unit) {
-    PullToRefreshBox(isRefreshing = state.sync.isSyncing, onRefresh = onSyncNow, modifier = Modifier.fillMaxSize()) {
+fun DeviceContent(state: DeviceUiState, actions: DeviceActions) {
+    PullToRefreshBox(
+        isRefreshing = state.sync.isSyncing,
+        onRefresh = actions.onSyncNow,
+        modifier = Modifier.fillMaxSize(),
+    ) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text("Device", style = MaterialTheme.typography.headlineMedium)
-            if (state.isDemo) {
-                Text("Showing demo data (synthetic, no ring).", style = MaterialTheme.typography.bodyMedium)
-            }
             ComingSoonCard("Ring and battery", "serial, firmware, battery and its history")
-            SyncSection(state.sync, onSyncNow)
-            ComingSoonCard("Pair ring", "pairing day: both phones (ADR 0004)")
+            SyncSection(state.sync, actions.onSyncNow)
+            LinkCard("Pair ring", state.ring.pairingDetail(), actions.onPair)
+            RingKeySection(state.ring, actions)
             ComingSoonCard("Data export", "save ring.db to a file (never includes the key)")
-            ComingSoonCard("Ring key", "back up or import the auth key")
-            Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onDiagnostics)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Diagnostics", style = MaterialTheme.typography.titleSmall)
-                    Text("Rust core version and platform", style = MaterialTheme.typography.bodySmall)
-                }
+            DemoSwitch(state.isDemo, enabled = !state.sync.isSyncing, actions.onDemoChange)
+            LinkCard("Diagnostics", "Rust core version, platform and connection test", actions.onDiagnostics)
+        }
+    }
+}
+
+private fun RingCard.pairingDetail(): String =
+    if (serialTail == null) "Not paired yet" else "Linked to ring $serialTail"
+
+@Composable
+private fun LinkCard(title: String, detail: String, onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(detail, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun RingKeySection(ring: RingCard, actions: DeviceActions) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Ring key", style = MaterialTheme.typography.titleSmall)
+            if (ring.needsBackup) {
+                Text(
+                    "Your new key isn't backed up yet",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = actions.onBackUpKey, enabled = ring.serialTail != null) { Text("Back up") }
+                OutlinedButton(onClick = actions.onImportKey) { Text("Import") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DemoSwitch(isDemo: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth()
+                .toggleable(value = isDemo, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Demo data", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (isDemo) "Showing made-up data, no ring" else "Off: the app uses your real ring",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Switch(checked = isDemo, onCheckedChange = null, enabled = enabled)
         }
     }
 }

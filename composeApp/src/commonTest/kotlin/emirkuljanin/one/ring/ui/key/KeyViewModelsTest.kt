@@ -1,0 +1,146 @@
+package emirkuljanin.one.ring.ui.key
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.FindRingResult
+import emirkuljanin.one.ring.core.data.ImportKeyResult
+import emirkuljanin.one.ring.core.data.KeyBackupResult
+import emirkuljanin.one.ring.core.platform.PermissionResult
+import emirkuljanin.one.ring.core.security.KeyBackupReason
+import emirkuljanin.one.ring.core.security.KeyBackupTicket
+import emirkuljanin.one.ring.core.testing.FakeBlePermissions
+import emirkuljanin.one.ring.core.testing.FakePairingRepository
+import emirkuljanin.one.ring.core.testing.FakeRingCore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Key backup and key import. The key passes through; it never ends up in a UiState. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class KeyViewModelsTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val key = FakeRingCore.SYNTHETIC_KEY
+    private val repository = FakePairingRepository()
+    private val permissions = FakeBlePermissions()
+    private val ticket = KeyBackupTicket()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun theKeyIsShownOnlyAfterAConfirmAndHiddenWhenSaved() = runTest(dispatcher) {
+        val vm = KeyBackupViewModel(repository, ticket)
+        assertEquals(KeyBackupUiState.Ask(), vm.state.value)
+
+        vm.show()
+        advanceUntilIdle()
+        assertEquals(KeyBackupUiState.Showing, vm.state.value)
+
+        ticket.offer(key, KeyBackupReason.OnRequest)
+        vm.saved()
+        assertNull(ticket.peek())
+        assertEquals(KeyBackupUiState.Saved, vm.state.value)
+    }
+
+    @Test
+    fun leavingHidesAReShownKeyButKeepsANewOne() = runTest(dispatcher) {
+        val vm = KeyBackupViewModel(repository, ticket)
+        vm.show()
+        advanceUntilIdle()
+        ticket.offer(key, KeyBackupReason.OnRequest)
+        vm.hide()
+        assertNull(ticket.peek())
+        assertEquals(KeyBackupUiState.Ask(), vm.state.value)
+
+        ticket.offer(key, KeyBackupReason.JustPaired)
+        vm.hide()
+        assertEquals(key, ticket.peek())
+    }
+
+    @Test
+    fun aMissingOrUnreadableKeySaysSo() = runTest(dispatcher) {
+        val vm = KeyBackupViewModel(repository, ticket)
+
+        repository.backup = KeyBackupResult.NoKey
+        vm.show()
+        advanceUntilIdle()
+        assertEquals("This phone has no ring key yet", assertIs<KeyBackupUiState.Ask>(vm.state.value).problem)
+
+        repository.backup = KeyBackupResult.Failed(RingError.Failed("tampered"))
+        vm.show()
+        advanceUntilIdle()
+        assertTrue("import it from your backup" in assertIs<KeyBackupUiState.Ask>(vm.state.value).problem.orEmpty())
+    }
+
+    @Test
+    fun importOnALinkedPhoneNeedsNoBluetooth() = runTest(dispatcher) {
+        repository.linked = FakePairingRepository.RING
+        val vm = KeyImportViewModel(repository, permissions)
+
+        vm.import(key)
+        advanceUntilIdle()
+
+        assertEquals(KeyImportUiState.Done("…1234"), vm.state.value)
+        assertEquals(0, permissions.requests + repository.findCalls)
+    }
+
+    @Test
+    fun importOnANewPhoneFindsTheRingFirstAndAsksBeforeReplacing() = runTest(dispatcher) {
+        repository.imported = ImportKeyResult.NeedsReplace
+        val vm = KeyImportViewModel(repository, permissions)
+
+        vm.import(key)
+        advanceUntilIdle()
+        assertTrue(assertIs<KeyImportUiState.Form>(vm.state.value).askReplace)
+
+        vm.import(key, replace = true)
+        advanceUntilIdle()
+        assertIs<KeyImportUiState.Done>(vm.state.value)
+        assertEquals(1, repository.findCalls, "the second yes doesn't connect again")
+        assertEquals(listOf(false, true), repository.importCalls.map { it.second })
+    }
+
+    @Test
+    fun aTypoIsCaughtBeforeAnythingConnects() = runTest(dispatcher) {
+        repository.validKey = false
+        val vm = KeyImportViewModel(repository, permissions)
+
+        vm.import("oops")
+        advanceUntilIdle()
+
+        assertTrue("32 characters" in assertIs<KeyImportUiState.Form>(vm.state.value).problem.orEmpty())
+        assertEquals(0, permissions.requests + repository.findCalls)
+    }
+
+    @Test
+    fun importProblemsReturnToTheForm() = runTest(dispatcher) {
+        val vm = KeyImportViewModel(repository, permissions)
+        suspend fun problem(): String? {
+            vm.import(key)
+            advanceUntilIdle()
+            return assertIs<KeyImportUiState.Form>(vm.state.value).problem
+        }
+
+        permissions.result = PermissionResult.BluetoothOff
+        assertEquals("Turn on Bluetooth", problem())
+        permissions.result = PermissionResult.Granted
+        repository.found = FindRingResult.Demo
+        assertEquals("Turn off demo data first", problem())
+        repository.found = FindRingResult.Found(FakePairingRepository.RING)
+        repository.imported = ImportKeyResult.Failed(RingError.Failed("keystore"))
+        assertEquals("Couldn't save the key on this phone: try again", problem())
+    }
+}

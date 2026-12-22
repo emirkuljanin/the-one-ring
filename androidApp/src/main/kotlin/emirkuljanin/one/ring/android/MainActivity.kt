@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = application as OneRingApplication
         app.blePermissions.attach(this) // before the Activity starts: an ActivityResult rule
+        app.secureScreen.attach(this)
         val container = app.container
         setContent { App(container) }
     }

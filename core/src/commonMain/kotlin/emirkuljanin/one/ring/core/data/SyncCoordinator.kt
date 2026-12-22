@@ -20,6 +20,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -64,7 +65,7 @@ class DefaultSyncCoordinator(
     private val pairedRingStore: PairedRingStore,
     private val statusStore: SyncStatusStore,
     private val dbPath: String,
-    private val isDemo: () -> Boolean,
+    private val demoMode: StateFlow<Boolean>,
     private val databaseExists: () -> Boolean,
     private val clock: Clock,
     private val scope: CoroutineScope,
@@ -77,7 +78,18 @@ class DefaultSyncCoordinator(
     private var running: Deferred<SyncOutcome>? = null
 
     init {
-        scope.launch { quietly { loadLastSyncAt() } }
+        // Runs once at the start, and again when "Demo data" is switched: the last sync and its result
+        // belong to one data source.
+        var source = demoMode.value
+        scope.launch {
+            demoMode.collectLatest { demo ->
+                if (demo != source) {
+                    source = demo
+                    _state.update { it.copy(lastOutcome = null, lastSyncAt = null) }
+                }
+                quietly { loadLastSyncAt() }
+            }
+        }
     }
 
     override suspend fun syncNow(trigger: SyncTrigger): SyncOutcome {
@@ -106,6 +118,7 @@ class DefaultSyncCoordinator(
      */
     @Suppress("TooGenericExceptionCaught") // the last line of defence: DataStore IO, platform runtime errors
     private suspend fun runSync(trigger: SyncTrigger): SyncOutcome {
+        val startedInDemo = demoMode.value
         var outcome: SyncOutcome? = null
         try {
             outcome = try {
@@ -118,7 +131,10 @@ class DefaultSyncCoordinator(
             }
         } finally {
             // null when cancelled or after an Error. Both, and a busy link, keep the previous result.
-            val done = outcome?.takeUnless { it == SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy) }
+            // So does a run whose data source was switched meanwhile: its result is about the other one.
+            val done = outcome
+                ?.takeUnless { it == SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy) }
+                ?.takeIf { startedInDemo == demoMode.value }
             _state.update {
                 it.copy(
                     isSyncing = false,
@@ -138,7 +154,8 @@ class DefaultSyncCoordinator(
     private suspend fun record(trigger: SyncTrigger, outcome: SyncOutcome) =
         quietly { statusStore.record(SyncRecord(clock.now(), trigger.name, outcome.describe())) }
 
-    private suspend fun attempt(trigger: SyncTrigger): SyncOutcome = if (isDemo()) demoSync(trigger) else ringSync()
+    private suspend fun attempt(trigger: SyncTrigger): SyncOutcome =
+        if (demoMode.value) demoSync(trigger) else ringSync()
 
     /** Demo mode: no link, no key, no paired check. Background runs are skipped. */
     private suspend fun demoSync(trigger: SyncTrigger): SyncOutcome {
@@ -192,7 +209,7 @@ class DefaultSyncCoordinator(
     /** "Last sync" survives restarts: it comes from the database (`quick_summary_json`). */
     // Best-effort (called through `quietly`): any failure just leaves "Last sync" unknown.
     private suspend fun loadLastSyncAt() {
-        if (!isDemo() && !databaseExists()) return
+        if (!demoMode.value && !databaseExists()) return
         val unix = try {
             val json = JsonFormat.parseToJsonElement(ringCore.quickSummaryJson(dbPath))
             json.jsonObject["device"]?.jsonObject?.get("last_sync_unix")?.jsonPrimitive?.longOrNull

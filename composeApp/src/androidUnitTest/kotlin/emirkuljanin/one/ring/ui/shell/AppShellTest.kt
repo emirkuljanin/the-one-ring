@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.ui.shell
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -61,6 +62,24 @@ class AppShellTest {
         // DemoRingCore walks auth → setup → time → sync with short real delays.
         compose.waitUntilAtLeastOneExists(hasText("Synced 240 events"), timeoutMillis = 15_000)
         compose.onNodeWithText("Last sync: 09:00 · just now").assertIsDisplayed()
+    }
+
+    @Test
+    fun pairingStartsWithTurningOffDemoData() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.onNode(hasText("Device") and hasClickAction()).performClick()
+        compose.onNodeWithText("Pair ring").performScrollTo().performClick()
+
+        compose.onNodeWithText("Turn off demo data").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Find my ring"), timeoutMillis = 10_000)
+        compose.onNode(hasText("Device") and hasClickAction()).assertIsSelected()
+
+        // The whole app follows: no made-up nights without a ring.
+        compose.onNode(hasText("Today") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(
+            hasText("Not paired yet: pair your ring on the Device tab"),
+            timeoutMillis = 10_000,
+        )
     }
 
     @Test

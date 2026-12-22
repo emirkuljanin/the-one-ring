@@ -37,6 +37,13 @@ class FakeRingCore(
     var lastSyncHadKey: Boolean? = null
         private set
 
+    /** Called inside [pair] before it answers, so tests can check what was stored by then, or throw. */
+    var onPair: suspend () -> Unit = {}
+    var pairCalls = 0
+        private set
+    var mintCalls = 0
+        private set
+
     /** When set, [sync] suspends until it's completed (to test joining a running sync). */
     var syncGate: CompletableDeferred<Unit>? = null
 
@@ -52,14 +59,20 @@ class FakeRingCore(
 
     override suspend fun quickSummaryJson(dbPath: String): String = quickSummary
 
-    override suspend fun mintKeyHex(): String = SYNTHETIC_KEY
+    override suspend fun mintKeyHex(): String {
+        mintCalls++
+        return SYNTHETIC_KEY
+    }
 
     override suspend fun isValidKeyHex(hex: String): Boolean = hex.length == KEY_HEX_CHARS && hex.all { it in HEX }
 
     override suspend fun readSerial(ring: ConnectedRing): String = serial
 
-    override suspend fun pair(ring: ConnectedRing, existingKeyHex: String): PairResult =
-        PairResult(serial = serial, keyHex = existingKeyHex, minted = false)
+    override suspend fun pair(ring: ConnectedRing, existingKeyHex: String): PairResult {
+        pairCalls++
+        onPair()
+        return PairResult(serial = serial, keyHex = existingKeyHex, minted = false)
+    }
 
     override suspend fun sync(
         ring: ConnectedRing,

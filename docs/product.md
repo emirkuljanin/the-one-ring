@@ -43,17 +43,18 @@ Features often depend on work that isn't built yet. AGENTS.md → Status → "Bu
 **Verify** on the emulator in demo mode (below). Say plainly what wasn't verified on the ring.
 
 ## Demo mode (synthetic data)
-- `AppContainer(demo = true)` swaps `RingCore` for `DemoRingCore` (`core/src/commonMain/.../core/demo/`).
+- `AppContainer.ringCore` is a `SwitchingRingCore`: it uses `DemoRingCore` while `demoMode` is on (`core/src/commonMain/.../core/demo/`).
   - **Queries** return the JSON from `SyntheticSummary`. It's deterministic and seeded, covers **60 nights ending at `today`** from the injected `Clock` and `TimeZone` (so calendar windows are always full), and includes naps, gaps and a measurement-off stretch.
   - **`sync`** ignores the transport. It emits the stages `auth → setup → time → sync` with short delays, then returns a fake `SyncResult`.
   - **`pair`** isn't available.
-- **When demo is on:** `isDebug && no ring paired`. Before `PairedRingStore` exists, that means simply `isDebug`. A "Demo data" toggle on the Device screen overrides it, and is stored in `PairedRingStore`.
-- **Runtime switching:** `AppContainer` holds `demoMode: StateFlow<Boolean>` (its initial value is the constructor `demo`; once `PairedRingStore` exists, it's read from there). `ringCore` is a `SwitchingRingCore(real, demo, demoMode)` that delegates per call, so the toggle applies without a restart. `DemoRingCore.coreVersion()` delegates to the real `RustRingCore`, so Diagnostics still proves the FFI works. `SyntheticSummary` fills `nights[].stages_full`, `series_t.{hr,hrv,spo2}`, `device.battery_*` and `measuring`, with SpO2 `on: false` for a 5-night stretch.
+- **When demo is on:** `isDebug && no ring paired`. The "Demo data" switch on the Device screen overrides it (either way, disabled while a sync runs), and is stored in `PairedRingStore`.
+- **Runtime switching:** `AppContainer.demoMode: StateFlow<Boolean>` comes from `PairedRingStore` (its value is the constructor `demo` until the store has been read, so a background worker must wait for the store). `SwitchingRingCore(real, demo, isDemo)` delegates per call, so the switch applies without a restart. A switch reloads the summary and clears the last sync result, and a sync that outlives the switch publishes no result. `DemoRingCore.coreVersion()` delegates to the real `RustRingCore`, so Diagnostics still proves the FFI works. `SyntheticSummary` fills `nights[].stages_full`, `series_t.{hr,hrv,spo2}`, `device.battery_*` and `measuring`, with SpO2 `on: false` for a 5-night stretch.
 - **In demo mode:**
   - Diagnostics → "Test connection" is the exception: it always tests the real Bluetooth link and Rust core (tier 0 `read_serial`), so it works the same in demo mode
   - background sync is skipped (outcome `Skipped(demo)`)
   - data export is disabled, with the note "Not available with demo data"
-  - pairing shows "Turn off demo data to pair"
+  - pairing shows "Turn off demo data to pair" with a button that does it. `PairingRepository` refuses as well
+  - key import on a phone that isn't linked to a ring asks to turn demo data off, because it has to read the serial
 - **Where the generator lives:** `core/demo/SyntheticSummary` is the canonical generator. `:core-testing` re-exports it as `syntheticSummaryJson(nights, seed, today)` for fixtures.
 - Demo mode is used for emulator checks, previews and README screenshots.
 
@@ -94,6 +95,15 @@ The screen can be built at any time. **An agent never runs it against the real r
 
 Errors (not reset, bond refused, not found) map to specific messages with a Retry. If a key is already stored, step 4 offers "re-install the existing key" (`pair(existingKey)`).
 
+Defaults:
+- **Two connections:** find the ring and read its serial, then disconnect, so the link isn't held while the owner decides. Installing reconnects to that ring and checks the serial again: another ring is left alone.
+- **A stored key is never replaced by pairing.** An unreadable one stops the flow ("import the key from your backup first").
+- **A failure after the key was saved** offers "Try again" (same key, asks for confirmation again) and "Try a sync", because the ring may already have accepted it.
+- **A refused pairing request** shows up as `BondRequired` or as a dropped link. Both give the same advice.
+- **Leaving the screen** doesn't stop an install. A new key that isn't confirmed as saved comes first when "Pair ring" opens again, and the Device screen says so.
+- Error texts are fixed: messages from the core can contain the full serial.
+- **The second phone** doesn't install a key: the confirm step links to "Import a key".
+
 ## Diagnostics: "Test connection" (Device → Diagnostics)
 Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no pairing**), then disconnect. It's safe on any ring, including one still provisioned to the official app: the expected result there is the link dropping or `BondRequired`, and nothing changes on the ring. Agents may run it on the owner's phone when AGENTS.md "Hardware state" says the phone is attached.
 
@@ -132,7 +142,7 @@ Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no p
   - **`ExportOutcome`**: `Saved(bytes: Long)` ("Saved (2.3 MB)"), `Cancelled` (silent), `Failed(message)` (Error with Retry).
   - File checks and deletes in commonMain use **kotlinx-io** (`SystemFileSystem`), which is allowed by the Libraries policy.
   - Import and restore are not built by default (that is hard stop 3).
-- **Key backup:** shown once, right after pairing. Re-showing it is behind "Back up ring key" on the Device screen, with a confirm step. Import is accepted there too.
+- **Key backup:** shown once, right after pairing. Re-showing it is behind "Back up ring key" on the Device screen, with a confirm step. Import has its own screen ("Import ring key"): it changes nothing on the ring, reads the serial first when the phone isn't linked yet, and asks before replacing a different key.
 - **Enable measurements:** HR and SpO2 are off after self-pairing. The Device screen shows "Measurements off" with an "Enable" button that sends a tier 2 command, so the owner must approve adding and running it.
 - **Notifications:** none by default.
 - **Units:** metric, 24-hour clock. Follow the device locale for number formats.

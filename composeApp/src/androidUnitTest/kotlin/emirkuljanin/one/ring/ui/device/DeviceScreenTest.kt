@@ -30,7 +30,7 @@ class DeviceScreenTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             OneRingTheme(darkTheme = false) {
-                DeviceContent(DeviceUiState(isDemo = false, sync = card), onSyncNow = onSyncNow, onDiagnostics = {})
+                DeviceContent(DeviceUiState(isDemo = false, sync = card), DeviceActions(onSyncNow = onSyncNow))
             }
         }
         compose.mainClock.advanceTimeBy(FRAME_MS)

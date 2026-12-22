@@ -1,0 +1,84 @@
+package emirkuljanin.one.ring.ui.key
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.github.takahirom.roborazzi.captureRoboImage
+import emirkuljanin.one.ring.core.testing.FakeRingCore
+import emirkuljanin.one.ring.core.testing.FakeSecureScreen
+import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import emirkuljanin.one.ring.ui.theme.OneRingTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Key backup and import screens. Synthetic key only. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = UiTestSupport.PIXEL_7_PRO)
+class KeyScreensTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun capture() = compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+
+    @Test
+    fun theBackupAsksFirstAndUnprotectsTheScreenAfterwards() {
+        val secureScreen = FakeSecureScreen()
+        var state by mutableStateOf<KeyBackupUiState>(KeyBackupUiState.Ask())
+        compose.setContent {
+            OneRingTheme(darkTheme = false) {
+                KeyBackupContent(state, onShow = { state = KeyBackupUiState.Showing }, onDone = {}) {
+                    KeyBackupCard({ FakeRingCore.SYNTHETIC_KEY }, secureScreen) { state = KeyBackupUiState.Saved }
+                }
+            }
+        }
+        assertFalse(secureScreen.isSecure)
+        capture()
+
+        compose.onNodeWithText("Show the key").performClick()
+        compose.runOnIdle { assertTrue(secureScreen.isSecure) }
+
+        compose.onNodeWithText("I've saved it").performClick()
+        compose.onNodeWithText("0123", substring = true).assertDoesNotExist()
+        compose.runOnIdle { assertFalse(secureScreen.isSecure) }
+    }
+
+    @Test
+    fun importPassesTheTypedKeyOnAndAsksBeforeReplacing() {
+        val imports = mutableListOf<Pair<Boolean, Boolean>>()
+        var state by mutableStateOf<KeyImportUiState>(KeyImportUiState.Form())
+        compose.setContent {
+            OneRingTheme(darkTheme = false) {
+                KeyImportContent(
+                    state,
+                    onImport = { typed, replace ->
+                        imports += (typed == FakeRingCore.SYNTHETIC_KEY) to replace
+                        state = KeyImportUiState.Form(askReplace = true)
+                    },
+                    onDone = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Import").assertIsNotEnabled()
+        capture()
+
+        compose.onNode(hasSetTextAction()).performTextInput(FakeRingCore.SYNTHETIC_KEY)
+        compose.onNodeWithText("Import").performClick()
+        compose.onNodeWithText("Replace the key").performClick()
+
+        assertEquals(listOf(true to false, true to true), imports)
+    }
+}
