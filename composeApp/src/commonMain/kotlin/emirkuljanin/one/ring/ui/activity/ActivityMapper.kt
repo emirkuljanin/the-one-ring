@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.ui.activity
 
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.ui.charts.Bar
 import emirkuljanin.one.ring.ui.charts.BarsModel
 import emirkuljanin.one.ring.ui.charts.ValueAxis
@@ -24,33 +25,37 @@ private const val MIN_AXIS_MET = 2f
 /** The same for the steps axis. */
 private const val MIN_AXIS_STEPS = 1_000
 
-/** The person is upstream's default: nothing in the app stores the user's own data yet (docs/data-model.md). */
-internal const val HOW_ESTIMATED =
-    "Estimated from your movement. Calories assume a 30-year-old man of 75 kg, because the app doesn't know " +
-        "your details yet. The total includes a whole day at rest."
+/** With the user's own details (Device → "Your details"). */
+internal const val FOR_YOU =
+    "Estimated from your movement and your details on the Device tab. The total includes a whole day at rest."
+
+/** Without them, upstream assumes this person. */
+internal const val FOR_THE_DEFAULT_PERSON =
+    "Estimated from your movement. Calories assume a 30-year-old man of 75 kg: add your details on the Device " +
+        "tab. The total includes a whole day at rest."
 
 /** Any of the last 14 days can be shown, also one without data. A [picked] date outside them falls back to today. */
-internal fun activityContent(days: List<ActivityDay>, picked: LocalDate?, today: LocalDate): ActivityUiState.Content {
-    val byDate = days.associateBy { it.date }
+internal fun activityContent(summary: Summary, picked: LocalDate?, today: LocalDate): ActivityUiState.Content {
+    val byDate = summary.activityDays.associateBy { it.date }
     val window = (TREND_DAYS - 1 downTo 0).map { today.minus(DatePeriod(days = it)) }
     val newestFirst = window.reversed()
     val index = newestFirst.indexOf(picked).coerceAtLeast(0)
     return ActivityUiState.Content(
         picker = DayPicker(newestFirst.map { DayOption(it, dayTitle(it, today)) }, index),
-        day = byDate[newestFirst[index]].toDetails(isToday = index == 0),
+        day = byDate[newestFirst[index]].toDetails(isToday = index == 0, isForUser = summary.caloriesFor != null),
         trend = stepsTrend(window, window.map { byDate[it]?.steps }, newestFirst[index]),
     )
 }
 
 private fun dayTitle(date: LocalDate, today: LocalDate) = if (date == today) "Today" else date.shortLabel()
 
-private fun ActivityDay?.toDetails(isToday: Boolean) = DayDetails(
+private fun ActivityDay?.toDetails(isToday: Boolean, isForUser: Boolean) = DayDetails(
     steps = countLabel(this?.steps),
     activeKcal = kcalLabel(this?.activeKcal),
     totalKcal = kcalLabel(this?.totalKcal),
     distance = this?.distanceLabel() ?: DASH,
     note = when {
-        this != null -> HOW_ESTIMATED
+        this != null -> if (isForUser) FOR_YOU else FOR_THE_DEFAULT_PERSON
         isToday -> "No activity for today yet: sync your ring"
         else -> "No activity for this day"
     },

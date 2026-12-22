@@ -54,6 +54,6 @@ internal fun SummaryState.toActivityUiState(picked: LocalDate?, today: LocalDate
         if (summary.activityDays.isEmpty()) {
             ActivityUiState.Empty("No activity yet: wear your ring, then sync")
         } else {
-            activityContent(summary.activityDays, picked, today)
+            activityContent(summary, picked, today)
         }
 }

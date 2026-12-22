@@ -4,6 +4,8 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.domain.model.Person
+import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import kotlinx.coroutines.Dispatchers
@@ -58,9 +60,17 @@ class ActivityViewModelTest {
 
         assertEquals("Today", content.picker.selected.label)
         assertEquals(
-            listOf("5,200", "420 kcal", "2,170 kcal", "4.0 km", HOW_ESTIMATED),
+            listOf("5,200", "420 kcal", "2,170 kcal", "4.0 km", FOR_THE_DEFAULT_PERSON),
             with(content.day) { listOf(steps, activeKcal, totalKcal, distance, note) },
         )
+    }
+
+    @Test
+    fun saysWhenTheCaloriesAreTheUsers() {
+        val me = Person(Sex.Female, ageYears = 41, weightKg = 62.5)
+        val summary = ActivityPreviewData.summary(ActivityPreviewData.days(), caloriesFor = me)
+
+        assertEquals(FOR_YOU, activityContent(summary, picked = null, ActivityPreviewData.today).day.note)
     }
 
     @Test

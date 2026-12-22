@@ -38,6 +38,7 @@ class DeviceNavigation(
     val onPair: () -> Unit = {},
     val onBackUpKey: () -> Unit = {},
     val onImportKey: () -> Unit = {},
+    val onDetails: () -> Unit = {},
     val onDiagnostics: () -> Unit = {},
 )
 
@@ -80,6 +81,7 @@ fun DeviceContent(state: DeviceUiState, actions: DeviceActions, navigation: Devi
             SyncSection(state.sync, actions.onSyncNow)
             LinkCard("Pair ring", state.ring.pairingDetail(), navigation.onPair)
             RingKeySection(state.ring, navigation)
+            LinkCard("Your details", "Weight, birth year and sex, for your calories", navigation.onDetails)
             ComingSoonCard("Data export", "save ring.db to a file (never includes the key)")
             DemoSwitch(state.isDemo, enabled = !state.sync.isSyncing, actions.onDemoChange)
             LinkCard("Diagnostics", "Rust core version, platform and connection test", navigation.onDiagnostics)

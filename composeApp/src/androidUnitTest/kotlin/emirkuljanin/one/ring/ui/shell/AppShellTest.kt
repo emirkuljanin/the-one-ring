@@ -6,12 +6,14 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.App
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
@@ -144,5 +146,21 @@ class AppShellTest {
 
         compose.onNode(hasContentDescription("Previous day") and hasClickAction()).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Thu 17 Dec"), timeoutMillis = 10_000)
+    }
+
+    @Test
+    fun savingYourDetailsReturnsToTheDeviceTab() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.onNode(hasText("Device") and hasClickAction()).performClick()
+        compose.onNodeWithText("Your details").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Weight in kg"), timeoutMillis = 10_000)
+        compose.onNode(hasText("Weight in kg") and hasSetTextAction()).performTextInput("62.5")
+        compose.onNode(hasText("Birth year") and hasSetTextAction()).performTextInput("1985")
+        compose.onNodeWithText("Female").performClick()
+        compose.onNodeWithText("Save").performClick()
+
+        compose.waitUntilAtLeastOneExists(hasText("Sync now"), timeoutMillis = 10_000)
+        compose.onNode(hasText("Activity") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("your details on the Device tab", substring = true), 10_000)
     }
 }

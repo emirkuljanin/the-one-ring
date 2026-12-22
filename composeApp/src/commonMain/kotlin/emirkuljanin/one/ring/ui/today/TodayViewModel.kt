@@ -101,8 +101,9 @@ private fun Summary.heartCard(newest: Night, today: LocalDate) = HeartCard(
 private fun Summary.spo2Card(newest: Night, today: LocalDate) =
     Spo2Card(nightTitle(newest.wakeDate, today), spo2Comparison())
 
-/** Short for the Activity tab's note: upstream's default person. */
-private const val CALORIES_FOR = "Estimated, with calories for a man of 75 kg"
+/** Short for the Activity tab's notes: with the user's own details, and with upstream's default person. */
+private const val FOR_YOU = "Estimated"
+private const val FOR_THE_DEFAULT_PERSON = "Estimated, with calories for a man of 75 kg"
 
 private fun Summary.activityCard(today: LocalDate): ActivityCard {
     val day = activityDays.find { it.date == today }
@@ -110,7 +111,11 @@ private fun Summary.activityCard(today: LocalDate): ActivityCard {
         subtitle = if (day == null) "Nothing yet: sync your ring" else "So far today",
         steps = countLabel(day?.steps),
         activeKcal = kcalLabel(day?.activeKcal),
-        note = CALORIES_FOR.takeIf { day != null },
+        note = when {
+            day == null -> null
+            caloriesFor != null -> FOR_YOU
+            else -> FOR_THE_DEFAULT_PERSON
+        },
     )
 }
 

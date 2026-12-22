@@ -1,6 +1,8 @@
 package emirkuljanin.one.ring.ui.activity
 
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.domain.model.Person
+import emirkuljanin.one.ring.core.domain.model.Summary
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -11,12 +13,15 @@ internal object ActivityPreviewData {
 
     val empty: ActivityUiState = ActivityUiState.Empty("Not paired yet: pair your ring on the Device tab")
     val error: ActivityUiState = ActivityUiState.Error("couldn't decode the summary")
-    val content: ActivityUiState = activityContent(days(), picked = null, today)
+    val content: ActivityUiState = activityContent(summary(days()), picked = null, today)
 
     /** Before today's first sync. */
-    val nothingToday: ActivityUiState = activityContent(days().dropLast(1), picked = null, today)
+    val nothingToday: ActivityUiState = activityContent(summary(days().dropLast(1)), picked = null, today)
 
     /** 20 days without one of them, five days ago. */
+    fun summary(days: List<ActivityDay>, caloriesFor: Person? = null) =
+        Summary(emptyList(), null, activityDays = days, caloriesFor = caloriesFor)
+
     fun days(): List<ActivityDay> = (19 downTo 0).filter { it != 5 }.map { day(it) }
 
     fun day(daysAgo: Int, steps: Int = 5_200 + daysAgo * 1_700 % 6_000): ActivityDay = ActivityDay(

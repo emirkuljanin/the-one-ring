@@ -23,6 +23,8 @@ import androidx.navigation.compose.rememberNavController
 import emirkuljanin.one.ring.ui.AppContainer
 import emirkuljanin.one.ring.ui.activity.ActivityScreen
 import emirkuljanin.one.ring.ui.activity.ActivityViewModel
+import emirkuljanin.one.ring.ui.details.DetailsScreen
+import emirkuljanin.one.ring.ui.details.DetailsViewModel
 import emirkuljanin.one.ring.ui.device.DeviceNavigation
 import emirkuljanin.one.ring.ui.device.DeviceScreen
 import emirkuljanin.one.ring.ui.device.DeviceViewModel
@@ -68,6 +70,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable object KeyImportRoute
 
+@Serializable object DetailsRoute
+
 private data class Tab(
     val route: Any,
     val label: String,
@@ -89,7 +93,7 @@ private val tabs = listOf(
         DeviceRoute,
         "Device",
         "⚙\uFE0E",
-        children = listOf(DiagnosticsRoute, PairingRoute, KeyBackupRoute, KeyImportRoute),
+        children = listOf(DiagnosticsRoute, PairingRoute, KeyBackupRoute, KeyImportRoute, DetailsRoute),
     ),
 )
 
@@ -184,6 +188,7 @@ fun AppShell(container: AppContainer) {
                         onPair = { navController.open(PairingRoute) },
                         onBackUpKey = { navController.open(KeyBackupRoute) },
                         onImportKey = { navController.open(KeyImportRoute) },
+                        onDetails = { navController.open(DetailsRoute) },
                         onDiagnostics = { navController.open(DiagnosticsRoute) },
                     ),
                 )
@@ -195,6 +200,12 @@ fun AppShell(container: AppContainer) {
                     viewModel { ConnectionTestViewModel(container.blePermissions, container.connectionTester) },
                 )
             }
+            composable<DetailsRoute> {
+                DetailsScreen(
+                    viewModel { DetailsViewModel(container.settings.userDetails, container::today) },
+                    onDone = navController::backToDevice,
+                )
+            }
             keyAndPairingScreens(container, navController)
         }
     }
@@ -203,9 +214,12 @@ fun AppShell(container: AppContainer) {
 /** Opens a screen on top of a tab. A double tap opens it once. */
 private fun NavController.open(route: Any) = navigate(route) { launchSingleTop = true }
 
+private fun NavController.backToDevice() {
+    popBackStack<DeviceRoute>(inclusive = false)
+}
+
 /** Device → pairing, key backup and key import. All three may show or take the ring's key. */
 private fun NavGraphBuilder.keyAndPairingScreens(container: AppContainer, navController: NavController) {
-    val backToDevice: () -> Unit = { navController.popBackStack<DeviceRoute>(inclusive = false) }
     composable<PairingRoute> {
         PairingScreen(
             viewModel {
@@ -221,7 +235,7 @@ private fun NavGraphBuilder.keyAndPairingScreens(container: AppContainer, navCon
             container.keyBackupTicket,
             container.secureScreen,
             onImportKey = { navController.open(KeyImportRoute) },
-            onClose = backToDevice,
+            onClose = navController::backToDevice,
         )
     }
     composable<KeyBackupRoute> {
@@ -229,14 +243,14 @@ private fun NavGraphBuilder.keyAndPairingScreens(container: AppContainer, navCon
             viewModel { KeyBackupViewModel(container.pairingRepository, container.keyBackupTicket) },
             container.keyBackupTicket,
             container.secureScreen,
-            onDone = backToDevice,
+            onDone = navController::backToDevice,
         )
     }
     composable<KeyImportRoute> {
         KeyImportScreen(
             viewModel { KeyImportViewModel(container.pairingRepository, container.blePermissions) },
             container.secureScreen,
-            onDone = backToDevice,
+            onDone = navController::backToDevice,
         )
     }
 }
