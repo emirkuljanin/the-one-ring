@@ -348,4 +348,12 @@ class SleepViewModelTest {
         advanceUntilIdle()
         assertEquals("Not enough nights before it (0/5)", content().rest.explanation)
     }
+
+    @Test
+    fun restUsesTheUsersOwnSleepNeed() = runTest(dispatcher) {
+        val summary = SummaryState.Ready(Summary(nights, null, sleepNeedHours = 9.0), fromDemo = false)
+        val viewModel = SleepViewModel(FakeSummaryRepository(summary), TimeZone.UTC, flowOf(Unit)) { today }
+        val rest = assertIs<SleepUiState.Content>(viewModel.state.value).rest
+        assertEquals("7 h 12 min of 9 h 0 min needed", rest.movers.single { it.name == "Time asleep" }.detail)
+    }
 }

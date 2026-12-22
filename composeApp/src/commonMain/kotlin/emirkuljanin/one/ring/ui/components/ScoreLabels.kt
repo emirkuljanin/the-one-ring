@@ -52,12 +52,9 @@ internal fun restCard(
     isNewest: Boolean = true,
 ): ScoreCard = rest(nights, sleepNeedHours).toCard("Rest", "How good your sleep was", night, nights, isNewest)
 
-/** For a screen that leaves "What moved it" to the [tab] about it. Without a score nothing is left out. */
-internal fun ScoreCard.short(tab: String): ScoreCard = if (score == DASH) {
-    this
-} else {
-    copy(movers = emptyList(), notes = notes.filter { it == LOW_CONFIDENCE } + "The $tab tab says what moved it")
-}
+/** For a screen that leaves "What moved it" to the [tab] about it. When nothing did, there is nothing to point to. */
+internal fun ScoreCard.short(tab: String): ScoreCard =
+    if (movers.isEmpty()) this else copy(movers = emptyList(), notes = notes + "The $tab tab says what moved it")
 
 private val Contributor.roundedPoints: Int get() = points?.roundToInt() ?: 0
 
@@ -81,7 +78,7 @@ private fun ScoreResult.notes(): List<String> = buildList {
     }
     val missing = contributors.filter { it.points == null }.map { it.input.label }
     if (missing.isNotEmpty()) add("Left out, for lack of data: ${missing.joinToString()}")
-    if (isLowConfidence) add(LOW_CONFIDENCE)
+    if (isLowConfidence) add("Low confidence: there were few nights or measurements to go by")
 }
 
 private fun Contributor.detail(nights: List<Night>): String = when (input) {
@@ -121,5 +118,3 @@ private val ScoreInput.label: String
     }
 
 private fun signed(points: Int): String = if (points > 0) "+$points" else "−${abs(points)}"
-
-private const val LOW_CONFIDENCE = "Low confidence: there were few nights or measurements to go by"

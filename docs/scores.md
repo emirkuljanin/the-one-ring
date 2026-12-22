@@ -19,6 +19,7 @@ This page holds every metric definition, trend method and score formula the app 
 | Time in bed | main sleep `end_unix − start_unix` | min | So it matches the bedtime and wake time on screen. `in_bed_h` (rounded to 0.1 h) picks the main sleep, and fills in when a time is missing |
 | Sleep efficiency | main sleep `nights[].efficiency` | % | |
 | Stage shares | stage minutes ÷ all staged minutes in bed, awake included | % | Stage minutes: data-model.md. Equal to upstream's `*_pct` (apart from rounding) only on a night the ring staged fully: see data-model.md, and signal-staged nights are smoothed after upstream computes its shares. Upstream's are the fallback when a night has no `stages_full` |
+| Deep sleep, REM sleep | stage minutes of the main sleep | min | Stage minutes: data-model.md. Null for a night that is only partly staged, where they would be too low |
 | Hypnogram | `nights[].stages` (display) / `stages_full` (30 s) | stage code | 1 deep, 2 light, 3 REM, 4 awake |
 | SpO2 (night) | main sleep `nights[].spo2_mean`; curve `series_t.spo2` | % | Null when measurement is off |
 | Skin temperature | main sleep `nights[].skin_temp` | °C | Only the deviation from the baseline is shown: on its own the value reads like a fever thermometer |
@@ -33,7 +34,7 @@ This page holds every metric definition, trend method and score formula the app 
 The standard method, unless a screen spec says otherwise:
 - **Series:** one value per wake date over the window (14 or 30 nights). Missing nights are `null` gaps.
 - **Baseline:** for each night, the median of the previous 14 valid nights, at most 60 days back. These may come from before the displayed window, since the summary holds 60 nights. If fewer than 5 of the last 14 nights are valid, use every valid night of those 60 days (the **60-night fallback**). Below 5 valid nights in total, there's no baseline yet.
-- **Band:** baseline ± max(1.4826 × MAD, **minimum half-width**) over the same nights. The minimum stops the band collapsing to a line when the values are integers and MAD = 0. Minimums: SpO2 1 %, RHR 1 bpm, HRV 3 ms, skin temperature 0.1 °C, asleep time 15 min, steps 500, breathing rate 0.5 /min. A band never passes a value that can't exist (SpO2 stops at 100 %).
+- **Band:** baseline ± max(1.4826 × MAD, **minimum half-width**) over the same nights. The minimum stops the band collapsing to a line when the values are integers and MAD = 0. Minimums: SpO2 1 %, RHR 1 bpm, HRV 3 ms, skin temperature 0.1 °C, asleep time 15 min, steps 500, breathing rate 0.5 /min, sleep efficiency 2 %, deep and REM sleep 10 min each. A band never passes a value that can't exist (SpO2 and efficiency stop at 100 %).
 - **z-score** for scores: (value − baseline) / max(1.4826 × MAD, minimum half-width).
 - **"vs usual":** today's value minus the baseline, shown as a signed difference with the unit.
 
@@ -59,7 +60,7 @@ The owner flips a score from `Proposed` to `Accepted`. Until then the app labels
 - **Missing data:** a missing input leaves its weight to the others, and the app names it. Under 50 % of the weights there is no score. So it needs HRV or resting HR, and not every combination with them is enough. While inputs only lack nights, the app counts those of the input that will bring the weight to 50 %, not of the first one that is ready.
 - **Confidence:** Score defaults. With all inputs, "low confidence" goes away at the ninth earlier night. Asleep time has no baseline, so it doesn't limit it.
 - **Not included:** naps, activity and SpO2.
-- **Tests:** `RechargeTest` (usual and bad night, spread, clamping, monotonicity, renormalisation, cold start, confidence, target) and `RechargeMapperTest` (wording).
+- **Tests:** `RechargeTest` (usual and bad night, spread, clamping, monotonicity, renormalisation, cold start, confidence, target) and `RechargeCardTest` (wording).
 - **Changelog:** 2026-12-22: first version.
 
 ### Rest (0–100). Status: Proposed

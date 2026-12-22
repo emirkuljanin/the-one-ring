@@ -65,7 +65,17 @@ class RestCardTest {
             ),
             short.notes,
         )
-        // Nothing to look up there.
+        // What was left out still shows.
+        val withoutStages = card(usualNight.copy(asleepMin = 400.0, stageMinutes = null)).short(tab = "Sleep")
+        assertEquals(
+            listOf("Left out, for lack of data: Deep sleep, REM sleep", "The Sleep tab says what moved it"),
+            withoutStages.notes,
+        )
+    }
+
+    @Test
+    fun theShortCardDoesNotPointToNothing() {
+        assertEquals(listOf("Nothing moved it"), card(usualNight).short(tab = "Sleep").notes)
         val none = card(usualNight, earlier = 3)
         assertEquals(none, none.short(tab = "Sleep"))
     }

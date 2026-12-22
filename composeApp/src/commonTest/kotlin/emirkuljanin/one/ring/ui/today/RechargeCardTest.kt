@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** What the Recharge card says. The numbers themselves are tested in `RechargeTest`. */
-class RechargeMapperTest {
+class RechargeCardTest {
     private val usualNight = Night(
         wakeDate = FIXTURE_TODAY, startUnixS = null, endUnixS = null, inBedHours = 8.5, asleepMin = 480.0,
         efficiencyPct = null, restingHrBpm = 52.0, hrvRmssdMs = 48.0, spo2Percent = null,
