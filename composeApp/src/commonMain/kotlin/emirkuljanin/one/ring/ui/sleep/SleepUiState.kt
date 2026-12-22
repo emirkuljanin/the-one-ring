@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.ui.charts.BarsModel
 import emirkuljanin.one.ring.ui.charts.HypnogramModel
 import emirkuljanin.one.ring.ui.components.DayPicker
+import emirkuljanin.one.ring.ui.components.ScoreCard
 import kotlinx.datetime.LocalDate
 
 /** What the Sleep screen renders. All values are UI-ready (compose-ui skill). */
@@ -14,6 +15,7 @@ sealed interface SleepUiState {
     data class Content(
         val picker: DayPicker,
         val night: NightDetails,
+        val rest: ScoreCard,
         val trend: SleepTrend,
     ) : SleepUiState
 }

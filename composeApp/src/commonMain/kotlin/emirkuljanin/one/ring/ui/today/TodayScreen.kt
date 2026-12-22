@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.components.Metric
+import emirkuljanin.one.ring.ui.components.Score
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import emirkuljanin.one.ring.ui.components.UsualComparison
 
@@ -79,7 +80,8 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
 
             is TodayUiState.Content -> {
                 LastNight(state.lastNight)
-                Recharge(state.recharge)
+                Score(state.rest)
+                Score(state.recharge)
                 ValuesCard("Heart vs usual", state.heart.night) {
                     Compared("Resting HR", state.heart.restingHr)
                     Compared("HRV", state.heart.hrv)

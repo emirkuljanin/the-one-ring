@@ -62,6 +62,28 @@ The owner flips a score from `Proposed` to `Accepted`. Until then the app labels
 - **Tests:** `RechargeTest` (usual and bad night, spread, clamping, monotonicity, renormalisation, cold start, confidence, target) and `RechargeMapperTest` (wording).
 - **Changelog:** 2026-12-22: first version.
 
+### Rest (0–100). Status: Proposed
+- **Question:** how good was this night's sleep: long enough, unbroken, and with deep and REM sleep?
+- **Night:** any main sleep. Only the nights before it say what's usual.
+
+| Input | Weight | Sub-score (Score defaults below) | At your usual |
+|---|---|---|---|
+| Asleep time | 40 % | target: the sleep need, or 8 h | 100 |
+| Efficiency | 20 % | one-sided, higher is better | 75 |
+| Deep sleep, in minutes | 20 % | one-sided, higher is better | 75 |
+| REM sleep, in minutes | 20 % | one-sided, higher is better | 75 |
+
+- **Weights:** length first, because it rests on the fewest assumptions. Stages are an estimate, so deep and REM get no more than efficiency. These weights are a judgement, not a fit to data. Review them after a month with the ring.
+- **Baseline:** as in Recharge. The narrowest standard deviation is 2 points of efficiency, and 10 minutes of deep or REM sleep.
+- **Formula:** as in Recharge. With enough sleep and everything else at your usual that is **85**, and the highest possible score is 100.
+- **Minutes, not shares:** a short night loses on asleep time and usually on deep and REM too. That is intended: a share would call a four-hour night with much deep sleep a good one.
+- **Missing data:** as in Recharge. Asleep time alone (40 %) is never a score. A night that is only partly staged has no total and no efficiency, and its stage minutes are too low to compare, so it has no score.
+- **Earlier nights** are scored with today's sleep need, because upstream gives only the current one.
+- **Not included:** naps, bedtime and wake time, awakenings, heart rate and HRV (those are Recharge's).
+- **Overlap:** asleep time counts in both Rest and Recharge.
+- **Tests:** `RestTest` (usual and bad night, clamping, monotonicity, missing stages, partly staged night, cold start) and `RestCardTest` (wording).
+- **Changelog:** 2026-12-22: first version.
+
 ## Score defaults (use unless a score documents otherwise)
 - **Scale anchor:** a night at your usual (z = 0) scores **75**. That way "typical" reads as a good, ordinary day, not 50.
 - **One-sided** sub-score (higher is better, e.g. HRV; or lower is better, e.g. RHR, by using −z): `clamp(75 + 12.5·z, 0, 100)`. So +2σ gives 100 and −2σ gives 50.

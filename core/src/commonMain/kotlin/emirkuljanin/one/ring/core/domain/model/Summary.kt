@@ -70,6 +70,12 @@ data class Night(
             inBedHours?.times(MINUTES_PER_HOUR)
         }
 
+    /** `null` for a night that is only partly staged: the minutes would be too low. */
+    val deepSleepMin: Double? get() = stageMinutes?.takeIf { it.isComplete }?.deep
+
+    /** `null` like [deepSleepMin]. */
+    val remSleepMin: Double? get() = stageMinutes?.takeIf { it.isComplete }?.rem
+
     private companion object {
         const val SECONDS_PER_MINUTE = 60.0
         const val MINUTES_PER_HOUR = 60

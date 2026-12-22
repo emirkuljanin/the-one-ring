@@ -45,8 +45,8 @@ data class Contributor(
     val earlierNights: Int?,
 )
 
-/** In the units of the domain model: ms, bpm, minutes, °C, breaths a minute. */
-enum class ScoreInput { Hrv, RestingHr, Asleep, SkinTemperature, BreathingRate }
+/** In the units of the domain model: ms, bpm, minutes, °C, breaths a minute, %. */
+enum class ScoreInput { Hrv, RestingHr, Asleep, SkinTemperature, BreathingRate, Efficiency, DeepSleep, RemSleep }
 
 /** How an input turns into 0 to 100 (docs/scores.md → Score defaults). [usual] is its result on a usual night. */
 internal enum class SubScore(val usual: Double) {

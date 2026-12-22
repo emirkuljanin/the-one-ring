@@ -10,6 +10,7 @@ import emirkuljanin.one.ring.core.domain.model.StageMinutes
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.ui.charts.labelStep
+import emirkuljanin.one.ring.ui.components.restCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -327,5 +328,24 @@ class SleepViewModelTest {
         assertEquals(2, labelStep(labelWidth = 25f, slotWidth = 24f))
         assertEquals(3, labelStep(labelWidth = 70f, slotWidth = 24f))
         assertEquals(1, labelStep(labelWidth = 20f, slotWidth = 0f), "no width: must not loop forever")
+    }
+
+    @Test
+    fun restIsForThePickedNightAndTheOnesBeforeIt() = runTest(dispatcher) {
+        val viewModel = SleepViewModel(FakeSummaryRepository(ready(nights)), TimeZone.UTC, flowOf(Unit)) { today }
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+        val content = { assertIs<SleepUiState.Content>(viewModel.state.value) }
+        assertEquals(restCard(nights, null, night = null), content().rest)
+
+        viewModel.select(daysAgo(3))
+        advanceUntilIdle()
+        val upToIt = nights.filter { it.wakeDate <= daysAgo(3) }
+        assertEquals(restCard(upToIt, null, night = null, isNewest = false), content().rest)
+
+        // The oldest night has none before it, and never will.
+        viewModel.select(daysAgo(19))
+        advanceUntilIdle()
+        assertEquals("Not enough nights before it (0/5)", content().rest.explanation)
     }
 }

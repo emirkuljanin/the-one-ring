@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.domain.model.Hypnogram
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.core.domain.model.StageMinutes
+import emirkuljanin.one.ring.core.domain.model.Summary
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -43,7 +44,8 @@ internal object SleepPreviewData {
     /** The newest night is a month old, so the 14-night chart has nothing to show. */
     val old: SleepUiState = state(listOf(night(30)))
 
-    private fun state(nights: List<Night>) = sleepContent(nights, picked = null, today, TimeZone.UTC)
+    private fun state(nights: List<Night>) =
+        sleepContent(Summary(nights, generatedAt = null), picked = null, today, TimeZone.UTC)
 
     /** 20 nights with one gap, five nights ago. */
     fun nights(): List<Night> = (19 downTo 0).filter { it != 5 }.map(::night)

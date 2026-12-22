@@ -3,6 +3,8 @@ package emirkuljanin.one.ring.ui.today
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
+import emirkuljanin.one.ring.ui.components.Mover
+import emirkuljanin.one.ring.ui.components.ScoreCard
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
 import kotlin.test.Test
@@ -16,7 +18,7 @@ class RechargeMapperTest {
         skinTemperatureC = 33.9, breathsPerMin = 14.0,
     )
 
-    private fun card(night: Night, earlierNights: Int = 14, earlier: Night = usualNight): RechargeCard {
+    private fun card(night: Night, earlierNights: Int = 14, earlier: Night = usualNight): ScoreCard {
         val nights = (earlierNights downTo 1).map {
             earlier.copy(wakeDate = FIXTURE_TODAY.minus(DatePeriod(days = it)))
         }
@@ -38,7 +40,7 @@ class RechargeMapperTest {
         assertEquals("Last night", card.night)
         assertEquals("66", card.score)
         assertEquals(
-            "How recovered you are, out of 100. With enough sleep and the rest at your usual it's 83",
+            "How recovered you are, out of 100. With enough sleep and everything else at your usual it's 83",
             card.explanation,
         )
         assertEquals(
@@ -96,7 +98,7 @@ class RechargeMapperTest {
         assertEquals("80", card.score)
         assertEquals(listOf(Mover("Time asleep", "6 h 0 min of 7 h 0 min needed", "−3")), card.movers)
         assertEquals(
-            "How recovered you are, out of 100. With enough sleep and the rest at your usual it's 83",
+            "How recovered you are, out of 100. With enough sleep and everything else at your usual it's 83",
             card.explanation,
         )
         assertEquals(
@@ -111,7 +113,7 @@ class RechargeMapperTest {
         assertEquals(
             listOf(
                 "Left out, for lack of data: Skin temperature",
-                "Low confidence: it gets better with more nights and more measurements",
+                "Low confidence: there were few nights or measurements to go by",
             ),
             card.notes,
         )
@@ -119,10 +121,13 @@ class RechargeMapperTest {
 
     @Test
     fun noScoreSaysWhy() {
-        assertEquals(RechargeCard("Last night", "—", "Not enough nights yet (3/5)"), card(usualNight, 3))
+        assertEquals(ScoreCard("Recharge", "Last night", "—", "Not enough nights yet (3/5)"), card(usualNight, 3))
 
         val hardlyWorn = usualNight.copy(hrvRmssdMs = null, asleepMin = null)
-        assertEquals(RechargeCard("Last night", "—", "Too little was measured that night"), card(hardlyWorn, 3))
+        assertEquals(
+            ScoreCard("Recharge", "Last night", "—", "Too little was measured that night"),
+            card(hardlyWorn, 3),
+        )
         assertEquals("Too little was measured that night", card(hardlyWorn).explanation)
     }
 

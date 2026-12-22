@@ -64,6 +64,6 @@ internal fun SummaryState.toSleepUiState(picked: LocalDate?, today: LocalDate, t
             if (summary.mainSleeps.isEmpty()) {
                 SleepUiState.Empty(NO_NIGHTS_YET)
             } else {
-                sleepContent(summary.mainSleeps, picked, today, timeZone)
+                sleepContent(summary, picked, today, timeZone)
             }
     }

@@ -57,7 +57,7 @@ Names come from `docs/product.md`: **Recharge** (recovery), **Rest** (sleep) and
    fun recharge(mainSleeps: List<Night>, sleepNeedHours: Double?): ScoreResult
    // ScoreResult(value: Int?, usual: Int?, confidence: Double, contributors: List<Contributor>, noScore: NoScore?)
    ```
-   It lives in `core/.../domain/scoring/`, with no I/O and no clock reads. `Recharge.kt` is the example, and `Score.kt` has the shared types and sub-scores.
+   It lives in `core/.../domain/scoring/`, with no I/O and no clock reads. `Recharge.kt` and `Rest.kt` are the examples. `Score.kt` has the shared types and sub-scores, and `ScoreParts.kt` the shared arithmetic. The card and its wording are shared too: `ScoreResult.toCard` in `ui/components/ScoreLabels.kt`.
 8. **Test** it with synthetic series from `:core-testing`:
    - typical, bad night, missing input
    - cold start (< 5 nights)

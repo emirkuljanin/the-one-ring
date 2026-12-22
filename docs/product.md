@@ -69,7 +69,7 @@ Features often depend on work that isn't built yet. [`status.md`](status.md) lis
 | Screen | Shows by default | "X graph" / "X trend" means |
 |---|---|---|
 | **Today** | Last night's sleep summary card, a resting-HR and HRV vs baseline card, last night's SpO2, today's steps and active kcal, our scores (once they exist), last sync time | — |
-| **Sleep** | Last night's **hypnogram** (stages over time), totals (asleep, in bed, efficiency, deep/REM/light %), bedtime and wake time. Below that, a **14-night** bar chart of asleep time, stacked by stage. A night picker covers the previous nights | "sleep graph" = the hypnogram, plus the 14-night chart below it |
+| **Sleep** | Last night's **hypnogram** (stages over time), totals (asleep, in bed, efficiency, deep/REM/light %), bedtime and wake time. Then our Rest score for that night. Below that, a **14-night** bar chart of asleep time, stacked by stage. A night picker covers the previous nights | "sleep graph" = the hypnogram, plus the 14-night chart below it |
 | **Heart** | Resting HR (lowest overnight HR) and HRV (overnight RMSSD): 30-night line, 14-night median baseline band, last value vs baseline. Today's hourly HR bars from `hourly_hr_json` | "HR trend" = 30-night resting-HR line with the baseline band |
 | **SpO2** | Last night's average SpO2 and overnight curve, plus a 30-night trend with a baseline band. If SpO2 measurement is off, an explainer instead of an empty chart | "SpO2 graph" = the overnight curve |
 | **Activity** | Today's steps, active and total kcal, distance; a 14-day steps bar chart; the activity profile as movement by the hour. Any of the 14 days can be picked. The screen says that everything is estimated, and for whom the calories are | "steps graph" = the 14-day bars |
@@ -167,8 +167,8 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 
 ## Scores
 - Our scores, with our own names:
-  - **Recharge**: recovery, the answer to "how recovered am I?". On Today, below "last night": the score, what it is with enough sleep and the rest at your usual, "What moved it" (signed points, no good or bad), what was left out, and a note while the confidence is low. No score says why
-  - **Rest**: sleep quality and quantity
+  - **Recharge**: recovery, the answer to "how recovered am I?". On Today, below "last night": the score, what it is with enough sleep and everything else at your usual, "What moved it" (signed points, no good or bad), what was left out, and a note while the confidence is low. No score says why
+  - **Rest**: sleep quality and quantity, the answer to "how good was my sleep?". The whole card, worded like Recharge, is on Sleep for the picked night. On Today, between "last night" and Recharge, it leaves out what moved it and points to the Sleep tab
   - **Motion**: activity
 - Never use Oura's terms ("Readiness", "Sleep Score", "Activity Score", "Contributors" as a branded term).
 - **Process:** write the formula into `docs/scores.md` with status **Proposed**, implement it with tests, and show it in the UI with a "beta" label. Then list it in the reply for the owner's review. The owner flips the status to **Accepted**. This is not a blocking question.

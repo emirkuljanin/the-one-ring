@@ -1,6 +1,8 @@
 package emirkuljanin.one.ring.ui.today
 
+import emirkuljanin.one.ring.ui.components.Mover
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
+import emirkuljanin.one.ring.ui.components.ScoreCard
 import emirkuljanin.one.ring.ui.components.UsualComparison
 
 /** Synthetic UiStates for previews and screenshot checks. Never real data. */
@@ -22,10 +24,20 @@ internal object TodayPreviewData {
             inBed = "6 h 53 min",
             efficiency = "92 %",
         ),
-        RechargeCard(
+        ScoreCard(
+            title = "Rest",
+            night = "Last night",
+            score = "79",
+            explanation = "How good your sleep was, out of 100. " +
+                "With enough sleep and everything else at your usual it's 85",
+            notes = listOf("The Sleep tab says what moved it"),
+        ),
+        ScoreCard(
+            title = "Recharge",
             night = "Last night",
             score = "71",
-            explanation = "How recovered you are, out of 100. With enough sleep and the rest at your usual it's 83",
+            explanation = "How recovered you are, out of 100. " +
+                "With enough sleep and everything else at your usual it's 83",
             movers = listOf(
                 Mover("Resting HR", "56 bpm, +4 bpm vs usual", "−8"),
                 Mover("Time asleep", "6 h 20 min of 7 h 45 min needed", "−4"),
@@ -43,17 +55,19 @@ internal object TodayPreviewData {
     )
 
     /** The first scores, from few nights and without two of the measurements. */
-    val firstScore: RechargeCard = RechargeCard(
+    val firstScore: ScoreCard = ScoreCard(
+        title = "Recharge",
         night = "Night to Fri 18 Dec",
         score = "82",
-        explanation = "How recovered you are, out of 100. With enough sleep and the rest at your usual it's 81",
+        explanation = "How recovered you are, out of 100. " +
+            "With enough sleep and everything else at your usual it's 81",
         movers = listOf(Mover("HRV", "52 ms, +3 ms vs usual", "+1")),
         notes = listOf(
             "Left out, for lack of data: Skin temperature, Breathing rate",
-            "Low confidence: it gets better with more nights and more measurements",
+            "Low confidence: there were few nights or measurements to go by",
         ),
     )
-    val noScore: RechargeCard = RechargeCard("Last night", "—", "Not enough nights yet (3/5)")
+    val noScore: ScoreCard = ScoreCard("Recharge", "Last night", "—", "Not enough nights yet (3/5)")
 
     /** Worn during the day, but no night yet. */
     val activityBeforeTheFirstNight: TodayUiState = TodayUiState.Empty(NO_NIGHTS_YET, activity)

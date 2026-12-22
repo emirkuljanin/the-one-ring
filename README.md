@@ -42,7 +42,7 @@ iOS builds need macOS and Xcode. CI builds the iOS app on every push that can ch
 2. Android BLE transport, pair and sync, a basic summary screen, and enabling HR/SpO2 measurement (with approval). Done so far: the summary data path, demo mode, the nav shell, the ring-session API, `SyncCoordinator`, `KeyVault`, the settings stores, the Android and iOS BLE transports, Diagnostics → "Test connection", the "Demo data" switch, the pairing flow with key backup and import, and Android background sync (both built, not yet run on the ring)
 3. The real UI: Today, Sleep, Heart/HRV, SpO2, Activity, Device/Sync. Done so far: Sleep (hypnogram, stage totals, 14-night chart), Heart (resting HR and HRV against your own usual range, today by the hour), SpO2 (overnight curve and 30-night trend), Activity (steps, calories for your own weight, age and sex, movement by the hour), and data export
 4. iOS: CoreBluetooth transport, Keychain and the Xcode host. Built and compiled by CI; the Bluetooth link hasn't run on a real iPhone yet
-5. Own scores, trends and polish. Done so far: Recharge (beta), our recovery score, with its whole formula in [docs/scores.md](docs/scores.md)
+5. Own scores, trends and polish. Done so far: Recharge (recovery) and Rest (sleep), both beta, with their whole formulas in [docs/scores.md](docs/scores.md)
 
 ## Credits and licence
 MIT, © 2026 Emir Kuljanin. Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -66,6 +66,9 @@ private fun description(values: List<Double>, metric: NightMetric): String {
         NightMetric.Spo2 -> "SpO2"
         NightMetric.SkinTemperature -> "Skin temperature"
         NightMetric.BreathingRate -> "Breathing rate"
+        NightMetric.Efficiency -> "Sleep efficiency"
+        NightMetric.DeepSleep -> "Deep sleep"
+        NightMetric.RemSleep -> "REM sleep"
     }
     return "$name in the last $TREND_NIGHTS nights: ${values.size} with data, " +
         "from ${metric.label(values.min())} to ${metric.label(values.max())}"

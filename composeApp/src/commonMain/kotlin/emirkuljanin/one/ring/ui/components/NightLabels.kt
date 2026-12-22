@@ -30,6 +30,10 @@ internal fun formatDuration(totalMinutes: Int): String =
 
 internal fun minutesLabel(minutes: Double?): String = minutes?.let { formatDuration(it.roundToInt()) } ?: DASH
 
+/** "45 min", and "1 h 5 min" from an hour on: for parts of a night and for differences. */
+internal fun shortMinutesLabel(minutes: Double): String =
+    minutes.roundToInt().let { if (it < MINUTES_PER_HOUR) "$it min" else formatDuration(it) }
+
 internal fun percentLabel(percent: Double?): String = percent?.let { "${it.roundToInt()} %" } ?: DASH
 
 /** "Sun 14 Dec", without platform date formatters. */

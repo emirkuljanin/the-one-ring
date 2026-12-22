@@ -24,6 +24,7 @@ import emirkuljanin.one.ring.ui.charts.label
 import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.DayPickerRow
 import emirkuljanin.one.ring.ui.components.Metric
+import emirkuljanin.one.ring.ui.components.Score
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import kotlinx.datetime.LocalDate
 
@@ -61,6 +62,7 @@ fun SleepContent(
             is SleepUiState.Content -> {
                 DayPickerRow(state.picker, noun = "night", onSelect)
                 NightCard(state.night)
+                Score(state.rest)
                 TrendCard(state.trend, onSelect)
             }
         }

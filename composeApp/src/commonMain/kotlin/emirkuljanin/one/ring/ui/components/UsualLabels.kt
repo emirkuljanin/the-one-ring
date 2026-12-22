@@ -16,24 +16,19 @@ data class UsualComparison(
     val comparison: String,
 )
 
-internal val NightMetric.unit: String
-    get() = when (this) {
-        NightMetric.RestingHr -> "bpm"
-        NightMetric.Hrv -> "ms"
-        NightMetric.Spo2 -> "%"
-        NightMetric.SkinTemperature -> "°C"
-        NightMetric.BreathingRate -> "a minute"
-    }
+internal fun NightMetric.label(value: Double?): String = value?.let(::text) ?: DASH
 
-/** These two are measured in tenths, and differ by no more than a few of them. */
-private val NightMetric.isInTenths: Boolean
-    get() = this == NightMetric.SkinTemperature || this == NightMetric.BreathingRate
+/** With its unit. For values from 0. */
+private fun NightMetric.text(value: Double): String = when (this) {
+    NightMetric.RestingHr -> "${value.roundToInt()} bpm"
+    NightMetric.Hrv -> "${value.roundToInt()} ms"
+    NightMetric.Spo2, NightMetric.Efficiency -> percentLabel(value)
+    NightMetric.SkinTemperature -> "${tenths(value)} °C"
+    NightMetric.BreathingRate -> "${tenths(value)} a minute"
+    NightMetric.DeepSleep, NightMetric.RemSleep -> shortMinutesLabel(value)
+}
 
-internal fun NightMetric.label(value: Double?): String = value?.let { "${number(it)} $unit" } ?: DASH
-
-/** For values from 0. */
-private fun NightMetric.number(value: Double): String {
-    if (!isInTenths) return value.roundToInt().toString()
+private fun tenths(value: Double): String {
     // Over hundredths: half a tenth is often a hair less in floating point, and must still round up.
     val tenths = ((value * HUNDREDTHS).roundToInt() + HALF_A_TENTH) / TENTHS
     return "${tenths / TENTHS}.${tenths % TENTHS}"
@@ -42,12 +37,12 @@ private fun NightMetric.number(value: Double): String {
 internal fun TrendPoint.compare(metric: NightMetric): UsualComparison {
     val difference = vsUsual
     // The size is rounded, not the signed value: +0.5 and −0.5 must read the same.
-    val size = metric.number(abs(difference ?: 0.0))
+    val size = metric.text(abs(difference ?: 0.0))
     val comparison = when {
         value == null -> "Not measured"
         difference == null -> "Not enough nights yet ($earlierNights/$MIN_NIGHTS)"
-        size == metric.number(0.0) -> "Same as usual"
-        else -> "${if (difference > 0) "+" else "−"}$size ${metric.unit} vs usual"
+        size == metric.text(0.0) -> "Same as usual"
+        else -> "${if (difference > 0) "+" else "−"}$size vs usual"
     }
     return UsualComparison(metric.label(value), comparison)
 }

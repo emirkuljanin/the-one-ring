@@ -1,4 +1,4 @@
-package emirkuljanin.one.ring.ui.today
+package emirkuljanin.one.ring.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,12 +14,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** Our own recovery score, still a beta: the owner hasn't accepted its formula yet (docs/scores.md → Recharge). */
+/** One of our own scores (docs/scores.md), as the UI shows it. */
+data class ScoreCard(
+    val title: String,
+    /** Which night this is. `null` where the screen already says so. */
+    val night: String?,
+    /** "78", or "—" when there is none: [explanation] says why. */
+    val score: String,
+    val explanation: String,
+    /** What moved it by a point, after rounding, or more. The biggest first. */
+    val movers: List<Mover> = emptyList(),
+    val notes: List<String> = emptyList(),
+)
+
+/** One line of "What moved it": "HRV", "48 ms, −6 ms vs usual" and "−5". */
+data class Mover(
+    val name: String,
+    val detail: String,
+    val points: String,
+)
+
+/** "beta" until the owner accepts the formulas. */
 @Composable
-internal fun Recharge(card: RechargeCard) = Card(Modifier.fillMaxWidth()) {
+internal fun Score(card: ScoreCard) = Card(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Recharge", Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium)
+            Text(card.title, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium)
             Text(
                 "beta",
                 Modifier.alignByBaseline(),
@@ -27,7 +47,7 @@ internal fun Recharge(card: RechargeCard) = Card(Modifier.fillMaxWidth()) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(card.night, style = MaterialTheme.typography.bodyMedium)
+        card.night?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text(card.score, style = MaterialTheme.typography.displaySmall)
             Text(card.explanation, style = MaterialTheme.typography.bodyMedium)

@@ -40,6 +40,9 @@ enum class NightMetric(
     Spo2(minHalfWidth = 1.0, of = Night::spo2Percent, max = 100.0),
     SkinTemperature(minHalfWidth = 0.1, of = Night::skinTemperatureC),
     BreathingRate(minHalfWidth = 0.5, of = Night::breathsPerMin),
+    Efficiency(minHalfWidth = 2.0, of = Night::efficiencyPct, max = 100.0),
+    DeepSleep(minHalfWidth = 10.0, of = Night::deepSleepMin),
+    RemSleep(minHalfWidth = 10.0, of = Night::remSleepMin),
 }
 
 /** The last [nights] wake dates up to [today], each with the baseline of the nights before it. */

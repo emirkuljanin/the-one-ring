@@ -13,9 +13,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
+import emirkuljanin.one.ring.ui.components.Score
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
@@ -41,7 +43,7 @@ class TodayScreenTest {
     fun contentShowsTheLastNightCard() {
         show(TodayPreviewData.content)
         // Every card names its night.
-        compose.onAllNodesWithText("Last night").assertCountEquals(4)
+        compose.onAllNodesWithText("Last night").assertCountEquals(5)
         compose.onNodeWithText("6 h 20 min").assertIsDisplayed()
         compose.onNodeWithText("Demo data").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
@@ -50,8 +52,8 @@ class TodayScreenTest {
     @Test
     fun rechargeShowsWhatMovedIt() {
         show(TodayPreviewData.content)
-        compose.onNodeWithText("71").assertIsDisplayed()
-        compose.onNodeWithText("What moved it").assertIsDisplayed()
+        compose.onNodeWithText("71").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("What moved it").performScrollTo().assertIsDisplayed()
         // One row is one thing for a screen reader.
         compose.onNode(hasText("Resting HR") and hasText("56 bpm, +4 bpm vs usual") and hasText("−8")).assertExists()
     }
@@ -62,8 +64,8 @@ class TodayScreenTest {
             OneRingTheme(darkTheme = true) {
                 Surface {
                     Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-                        Recharge(TodayPreviewData.firstScore)
-                        Recharge(TodayPreviewData.noScore)
+                        Score(TodayPreviewData.firstScore)
+                        Score(TodayPreviewData.noScore)
                     }
                 }
             }

@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.domain.model.Hypnogram
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.core.domain.model.StageMinutes
+import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.trends.NightSlot
 import emirkuljanin.one.ring.core.domain.trends.nightWindow
 import emirkuljanin.one.ring.ui.charts.Bar
@@ -20,6 +21,7 @@ import emirkuljanin.one.ring.ui.components.hourTicks
 import emirkuljanin.one.ring.ui.components.minutesLabel
 import emirkuljanin.one.ring.ui.components.nightTitle
 import emirkuljanin.one.ring.ui.components.percentLabel
+import emirkuljanin.one.ring.ui.components.restCard
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.math.ceil
@@ -34,18 +36,20 @@ private const val MINUTES_PER_HOUR = 60f
 private const val GRID_EVERY_HOURS = 4
 private const val MIN_AXIS_HOURS = 8f
 
-/** [mainSleeps] is oldest first and not empty. A [picked] date without a night falls back to the newest. */
+/** There must be a main sleep. A [picked] date without a night falls back to the newest. */
 internal fun sleepContent(
-    mainSleeps: List<Night>,
+    summary: Summary,
     picked: LocalDate?,
     today: LocalDate,
     timeZone: TimeZone,
 ): SleepUiState.Content {
+    val mainSleeps = summary.mainSleeps
     val nights = mainSleeps.takeLast(PICKER_NIGHTS).reversed()
     val index = nights.indexOfFirst { it.wakeDate == picked }.coerceAtLeast(0)
     return SleepUiState.Content(
         picker = DayPicker(nights.map { DayOption(it.wakeDate, nightTitle(it.wakeDate, today)) }, index),
         night = nights[index].toDetails(timeZone),
+        rest = restCard(mainSleeps.dropLast(index), summary.sleepNeedHours, night = null, isNewest = index == 0),
         trend = sleepTrend(nightWindow(mainSleeps, today, TREND_NIGHTS), nights[index].wakeDate),
     )
 }
