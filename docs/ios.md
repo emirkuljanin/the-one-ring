@@ -2,16 +2,19 @@
 
 The iOS app is built on GitHub's macOS runners (`.github/workflows/ios.yml`, ADR 0006). Development happens on Windows. A Mac is optional: it's only useful for the Xcode debugger and live device logs.
 
-## What CI produces (every push to `main`)
+## What CI produces
+Every push to `main` that can change the app runs one job (docs, skills and scripts alone don't start it):
 - **Shared tests** on the iOS simulator (`:core:iosSimulatorArm64Test`, which includes `core/src/iosTest`, and `:composeApp:iosSimulatorArm64Test`).
-- **A simulator build** of the host app. CI generates the project from `iosApp/project.yml` with XcodeGen, then launches the app on a simulator and saves a screenshot. The job fails if the app crashes on launch.
-- **`TheOneRing-unsigned.ipa`**, an unsigned device build.
+- **A simulator build** of the host app. CI generates the project from `iosApp/project.yml` with XcodeGen, then launches the app on a simulator and saves a screenshot. The job fails if the app crashes on launch. The screenshot is in the run's **Artifacts** → `ios-build` (kept for 14 days).
 
-Download it from the workflow run → **Artifacts** → `ios-build` (kept for 14 days). The artifact also contains the simulator screenshot.
+Only when you ask for it, because it takes about 20 more minutes of Mac time:
+- **`TheOneRing-unsigned.ipa`**, an unsigned release build for the iPhone, in the same artifact. Start it on GitHub: **Actions → ios → Run workflow**, or with `gh workflow run ios.yml`.
+
+Pushes don't compile the release build, so do that once before you rely on it (pairing day, for example).
 
 ## Installing on the iPhone from Windows
 Free route (a free Apple ID):
-1. Download `ios-build` from the latest green `ios` run, and unzip it to get `TheOneRing-unsigned.ipa`.
+1. Start an `ios` run by hand (see above), download its `ios-build` when it's green, and unzip it to get `TheOneRing-unsigned.ipa`.
 2. Use a sideloading tool on Windows, such as Sideloadly or AltStore. It signs the `.ipa` with **your** Apple ID and installs it over USB. You sign in to that tool yourself: agents never handle Apple ID credentials.
 3. On the iPhone: Settings → General → VPN & Device Management → trust your developer profile.
 4. With a free Apple ID, the app **expires after 7 days**. Re-install the newest `.ipa` to renew it.
@@ -22,10 +25,12 @@ Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry 
 - This needs an ADR, plus the secrets the owner adds. It isn't set up yet.
 
 ## Reading a red run
-Look at the first job that didn't succeed. `build` needs `test`, so it's skipped with 0 steps when `test` didn't succeed. After a green `test`, `build` waits for a Mac of its own.
+There is one job, so one wait for a Mac. Tests come first: a failed test means the app wasn't built.
 - **It ran steps and failed:** a real failure. Read the log and fix it.
 - **It has 0 steps and the annotation "not acquired by Runner":** GitHub had no free Mac. That says nothing about the code: rerun it (`gh run rerun <id> --failed`).
-- **It was cancelled without that annotation:** probably a newer push (`cancel-in-progress`). Look at the newest run instead.
+- **It was cancelled without that annotation:** a newer push replaced it while it was waiting, or someone cancelled it. Look at the newest run instead.
+
+A push waits for the run before it, so a Mac that is already working isn't thrown away. If that older run is itself still waiting for a Mac, cancel it (`gh run cancel <id>`) and the newer one takes its place.
 
 ## Working on iOS code
 - `iosMain` and Swift can't be compiled on Windows. **Push and let `ios.yml` compile them**, then read the failure log with `gh run view <id> --log-failed`.

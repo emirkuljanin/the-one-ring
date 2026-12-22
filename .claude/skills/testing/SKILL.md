@@ -65,7 +65,7 @@ Take screenshots with the Bash tool: `adb exec-out screencap -p > <scratchpad>/s
 
 ## CI (`.github/workflows`)
 - `android.yml` (ubuntu): `static` (fmt, clippy, cargo test, spotless, detekt, lint, architecture rules, gitleaks), `unit` (core tests) and `ui` (composeApp tests + screenshot verify) in parallel, then `build` (APK artifact) only if all three pass.
-- `ios.yml` (macos-latest): `test` (core + composeApp commonTest, plus core's iosTest, on the iOS simulator), then `build` (Xcode app, simulator screenshot, unsigned `.ipa`).
+- `ios.yml` (macos-latest): one job. Core + composeApp commonTest, plus core's iosTest, on the iOS simulator, then the Xcode app and a simulator screenshot. The unsigned `.ipa` only in runs started by hand. Skipped when only docs, skills or scripts changed.
 - CI never needs secrets or real data.
 
 ## Hardware checklist (Pixel 7 Pro + ring)

@@ -29,3 +29,5 @@ The MacBook Air is optional, only for debugging. This replaces "the owner builds
 ## Consequences
 - **Real-ring testing waits for pairing day** (ADR 0004, decision d). Phases 2–4 build pairing and sync for both platforms against demo mode and fakes. Both phones are paired on one day, once the iOS flow exists.- Code in `iosMain` is checked only by CI until phase 4. Keep it thin, and copy patterns from open_health's `BLETransport.swift`.
 - The `iosApp` Xcode project is created on the Mac in phase 4, not on Windows.
+
+**Changed 2026-12-22:** pushes that only change docs, skills or scripts skip the iOS run, and the `.ipa` is built only in runs started by hand (ADR 0008, point 5).

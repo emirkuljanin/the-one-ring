@@ -60,3 +60,6 @@ iosApp/Pods/
 iosApp/*.xcodeproj/
 iosApp/iosApp/Info.plist
 *.ipa
+
+# Other Claude sessions' checkouts
+.claude/worktrees/

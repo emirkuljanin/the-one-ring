@@ -34,7 +34,7 @@ tasks.test {
     inputs.files(
         rootProject.fileTree(rootDir) {
             include("**/*.kt", "**/*.kts", "**/*.rs", "**/*.toml", "docs/**/*.md", "AGENTS.md")
-            exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**", "rust/target/**")
+            exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**", "rust/target/**", ".claude/worktrees/**")
         },
     ).withPropertyName("repoSources").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("repo.root", rootDir.absolutePath)

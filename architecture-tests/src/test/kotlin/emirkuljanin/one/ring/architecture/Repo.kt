@@ -10,9 +10,14 @@ import java.io.File
 internal object Repo {
     val root: File = File(System.getProperty("repo.root") ?: error("repo.root system property missing"))
 
-    /** Every Kotlin file in the repo except this module (whose rules quote forbidden words). */
+    /**
+     * Every Kotlin file in the repo except this module (whose rules quote forbidden words) and other sessions'
+     * checkouts in .claude/worktrees, which run these rules on themselves.
+     */
     val scope: KoScope by lazy {
-        Konsist.scopeFromProject().slice { !it.unixPath.contains("/architecture-tests/") }
+        Konsist.scopeFromProject().slice {
+            !it.unixPath.contains("/architecture-tests/") && !it.relativePath.startsWith(".claude/worktrees/")
+        }
     }
 
     /** Files that ship in the app: no test source sets, no :core-testing. */

@@ -41,7 +41,7 @@ androidApp/         Application (owns AppContainer), MainActivity, manifest, Act
 iosApp/             SwiftUI host + XcodeGen spec (project.yml). Built on GitHub Actions; see docs/ios.md
 docs/               product.md (what to build), status.md (what exists), architecture.md, adr/, data-model.md (JSON field map),
                     scores.md (metrics, trends, scores), ring-safety.md, upstream.md, research/
-.github/workflows/  android.yml: static, unit, ui, then build. ios.yml: test, then build (ADR 0008)
+.github/workflows/  android.yml: static, unit, ui, then build. ios.yml: tests, then the app, in one job (ADR 0008)
 config/detekt/     detekt rules. scripts/: qa-gate.sh (QA gate), checkpoint.sh (session checkpoint). .claude/agents/: the review agents
                     .claude/rules/: reminders Claude Code loads when it opens a matching file
 ```
@@ -74,7 +74,7 @@ Generated bindings live in `emirkuljanin.one.ring.core.ffi.bindings`. The app ID
 
 ## Environment
 - Development happens on **Windows 10**, with a **Pixel 7 Pro (Android 16, API 36.1)** and the emulator AVD `Pixel_7_Pro_34` (API 34, for demo mode).
-- **iOS is built only by CI** (`ios.yml` on a macOS runner): tests, a simulator launch with a screenshot, and an unsigned `.ipa` the owner sideloads from Windows (`docs/ios.md`). Windows can't compile `iosMain`, Swift or Apple Rust targets, so push and read the CI log. Keep iOS code thin. A Mac is optional.
+- **iOS is built only by CI** (`ios.yml` on a macOS runner): tests, a simulator launch with a screenshot, and (only in runs started by hand) an unsigned `.ipa` the owner sideloads from Windows (`docs/ios.md`). Windows can't compile `iosMain`, Swift or Apple Rust targets, so push and read the CI log. Keep iOS code thin. A Mac is optional.
 - `local.properties` (gitignored) holds `sdk.dir`. Cargo lives in `%USERPROFILE%\.cargo\bin`. Use PowerShell for Windows commands.
 - The emulator has no BLE, so use **demo mode** there (`docs/product.md`). Real ring work needs the phone.
 - Ask before installing any tool.
