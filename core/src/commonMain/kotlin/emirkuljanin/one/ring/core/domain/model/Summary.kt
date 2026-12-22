@@ -33,7 +33,23 @@ data class Night(
     val restingHrBpm: Double?,
     val hrvRmssdMs: Double?,
     val spo2Percent: Double?,
-)
+    /** `null` when the night has no stages, or no known start. */
+    val hypnogram: Hypnogram? = null,
+    val stageMinutes: StageMinutes? = null,
+) {
+    /** From bedtime to wake time. [inBedHours] is rounded to 0.1 h, so it only fills in when a time is missing. */
+    val inBedMin: Double?
+        get() = if (startUnixS != null && endUnixS != null && endUnixS > startUnixS) {
+            (endUnixS - startUnixS) / SECONDS_PER_MINUTE
+        } else {
+            inBedHours?.times(MINUTES_PER_HOUR)
+        }
+
+    private companion object {
+        const val SECONDS_PER_MINUTE = 60.0
+        const val MINUTES_PER_HOUR = 60
+    }
+}
 
 /** Main sleep = in bed for at least 3 hours; it's upstream's MIN_BASELINE_SLEEP_DS. */
 const val MAIN_SLEEP_MIN_IN_BED_HOURS: Double = 3.0

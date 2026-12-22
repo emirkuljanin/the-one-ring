@@ -25,6 +25,14 @@ data class NightDto(
     @SerialName("hrv_ms") val hrvMs: Double? = null,
     @SerialName("spo2_mean") val spo2Mean: Double? = null,
     val efficiency: Double? = null,
+    @SerialName("deep_pct") val deepPct: Double? = null,
+    @SerialName("light_pct") val lightPct: Double? = null,
+    @SerialName("rem_pct") val remPct: Double? = null,
+    @SerialName("wake_pct") val wakePct: Double? = null,
+    /** One stage code per 30 s. */
+    @SerialName("stages_full") val stagesFull: List<Int>? = null,
+    /** Start of `stages_full`. Upstream sends a float here, unlike `start_unix`. */
+    @SerialName("stages_t0_unix") val stagesT0Unix: Double? = null,
     val metrics: NightMetricsDto? = null,
 )
 

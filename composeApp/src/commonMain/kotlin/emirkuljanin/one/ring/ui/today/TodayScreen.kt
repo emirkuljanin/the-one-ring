@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,6 +23,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import emirkuljanin.one.ring.ui.components.Metric
+import emirkuljanin.one.ring.ui.components.ScreenTitle
 import emirkuljanin.one.ring.ui.shell.ComingSoonCard
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
@@ -62,10 +63,7 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Today", style = MaterialTheme.typography.headlineMedium)
-            if (isDemo) AssistChip(onClick = {}, label = { Text("Demo data") })
-        }
+        ScreenTitle("Today", isDemo)
         when (state) {
             TodayUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 
@@ -105,13 +103,5 @@ private fun LastNight(card: LastNightCard) {
                 Metric("HRV", card.hrv)
             }
         }
-    }
-}
-
-@Composable
-private fun Metric(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge)
     }
 }

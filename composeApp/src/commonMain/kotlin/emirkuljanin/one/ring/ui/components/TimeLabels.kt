@@ -20,10 +20,14 @@ internal fun everyMinute(): Flow<Unit> = flow {
 
 /** "06:00 · 3 h ago": the local time of a sync and its age. */
 @OptIn(ExperimentalTime::class)
-internal fun lastSyncLabel(at: Instant, now: Instant, timeZone: TimeZone): String {
-    val local = at.toLocalDateTime(timeZone)
-    val time = "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
-    return "$time · ${ageLabel(now - at)}"
+internal fun lastSyncLabel(at: Instant, now: Instant, timeZone: TimeZone): String =
+    "${clockLabel(at.epochSeconds, timeZone)} · ${ageLabel(now - at)}"
+
+/** "06:00": the local wall-clock time. */
+@OptIn(ExperimentalTime::class)
+internal fun clockLabel(unixS: Long, timeZone: TimeZone): String {
+    val local = Instant.fromEpochSeconds(unixS).toLocalDateTime(timeZone)
+    return "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
 }
 
 private fun ageLabel(age: Duration): String = when {

@@ -2,13 +2,18 @@ package emirkuljanin.one.ring.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.ui.components.DASH
+import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
+import emirkuljanin.one.ring.ui.components.message
+import emirkuljanin.one.ring.ui.components.minutesLabel
+import emirkuljanin.one.ring.ui.components.nightTitle
+import emirkuljanin.one.ring.ui.components.percentLabel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -51,41 +56,21 @@ class TodayViewModel(
 internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when (this) {
     SummaryState.Loading -> TodayUiState.Loading
 
-    is SummaryState.NoData -> TodayUiState.Empty(
-        when (reason) {
-            NoDataReason.NotPaired -> "Not paired yet: pair your ring on the Device tab"
-            NoDataReason.NotSynced -> "No data yet: sync your ring"
-        },
-    )
+    is SummaryState.NoData -> TodayUiState.Empty(reason.message())
 
     is SummaryState.Failed -> TodayUiState.Error(error.message ?: "Something went wrong")
 
     is SummaryState.Ready ->
         summary.lastNight
             ?.let { TodayUiState.Content(it.toCard(today)) }
-            ?: TodayUiState.Empty("No nights yet: wear your ring to sleep, then sync")
+            ?: TodayUiState.Empty(NO_NIGHTS_YET)
 }
 
 internal fun Night.toCard(today: LocalDate) = LastNightCard(
-    title = if (wakeDate == today) "Last night" else "Night to ${wakeDate.shortLabel()}",
-    asleep = asleepMin?.let { formatDuration(it.roundToInt()) } ?: DASH,
-    inBed = inBedHours?.let { formatDuration((it * MINUTES_PER_HOUR).roundToInt()) } ?: DASH,
-    efficiency = efficiencyPct?.let { "${it.roundToInt()} %" } ?: DASH,
+    title = nightTitle(wakeDate, today),
+    asleep = minutesLabel(asleepMin),
+    inBed = minutesLabel(inBedMin),
+    efficiency = percentLabel(efficiencyPct),
     restingHr = restingHrBpm?.let { "${it.roundToInt()} bpm" } ?: DASH,
     hrv = hrvRmssdMs?.let { "${it.roundToInt()} ms" } ?: DASH,
 )
-
-private const val DASH = "—"
-private const val MINUTES_PER_HOUR = 60
-
-// Day and month names are shortened to three letters.
-private const val SHORT_NAME_CHARS = 3
-
-internal fun formatDuration(totalMinutes: Int): String =
-    "${totalMinutes / MINUTES_PER_HOUR} h ${totalMinutes % MINUTES_PER_HOUR} min"
-
-/** "Sun 14 Dec", without platform date formatters. */
-internal fun LocalDate.shortLabel(): String {
-    fun String.cap3() = take(SHORT_NAME_CHARS).lowercase().replaceFirstChar { it.uppercase() }
-    return "${dayOfWeek.name.cap3()} $day ${month.name.cap3()}"
-}

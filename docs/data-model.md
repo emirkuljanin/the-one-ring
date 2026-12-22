@@ -60,7 +60,7 @@ Field names below were checked against that rev. **When you use a field not list
 | `efficiency` | number? | Sleep efficiency % |
 | `metrics` | object? | `asleep_min`, `sol_min` (latency), `rem_latency_min`, `waso_min`, `awakenings`, `cycles`, `frag_index`, … |
 | `stages` | int array? | Hypnogram **downsampled to ≤ 120 cells**, for display |
-| `stages_full` | int array? | Full hypnogram, **30 s epochs**, starting at `stages_t0_unix` (or `start_unix` when that is null) |
+| `stages_full` | int array? | Full hypnogram, **30 s epochs**, starting at `stages_t0_unix` (or `start_unix` when that is null). `stages_t0_unix` is a **float**, unlike `start_unix` |
 | `stages_5min` | int array? | 5-minute aggregation |
 | `staging_source` | string? | Who staged it: `"ring"` (the ring's own hypnogram), `"nssa"` (Oura-format staging), `"signals"` (model-free fallback), or null |
 | `staging_complete` | bool | Every epoch has a valid stage |
@@ -70,7 +70,7 @@ Field names below were checked against that rev. **When you use a field not list
 | `sleep_score` | object? | **Upstream** score: Diagnostics only |
 
 **Stage codes:** `1` = deep, `2` = light, `3` = REM, `4` = awake, anything else = unknown or no data.
-- **Stage minutes:** count codes in `stages_full` × 0.5 min. If `stages_full` is null, use `*_pct` × in-bed minutes.
+- **Stage minutes:** count codes in `stages_full` × 0.5 min. If `stages_full` is null, use `*_pct` × in-bed minutes. Codes outside 1–4 count for nothing. Upstream leaves `metrics` (and so `asleep_min`) null for a night with any such code
 - `*_pct` are shares of **all staged in-bed epochs** (awake included), rounded.
 - **Hypnogram time axis:** epoch `i` starts at `stages_t0_unix + 30·i` (falling back to `start_unix`).
 - The display array `stages` spans `start_unix…end_unix` evenly. Sleep stages need **no ML model**: they come from the ring or the signal stager.
@@ -107,5 +107,5 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 | JSON | DTO | Domain model | Status |
 |---|---|---|---|
 | `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights` | `Summary` (`mainSleeps`, `lastNight`) | built (phase 2, step 1) |
-| `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `efficiency` | `Night` | built |
+| `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix` | `Night` (`hypnogram`, `stageMinutes`) | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |

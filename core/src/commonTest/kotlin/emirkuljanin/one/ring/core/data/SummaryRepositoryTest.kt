@@ -2,6 +2,9 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.domain.model.Hypnogram
+import emirkuljanin.one.ring.core.domain.model.SleepStage
+import emirkuljanin.one.ring.core.domain.model.StageMinutes
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
@@ -60,6 +63,25 @@ class SummaryRepositoryTest {
         assertEquals(29, summary.mainSleeps.size, "30 nights minus the generated gap 17 days ago")
         assertEquals(FIXTURE_TODAY, summary.lastNight?.wakeDate)
         assertTrue(summary.nights.size > summary.mainSleeps.size, "naps are kept but aren't main sleeps")
+    }
+
+    @Test
+    fun decodesStagesOnTheirOwnTimeAxis() = runTest {
+        // Synthetic. The float start, the unknown code 0 and the nulls all occur upstream.
+        val json = """{"nights":[
+            {"wake_ymd":"2026-12-16","start_unix":1000,"in_bed_h":5.0,
+             "deep_pct":20,"light_pct":50,"rem_pct":20,"wake_pct":10,"stages_full":null,"stages_t0_unix":null},
+            {"wake_ymd":"2026-12-17","start_unix":2000,"in_bed_h":6.0,"deep_pct":null,"stages_full":[4,0,2]},
+            {"wake_ymd":"2026-12-18","start_unix":3010,"in_bed_h":7.0,"stages_full":[1,1,3],"stages_t0_unix":2999.6}
+        ]}"""
+
+        val (sharesOnly, noOwnStart, full) = repo(FakeRingCore(summary = json)).refresh().getOrThrow().mainSleeps
+
+        assertEquals(null, sharesOnly.hypnogram)
+        assertEquals(StageMinutes(deep = 60.0, light = 150.0, rem = 60.0, awake = 30.0), sharesOnly.stageMinutes)
+        assertEquals(Hypnogram(2000, listOf(SleepStage.Awake, null, SleepStage.Light)), noOwnStart.hypnogram)
+        assertEquals(Hypnogram(3000, listOf(SleepStage.Deep, SleepStage.Deep, SleepStage.Rem)), full.hypnogram)
+        assertEquals(StageMinutes(deep = 1.0, light = 0.0, rem = 0.5, awake = 0.0), full.stageMinutes)
     }
 
     @Test

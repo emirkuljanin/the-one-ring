@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -104,10 +105,20 @@ class AppShellTest {
     }
 
     @Test
+    fun theSleepTabShowsLastNight() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.onNode(hasText("Sleep") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Last night ▾"), timeoutMillis = 10_000)
+        compose.onNodeWithText("Demo data").assertIsDisplayed()
+
+        compose.onNode(hasContentDescription("Previous night") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Night to Thu 17 Dec ▾"), timeoutMillis = 10_000)
+    }
+
+    @Test
     fun comingSoonTabsSayWhatsComing() {
         compose.setContent { App(UiTestSupport.demoContainer()) }
         val tabs = mapOf(
-            "Sleep" to "Hypnogram and a 14-night chart",
             "Heart" to "Resting HR and HRV trends",
             "SpO2" to "Overnight curve and a 30-night trend",
             "Activity" to "Steps and calories",

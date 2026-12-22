@@ -15,9 +15,9 @@ This page holds every metric definition, trend method and score formula the app 
 | Resting HR | main sleep `nights[].rhr` | bpm | Lowest overnight HR |
 | HRV | main sleep `nights[].hrv_ms` | ms | Overnight mean RMSSD |
 | Asleep time | main sleep `nights[].metrics.asleep_min` | min | Totals and scores use this. Stacked stage bars use stage minutes (data-model.md), so a bar's height can differ by a few minutes |
-| Time in bed | main sleep `nights[].in_bed_h` | h | |
+| Time in bed | main sleep `end_unix − start_unix` | min | So it matches the bedtime and wake time on screen. `in_bed_h` (rounded to 0.1 h) picks the main sleep, and fills in when a time is missing |
 | Sleep efficiency | main sleep `nights[].efficiency` | % | |
-| Stage shares | main sleep `nights[].{deep,light,rem,wake}_pct` | % | |
+| Stage shares | stage minutes ÷ all staged minutes in bed, awake included | % | Stage minutes: data-model.md. The same meaning as upstream's `*_pct`, which are the fallback when a night has no `stages_full` |
 | Hypnogram | `nights[].stages` (display) / `stages_full` (30 s) | stage code | 1 deep, 2 light, 3 REM, 4 awake |
 | SpO2 (night) | main sleep `nights[].spo2_mean`; curve `series_t.spo2` | % | Null when measurement is off |
 | Skin temperature | main sleep `nights[].skin_temp` | °C | Trend uses the deviation from the baseline |

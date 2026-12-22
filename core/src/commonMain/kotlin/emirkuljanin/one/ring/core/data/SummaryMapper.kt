@@ -2,9 +2,13 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.data.dto.NightDto
 import emirkuljanin.one.ring.core.data.dto.SummaryDto
+import emirkuljanin.one.ring.core.domain.model.Hypnogram
 import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.core.domain.model.SleepStage
+import emirkuljanin.one.ring.core.domain.model.StageMinutes
 import emirkuljanin.one.ring.core.domain.model.Summary
 import kotlinx.datetime.LocalDate
+import kotlin.math.roundToLong
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -17,6 +21,7 @@ internal fun SummaryDto.toDomain(): Summary = Summary(
 
 private fun NightDto.toDomain(): Night? {
     val date = wakeYmd?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
+    val epochs = stagesFull.orEmpty().map(SleepStage::fromCode)
     return Night(
         wakeDate = date,
         startUnixS = startUnix,
@@ -27,7 +32,22 @@ private fun NightDto.toDomain(): Night? {
         restingHrBpm = rhr,
         hrvRmssdMs = hrvMs,
         spo2Percent = spo2Mean,
+        hypnogram = hypnogram(epochs),
+        stageMinutes = StageMinutes.fromEpochs(epochs) ?: StageMinutes.fromShares(stageShares(), inBedH),
     )
 }
+
+private fun NightDto.hypnogram(epochs: List<SleepStage?>): Hypnogram? {
+    if (epochs.all { it == null }) return null
+    val start = stagesT0Unix?.roundToLong() ?: startUnix ?: return null
+    return Hypnogram(start, epochs)
+}
+
+private fun NightDto.stageShares(): Map<SleepStage, Double?> = mapOf(
+    SleepStage.Deep to deepPct,
+    SleepStage.Light to lightPct,
+    SleepStage.Rem to remPct,
+    SleepStage.Awake to wakePct,
+)
 
 private const val MILLIS_PER_SECOND = 1000.0

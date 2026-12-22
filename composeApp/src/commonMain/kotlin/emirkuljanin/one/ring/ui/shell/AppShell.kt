@@ -30,6 +30,8 @@ import emirkuljanin.one.ring.ui.key.KeyImportScreen
 import emirkuljanin.one.ring.ui.key.KeyImportViewModel
 import emirkuljanin.one.ring.ui.pairing.PairingScreen
 import emirkuljanin.one.ring.ui.pairing.PairingViewModel
+import emirkuljanin.one.ring.ui.sleep.SleepScreen
+import emirkuljanin.one.ring.ui.sleep.SleepViewModel
 import emirkuljanin.one.ring.ui.status.ConnectionTestViewModel
 import emirkuljanin.one.ring.ui.status.CoreStatusScreen
 import emirkuljanin.one.ring.ui.status.CoreStatusViewModel
@@ -122,7 +124,13 @@ fun AppShell(container: AppContainer) {
                     isDemo = demoMode == true,
                 )
             }
-            composable<SleepRoute> { ComingSoonScreen("Sleep", "Hypnogram and a 14-night chart") }
+            composable<SleepRoute> {
+                val demoMode by container.demoMode.collectAsStateWithLifecycle()
+                SleepScreen(
+                    viewModel { SleepViewModel(container.summaryRepository, container.timeZone, container::today) },
+                    isDemo = demoMode == true,
+                )
+            }
             composable<HeartRoute> { ComingSoonScreen("Heart", "Resting HR and HRV trends") }
             composable<Spo2Route> { ComingSoonScreen("SpO2", "Overnight curve and a 30-night trend") }
             composable<ActivityRoute> { ComingSoonScreen("Activity", "Steps and calories") }
