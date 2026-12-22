@@ -6,6 +6,7 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
+import emirkuljanin.one.ring.core.security.KeyOffer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,14 +21,20 @@ class KeyBackupViewModel(
     private val _state = MutableStateFlow<KeyBackupUiState>(KeyBackupUiState.Ask())
     val state: StateFlow<KeyBackupUiState> = _state.asStateFlow()
     private var loading: Job? = null
+    private var offer: KeyOffer? = null
 
     fun show() {
         _state.value = KeyBackupUiState.Ask(isLoading = true)
         loading = viewModelScope.launch {
             _state.value = when (val result = repository.offerBackup()) {
-                KeyBackupResult.Ready -> KeyBackupUiState.Showing
+                is KeyBackupResult.Ready -> {
+                    offer = result.offer
+                    KeyBackupUiState.Showing
+                }
+
                 KeyBackupResult.NoKey -> KeyBackupUiState.Ask(problem = "This phone has no ring key yet")
-                is KeyBackupResult.Failed -> KeyBackupUiState.Ask(problem = readProblem(result.error))
+
+                is KeyBackupResult.Failed -> KeyBackupUiState.Ask(problem = keyReadProblem(result.error))
             }
         }
     }
@@ -42,12 +49,13 @@ class KeyBackupViewModel(
     /** Leaving hides the key, also one that is still loading, so coming back asks first. */
     fun hide() {
         loading?.cancel()
-        ticket.clear()
+        offer?.let(ticket::withdraw)
         if (_state.value != KeyBackupUiState.Saved) _state.value = KeyBackupUiState.Ask()
     }
+}
 
-    private fun readProblem(error: RingError): String = when (error) {
-        is RingError.Internal -> "The phone's key storage didn't respond: try again"
-        else -> "The key on this phone can't be read: import it from your backup"
-    }
+/** Why the saved key can't be shown. Shared with pairing's backup step. */
+internal fun keyReadProblem(error: RingError): String = when (error) {
+    is RingError.Internal -> "The phone's key storage didn't respond: try again"
+    else -> "The key on this phone can't be read: import it from your backup"
 }

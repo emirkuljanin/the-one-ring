@@ -106,7 +106,7 @@ fun KeyBackupCard(readKey: () -> String?, secureScreen: SecureScreen, onSaved: (
                     copyNotice =
                         if (copied) "Copied: paste it into your password manager" else "Couldn't copy: type it over"
                 }) { Text("Copy") }
-                Button(onClick = onSaved) { Text("I've saved it") }
+                Button(onClick = onSaved, enabled = readKey() != null) { Text("I've saved it") }
             }
             copyNotice?.let {
                 Text(

@@ -108,6 +108,15 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
                 keyCard()
             }
 
+            is PairingUiState.KeyNotShown -> {
+                BodyText("Your ring's key still needs a backup.")
+                ProblemText(state.problem)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = actions.onRetry) { Text("Try again") }
+                    OutlinedButton(onClick = actions.onClose) { Text("Later") }
+                }
+            }
+
             PairingUiState.Done -> {
                 BodyText("The key is backed up. Sync to check that your ring works with this phone.")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

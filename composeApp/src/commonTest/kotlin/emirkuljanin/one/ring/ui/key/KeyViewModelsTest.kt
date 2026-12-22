@@ -59,10 +59,10 @@ class KeyViewModelsTest {
 
     @Test
     fun leavingHidesTheKeyAlsoWhileItLoads() = runTest(dispatcher) {
+        repository.backup = KeyBackupResult.Ready(ticket.offer(key))
         val vm = KeyBackupViewModel(repository, ticket)
         vm.show()
         advanceUntilIdle()
-        ticket.offer(key)
         vm.hide()
         assertNull(ticket.peek())
         assertEquals(KeyBackupUiState.Ask(), vm.state.value)

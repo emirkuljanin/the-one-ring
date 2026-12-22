@@ -166,6 +166,7 @@ private fun NavGraphBuilder.keyAndPairingScreens(container: AppContainer, navCon
                     container.blePermissions,
                     container.syncCoordinator,
                     container.settings.pairedRing,
+                    container.keyBackupTicket,
                     container.demoMode,
                 )
             },

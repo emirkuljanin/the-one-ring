@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.ui.pairing
 
+import androidx.lifecycle.ViewModelStore
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.FindRingResult
 import emirkuljanin.one.ring.core.data.InstallKeyResult
@@ -8,9 +9,11 @@ import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.platform.PermissionResult
+import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairingRepository
+import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,6 +41,7 @@ class PairingViewModelTest {
     private val permissions = FakeBlePermissions()
     private val sync = FakeSyncCoordinator()
     private val store = FakePairedRingStore()
+    private val ticket = KeyBackupTicket()
     private val demoMode = MutableStateFlow<Boolean?>(false)
 
     @BeforeTest
@@ -48,7 +52,7 @@ class PairingViewModelTest {
 
     /** Past the first moment, in which the settings are read. */
     private fun TestScope.viewModel() =
-        PairingViewModel(repository, permissions, sync, store, demoMode).also { advanceUntilIdle() }
+        PairingViewModel(repository, permissions, sync, store, ticket, demoMode).also { advanceUntilIdle() }
 
     private fun PairingViewModel.tickAll() = PairingCheck.entries.forEach { tick(it, on = true) }
 
@@ -78,6 +82,7 @@ class PairingViewModelTest {
         assertEquals(PairingUiState.Confirm("…1234", reusesKey = false), vm.state.value)
         assertTrue(repository.installCalls.isEmpty())
 
+        repository.needsBackup.value = true // stored by the install
         vm.installKey()
         vm.installKey() // a double tap
         advanceUntilIdle()
@@ -109,8 +114,47 @@ class PairingViewModelTest {
         repository.needsBackup.value = true
         assertEquals(PairingUiState.BackUpKey, viewModel().state.value)
 
+        val ready = repository.backup
         repository.backup = KeyBackupResult.Failed(RingError.Internal("keystore"))
-        assertTrue("Device → Ring key" in assertIs<PairingUiState.Failed>(viewModel().state.value).message)
+        val vm = viewModel()
+        assertTrue("try again" in assertIs<PairingUiState.KeyNotShown>(vm.state.value).problem)
+
+        repository.backup = ready
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(PairingUiState.BackUpKey, vm.state.value, "reads the key again, never a ticked checklist")
+    }
+
+    /** Installed, left, and backed up on the Device tab: the key isn't shown again without asking. */
+    @Test
+    fun aKeyThatWasBackedUpMeanwhileIsNotShownAgain() = runTest(dispatcher) {
+        repository.installation.value = Installation.Ended(InstallKeyResult.Paired)
+
+        assertEquals(PairingUiState.Done, viewModel().state.value)
+    }
+
+    @Test
+    fun twoOpenPairingScreensBothLeaveTheSpinner() = runTest(dispatcher) {
+        repository.installation.value = Installation.Running
+        val screens = listOf(viewModel(), viewModel())
+
+        val failure = InstallKeyResult.Failed(RingError.Interrupted("link dropped"), ringMayHaveKey = false)
+        repository.installation.value = Installation.Ended(failure)
+        advanceUntilIdle()
+
+        assertTrue(screens.none { it.state.value is PairingUiState.Working })
+    }
+
+    @Test
+    fun closingTheScreenTakesTheKeyOutOfMemory() = runTest(dispatcher) {
+        repository.needsBackup.value = true
+        repository.backup = KeyBackupResult.Ready(ticket.offer(FakeRingCore.SYNTHETIC_KEY))
+        val viewModels = ViewModelStore().apply { put("pairing", viewModel()) }
+        assertEquals(FakeRingCore.SYNTHETIC_KEY, ticket.peek())
+
+        viewModels.clear()
+
+        assertNull(ticket.peek())
     }
 
     @Test

@@ -8,6 +8,7 @@ import emirkuljanin.one.ring.core.data.Installation
 import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.data.StoredKey
+import emirkuljanin.one.ring.core.security.KeyOffer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -16,7 +17,7 @@ class FakePairingRepository(
     var found: FindRingResult = FindRingResult.Found(RING),
     var installed: InstallKeyResult = InstallKeyResult.Paired,
     var imported: ImportKeyResult = ImportKeyResult.Imported(RING.serialTail),
-    var backup: KeyBackupResult = KeyBackupResult.Ready,
+    var backup: KeyBackupResult = KeyBackupResult.Ready(KeyOffer()),
     var linked: FoundRing? = null,
     var validKey: Boolean = true,
 ) : PairingRepository {

@@ -15,6 +15,8 @@ import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeRingTransport
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -22,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -53,6 +56,7 @@ class PairingRepositoryTest {
         vault: KeyVault = FakeKeyVault(),
         demo: Boolean = false,
         pairedRingStore: PairedRingStore = store,
+        scope: CoroutineScope = backgroundScope,
     ) = DefaultPairingRepository(
         realCore = core,
         connector = RingConnector(transport, gate),
@@ -61,7 +65,7 @@ class PairingRepositoryTest {
         ticket = ticket,
         isDemo = { demo },
         clock = clock,
-        scope = backgroundScope,
+        scope = scope,
     )
 
     @Test
@@ -232,6 +236,33 @@ class PairingRepositoryTest {
         assertEquals(0, core.pairCalls)
     }
 
+    /** The JVM throws an Error, for example, when the native library doesn't load. */
+    @Test
+    fun anInstallThatBreaksDoesNotBlockTheNextOne() = runTest {
+        core.onPair = { throw NotImplementedError("broken") }
+        // Like the app's scope. The test's own would report the Error as a failed test.
+        val repository = repository(scope = CoroutineScope(backgroundScope.coroutineContext + SupervisorJob()))
+        assertFailsWith<Error> { repository.installKey(confirmed) }
+        val ended = assertIs<Installation.Ended>(repository.installation.value)
+        assertTrue(assertIs<InstallKeyResult.Failed>(ended.result).ringMayHaveKey)
+
+        core.onPair = {}
+        assertEquals(InstallKeyResult.Paired, repository.installKey(confirmed))
+        repository.confirmBackup()
+        assertNull(repository.installation.value, "backed up: nothing left to show")
+    }
+
+    @Test
+    fun aScreenThatLeavesTakesBackOnlyItsOwnOffer() {
+        val leaving = ticket.offer(otherKey)
+        val next = ticket.offer(key)
+
+        ticket.withdraw(leaving)
+        assertEquals(key, ticket.peek())
+        ticket.withdraw(next)
+        assertNull(ticket.peek())
+    }
+
     @Test
     fun linkErrorsBusyAndDemoAreResults() = runTest {
         assertEquals(FindRingResult.Demo, repository(demo = true).findRing())
@@ -310,7 +341,7 @@ class PairingRepositoryTest {
         assertEquals(KeyBackupResult.NoKey, repository().offerBackup())
 
         store.save(PairedRing(serial, ring.peripheralId, now), keyNeedsBackup = false)
-        assertEquals(KeyBackupResult.Ready, repository(FakeKeyVault(mapOf(serial to key))).offerBackup())
+        assertIs<KeyBackupResult.Ready>(repository(FakeKeyVault(mapOf(serial to key))).offerBackup())
         assertEquals(key, ticket.peek())
         store.save(PairedRing(serial, ring.peripheralId, now), keyNeedsBackup = true)
         repository().confirmBackup()

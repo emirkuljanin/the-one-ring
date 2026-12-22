@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.security.KeyOffer
 import emirkuljanin.one.ring.core.security.redactId
 import emirkuljanin.one.ring.core.security.redactSerial
 
@@ -87,8 +88,8 @@ sealed interface ImportKeyResult {
 }
 
 sealed interface KeyBackupResult {
-    /** The key is on offer in the `KeyBackupTicket`. */
-    data object Ready : KeyBackupResult
+    /** The key is on offer in the `KeyBackupTicket`, until [offer] is withdrawn. */
+    data class Ready(val offer: KeyOffer) : KeyBackupResult
 
     data object NoKey : KeyBackupResult
 

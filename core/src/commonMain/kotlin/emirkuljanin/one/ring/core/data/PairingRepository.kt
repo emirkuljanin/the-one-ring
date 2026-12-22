@@ -123,12 +123,18 @@ class DefaultPairingRepository(
         }
         return scope.async {
             var sent = false
-            val result = guarded({ InstallKeyResult.Failed(it, ringMayHaveKey = sent) }) {
-                connector.withRing(RingTarget.Remembered(ring.peripheralId)) { link ->
-                    keyLock.withLock { install(link, ring) { sent = true } }
-                } ?: InstallKeyResult.Busy
+            var result: InstallKeyResult? = null
+            try {
+                guarded({ InstallKeyResult.Failed(it, ringMayHaveKey = sent) }) {
+                    connector.withRing(RingTarget.Remembered(ring.peripheralId)) { link ->
+                        keyLock.withLock { install(link, ring) { sent = true } }
+                    } ?: InstallKeyResult.Busy
+                }.also { result = it }
+            } finally {
+                // Also after an Error or a cancellation, or every later install would be "busy".
+                val stopped = InstallKeyResult.Failed(RingError.Internal("the install stopped"), ringMayHaveKey = sent)
+                _installation.value = Installation.Ended(result ?: stopped)
             }
-            result.also { _installation.value = Installation.Ended(it) }
         }.await()
     }
 
@@ -175,11 +181,13 @@ class DefaultPairingRepository(
 
     override suspend fun offerBackup(): KeyBackupResult = guarded(KeyBackupResult::Failed) {
         val key = pairedRingStore.current()?.let { keys.load(it.serial) }
-        if (key == null) KeyBackupResult.NoKey else KeyBackupResult.Ready.also { ticket.offer(key) }
+        if (key == null) KeyBackupResult.NoKey else KeyBackupResult.Ready(ticket.offer(key))
     }
 
     override suspend fun confirmBackup() {
         ticket.clear()
+        // A paired ring only leads to the backup, so that news is dealt with too.
+        _installation.update { if (it == Installation.Ended(InstallKeyResult.Paired)) null else it }
         // If the write fails, the reminder simply comes back.
         guarded({ }) { pairedRingStore.confirmKeyBackup() }
     }
