@@ -33,6 +33,7 @@ import emirkuljanin.one.ring.ui.pairing.PairingViewModel
 import emirkuljanin.one.ring.ui.status.ConnectionTestViewModel
 import emirkuljanin.one.ring.ui.status.CoreStatusScreen
 import emirkuljanin.one.ring.ui.status.CoreStatusViewModel
+import emirkuljanin.one.ring.ui.status.SyncRunViewModel
 import emirkuljanin.one.ring.ui.today.TodayScreen
 import emirkuljanin.one.ring.ui.today.TodayViewModel
 import kotlinx.serialization.Serializable
@@ -147,6 +148,7 @@ fun AppShell(container: AppContainer) {
             composable<DiagnosticsRoute> {
                 CoreStatusScreen(
                     viewModel { CoreStatusViewModel(container.ringCore) },
+                    viewModel { SyncRunViewModel(container.settings.syncStatus, container.clock, container.timeZone) },
                     viewModel { ConnectionTestViewModel(container.blePermissions, container.connectionTester) },
                 )
             }

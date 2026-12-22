@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -19,10 +21,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
 @Composable
-fun CoreStatusScreen(viewModel: CoreStatusViewModel, connectionTest: ConnectionTestViewModel) {
+fun CoreStatusScreen(
+    viewModel: CoreStatusViewModel,
+    syncRun: SyncRunViewModel,
+    connectionTest: ConnectionTestViewModel,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val run by syncRun.state.collectAsStateWithLifecycle()
     val test by connectionTest.state.collectAsStateWithLifecycle()
     CoreStatusContent(state = state, onRetry = viewModel::refresh) {
+        SyncRunCard(run)
         ConnectionTestCard(test, onRun = connectionTest::run)
     }
 }
@@ -37,7 +45,7 @@ fun CoreStatusContent(
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.safeContentPadding().padding(24.dp),
+            modifier = Modifier.verticalScroll(rememberScrollState()).safeContentPadding().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

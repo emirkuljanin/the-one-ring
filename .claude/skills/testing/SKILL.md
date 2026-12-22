@@ -90,7 +90,9 @@ No ring needed for 1 to 4: "Import ring key" is protected too. Never do this wit
 6. (Pairing day) Copy the key and wait more than 10 minutes: there is nothing to paste.
 
 ## Background sync checklist (Android)
-1. `adb shell dumpsys jobscheduler | findstr emirkuljanin`: the periodic job is scheduled.
-2. Force-run it: `adb shell cmd jobscheduler run -f emirkuljanin.one.ring <jobId>`. Check that the sync status updates.
+1. `adb shell dumpsys jobscheduler | findstr emirkuljanin`: the periodic job is scheduled. WorkManager's jobs are in the namespace `androidx.work.systemjobscheduler`.
+2. Force-run it: `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler emirkuljanin.one.ring <jobId>`. Check Device → Diagnostics → "Last sync run".
+   - Forcing the job isn't enough before the run is due: WorkManager checks its own schedule and puts it off (first run: 3 h after the install). On the **emulator**, move the clock forward first (`cmd alarm set-time <epoch ms>` with `auto_time` off), then force the job. Never do that on the phone: a sync sets the ring's clock from it.
+   - To test a cold start, end the process with `run-as emirkuljanin.one.ring kill -9 <pid>`. After `am kill`, WorkManager sees a force stop and starts the worker twice.
 3. Doze: `adb shell dumpsys deviceidle force-idle`, then `unforce`. The job runs in the next maintenance window.
-4. With no ring in range, the job records a "skipped / not found" status and retries with backoff, without crashing or spinning.
+4. With no ring in range, the job records "Failed: …" (ring not found, a timeout or a GATT error) and retries after about 10, 20 and 40 min, without crashing or spinning.

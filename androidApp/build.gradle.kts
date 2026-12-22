@@ -74,7 +74,10 @@ dependencies {
     testImplementation(libs.junit4) // JVM tests (src/test)
     testImplementation(libs.robolectric) // for the permission seam's stored flags
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.work.testing)
+    testImplementation(projects.coreTesting)
     implementation(projects.composeApp)
     implementation(projects.core) // to construct core's androidMain implementations (transport, KeyVault, stores)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.work.runtime) // background sync (RingSyncWorker)
 }

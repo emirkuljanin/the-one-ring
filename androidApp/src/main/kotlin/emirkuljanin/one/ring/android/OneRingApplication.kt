@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.android
 
 import android.app.Application
+import androidx.work.WorkManager
 import emirkuljanin.one.ring.core.ble.AndroidRingTransport
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.security.AndroidKeyVault
@@ -8,8 +9,8 @@ import emirkuljanin.one.ring.ui.AppContainer
 import java.io.File
 
 /**
- * Owns the single, app-scoped [AppContainer], so Activities and (later) WorkManager
- * workers share one object graph and one `SyncCoordinator`.
+ * Owns the single, app-scoped [AppContainer], so Activities and WorkManager workers
+ * ([RingSyncWorker]) share one object graph and one `SyncCoordinator`.
  *
  * Android-only services (WorkManager scheduling, notification channels) are set up here or
  * in `:androidApp`. Implementations that need only a `Context` (transport, KeyVault, stores)
@@ -35,5 +36,11 @@ class OneRingApplication : Application() {
             blePermissions = blePermissions,
             secureScreen = secureScreen,
         )
+    }
+
+    /** Also runs when WorkManager starts the process for a sync. [container] stays lazy. */
+    override fun onCreate() {
+        super.onCreate()
+        RingSyncSchedule.enqueue(WorkManager.getInstance(this))
     }
 }

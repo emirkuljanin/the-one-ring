@@ -14,6 +14,7 @@ kotlinx-serialization = "1.13.0"
 kotlinx-datetime = "0.7.1"               # dates, time zones (kotlin.time.Instant)
 androidx-navigation = "2.9.2"            # JetBrains KMP navigation-compose; needs Compose >= 1.9.3, OK on CMP 1.11
 androidx-datastore = "1.1.7"             # KMP DataStore Preferences: small settings (paired ring, toggles)
+androidx-work = "2.12.0"                 # WorkManager, Android only: background sync. Needs compileSdk 35+, AGP 8.6+
 kotlinx-io = "0.9.3"                     # file exists/delete in commonMain (no java.io)
 konsist = "0.18.1"                      # architecture tests (:architecture-tests). Parses Kotlin sources, so KMP source sets work
 junit = "6.1.3"
@@ -40,6 +41,8 @@ kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "androidx-datastore" }
 androidx-navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "androidx-navigation" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "androidx-work" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
