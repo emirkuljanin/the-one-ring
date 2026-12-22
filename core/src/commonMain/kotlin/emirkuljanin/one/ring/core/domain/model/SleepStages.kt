@@ -50,8 +50,13 @@ data class StageMinutes(
     val light: Double,
     val rem: Double,
     val awake: Double,
+    /** Time in bed without a usable stage. */
+    val unknown: Double = 0.0,
 ) {
+    /** Too low when the night isn't [isComplete]: don't show it as the time asleep then. */
     val asleep: Double get() = deep + light + rem
+
+    val isComplete: Boolean get() = unknown == 0.0
 
     operator fun get(stage: SleepStage): Double = when (stage) {
         SleepStage.Deep -> deep
@@ -70,6 +75,7 @@ data class StageMinutes(
         /** `null` when no epoch has a usable stage. */
         fun fromEpochs(epochs: List<SleepStage?>): StageMinutes? =
             of { stage -> epochs.count { it == stage } * EPOCH_MIN }
+                ?.copy(unknown = epochs.count { it == null } * EPOCH_MIN)
 
         /** The fallback when a night has only its stage shares. `null` when one is missing. */
         fun fromShares(sharesPct: Map<SleepStage, Double?>, inBedHours: Double?): StageMinutes? {

@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.ui.sleep
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.ui.charts.BarsChart
 import emirkuljanin.one.ring.ui.charts.HypnogramChart
+import emirkuljanin.one.ring.ui.charts.PARTIAL_STROKE
 import emirkuljanin.one.ring.ui.charts.label
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.ScreenTitle
@@ -182,14 +184,21 @@ private fun TrendCard(trend: SleepTrend, onSelect: (LocalDate) -> Unit) = ChartC
     BarsChart(trend.bars, asleepStages.map { colors[it] }, onSelect = { onSelect(trend.dates[it]) })
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         asleepStages.forEach { stage ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Swatch(stage)
-                Text(stage.label, style = MaterialTheme.typography.labelMedium)
+            LegendItem(stage.label) { Swatch(stage) }
+        }
+        if (trend.bars.bars.any { it.partial }) {
+            LegendItem("Parts missing") {
+                Box(Modifier.size(12.dp).border(PARTIAL_STROKE, colors[SleepStage.Light], RoundedCornerShape(3.dp)))
             }
         }
+    }
+}
+
+@Composable
+private fun LegendItem(label: String, mark: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        mark()
+        Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }
 

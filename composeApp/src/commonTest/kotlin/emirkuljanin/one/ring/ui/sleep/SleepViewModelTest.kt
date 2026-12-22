@@ -135,6 +135,20 @@ class SleepViewModelTest {
     }
 
     @Test
+    fun aPartlyStagedNightNeverPassesForAShortOne() {
+        val content = assertIs<SleepUiState.Content>(SleepPreviewData.incomplete)
+
+        assertEquals("—" to "—", content.night.asleep to content.night.efficiency)
+        assertEquals("Parts of this night have no sleep stage", content.night.note)
+        val bars = content.trend.bars.bars
+        assertEquals(listOf(13), bars.indices.filter { bars[it].partial })
+        assertEquals(
+            "Time asleep in the last 14 nights: 11 with data, from 7 h 14 min to 7 h 49 min, and 1 with parts missing",
+            content.trend.bars.description,
+        )
+    }
+
+    @Test
     fun aLongNightRaisesTheAxis() {
         val long = nights.last().copy(stageMinutes = StageMinutes(deep = 90.0, light = 400.0, rem = 120.0, awake = 5.0))
         assertEquals(11f, content(listOf(long)).trend.bars.max)

@@ -19,7 +19,10 @@ internal object SleepPreviewData {
     val error: SleepUiState = SleepUiState.Error("couldn't decode the summary")
     val content: SleepUiState = state(nights())
 
-    /** Last night has unknown stretches, so upstream gives no total. The night before has no stages at all. */
+    /**
+     * Last night has unknown stretches, so upstream gives no total and no efficiency.
+     * The night before has no stages at all.
+     */
     val incomplete: SleepUiState = state(
         nights().dropLast(2) +
             night(1).copy(hypnogram = null, stageMinutes = null, asleepMin = null, efficiencyPct = null) +
@@ -29,6 +32,7 @@ internal object SleepPreviewData {
                     hypnogram = night.hypnogram!!.copy(epochs = epochs),
                     stageMinutes = StageMinutes.fromEpochs(epochs),
                     asleepMin = null,
+                    efficiencyPct = null,
                 )
             },
     )

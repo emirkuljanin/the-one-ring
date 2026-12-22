@@ -17,6 +17,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -27,11 +29,18 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 
-/** One day. [values] stack from the bottom up; an empty list is a gap. */
+/**
+ * One day. [values] stack from the bottom up; an empty list is a gap. A [partial] bar is drawn as an outline:
+ * the real total is higher.
+ */
 data class Bar(
     val label: String,
     val values: List<Float>,
+    val partial: Boolean = false,
 )
+
+/** Outline width of a partial bar, and of its legend mark. */
+internal val PARTIAL_STROKE = 1.5.dp
 
 data class BarsModel(
     val bars: List<Bar>,
@@ -125,13 +134,21 @@ private fun DrawScope.drawStack(bar: Bar, colors: List<Color>, x: Float, width: 
         if (value > 0f) {
             val lower = y(below) - if (below > 0f) gap else 0f
             val upper = minOf(y(below + value), lower)
+            // An outline is drawn on its path, so it needs half its width of room on every side.
+            val inset = if (bar.partial) minOf(PARTIAL_STROKE.toPx() / 2, (lower - upper) / 2) else 0f
             val corner = if (i == topPart) CornerRadius(minOf(3.dp.toPx(), lower - upper)) else CornerRadius.Zero
             val part = RoundRect(
-                Rect(x, upper, x + width, lower),
+                Rect(x + inset, upper + inset, x + width - inset, lower - inset),
                 topLeft = corner,
                 topRight = corner,
             )
-            drawPath(Path().apply { addRoundRect(part) }, colors[i])
+            drawPath(
+                Path().apply {
+                    addRoundRect(part)
+                },
+                colors[i],
+                style = if (bar.partial) Stroke(PARTIAL_STROKE.toPx()) else Fill,
+            )
             below += value
         }
     }

@@ -34,7 +34,9 @@ class SleepStagesTest {
     @Test
     fun minutesCountHalfAMinutePerEpochAndSkipTheUnknown() {
         val minutes = StageMinutes.fromEpochs(listOf(Deep, Deep, Light, Rem, Awake, null))
-        assertEquals(StageMinutes(deep = 1.0, light = 0.5, rem = 0.5, awake = 0.5), minutes)
+        assertEquals(StageMinutes(deep = 1.0, light = 0.5, rem = 0.5, awake = 0.5, unknown = 0.5), minutes)
+        assertEquals(false, minutes?.isComplete)
+        assertEquals(true, StageMinutes.fromEpochs(listOf(Deep, Awake))?.isComplete)
         assertEquals(2.0, minutes?.asleep)
         assertEquals(40.0, minutes?.sharePct(Deep))
         assertNull(StageMinutes.fromEpochs(listOf(null, null)))

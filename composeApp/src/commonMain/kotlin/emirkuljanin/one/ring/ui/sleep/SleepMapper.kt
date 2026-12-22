@@ -66,7 +66,7 @@ private fun Night.toDetails(timeZone: TimeZone): NightDetails {
         note = when {
             minutes == null -> "No sleep stages for this night"
             hypnogram == null -> "No stages over time for this night"
-            hypnogram?.epochs.orEmpty().any { it == null } -> "Parts of this night have no sleep stage"
+            !minutes.isComplete -> "Parts of this night have no sleep stage"
             else -> null
         },
     )
@@ -97,8 +97,7 @@ private fun hourTicks(start: Long, end: Long, timeZone: TimeZone): List<AxisTick
 
 private fun sleepTrend(window: List<NightSlot>, selected: LocalDate): SleepTrend {
     val stages = window.map { it.night?.stageMinutes }
-    val asleepMin = stages.mapNotNull { it?.asleep }
-    val longestHours = (asleepMin.maxOrNull() ?: 0.0).toFloat() / MINUTES_PER_HOUR
+    val longestHours = (stages.maxOfOrNull { it?.asleep ?: 0.0 } ?: 0.0).toFloat() / MINUTES_PER_HOUR
     val max = ceil(longestHours).coerceAtLeast(MIN_AXIS_HOURS)
     return SleepTrend(
         dates = window.map { it.wakeDate },
@@ -107,21 +106,28 @@ private fun sleepTrend(window: List<NightSlot>, selected: LocalDate): SleepTrend
                 Bar(
                     label = "${slot.wakeDate.day}",
                     values = minutes?.let { m -> asleepStages.map { m[it].toFloat() / MINUTES_PER_HOUR } }.orEmpty(),
+                    partial = minutes?.isComplete == false,
                 )
             },
             max = max,
             gridlines = (0..max.toInt() step GRID_EVERY_HOURS).toList(),
             selected = window.indexOfFirst { it.wakeDate == selected }.takeIf { it >= 0 },
-            description = trendDescription(asleepMin),
+            description = trendDescription(stages.filterNotNull()),
         ),
     )
 }
 
-private fun trendDescription(asleepMin: List<Double>): String = if (asleepMin.isEmpty()) {
-    "No nights with sleep stages in the last $TREND_NIGHTS"
-} else {
-    "Time asleep in the last $TREND_NIGHTS nights: ${asleepMin.size} with data, " +
-        "from ${minutesLabel(asleepMin.min())} to ${minutesLabel(asleepMin.max())}"
+private fun trendDescription(nights: List<StageMinutes>): String {
+    if (nights.isEmpty()) return "No nights with sleep stages in the last $TREND_NIGHTS"
+    val (complete, partial) = nights.partition { it.isComplete }
+    val asleep = complete.map { it.asleep }
+    return listOfNotNull(
+        "Time asleep in the last $TREND_NIGHTS nights: ${complete.size} with data",
+        "from ${minutesLabel(asleep.minOrNull())} to ${minutesLabel(asleep.maxOrNull())}".takeIf {
+            asleep.isNotEmpty()
+        },
+        "and ${partial.size} with parts missing".takeIf { partial.isNotEmpty() },
+    ).joinToString()
 }
 
 private fun Long.fractionOf(whole: Long): Float = (toDouble() / whole).toFloat()

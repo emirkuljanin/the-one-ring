@@ -14,7 +14,7 @@ This page holds every metric definition, trend method and score formula the app 
 |---|---|---|---|
 | Resting HR | main sleep `nights[].rhr` | bpm | Lowest overnight HR |
 | HRV | main sleep `nights[].hrv_ms` | ms | Overnight mean RMSSD |
-| Asleep time | main sleep `nights[].metrics.asleep_min` | min | Totals and scores use this. Stacked stage bars use stage minutes (data-model.md), so a bar's height can differ by a few minutes |
+| Asleep time | main sleep `nights[].metrics.asleep_min` | min | Totals and scores use this. Stacked stage bars use stage minutes (data-model.md), so a bar's height can differ by a few minutes. For a partly staged night the stage minutes are too low: its bar is marked, and left out of the range |
 | Time in bed | main sleep `end_unix − start_unix` | min | So it matches the bedtime and wake time on screen. `in_bed_h` (rounded to 0.1 h) picks the main sleep, and fills in when a time is missing |
 | Sleep efficiency | main sleep `nights[].efficiency` | % | |
 | Stage shares | stage minutes ÷ all staged minutes in bed, awake included | % | Stage minutes: data-model.md. The same meaning as upstream's `*_pct`, which are the fallback when a night has no `stages_full` |
