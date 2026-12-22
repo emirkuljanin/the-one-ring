@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.core.demo.DemoConnectedRing
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
@@ -148,7 +149,7 @@ class SyncCoordinatorTest {
     @Test
     fun unreadableSettingsFailTheSyncWithTheirOwnMessage() = runTest {
         val unreadable = object : PairedRingStore by pairedStore {
-            override suspend fun current(): PairedRing? = throw RingError.Internal("settings")
+            override suspend fun read(): RingSettings = throw RingError.Internal("settings")
         }
 
         val outcome = coordinator(backgroundScope, pairedRingStore = unreadable).syncNow(SyncTrigger.Manual)
@@ -231,7 +232,7 @@ class SyncCoordinatorTest {
     @Test
     fun aBrokenSettingsStoreIsAFailedOutcome() = runTest {
         val broken = object : PairedRingStore by pairedStore {
-            override suspend fun current(): PairedRing? = error("corrupt settings file")
+            override suspend fun read(): RingSettings = error("corrupt settings file")
         }
 
         val sync = coordinator(backgroundScope, pairedRingStore = broken)

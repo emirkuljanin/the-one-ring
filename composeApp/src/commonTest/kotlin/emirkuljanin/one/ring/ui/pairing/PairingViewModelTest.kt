@@ -84,7 +84,7 @@ class PairingViewModelTest {
         assertEquals(PairingUiState.Confirm("…1234", reusesKey = false), vm.state.value)
         assertTrue(repository.installCalls.isEmpty())
 
-        repository.needsBackup.value = true // stored by the install
+        repository.backupDue = true // stored by the install
         vm.installKey()
         vm.installKey() // a double tap
         advanceUntilIdle()
@@ -98,11 +98,11 @@ class PairingViewModelTest {
         val vm = atConfirm()
         vm.installKey()
         advanceUntilIdle()
-        repository.needsBackup.value = true
+        repository.backupDue = true
 
         vm.keySaved()
         advanceUntilIdle()
-        assertFalse(repository.needsBackup.value)
+        assertFalse(repository.backupDue)
         assertEquals(PairingUiState.Done, vm.state.value)
 
         vm.syncNow()
@@ -113,7 +113,7 @@ class PairingViewModelTest {
     /** After a failed pairing or a restart: the reminder is stored, so the screen starts there. */
     @Test
     fun aKeyThatStillNeedsItsBackupComesFirst() = runTest(dispatcher) {
-        repository.needsBackup.value = true
+        repository.backupDue = true
         assertEquals(PairingUiState.BackUpKey, viewModel().state.value)
 
         val ready = repository.backup
@@ -129,7 +129,7 @@ class PairingViewModelTest {
 
     @Test
     fun readingTheKeyAgainShowsProgressAndRunsOnce() = runTest(dispatcher) {
-        repository.needsBackup.value = true
+        repository.backupDue = true
         repository.backup = KeyBackupResult.Failed(RingError.Internal("keystore"))
         val vm = viewModel()
         repository.backupGate = CompletableDeferred()
@@ -147,7 +147,7 @@ class PairingViewModelTest {
     /** Never "backed up", never "your backup", and a way on: import it, or pair a ring. */
     @Test
     fun aLostKeySaysSoAndDoesNotBlockPairing() = runTest(dispatcher) {
-        repository.needsBackup.value = true
+        repository.backupDue = true
         for (lost in listOf(KeyBackupResult.NoKey, KeyBackupResult.Failed(RingError.Failed("unreadable")))) {
             repository.backup = lost
             repository.installation.value = Installation.Ended(InstallKeyResult.Paired)
@@ -223,7 +223,7 @@ class PairingViewModelTest {
 
     @Test
     fun closingTheScreenTakesTheKeyOutOfMemory() = runTest(dispatcher) {
-        repository.needsBackup.value = true
+        repository.backupDue = true
         repository.backup = KeyBackupResult.Ready(ticket.offer(FakeRingCore.SYNTHETIC_KEY))
         val viewModels = ViewModelStore().apply { put("pairing", viewModel()) }
         assertEquals(FakeRingCore.SYNTHETIC_KEY, ticket.peek())
@@ -359,7 +359,7 @@ class PairingViewModelTest {
 
         vm.turnOffDemo()
         advanceUntilIdle()
-        assertEquals(false, store.demoOverride.first())
+        assertEquals(false, store.read().demoOverride)
         demoMode.value = false // AppContainer derives it from the store
         advanceUntilIdle()
 

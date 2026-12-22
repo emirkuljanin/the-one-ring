@@ -164,7 +164,7 @@ private fun ConfirmStep(state: PairingUiState.Confirm, actions: PairingActions) 
 
 @Composable
 private fun KeyNotShownStep(state: PairingUiState.KeyNotShown, actions: PairingActions) {
-    if (state.canRetry) BodyText("Your ring's key still needs a backup.")
+    if (state.canRetry) BodyText("The app couldn't check your ring's key.")
     ProblemText(state.problem)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (state.canRetry) {

@@ -101,10 +101,10 @@ Defaults:
 - **A failure after the key was sent** offers "Try again" (same key, asks for confirmation again) and "Try a sync", because the ring may already have accepted it.
 - **A refused pairing request** shows up as `BondRequired` or as a dropped link. Both give the same advice.
 - **Leaving the screen** doesn't stop an install: opening "Pair ring" again shows its progress or how it ended.
-- **The backup reminder is stored** (`PairedRingStore.keyNeedsBackup`) just before the key is sent, so a failed pairing or a restart can't lose it. Until "I've saved it", "Pair ring" opens on the backup step and the Device screen says so.
+- **The backup reminder is stored** (`RingSettings.keyNeedsBackup`) just before the key is sent, so a failed pairing or a restart can't lose it. Until "I've saved it", "Pair ring" opens on the backup step and the Device screen says so.
 - **A key that can't be shown** for its backup is either tried again (the storage didn't respond) or said to be lost, with "Import a key" and "Pair a ring" as the ways on. An unreadable key is never replaced, so that phone can only pair another ring.
 - **"I've saved it" clears the copied key** from the clipboard, but nothing else that was copied since.
-- **Settings that can't be read or saved** never crash the app: they are read again, demo data stays off meanwhile, a due backup still counts as due, and Today and every action say what failed.
+- **Settings that can't be read or saved** never crash the app: they are read again, demo data stays off meanwhile, no key is shown unasked, and Today and every action say what failed.
 - **Installing and importing exclude each other**, so the key can't change while the ring is getting it.
 - **Only pairing mentions a factory reset.** A failed import never does: that ring already has the right key.
 - Error texts are fixed: messages from the core can contain the full serial.

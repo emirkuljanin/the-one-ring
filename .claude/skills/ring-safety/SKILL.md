@@ -39,7 +39,8 @@ Only the official Oura app resets the ring (the owner's decision). After the fir
    This way a verification failure after the ring accepted the key can never lose the only copy. The result is our `PairResult(serial, keyHex, minted)`, whose `toString()` redacts the key. The generated `PairReport` never leaves `ffi/`.
 2. If pairing fails *after* storing, keep the stored key. The ring may hold it, and retrying with the same key is safe.
 3. **One-time key backup display:**
-   - **`PairedRingStore.keyNeedsBackup`** is the reminder. It's stored before the key is sent and ends only with "I've saved it", so it survives failed pairings and restarts. An imported key doesn't need it.
+   - **`RingSettings.keyNeedsBackup`** (in `PairedRingStore`) is the reminder. It's stored before the key is sent and ends only with "I've saved it", so it survives failed pairings and restarts. An imported key doesn't need it.
+   - Only a stored reminder lets "Pair ring" show the key: `offerBackup(onlyIfDue = true)` decides from one `PairedRingStore.read()`. Never assume a reminder when that read fails.
    - The pairing repository (`offerBackup`) puts the key in the app-scoped **`KeyBackupTicket`** (`core/security`). It's an in-memory holder owned by `AppContainer`, so it survives Activity recreation and rotation, but **not** process death. It's never persisted, never in a `StateFlow`, never in `SavedStateHandle`.
    - ViewModels never see the key. The **composable** `KeyBackupCard` is the only place that draws it: it reads `ticket.peek()` while drawing, and has a Copy button (marked sensitive on Android). While it's visible it holds `SecureScreen.protect()` (FLAG_SECURE). Calls are counted, because two protected screens overlap during a transition.
    - "I've saved it" calls `confirmBackup()`, which clears the ticket and the reminder, and `SecureScreen.clearCopiedSecret()`, which empties the clipboard if our key is still on it. It's off while no key is shown.

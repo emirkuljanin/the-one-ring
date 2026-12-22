@@ -29,7 +29,7 @@ class CorruptSettingsTest {
         try {
             val stores = SettingsStores(dir.path, scope)
 
-            assertNull(stores.pairedRing.current())
+            assertNull(stores.pairedRing.read().ring)
             assertNull(stores.syncStatus.last.first())
         } finally {
             scope.cancel()

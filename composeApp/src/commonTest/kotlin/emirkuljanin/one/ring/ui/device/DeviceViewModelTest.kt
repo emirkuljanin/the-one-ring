@@ -96,35 +96,17 @@ class DeviceViewModelTest {
         assertFalse(vm.state.value.ring.needsBackup)
     }
 
-    /** The reminder also reads "due" while the settings can't be read. */
-    @Test
-    fun withoutARingThereIsNothingToBackUp() = runTest(dispatcher) {
-        val unreadable = FakePairedRingStore(keyNeedsBackup = true)
-        val vm = DeviceViewModel(
-            FakeSyncCoordinator(),
-            MutableStateFlow(false),
-            unreadable,
-            clock,
-            TimeZone.UTC,
-            flowOf(Unit),
-        )
-        observe(vm)
-        advanceUntilIdle()
-
-        assertFalse(vm.state.value.ring.needsBackup)
-    }
-
     @Test
     fun theDemoSwitchIsStored() = runTest(dispatcher) {
         val vm = viewModel(FakeSyncCoordinator())
 
         vm.setDemo(true)
         advanceUntilIdle()
-        assertEquals(true, pairedStore.demoOverride.first())
+        assertEquals(true, pairedStore.read().demoOverride)
 
         vm.setDemo(false)
         advanceUntilIdle()
-        assertEquals(false, pairedStore.demoOverride.first())
+        assertEquals(false, pairedStore.read().demoOverride)
     }
 
     @Test

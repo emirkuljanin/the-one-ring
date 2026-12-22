@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -51,11 +52,8 @@ class DeviceViewModel(
     private val notice = MutableStateFlow<String?>(null)
     private var noticeJob: Job? = null
 
-    private val ringCard: Flow<RingCard> = combine(
-        pairedRingStore.pairedRing,
-        pairedRingStore.keyNeedsBackup,
-    ) { ring, needsBackup ->
-        RingCard(ring?.let { redactSerial(it.serial) }, needsBackup = needsBackup && ring != null)
+    private val ringCard: Flow<RingCard> = pairedRingStore.settings.map { settings ->
+        RingCard(settings.ring?.let { redactSerial(it.serial) }, needsBackup = settings.keyNeedsBackup)
     }
 
     val state: StateFlow<DeviceUiState> = combine(

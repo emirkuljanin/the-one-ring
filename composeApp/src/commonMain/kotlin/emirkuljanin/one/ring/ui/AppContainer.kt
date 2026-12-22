@@ -91,9 +91,8 @@ class AppContainer(
      * settings are read: wait with `awaitKnown()` before loading or syncing anything.
      */
     val demoMode: StateFlow<Boolean?> =
-        combine(settings.pairedRing.demoOverride, settings.pairedRing.pairedRing) { override, ring ->
-            override ?: (demo && ring == null)
-        }.stateIn(appScope, SharingStarted.Eagerly, null)
+        settings.pairedRing.settings.map { it.usesDemoData(byDefault = demo) }
+            .stateIn(appScope, SharingStarted.Eagerly, null)
 
     /** The Rust core, or synthetic data while [demoMode] is on. */
     val ringCore: RingCore =
@@ -109,7 +108,7 @@ class AppContainer(
         demoMode = demoMode,
         clock = clock,
         timeZone = timeZone,
-        isPaired = { settings.pairedRing.current() != null },
+        isPaired = { settings.pairedRing.read().ring != null },
     )
 
     val syncCoordinator: SyncCoordinator = DefaultSyncCoordinator(
@@ -153,7 +152,7 @@ class AppContainer(
         appScope.launch {
             combine(
                 demoMode.filterNotNull(),
-                settings.pairedRing.pairedRing.map { it?.serial },
+                settings.pairedRing.settings.map { it.ring?.serial },
             ) { demo, serial -> demo to serial }
                 .distinctUntilChanged()
                 .collect { summaryRepository.refresh() }

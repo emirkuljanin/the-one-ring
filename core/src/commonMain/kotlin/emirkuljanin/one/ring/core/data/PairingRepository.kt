@@ -14,7 +14,6 @@ import emirkuljanin.one.ring.core.settings.PairedRingStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,9 +31,6 @@ import kotlin.time.ExperimentalTime
 interface PairingRepository {
     /** The install that is running or has just ended, or null. A screen opened meanwhile picks it up here. */
     val installation: StateFlow<Installation?>
-
-    /** Whether the installed key still needs its first backup. Survives a failed pairing and a restart. */
-    val needsBackup: Flow<Boolean>
 
     /**
      * Connects to the nearest ring and reads its serial (**tier 0**: nothing changes on the ring),
@@ -63,10 +59,15 @@ interface PairingRepository {
      */
     suspend fun importKey(ring: FoundRing, keyHex: String, replace: Boolean = false): ImportKeyResult
 
-    /** Puts the linked ring's key on offer in the `KeyBackupTicket`. */
-    suspend fun offerBackup(): KeyBackupResult
+    /**
+     * Puts the linked ring's key on offer in the `KeyBackupTicket`.
+     *
+     * @param onlyIfDue for a screen that wasn't asked to show the key: null, and no offer, unless an installed
+     *   key still waits for its first backup. That survives a failed pairing and a restart.
+     */
+    suspend fun offerBackup(onlyIfDue: Boolean = false): KeyBackupResult?
 
-    /** "I've saved it": withdraws the key and ends [needsBackup]. */
+    /** "I've saved it": withdraws the key and ends the reminder. */
     suspend fun confirmBackup()
 }
 
@@ -98,8 +99,6 @@ class DefaultPairingRepository(
     private val _installation = MutableStateFlow<Installation?>(null)
     override val installation: StateFlow<Installation?> = _installation.asStateFlow()
 
-    override val needsBackup: Flow<Boolean> = pairedRingStore.keyNeedsBackup
-
     override suspend fun findRing(): FindRingResult {
         if (isDemo()) return FindRingResult.Demo
         return guarded(FindRingResult::Failed) {
@@ -111,7 +110,7 @@ class DefaultPairingRepository(
     }
 
     override suspend fun linkedRing(): FoundRing? = guarded({ null }) {
-        pairedRingStore.current()?.let { FoundRing(it.serial, it.peripheralId) }
+        pairedRingStore.read().ring?.let { FoundRing(it.serial, it.peripheralId) }
     }
 
     override suspend fun installKey(ring: FoundRing): InstallKeyResult {
@@ -179,8 +178,11 @@ class DefaultPairingRepository(
         }
     }
 
-    override suspend fun offerBackup(): KeyBackupResult = guarded(KeyBackupResult::Failed) {
-        val key = pairedRingStore.current()?.let { keys.load(it.serial) }
+    override suspend fun offerBackup(onlyIfDue: Boolean): KeyBackupResult? = guarded(KeyBackupResult::Failed) {
+        // One read for both: a reminder that is only assumed must never put a key on screen.
+        val settings = pairedRingStore.read()
+        if (onlyIfDue && !settings.keyNeedsBackup) return@guarded null
+        val key = settings.ring?.let { keys.load(it.serial) }
         if (key == null) KeyBackupResult.NoKey else KeyBackupResult.Ready(ticket.offer(key))
     }
 

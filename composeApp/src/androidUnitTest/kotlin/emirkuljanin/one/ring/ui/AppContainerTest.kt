@@ -78,7 +78,7 @@ class AppContainerTest {
         val container = restartAfter { it.settings.pairedRing.save(ring, keyNeedsBackup = true) }
 
         assertFalse(container.demoMode.awaitKnown())
-        assertTrue(container.pairingRepository.needsBackup.first())
+        assertTrue(container.settings.pairedRing.read().keyNeedsBackup)
         container.stop()
     }
 

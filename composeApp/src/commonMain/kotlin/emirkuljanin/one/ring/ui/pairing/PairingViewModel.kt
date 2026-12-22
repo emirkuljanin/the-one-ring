@@ -73,10 +73,9 @@ class PairingViewModel(
     private suspend fun firstState(): PairingUiState =
         backup() ?: if (demoMode.awaitKnown()) PairingUiState.DemoData() else PairingUiState.Checklist()
 
-    /** Null when there is nothing to back up. */
+    /** Null when no backup is due: a key that is backed up is only shown when the user asks (Device screen). */
     private suspend fun backup(): PairingUiState? {
-        if (!repository.needsBackup.first()) return null
-        val result = repository.offerBackup()
+        val result = repository.offerBackup(onlyIfDue = true) ?: return null
         if (result is KeyBackupResult.Ready) offer = result.offer
         return result.toState()
     }

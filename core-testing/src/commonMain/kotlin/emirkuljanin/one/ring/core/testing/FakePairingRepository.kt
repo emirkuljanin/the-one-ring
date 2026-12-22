@@ -22,7 +22,9 @@ class FakePairingRepository(
     var validKey: Boolean? = true,
 ) : PairingRepository {
     override val installation = MutableStateFlow<Installation?>(null)
-    override val needsBackup = MutableStateFlow(false)
+
+    /** Whether an installed key still waits for its first backup. */
+    var backupDue = false
 
     /** When set, [offerBackup] suspends until it completes. */
     var backupGate: CompletableDeferred<Unit>? = null
@@ -57,13 +59,13 @@ class FakePairingRepository(
         return if (replace) ImportKeyResult.Imported(ring.serialTail) else imported
     }
 
-    override suspend fun offerBackup(): KeyBackupResult {
+    override suspend fun offerBackup(onlyIfDue: Boolean): KeyBackupResult? {
         backupGate?.await()
-        return backup
+        return backup.takeIf { backupDue || !onlyIfDue }
     }
 
     override suspend fun confirmBackup() {
-        needsBackup.value = false
+        backupDue = false
     }
 
     companion object {

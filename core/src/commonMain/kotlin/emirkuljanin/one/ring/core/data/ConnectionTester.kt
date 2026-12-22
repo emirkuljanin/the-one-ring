@@ -51,7 +51,7 @@ class DefaultConnectionTester(
     override suspend fun run(): ConnectionTestResult {
         var paired = false
         return try {
-            val ring = pairedRingStore.current()
+            val ring = pairedRingStore.read().ring
             paired = ring != null
             connectAndRead(ring?.let { RingTarget.Remembered(it.peripheralId) } ?: RingTarget.Nearby)
                 ?: ConnectionTestResult.Busy

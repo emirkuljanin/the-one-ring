@@ -10,6 +10,7 @@ import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
@@ -78,7 +79,7 @@ class PairingRepositoryTest {
         assertEquals(listOf<RingTarget>(RingTarget.Nearby), transport.connectTargets)
         assertTrue(ring.closed, "the link isn't held while the user decides")
         assertEquals(0, core.pairCalls + core.mintCalls)
-        assertNull(store.current())
+        assertNull(store.read().ring)
     }
 
     @Test
@@ -89,8 +90,8 @@ class PairingRepositoryTest {
         var reminderByThen = false
         core.onPair = {
             storedByThen = vault.load(serial)
-            linkedByThen = store.current()
-            reminderByThen = store.keyNeedsBackup.first()
+            linkedByThen = store.read().ring
+            reminderByThen = store.read().keyNeedsBackup
         }
 
         val result = repository(vault).installKey(confirmed)
@@ -113,8 +114,8 @@ class PairingRepositoryTest {
 
         assertFalse(failed.ringMayHaveKey)
         assertEquals(0, core.pairCalls)
-        assertNull(store.current())
-        assertFalse(store.keyNeedsBackup.first())
+        assertNull(store.read().ring)
+        assertFalse(store.read().keyNeedsBackup)
     }
 
     @Test
@@ -138,7 +139,7 @@ class PairingRepositoryTest {
 
         assertTrue(failed.ringMayHaveKey)
         assertEquals(key, vault.load(serial))
-        assertTrue(store.keyNeedsBackup.first(), "the ring may hold this key")
+        assertTrue(store.read().keyNeedsBackup, "the ring may hold this key")
         assertEquals(1, core.mintCalls)
 
         core.onPair = {}
@@ -298,9 +299,9 @@ class PairingRepositoryTest {
         assertEquals(ImportKeyResult.Imported("…1234"), repository(vault).importKey(confirmed, " $key\n"))
 
         assertEquals(key, vault.load(serial))
-        assertEquals(serial, store.current()?.serial)
+        assertEquals(serial, store.read().ring?.serial)
         assertTrue(transport.connectTargets.isEmpty())
-        assertFalse(store.keyNeedsBackup.first(), "an imported key is already backed up")
+        assertFalse(store.read().keyNeedsBackup, "an imported key is already backed up")
     }
 
     @Test
@@ -334,7 +335,7 @@ class PairingRepositoryTest {
     @Test
     fun phoneProblemsNeverThrow() = runTest {
         val unreadable = object : PairedRingStore by store {
-            override suspend fun current(): PairedRing? = throw RingError.Internal("settings")
+            override suspend fun read(): RingSettings = throw RingError.Internal("settings")
         }
         val brokenCore = object : RingCore by core {
             override suspend fun isValidKeyHex(hex: String): Boolean = throw RingError.Internal("panic")
@@ -364,8 +365,40 @@ class PairingRepositoryTest {
         store.save(PairedRing(serial, ring.peripheralId, now), keyNeedsBackup = true)
         repository().confirmBackup()
         assertNull(ticket.peek())
-        assertFalse(store.keyNeedsBackup.first())
+        assertFalse(store.read().keyNeedsBackup)
         assertNotNull(repository(FakeKeyVault(mapOf(serial to key))).linkedRing())
+    }
+
+    /** "Pair ring" wasn't asked to show the key, so it only offers one that has no backup yet. */
+    @Test
+    fun aBackedUpKeyIsNeverOfferedUnasked() = runTest {
+        val repository = repository(FakeKeyVault(mapOf(serial to key)))
+        assertNull(repository.offerBackup(onlyIfDue = true), "no ring yet")
+
+        store.save(PairedRing(serial, ring.peripheralId, now), keyNeedsBackup = false)
+        assertNull(repository.offerBackup(onlyIfDue = true))
+        assertNull(ticket.peek())
+
+        store.save(PairedRing(serial, ring.peripheralId, now), keyNeedsBackup = true)
+        assertIs<KeyBackupResult.Ready>(repository.offerBackup(onlyIfDue = true))
+        assertEquals(key, ticket.peek())
+    }
+
+    /** A disk that fails once and recovers: the failed read is an answer, not a reason to assume a due backup. */
+    @Test
+    fun aSettingsReadThatFailsOnceOffersNoKey() = runTest {
+        store.save(PairedRing(serial, ring.peripheralId, now), keyNeedsBackup = false)
+        var reads = 0
+        val flaky = object : PairedRingStore by store {
+            override suspend fun read(): RingSettings =
+                if (reads++ == 0) throw RingError.Internal("settings") else store.read()
+        }
+        val repository = repository(FakeKeyVault(mapOf(serial to key)), pairedRingStore = flaky)
+
+        assertIs<KeyBackupResult.Failed>(repository.offerBackup(onlyIfDue = true))
+        assertNull(ticket.peek())
+        assertNull(repository.offerBackup(onlyIfDue = true), "the retry sees that nothing is due")
+        assertNull(ticket.peek())
     }
 
     @Test

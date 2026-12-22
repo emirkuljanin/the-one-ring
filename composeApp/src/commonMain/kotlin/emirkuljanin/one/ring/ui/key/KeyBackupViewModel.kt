@@ -32,7 +32,7 @@ class KeyBackupViewModel(
                     KeyBackupUiState.Showing
                 }
 
-                KeyBackupResult.NoKey -> KeyBackupUiState.Ask(problem = "This phone has no ring key yet")
+                KeyBackupResult.NoKey, null -> KeyBackupUiState.Ask(problem = "This phone has no ring key yet")
 
                 is KeyBackupResult.Failed -> KeyBackupUiState.Ask(problem = keyReadProblem(result.error))
             }
@@ -59,5 +59,5 @@ internal const val STORAGE_SILENT = "This phone's storage didn't respond: try ag
 /** Why the saved key can't be shown. */
 private fun keyReadProblem(error: RingError): String = when (error) {
     is RingError.Internal -> STORAGE_SILENT
-    else -> "The key on this phone can't be read: import it from your backup"
+    else -> "This phone can't read the key any more: import it if you saved it"
 }

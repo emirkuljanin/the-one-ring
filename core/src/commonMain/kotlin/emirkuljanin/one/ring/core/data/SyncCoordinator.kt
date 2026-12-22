@@ -170,7 +170,7 @@ class DefaultSyncCoordinator(
     }
 
     private suspend fun ringSync(): SyncOutcome {
-        val paired = pairedRingStore.current() ?: return SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)
+        val paired = pairedRingStore.read().ring ?: return SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)
         // A connection test (or pairing) holds the ring: say busy without flashing the spinner.
         // The gate inside withRing still decides; this only avoids the flicker in the common case.
         if (connector.isBusy) return SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)

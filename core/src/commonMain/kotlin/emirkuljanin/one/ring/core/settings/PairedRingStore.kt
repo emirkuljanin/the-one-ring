@@ -25,36 +25,44 @@ data class PairedRing(
 }
 
 /**
+ * What [PairedRingStore] holds, read in one go: the parts always come from the same moment. Decide from one of
+ * these, never from two reads, because the second one can fail or recover on its own.
+ *
+ * @param ring the paired ring, or null before pairing
+ * @param demoOverride the Device screen's "Demo data" switch, or null when the user hasn't touched it
+ * @param keyNeedsBackup true from just before a key is installed until the user says it's saved elsewhere.
+ *   Stored, so neither a failed pairing nor a restart can lose the reminder.
+ */
+data class RingSettings(
+    val ring: PairedRing? = null,
+    val demoOverride: Boolean? = null,
+    val keyNeedsBackup: Boolean = false,
+) {
+    /** The switch decides, or else [byDefault] until a ring is paired. */
+    fun usesDemoData(byDefault: Boolean): Boolean = demoOverride ?: (byDefault && ring == null)
+}
+
+/**
  * Who we're paired with, and the "Demo data" override (secrets-and-privacy skill → Storage).
  * It holds nothing secret: the key lives only in `KeyVault`.
- *
- * The flows never fail: settings that can't be read look empty until they can. The suspend functions throw
- * a `RingError` instead.
  */
 interface PairedRingStore {
-    /** The paired ring, or null before pairing. */
-    val pairedRing: Flow<PairedRing?>
+    /**
+     * For what the app keeps showing. Never fails: settings that can't be read look like "no ring, demo data
+     * off" until they can, because made-up nights must never stand in for real ones.
+     */
+    val settings: Flow<RingSettings>
 
     /**
-     * The Device screen's "Demo data" toggle, or null when the user hasn't touched it. Off while the settings
-     * can't be read: made-up nights must never stand in for real ones.
+     * One read, for whoever acts on the answer: "not paired" and "couldn't tell" are different here, so this
+     * throws a `RingError` when the settings can't be read. The other suspend functions do too.
      */
-    val demoOverride: Flow<Boolean?>
-
-    /**
-     * True from just before a key is installed until the user says it's saved elsewhere. Stored, so neither
-     * a failed pairing nor a restart can lose the reminder.
-     * Also true while the settings can't be read, so a due backup is never skipped.
-     */
-    val keyNeedsBackup: Flow<Boolean>
-
-    /** One read, for whoever acts on the answer: "not paired" and "couldn't tell" are different here. */
-    suspend fun current(): PairedRing? = pairedRing.first()
+    suspend fun read(): RingSettings = settings.first()
 
     /** Saved right after `KeyVault.store`, before `pair` (store-first, ring-safety skill). One write for both. */
     suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean)
 
-    /** The user saved the key elsewhere: ends [keyNeedsBackup]. */
+    /** The user saved the key elsewhere: ends [RingSettings.keyNeedsBackup]. */
     suspend fun confirmKeyBackup()
 
     suspend fun setDemoOverride(on: Boolean?)
@@ -63,13 +71,10 @@ interface PairedRingStore {
 /** [PairedRingStore] in a DataStore Preferences file. */
 @OptIn(ExperimentalTime::class)
 internal class DataStorePairedRingStore(private val store: DataStore<Preferences>) : PairedRingStore {
-    override val pairedRing: Flow<PairedRing?> = store.observe(unreadable = null, ::toRing)
+    override val settings: Flow<RingSettings> =
+        store.observe(unreadable = RingSettings(demoOverride = false), ::toSettings)
 
-    override val demoOverride: Flow<Boolean?> = store.observe(unreadable = false) { it[DEMO] }
-
-    override val keyNeedsBackup: Flow<Boolean> = store.observe(unreadable = true) { it[NEEDS_BACKUP] == true }
-
-    override suspend fun current(): PairedRing? = settingsAccess { toRing(store.data.first()) }
+    override suspend fun read(): RingSettings = settingsAccess { toSettings(store.data.first()) }
 
     override suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean) {
         settingsAccess {
@@ -89,6 +94,9 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
     override suspend fun setDemoOverride(on: Boolean?) {
         settingsAccess { store.edit { if (on == null) it.remove(DEMO) else it[DEMO] = on } }
     }
+
+    private fun toSettings(prefs: Preferences) =
+        RingSettings(toRing(prefs), prefs[DEMO], keyNeedsBackup = prefs[NEEDS_BACKUP] == true)
 
     private fun toRing(prefs: Preferences): PairedRing? {
         val serial = prefs[SERIAL] ?: return null

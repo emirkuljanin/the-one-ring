@@ -101,7 +101,7 @@ class PairingScreenTest {
             PairingActions(onRetry = { taps += "again" }, onClose = { taps += "later" }),
         )
 
-        compose.onNodeWithText("Your ring's key still needs a backup.").assertIsDisplayed()
+        compose.onNodeWithText("The app couldn't check your ring's key.").assertIsDisplayed()
         capture()
         compose.onNodeWithText("Try again").performClick()
         compose.onNodeWithText("Later").performClick()
@@ -116,7 +116,7 @@ class PairingScreenTest {
             PairingActions(onRetry = { taps += "pair" }, onImportKey = { taps += "import" }),
         )
 
-        compose.onNodeWithText("Your ring's key still needs a backup.").assertDoesNotExist()
+        compose.onNodeWithText("The app couldn't check your ring's key.").assertDoesNotExist()
         capture()
         compose.onNodeWithText("Import a key").performClick()
         compose.onNodeWithText("Pair a ring").performClick()

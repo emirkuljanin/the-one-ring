@@ -48,11 +48,11 @@ class SettingsStoresTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val stores = SettingsStores(dir.toString(), scope)
-            assertNull(stores.pairedRing.current())
+            assertNull(stores.pairedRing.read().ring)
 
             stores.pairedRing.save(ring, keyNeedsBackup = false)
 
-            assertEquals(ring, stores.pairedRing.current())
+            assertEquals(ring, stores.pairedRing.read().ring)
         } finally {
             scope.cancel()
         }
@@ -68,26 +68,26 @@ class SettingsStoresTest {
     @Test
     fun demoOverrideCanBeSetAndCleared() = runTest {
         val store = DataStorePairedRingStore(MemoryDataStore())
-        assertNull(store.demoOverride.first())
+        assertNull(store.read().demoOverride)
 
         store.setDemoOverride(false)
-        assertEquals(false, store.demoOverride.first())
+        assertEquals(false, store.read().demoOverride)
 
         store.setDemoOverride(null)
-        assertNull(store.demoOverride.first())
+        assertNull(store.read().demoOverride)
     }
 
     @Test
     fun theBackupReminderIsSavedWithTheRingUntilItIsConfirmed() = runTest {
         val store = DataStorePairedRingStore(MemoryDataStore())
-        assertFalse(store.keyNeedsBackup.first())
+        assertFalse(store.read().keyNeedsBackup)
 
         store.save(ring, keyNeedsBackup = true)
-        assertTrue(store.keyNeedsBackup.first())
+        assertTrue(store.read().keyNeedsBackup)
 
         store.confirmKeyBackup()
-        assertFalse(store.keyNeedsBackup.first())
-        assertEquals(ring, store.current())
+        assertFalse(store.read().keyNeedsBackup)
+        assertEquals(ring, store.read().ring)
     }
 
     @Test
@@ -98,7 +98,7 @@ class SettingsStoresTest {
         val repaired = ring.copy(peripheralId = "AA:BB:CC:DD:EE:FF")
         store.save(repaired, keyNeedsBackup = false)
 
-        assertEquals(repaired, store.current())
+        assertEquals(repaired, store.read().ring)
     }
 
     @Test
@@ -120,16 +120,25 @@ class SettingsStoresTest {
         store.save(ring, keyNeedsBackup = true)
         disk.broken = true
 
-        val seen = mutableListOf<PairedRing?>()
-        backgroundScope.launch { store.pairedRing.collect { seen += it } }
+        val seen = mutableListOf<RingSettings>()
+        backgroundScope.launch { store.settings.collect { seen += it } }
         runCurrent()
-        assertEquals(listOf<PairedRing?>(null), seen)
-        assertTrue(store.keyNeedsBackup.first(), "a due backup is never skipped")
-        assertEquals(false, store.demoOverride.first(), "never made-up nights instead of real ones")
+        assertEquals(listOf(RingSettings(demoOverride = false)), seen)
 
         disk.broken = false
         advanceTimeBy(6.seconds)
-        assertEquals(listOf(null, ring), seen, "read again by itself")
+        assertEquals(RingSettings(ring, keyNeedsBackup = true), seen.last(), "read again by itself")
+        // Ring and switch arrive together, so no moment looks like "no ring, switch untouched".
+        assertTrue(seen.none { it.usesDemoData(byDefault = true) }, "never made-up nights instead of real ones")
+    }
+
+    @Test
+    fun theSwitchDecidesAndOtherwiseDemoDataEndsWithThePairing() {
+        assertTrue(RingSettings().usesDemoData(byDefault = true))
+        assertFalse(RingSettings().usesDemoData(byDefault = false))
+        assertFalse(RingSettings(ring).usesDemoData(byDefault = true))
+        assertTrue(RingSettings(ring, demoOverride = true).usesDemoData(byDefault = false))
+        assertFalse(RingSettings(demoOverride = false).usesDemoData(byDefault = true))
     }
 
     /** "Not paired" and "couldn't tell" must stay different where something acts on the answer. */
@@ -137,7 +146,7 @@ class SettingsStoresTest {
     fun oneOffReadsAndWritesReportADiskProblem() = runTest {
         val store = DataStorePairedRingStore(MemoryDataStore().apply { broken = true })
 
-        assertFailsWith<RingError.Internal> { store.current() }
+        assertFailsWith<RingError.Internal> { store.read().ring }
         assertFailsWith<RingError.Internal> { store.save(ring, keyNeedsBackup = true) }
         assertFailsWith<RingError.Internal> { store.confirmKeyBackup() }
         val problem = assertFailsWith<RingError.Internal> { store.setDemoOverride(true) }

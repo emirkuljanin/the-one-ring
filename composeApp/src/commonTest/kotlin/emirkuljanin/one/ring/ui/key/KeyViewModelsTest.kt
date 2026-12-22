@@ -51,10 +51,10 @@ class KeyViewModelsTest {
         advanceUntilIdle()
         assertEquals(KeyBackupUiState.Showing, vm.state.value)
 
-        repository.needsBackup.value = true
+        repository.backupDue = true
         vm.saved()
         advanceUntilIdle()
-        assertFalse(repository.needsBackup.value)
+        assertFalse(repository.backupDue)
         assertEquals(KeyBackupUiState.Saved, vm.state.value)
     }
 
@@ -89,7 +89,7 @@ class KeyViewModelsTest {
         repository.backup = KeyBackupResult.Failed(RingError.Failed("tampered"))
         vm.show()
         advanceUntilIdle()
-        assertTrue("import it from your backup" in assertIs<KeyBackupUiState.Ask>(vm.state.value).problem.orEmpty())
+        assertTrue("import it if you saved it" in assertIs<KeyBackupUiState.Ask>(vm.state.value).problem.orEmpty())
     }
 
     @Test

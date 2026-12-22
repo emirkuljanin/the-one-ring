@@ -11,11 +11,13 @@ import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.core.settings.SyncRecord
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 /** In-memory [KeyVault]. Tests use only [FakeRingCore.SYNTHETIC_KEY]. */
 class FakeKeyVault(initial: Map<String, String> = emptyMap()) : KeyVault {
@@ -43,25 +45,18 @@ class FakePairedRingStore(
     demoOverride: Boolean? = null,
     keyNeedsBackup: Boolean = false,
 ) : PairedRingStore {
-    private val ringFlow = MutableStateFlow(ring)
-    private val demoFlow = MutableStateFlow(demoOverride)
-
-    override val pairedRing: Flow<PairedRing?> = ringFlow
-    override val demoOverride: Flow<Boolean?> = demoFlow
-    private val backupFlow = MutableStateFlow(keyNeedsBackup)
-    override val keyNeedsBackup: Flow<Boolean> = backupFlow
+    override val settings = MutableStateFlow(RingSettings(ring, demoOverride, keyNeedsBackup))
 
     override suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean) {
-        ringFlow.value = ring
-        backupFlow.value = keyNeedsBackup
+        settings.update { it.copy(ring = ring, keyNeedsBackup = keyNeedsBackup) }
     }
 
     override suspend fun confirmKeyBackup() {
-        backupFlow.value = false
+        settings.update { it.copy(keyNeedsBackup = false) }
     }
 
     override suspend fun setDemoOverride(on: Boolean?) {
-        demoFlow.value = on
+        settings.update { it.copy(demoOverride = on) }
     }
 }
 
