@@ -7,6 +7,7 @@ import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.model.TimedValue
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
+import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -81,6 +82,16 @@ class Spo2ViewModelTest {
     }
 
     @Test
+    fun napsAloneAreAnEmptyState() {
+        val nap = Spo2PreviewData.night(0).copy(inBedHours = 0.5)
+
+        assertEquals(
+            Spo2UiState.Empty(NO_NIGHTS_YET),
+            ready(listOf(nap)).toSpo2UiState(Spo2PreviewData.today, TimeZone.UTC),
+        )
+    }
+
+    @Test
     fun comparesTheAverageWithEarlierNights() {
         val before = (1..14).map { Spo2PreviewData.night(it, average = 97.0) }.reversed()
         val content = content(before + Spo2PreviewData.night(0, average = 95.0))
@@ -97,6 +108,9 @@ class Spo2ViewModelTest {
 
         assertEquals(99f..100f, chart.points.last().band)
         assertEquals(100f, chart.axis.max)
+
+        val firstNight = content(listOf(Spo2PreviewData.night(0, average = 100.0))).trend.chart
+        assertEquals(listOf(99, 100), firstNight?.axis?.gridlines, "also before there is a usual range")
     }
 
     @Test
@@ -122,7 +136,7 @@ class Spo2ViewModelTest {
         val off = content(nights, measurementOn = false)
         assertEquals("—", off.average)
         assertEquals("Not measured", off.comparison)
-        assertEquals(MEASUREMENT_OFF, off.curveNote)
+        assertEquals(NOT_MEASURED_LATELY, off.curveNote)
         assertNull(off.curve)
         assertNotNull(off.trend.chart, "older nights stay visible")
 

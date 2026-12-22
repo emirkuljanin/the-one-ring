@@ -219,13 +219,13 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun spo2SaysWhenTheRingDoesNotMeasureIt() {
+    fun spo2SaysWhenTheRingStoppedMeasuringIt() {
         val nights = listOf(night(FIXTURE_TODAY).copy(spo2Percent = null))
         fun card(measurementOn: Boolean?) = assertIs<TodayUiState.Content>(
             SummaryState.Ready(Summary(nights, null, measurementOn), fromDemo = false).toTodayUiState(FIXTURE_TODAY),
         ).spo2.average
 
-        assertEquals(UsualComparison("—", "Measurement is off"), card(false))
+        assertEquals(UsualComparison("—", "Not measured lately"), card(false))
         assertEquals(UsualComparison("—", "Not measured"), card(null))
     }
 }

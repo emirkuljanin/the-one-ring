@@ -43,9 +43,9 @@ internal fun TrendPoint.compare(metric: NightMetric): UsualComparison {
     return UsualComparison(metric.label(value), comparison)
 }
 
-/** The newest night's SpO2. Without a value it says whether the ring measures SpO2 at all. */
+/** The newest night's SpO2. Without a value it says whether the ring still measures SpO2. */
 internal fun Summary.spo2Comparison(): UsualComparison {
     val comparison = newestPoint(mainSleeps, NightMetric.Spo2).compare(NightMetric.Spo2)
-    val isOff = mainSleeps.last().spo2Percent == null && spo2MeasurementOn == false
-    return if (isOff) comparison.copy(comparison = "Measurement is off") else comparison
+    val stopped = mainSleeps.last().spo2Percent == null && spo2MeasurementOn == false
+    return if (stopped) comparison.copy(comparison = "Not measured lately") else comparison
 }

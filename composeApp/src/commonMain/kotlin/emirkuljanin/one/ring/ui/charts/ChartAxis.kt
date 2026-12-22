@@ -25,12 +25,15 @@ data class ValueAxis(val gridlines: List<Int>) {
         private val steps = listOf(1, 2, 5, 10, 20, 50, 100)
         private const val MAX_STEPS = 4
 
-        /** Round gridlines around [values], at most five of them. */
-        fun around(values: List<Float>): ValueAxis {
+        /**
+         * Round gridlines around [values], at most five of them. When every value is at [limit], the highest that
+         * can exist, the axis opens downwards.
+         */
+        fun around(values: List<Float>, limit: Float = Float.MAX_VALUE): ValueAxis {
             val low = values.minOrNull() ?: 0f
             val high = values.maxOrNull() ?: 1f
             val step = steps.firstOrNull { ceil(high / it) - floor(low / it) <= MAX_STEPS } ?: steps.last()
-            val first = floor(low / step).toInt()
+            val first = floor(low / step).toInt() - if (low >= limit) 1 else 0
             val last = ceil(high / step).toInt().coerceAtLeast(first + 1)
             return ValueAxis((first..last).map { it * step })
         }

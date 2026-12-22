@@ -14,7 +14,10 @@ data class Summary(
     val nights: List<Night>,
     /** When Rust computed the summary. */
     val generatedAt: Instant?,
-    /** Whether the ring takes SpO2 at all. `null` when upstream doesn't say. */
+    /**
+     * `false` when the ring has sent no SpO2 for about 10 days. That usually means it is switched off, but upstream
+     * infers it from the data. `null` when upstream doesn't say.
+     */
     val spo2MeasurementOn: Boolean? = null,
 ) {
     /** One main sleep per wake date, oldest first (docs/scores.md → Main sleep). */

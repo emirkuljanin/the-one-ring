@@ -20,9 +20,11 @@ internal object Spo2PreviewData {
     val error: Spo2UiState = Spo2UiState.Error("couldn't decode the summary")
     val content: Spo2UiState = state(nights())
 
-    /** Switched off five nights ago. */
-    val off: Spo2UiState =
-        state(nights().dropLast(5) + (4 downTo 0).map { night(it, average = null) }, measurementOn = false)
+    /** Without values for twelve nights: the core says "off" after ten days. */
+    val off: Spo2UiState = state(
+        (44 downTo 12).map { night(it) } + (11 downTo 0).map { night(it, average = null) },
+        measurementOn = false,
+    )
 
     /** Never measured. */
     val neverMeasured: Spo2UiState = state(listOf(night(0, average = null)), measurementOn = false)

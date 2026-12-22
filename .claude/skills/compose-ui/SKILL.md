@@ -26,7 +26,7 @@ ui/<feature>/
 - Formatting (units, dates, "—" for null, the serial redacted to its last 4) happens in the ViewModel or a mapper.
 - **Empty reasons are specific:**
   - "Not paired yet: pair your ring on the Device tab"
-  - "SpO2 measurement is off"
+  - "Your ring hasn't measured SpO2 lately. It may be switched off."
   - "Not enough nights yet (3/5)"
   - "No data for this night"
 

@@ -43,7 +43,8 @@ internal fun metricTrend(mainSleeps: List<Night>, metric: NightMetric, today: Lo
         null
     } else {
         val bands = points.mapNotNull { it.band }.flatMap { listOf(it.start, it.endInclusive) }
-        LineModel(points, ValueAxis.around(values + bands), description(trend.mapNotNull { it.value }, metric))
+        val axis = ValueAxis.around(values + bands, metric.max.toFloat())
+        LineModel(points, axis, description(trend.mapNotNull { it.value }, metric))
     }
     return MetricTrend(
         latest = newestPoint(mainSleeps, metric).compare(metric),

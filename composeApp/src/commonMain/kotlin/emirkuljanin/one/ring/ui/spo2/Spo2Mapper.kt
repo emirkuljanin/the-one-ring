@@ -17,7 +17,7 @@ import emirkuljanin.one.ring.ui.components.spo2Comparison
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
-internal const val MEASUREMENT_OFF = "SpO2 measurement is off on your ring. This app can't turn it on yet."
+internal const val NOT_MEASURED_LATELY = "Your ring hasn't measured SpO2 lately. It may be switched off."
 
 /** The curve's axis always covers these, so a quiet night looks quiet and nights are comparable. */
 private val usualRange = listOf(90f, 100f)
@@ -34,7 +34,7 @@ internal fun Summary.toSpo2Content(today: LocalDate, timeZone: TimeZone): Spo2Ui
         curve = curve,
         curveNote = when {
             curve != null -> null
-            spo2MeasurementOn == false -> MEASUREMENT_OFF
+            spo2MeasurementOn == false -> NOT_MEASURED_LATELY
             else -> "No SpO2 curve for this night"
         },
         trend = metricTrend(mainSleeps, NightMetric.Spo2, today),

@@ -63,9 +63,9 @@ class Spo2ScreenTest {
     }
 
     @Test
-    fun measurementOffExplainsItselfAndKeepsOlderNights() {
+    fun notMeasuredLatelyExplainsItselfAndKeepsOlderNights() {
         show(Spo2PreviewData.off)
-        compose.onNodeWithText(MEASUREMENT_OFF).assertIsDisplayed()
+        compose.onNodeWithText(NOT_MEASURED_LATELY).assertIsDisplayed()
         compose.onNodeWithContentDescription("SpO2 in the last 30 nights", substring = true).assertIsDisplayed()
         capture()
     }
@@ -73,7 +73,7 @@ class Spo2ScreenTest {
     @Test
     fun neverMeasuredHasNoEmptyCharts() {
         show(Spo2PreviewData.neverMeasured)
-        compose.onNodeWithText(MEASUREMENT_OFF).assertIsDisplayed()
+        compose.onNodeWithText(NOT_MEASURED_LATELY).assertIsDisplayed()
         compose.onNodeWithText("No values in the last 30 nights").assertIsDisplayed()
     }
 
