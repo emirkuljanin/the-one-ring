@@ -38,6 +38,12 @@ interface RingCore {
      */
     suspend fun quickSummaryJson(dbPath: String): String
 
+    /**
+     * Writes a clean single-file copy of the database at [dbPath] to [destPath], replacing what's there. Returns its
+     * size in bytes. The auth key is never in the database. Reads only: a running sync can go on.
+     */
+    suspend fun backupDatabase(dbPath: String, destPath: String): Long
+
     /** A fresh auth key from the system CSPRNG. Store it in `KeyVault` before pairing. */
     suspend fun mintKeyHex(): String
 

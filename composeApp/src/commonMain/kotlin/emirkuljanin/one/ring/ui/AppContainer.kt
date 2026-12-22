@@ -5,7 +5,9 @@ import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingTransport
 import emirkuljanin.one.ring.core.ble.UnavailableRingTransport
 import emirkuljanin.one.ring.core.data.ConnectionTester
+import emirkuljanin.one.ring.core.data.DataExporter
 import emirkuljanin.one.ring.core.data.DefaultConnectionTester
+import emirkuljanin.one.ring.core.data.DefaultDataExporter
 import emirkuljanin.one.ring.core.data.DefaultHeartRateRepository
 import emirkuljanin.one.ring.core.data.DefaultPairingRepository
 import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
@@ -20,8 +22,10 @@ import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.ffi.RustRingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.BlePermissions
+import emirkuljanin.one.ring.core.platform.FileExporter
 import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.core.platform.UnavailableBlePermissions
+import emirkuljanin.one.ring.core.platform.UnavailableFileExporter
 import emirkuljanin.one.ring.core.platform.UnavailableSecureScreen
 import emirkuljanin.one.ring.core.platform.fileExists
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
@@ -69,6 +73,7 @@ import kotlin.time.ExperimentalTime
  *   always uses it, because it tests the real link.
  * @param blePermissions `AndroidBlePermissions` (Activity-bound, from `:androidApp`) or `IosBlePermissions`.
  * @param secureScreen protects the screen while the ring's key is visible: `AndroidSecureScreen` or `IosSecureScreen`.
+ * @param fileExporter asks where an export goes: `AndroidFileExporter` or `IosFileExporter`.
  */
 @OptIn(ExperimentalTime::class)
 class AppContainer(
@@ -82,6 +87,7 @@ class AppContainer(
     val keyVault: KeyVault = UnavailableKeyVault(),
     val blePermissions: BlePermissions = UnavailableBlePermissions(),
     val secureScreen: SecureScreen = UnavailableSecureScreen(),
+    fileExporter: FileExporter = UnavailableFileExporter(),
 ) {
     /** Lives as long as the process: syncs and DataStore writes outlive any one screen. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -154,7 +160,13 @@ class AppContainer(
         scope = appScope,
     )
 
+    private val defaultDataExporter = DefaultDataExporter(ringCore, fileExporter, paths, today = ::today)
+
+    /** Device → "Data export". */
+    val dataExporter: DataExporter = defaultDataExporter
+
     init {
+        appScope.launch { defaultDataExporter.deleteLeftovers() }
         // The first load, and a new one when the data source, the linked ring or the user's details change.
         // Screens only observe it.
         appScope.launch {

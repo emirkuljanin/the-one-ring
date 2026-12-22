@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import emirkuljanin.one.ring.ui.export.ExportCard
+import emirkuljanin.one.ring.ui.export.ExportUiState
+import emirkuljanin.one.ring.ui.export.ExportViewModel
 import emirkuljanin.one.ring.ui.shell.ComingSoonCard
 
 /** Where the Device tab's sections lead. */
@@ -46,16 +49,23 @@ class DeviceNavigation(
 class DeviceActions(
     val onSyncNow: () -> Unit = {},
     val onDemoChange: (Boolean) -> Unit = {},
+    val onExport: () -> Unit = {},
 )
 
-/** Stateful entry: collects the ViewModel's state and forwards events. */
+/** Stateful entry: collects the ViewModels' states and forwards events. */
 @Composable
-fun DeviceScreen(viewModel: DeviceViewModel, navigation: DeviceNavigation) {
+fun DeviceScreen(viewModel: DeviceViewModel, exportViewModel: ExportViewModel, navigation: DeviceNavigation) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val export by exportViewModel.state.collectAsStateWithLifecycle()
     DeviceContent(
         state = state,
-        actions = DeviceActions(onSyncNow = viewModel::syncNow, onDemoChange = viewModel::setDemo),
+        actions = DeviceActions(
+            onSyncNow = viewModel::syncNow,
+            onDemoChange = viewModel::setDemo,
+            onExport = exportViewModel::export,
+        ),
         navigation = navigation,
+        export = export,
     )
 }
 
@@ -66,7 +76,12 @@ fun DeviceScreen(viewModel: DeviceViewModel, navigation: DeviceNavigation) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DeviceContent(state: DeviceUiState, actions: DeviceActions, navigation: DeviceNavigation = DeviceNavigation()) {
+fun DeviceContent(
+    state: DeviceUiState,
+    actions: DeviceActions,
+    navigation: DeviceNavigation = DeviceNavigation(),
+    export: ExportUiState = ExportUiState(),
+) {
     PullToRefreshBox(
         isRefreshing = state.sync.isSyncing,
         onRefresh = actions.onSyncNow,
@@ -82,7 +97,7 @@ fun DeviceContent(state: DeviceUiState, actions: DeviceActions, navigation: Devi
             LinkCard("Pair ring", state.ring.pairingDetail(), navigation.onPair)
             RingKeySection(state.ring, navigation)
             LinkCard("Your details", "Weight, birth year and sex, for your calories", navigation.onDetails)
-            ComingSoonCard("Data export", "save ring.db to a file (never includes the key)")
+            ExportCard(export, actions.onExport)
             DemoSwitch(state.isDemo, enabled = !state.sync.isSyncing, actions.onDemoChange)
             LinkCard("Diagnostics", "Rust core version, platform and connection test", navigation.onDiagnostics)
         }

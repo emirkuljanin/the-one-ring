@@ -112,6 +112,20 @@ class AppContainerTest {
         container.stop()
     }
 
+    /** The app was killed while the user picked a place for an export. */
+    @Test
+    fun aLeftoverExportCopyIsDeletedAtTheStart() = runBlocking {
+        val paths = UiTestSupport.tempPaths()
+        val copy = File(paths.cacheDir, "export/one-ring-2026-12-01.db")
+        copy.parentFile!!.mkdirs()
+        copy.writeText("synthetic")
+
+        val container = UiTestSupport.demoContainer(paths)
+
+        withTimeout(10_000) { while (copy.exists()) delay(20) }
+        container.stop()
+    }
+
     /** From the form to the calories: the summary loads again by itself. */
     @Test
     fun savingDetailsMakesTheCaloriesTheUsers() = runBlocking {

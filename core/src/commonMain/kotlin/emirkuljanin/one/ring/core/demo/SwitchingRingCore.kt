@@ -11,6 +11,7 @@ import emirkuljanin.one.ring.core.domain.model.Person
  * Picks the [real] or the [demo] core on every call, so the Device screen's "Demo data" switch works
  * without a restart (docs/product.md → Demo mode).
  */
+@Suppress("TooManyFunctions") // One function per RingCore member, plus the choice.
 class SwitchingRingCore(
     private val real: RingCore,
     private val demo: RingCore,
@@ -27,6 +28,9 @@ class SwitchingRingCore(
         current().hourlyHrJson(dbPath, tzOffsetHours, days)
 
     override suspend fun quickSummaryJson(dbPath: String): String = current().quickSummaryJson(dbPath)
+
+    override suspend fun backupDatabase(dbPath: String, destPath: String): Long =
+        current().backupDatabase(dbPath, destPath)
 
     override suspend fun mintKeyHex(): String = current().mintKeyHex()
 

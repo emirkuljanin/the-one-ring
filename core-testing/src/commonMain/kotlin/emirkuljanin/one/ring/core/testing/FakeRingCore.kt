@@ -46,6 +46,12 @@ class FakeRingCore(
     var lastSyncHadKey: Boolean? = null
         private set
 
+    /** Every `backupDatabase` call as (dbPath, destPath). */
+    val backupCalls = mutableListOf<Pair<String, String>>()
+
+    /** Called inside [backupDatabase] with the destination: write a file there, or throw. Returns the size. */
+    var onBackup: suspend (String) -> Long = { 0 }
+
     /** Called inside [pair] before it answers, so tests can check what was stored by then, or throw. */
     var onPair: suspend () -> Unit = {}
     var pairCalls = 0
@@ -73,6 +79,11 @@ class FakeRingCore(
     }
 
     override suspend fun quickSummaryJson(dbPath: String): String = quickSummary
+
+    override suspend fun backupDatabase(dbPath: String, destPath: String): Long {
+        backupCalls += dbPath to destPath
+        return onBackup(destPath)
+    }
 
     override suspend fun mintKeyHex(): String {
         mintCalls++

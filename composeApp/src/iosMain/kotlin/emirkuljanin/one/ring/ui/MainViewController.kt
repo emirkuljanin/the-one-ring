@@ -18,6 +18,9 @@ import platform.Foundation.NSUserDomainMask
 import platform.UIKit.UIViewController
 import kotlin.experimental.ExperimentalNativeApi
 
+/** What system screens, such as the document picker, are shown on. */
+private var rootViewController: UIViewController? = null
+
 /** Built once per process: the iOS side of "AppContainer is app-scoped". */
 @OptIn(ExperimentalNativeApi::class)
 private val container: AppContainer by lazy {
@@ -35,6 +38,7 @@ private val container: AppContainer by lazy {
         keyVault = IosKeyVault(),
         blePermissions = IosBlePermissions(bluetooth),
         secureScreen = IosSecureScreen(),
+        fileExporter = IosFileExporter { rootViewController },
     )
 }
 
@@ -53,4 +57,4 @@ private fun directory(kind: NSSearchPathDirectory, child: String? = null): Strin
 
 /** iOS entry point. The SwiftUI host in iosApp/ (phase 4) wraps this view controller. */
 @Suppress("FunctionName", "unused")
-fun MainViewController(): UIViewController = ComposeUIViewController { App(container) }
+fun MainViewController(): UIViewController = ComposeUIViewController { App(container) }.also { rootViewController = it }

@@ -153,11 +153,11 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
   - **Demo:** in demo mode `SyncCoordinator` skips the transport, KeyVault and the paired check, and calls `DemoRingCore.sync` with a `DemoConnectedRing`.
   - iOS waits for phase 4 (`BGAppRefreshTask`, best effort).
 - **Data export:** "Export data" on the Device screen.
-  - `backup_database` writes to `AppPaths.cacheDir/export-tmp.db`, then the `FileExporter` seam saves it (Android SAF `CreateDocument("application/vnd.sqlite3")`; iOS document picker). The temp file is deleted in `finally`.
-  - The suggested name is `one-ring-YYYY-MM-DD.db`.
+  - `backup_database` writes `AppPaths.cacheDir/export/one-ring-YYYY-MM-DD.db`, then the `FileExporter` seam lets the user save it (Android SAF `CreateDocument("application/vnd.sqlite3")`; iOS document picker, which takes the suggested name from the file). The copy is deleted in `finally`, and one left by a killed app at the next start.
   - It is a plain, unencrypted `.db`, compatible with open_health tools. It **never** includes the key, and the screen says so.
   - It's disabled when there's no `ring.db` yet ("Sync first") or in demo mode.
-  - **`ExportOutcome`**: `Saved(bytes: Long)` ("Saved (2.3 MB)"), `Cancelled` (silent), `Failed(message)` (Error with Retry).
+  - **`ExportOutcome`**: `Saved(bytes: Long)` ("Saved (2.3 MB)"), `Cancelled` (silent), `Failed(message)` ("Export failed: …" and "Try again"). A copy that failed halfway is deleted, because half a database looks like a real export.
+  - The user's own details (weight, birth year, sex) aren't in the file: they're settings.
   - File checks and deletes in commonMain use **kotlinx-io** (`SystemFileSystem`), which is allowed by the Libraries policy.
   - Import and restore are not built by default (that is hard stop 3).
 - **Key backup:** shown once, right after pairing. Re-showing it is behind "Back up ring key" on the Device screen, with a confirm step. Import has its own screen ("Import ring key"): it changes nothing on the ring, reads the serial first when the phone isn't linked yet, and asks before replacing a different key.

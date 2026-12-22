@@ -24,7 +24,7 @@ import kotlin.time.ExperimentalTime
  *   emulator, in previews and in the iOS CI screenshot, without a ring.
  * - [sync] ignores the link: it walks the stages `auth → setup → time → sync` with short
  *   delays and returns a synthetic result.
- * - [pair] isn't available in demo mode.
+ * - [pair] and [backupDatabase] aren't available in demo mode.
  * - [coreVersion], [mintKeyHex] and [isValidKeyHex] still ask the real core, so Device →
  *   Diagnostics keeps proving the Rust bridge works.
  */
@@ -49,6 +49,9 @@ class DemoRingCore(
         return """{"serials":["$DEMO_SERIAL"],"device":{"serial":"$DEMO_SERIAL","firmware":"demo",""" +
             """"last_sync_unix":$lastSync},"total_events":$DEMO_EVENTS}"""
     }
+
+    override suspend fun backupDatabase(dbPath: String, destPath: String): Long =
+        throw RingError.Failed("turn off demo data to export")
 
     override suspend fun mintKeyHex(): String = real.mintKeyHex()
 

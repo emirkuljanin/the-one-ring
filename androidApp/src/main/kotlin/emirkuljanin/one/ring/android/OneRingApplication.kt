@@ -23,6 +23,9 @@ class OneRingApplication : Application() {
     /** App-scoped for the same reason: the protection must survive rotation. */
     val secureScreen: AndroidSecureScreen by lazy { AndroidSecureScreen(this) }
 
+    /** App-scoped for the same reason: the answer may arrive after a rotation. */
+    val fileExporter: AndroidFileExporter by lazy { AndroidFileExporter(this) }
+
     val container: AppContainer by lazy {
         AppContainer(
             paths = AppPaths(
@@ -35,6 +38,7 @@ class OneRingApplication : Application() {
             ringTransport = AndroidRingTransport(this),
             blePermissions = blePermissions,
             secureScreen = secureScreen,
+            fileExporter = fileExporter,
         )
     }
 

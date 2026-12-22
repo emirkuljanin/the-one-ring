@@ -29,6 +29,7 @@ import emirkuljanin.one.ring.ui.details.DetailsViewModel
 import emirkuljanin.one.ring.ui.device.DeviceNavigation
 import emirkuljanin.one.ring.ui.device.DeviceScreen
 import emirkuljanin.one.ring.ui.device.DeviceViewModel
+import emirkuljanin.one.ring.ui.export.ExportViewModel
 import emirkuljanin.one.ring.ui.heart.HeartScreen
 import emirkuljanin.one.ring.ui.heart.HeartViewModel
 import emirkuljanin.one.ring.ui.key.KeyBackupScreen
@@ -186,6 +187,9 @@ fun AppShell(container: AppContainer) {
                             container.clock,
                             container.timeZone,
                         )
+                    },
+                    viewModel {
+                        ExportViewModel(container.dataExporter, container.demoMode, container.summaryRepository.state)
                     },
                     navigation = DeviceNavigation(
                         onPair = { navController.open(PairingRoute) },

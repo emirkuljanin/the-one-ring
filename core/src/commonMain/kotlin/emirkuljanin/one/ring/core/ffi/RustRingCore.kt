@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import emirkuljanin.one.ring.core.ffi.bindings.Person as FfiPerson
 import emirkuljanin.one.ring.core.ffi.bindings.Sex as FfiSex
+import emirkuljanin.one.ring.core.ffi.bindings.backupDatabase as ffiBackupDatabase
 import emirkuljanin.one.ring.core.ffi.bindings.coreVersion as ffiCoreVersion
 import emirkuljanin.one.ring.core.ffi.bindings.hourlyHrJson as ffiHourlyHrJson
 import emirkuljanin.one.ring.core.ffi.bindings.isValidKeyHex as ffiIsValidKeyHex
@@ -42,6 +43,14 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
         query { ffiHourlyHrJson(dbPath, tzOffsetHours, days.toUInt()) }
 
     override suspend fun quickSummaryJson(dbPath: String): String = query { ffiQuickSummaryJson(dbPath) }
+
+    override suspend fun backupDatabase(dbPath: String, destPath: String): Long = call {
+        try {
+            ffiBackupDatabase(dbPath, destPath).toLong()
+        } catch (e: SyncException) {
+            throw e.toRingError()
+        }
+    }
 
     override suspend fun mintKeyHex(): String = call {
         try {
