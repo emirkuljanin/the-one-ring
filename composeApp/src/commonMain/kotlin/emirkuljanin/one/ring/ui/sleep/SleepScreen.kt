@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.charts.HypnogramChart
 import emirkuljanin.one.ring.ui.charts.label
+import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import kotlinx.datetime.LocalDate

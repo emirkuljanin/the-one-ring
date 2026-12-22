@@ -11,6 +11,7 @@ import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
+import emirkuljanin.one.ring.ui.components.UsualComparison
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -75,8 +76,13 @@ class TodayViewModelTest {
         assertEquals("7 h 12 min", card.asleep)
         assertEquals("7 h 48 min", card.inBed)
         assertEquals("92 %", card.efficiency)
-        assertEquals("52 bpm", card.restingHr)
-        assertEquals("48 ms", card.hrv)
+        assertEquals(
+            HeartCard(
+                UsualComparison("52 bpm", "Not enough nights yet (0/5)"),
+                UsualComparison("48 ms", "Not enough nights yet (0/5)"),
+            ),
+            assertIs<TodayUiState.Content>(vm.state.value).heart,
+        )
         assertEquals(0, repo.refreshCalls, "AppContainer does the first load, once")
     }
 
@@ -104,6 +110,7 @@ class TodayViewModelTest {
         }
         val repo = FakeSummaryRepository(SummaryState.Ready(Summary(listOf(night(FIXTURE_TODAY)), null)))
         val vm = TodayViewModel(repo, FakeSyncCoordinator(), oneTickPerVisit) { today }
+        assertIs<TodayUiState.Content>(vm.state.value, "no Loading in the first frame when the data is there")
         val visit = observe(vm)
         advanceUntilIdle()
         visit.cancel()

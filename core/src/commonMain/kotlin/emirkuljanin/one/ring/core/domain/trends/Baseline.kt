@@ -13,13 +13,14 @@ data class Baseline(
 )
 
 /**
- * One wake date of a trend. [value] is `null` when it wasn't measured, [baseline] when there are too few
- * earlier nights.
+ * One wake date of a trend. [value] is `null` when it wasn't measured, [baseline] when fewer than [MIN_NIGHTS]
+ * of the nights before it were: [earlierNights] counts those.
  */
 data class TrendPoint(
     val wakeDate: LocalDate,
     val value: Double?,
     val baseline: Baseline?,
+    val earlierNights: Int,
 ) {
     /** "vs usual": the value minus the baseline. */
     val vsUsual: Double? get() = if (value != null && baseline != null) value - baseline.median else null
@@ -38,13 +39,15 @@ enum class NightMetric(
 fun nightlyTrend(mainSleeps: List<Night>, metric: NightMetric, today: LocalDate, nights: Int): List<TrendPoint> {
     val valid = mainSleeps.mapNotNull { night -> metric.of(night)?.let { night.wakeDate to it } }.sortedBy { it.first }
     return nightWindow(mainSleeps, today, nights).map { slot ->
-        TrendPoint(slot.wakeDate, slot.night?.let(metric.of), baselineBefore(slot.wakeDate, valid, metric.minHalfWidth))
+        // From earlier nights only, so a night is never compared with itself.
+        val oldest = slot.wakeDate.minus(DatePeriod(days = FALLBACK_NIGHTS))
+        val prior = valid.filter { (day, _) -> day < slot.wakeDate && day >= oldest }
+        val baseline = baselineFrom(prior, slot.wakeDate, metric.minHalfWidth)
+        TrendPoint(slot.wakeDate, slot.night?.let(metric.of), baseline, prior.size)
     }
 }
 
-/** From earlier nights only, so a night is never compared with itself. */
-private fun baselineBefore(date: LocalDate, valid: List<Pair<LocalDate, Double>>, minHalfWidth: Double): Baseline? {
-    val prior = valid.filter { (day, _) -> day < date && day >= date.minus(DatePeriod(days = FALLBACK_NIGHTS)) }
+private fun baselineFrom(prior: List<Pair<LocalDate, Double>>, date: LocalDate, minHalfWidth: Double): Baseline? {
     val recent = prior.count { (day, _) -> day >= date.minus(DatePeriod(days = BASELINE_NIGHTS)) }
     val used = (if (recent >= MIN_NIGHTS) prior.takeLast(BASELINE_NIGHTS) else prior).map { it.second }
     if (used.size < MIN_NIGHTS) return null

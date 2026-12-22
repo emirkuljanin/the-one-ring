@@ -24,6 +24,8 @@ import emirkuljanin.one.ring.ui.AppContainer
 import emirkuljanin.one.ring.ui.device.DeviceNavigation
 import emirkuljanin.one.ring.ui.device.DeviceScreen
 import emirkuljanin.one.ring.ui.device.DeviceViewModel
+import emirkuljanin.one.ring.ui.heart.HeartScreen
+import emirkuljanin.one.ring.ui.heart.HeartViewModel
 import emirkuljanin.one.ring.ui.key.KeyBackupScreen
 import emirkuljanin.one.ring.ui.key.KeyBackupViewModel
 import emirkuljanin.one.ring.ui.key.KeyImportScreen
@@ -133,7 +135,19 @@ fun AppShell(container: AppContainer) {
                     isDemo = demoMode == true,
                 )
             }
-            composable<HeartRoute> { ComingSoonScreen("Heart", "Resting HR and HRV trends") }
+            composable<HeartRoute> {
+                val demoMode by container.demoMode.collectAsStateWithLifecycle()
+                HeartScreen(
+                    viewModel {
+                        HeartViewModel(
+                            container.summaryRepository,
+                            container.heartRateRepository,
+                            today = container::today,
+                        )
+                    },
+                    isDemo = demoMode == true,
+                )
+            }
             composable<Spo2Route> { ComingSoonScreen("SpO2", "Overnight curve and a 30-night trend") }
             composable<ActivityRoute> { ComingSoonScreen("Activity", "Steps and calories") }
             composable<DeviceRoute> {

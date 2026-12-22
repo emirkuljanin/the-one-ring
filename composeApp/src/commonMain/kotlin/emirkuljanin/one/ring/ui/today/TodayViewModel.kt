@@ -8,12 +8,15 @@ import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.domain.model.Night
-import emirkuljanin.one.ring.ui.components.DASH
+import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
+import emirkuljanin.one.ring.ui.components.compare
 import emirkuljanin.one.ring.ui.components.dayChanges
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.minutesLabel
+import emirkuljanin.one.ring.ui.components.newestPoint
 import emirkuljanin.one.ring.ui.components.nightTitle
 import emirkuljanin.one.ring.ui.components.percentLabel
 import emirkuljanin.one.ring.ui.components.whileOnScreen
@@ -25,10 +28,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import kotlin.math.roundToInt
 
 /**
- * Today tab. Phase 2 shows the "last night" card. The other cards from docs/product.md come
+ * Today tab. It shows last night's sleep, and the heart against what's usual. The other cards from docs/product.md come
  * with their features. It observes the shared [SummaryRepository], which `AppContainer`
  * loads at the start. Pull to refresh runs a sync through the shared [SyncCoordinator].
  *
@@ -43,7 +45,7 @@ class TodayViewModel(
     val state: StateFlow<TodayUiState> = combine(summaryRepository.state, dayChanges(ticks, today)) { summary, _ ->
         summary.toTodayUiState(today())
     }
-        .stateIn(viewModelScope, whileOnScreen, TodayUiState.Loading)
+        .stateIn(viewModelScope, whileOnScreen, summaryRepository.state.value.toTodayUiState(today()))
 
     /** True while any sync runs, whoever started it. */
     val isRefreshing: StateFlow<Boolean> = syncCoordinator.state
@@ -71,15 +73,18 @@ internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when 
 
     is SummaryState.Ready ->
         summary.lastNight
-            ?.let { TodayUiState.Content(it.toCard(today)) }
+            ?.let { TodayUiState.Content(it.toCard(today), summary.heartCard()) }
             ?: TodayUiState.Empty(NO_NIGHTS_YET)
 }
+
+private fun Summary.heartCard() = HeartCard(
+    restingHr = newestPoint(mainSleeps, NightMetric.RestingHr).compare(NightMetric.RestingHr),
+    hrv = newestPoint(mainSleeps, NightMetric.Hrv).compare(NightMetric.Hrv),
+)
 
 internal fun Night.toCard(today: LocalDate) = LastNightCard(
     title = nightTitle(wakeDate, today),
     asleep = minutesLabel(asleepMin),
     inBed = minutesLabel(inBedMin),
     efficiency = percentLabel(efficiencyPct),
-    restingHr = restingHrBpm?.let { "${it.roundToInt()} bpm" } ?: DASH,
-    hrv = hrvRmssdMs?.let { "${it.roundToInt()} ms" } ?: DASH,
 )

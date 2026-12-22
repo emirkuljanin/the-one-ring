@@ -28,7 +28,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import kotlin.math.ceil
 
 /**
  * One day. [values] stack from the bottom up; an empty list is a gap. A [partial] bar is drawn as an outline:
@@ -39,9 +38,6 @@ data class Bar(
     val values: List<Float>,
     val partial: Boolean = false,
 )
-
-/** More than the labels of one chart, so that drawing again measures nothing. The default is 8. */
-internal const val LABEL_CACHE = 32
 
 /** Outline width of a partial bar, and of its legend mark. */
 internal val PARTIAL_STROKE = 1.5.dp
@@ -68,6 +64,7 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit, mo
     val textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val selectedStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
     val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)
+    val labels = ChartLabels(measurer, textStyle)
     val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val currentOnSelect by rememberUpdatedState(onSelect)
 
@@ -78,14 +75,14 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit, mo
             .semantics { contentDescription = model.description }
             .pointerInput(model, textStyle) {
                 detectTapGestures { tap ->
-                    val left = gutter(measurer, model, textStyle, gap = 8.dp.toPx())
+                    val left = gutter(labels, model.gridlines, gap = 8.dp.toPx())
                     val index = ((tap.x - left) / ((size.width - left) / model.bars.size)).toInt()
                     if (tap.x >= left && index in model.bars.indices) currentOnSelect(index)
                 }
             },
     ) {
-        val left = gutter(measurer, model, textStyle, gap = 8.dp.toPx())
-        val labelHeight = measurer.measure("0", textStyle).size.height
+        val left = gutter(labels, model.gridlines, gap = 8.dp.toPx())
+        val labelHeight = labels.measure("0").size.height
         val top = labelHeight / 2f
         val bottom = size.height - labelHeight - 6.dp.toPx()
         val slot = (size.width - left) / model.bars.size
@@ -101,31 +98,19 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit, mo
                 CornerRadius(4.dp.toPx()),
             )
         }
-        model.gridlines.forEach { value ->
-            val label = measurer.measure("$value", textStyle)
-            drawText(label, topLeft = Offset(0f, y(value.toFloat()) - label.size.height / 2))
-            drawLine(gridColor, Offset(left, y(value.toFloat())), Offset(size.width, y(value.toFloat())), 1.dp.toPx())
-        }
-        val widestLabel = model.bars.maxOf { measurer.measure(it.label, textStyle).size.width }
+        drawGrid(model.gridlines, labels, gridColor, left, ::y)
+        val widestLabel = model.bars.maxOf { labels.measure(it.label).size.width }
         val every = labelStep(widestLabel + 4.dp.toPx(), slot)
         model.bars.forEachIndexed { i, bar ->
             val centre = left + (i + 0.5f) * slot
             drawStack(bar, colors, centre - barWidth / 2, barWidth, ::y)
             // Counted from the right, so the newest day always has its label.
             if ((model.bars.lastIndex - i) % every == 0) {
-                val label = measurer.measure(bar.label, if (i == model.selected) selectedStyle else textStyle)
-                drawText(label, topLeft = Offset(centre - label.size.width / 2, size.height - label.size.height))
+                drawXLabel(measurer.measure(bar.label, if (i == model.selected) selectedStyle else textStyle), centre)
             }
         }
     }
 }
-
-/** Label every n-th bar, so that large text doesn't overlap. */
-internal fun labelStep(labelWidth: Float, slotWidth: Float): Int =
-    if (slotWidth <= 0f) 1 else ceil(labelWidth / slotWidth).toInt().coerceAtLeast(1)
-
-private fun gutter(measurer: TextMeasurer, model: BarsModel, style: TextStyle, gap: Float): Float =
-    (model.gridlines.maxOfOrNull { measurer.measure("$it", style).size.width } ?: 0) + gap
 
 /** Square at the baseline, rounded at the top end, with a small gap between the parts. */
 private fun DrawScope.drawStack(bar: Bar, colors: List<Color>, x: Float, width: Float, y: (Float) -> Float) {

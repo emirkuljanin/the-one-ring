@@ -4,25 +4,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.ui.charts.BarsChart
 import emirkuljanin.one.ring.ui.charts.PARTIAL_STROKE
 import emirkuljanin.one.ring.ui.charts.label
+import emirkuljanin.one.ring.ui.components.ChartCard
+import emirkuljanin.one.ring.ui.components.ChartTitle
+import emirkuljanin.one.ring.ui.components.LegendItem
 import emirkuljanin.one.ring.ui.theme.LocalStageColors
 import kotlinx.datetime.LocalDate
 
@@ -30,14 +26,7 @@ import kotlinx.datetime.LocalDate
 @Composable
 internal fun TrendCard(trend: SleepTrend, onSelect: (LocalDate) -> Unit) = ChartCard {
     val colors = LocalStageColors.current
-    Column {
-        Text("Last ${trend.dates.size} nights", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Hours asleep, by stage",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    ChartTitle("Last ${trend.dates.size} nights", "Hours asleep, by stage")
     if (trend.emptyNote != null) {
         Text(trend.emptyNote, style = MaterialTheme.typography.bodyMedium)
     } else {
@@ -59,20 +48,6 @@ private fun TrendLegend(trend: SleepTrend) {
             }
         }
     }
-}
-
-@Composable
-private fun LegendItem(label: String, mark: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        mark()
-        Text(label, style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-/** On the plain surface colour: the lightest stage colour needs the contrast. */
-@Composable
-internal fun ChartCard(content: @Composable ColumnScope.() -> Unit) = OutlinedCard(Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }
 
 @Composable

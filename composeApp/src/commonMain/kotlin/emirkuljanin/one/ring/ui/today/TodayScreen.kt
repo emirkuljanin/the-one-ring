@@ -2,7 +2,7 @@ package emirkuljanin.one.ring.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.ScreenTitle
+import emirkuljanin.one.ring.ui.components.UsualComparison
 import emirkuljanin.one.ring.ui.shell.ComingSoonCard
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
@@ -74,9 +75,11 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
                 Button(onClick = onRetry) { Text("Retry") }
             }
 
-            is TodayUiState.Content -> LastNight(state.lastNight)
+            is TodayUiState.Content -> {
+                LastNight(state.lastNight)
+                HeartVsUsual(state.heart)
+            }
         }
-        ComingSoonCard("Heart and HRV vs usual", "resting HR and HRV against your baseline")
         ComingSoonCard("SpO2", "last night's average")
         ComingSoonCard("Activity", "today's steps and active calories")
         ComingSoonCard("Recharge", "your recovery score")
@@ -88,7 +91,7 @@ private fun LastNight(card: LastNightCard) {
     Card(
         modifier = Modifier.fillMaxWidth().semantics {
             contentDescription = "${card.title}: asleep ${card.asleep}, in bed ${card.inBed}, " +
-                "efficiency ${card.efficiency}, resting heart rate ${card.restingHr}, HRV ${card.hrv}"
+                "efficiency ${card.efficiency}"
         },
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -98,10 +101,25 @@ private fun LastNight(card: LastNightCard) {
                 "asleep · ${card.inBed} in bed · ${card.efficiency} efficiency",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Metric("Resting HR", card.restingHr)
-                Metric("HRV", card.hrv)
+        }
+    }
+}
+
+@Composable
+private fun HeartVsUsual(card: HeartCard) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Heart vs usual", style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Compared("Resting HR", card.restingHr)
+                Compared("HRV", card.hrv)
             }
         }
     }
+}
+
+@Composable
+private fun Compared(label: String, value: UsualComparison) = Column(Modifier.semantics(mergeDescendants = true) {}) {
+    Metric(label, value.value)
+    Text(value.comparison, style = MaterialTheme.typography.bodySmall)
 }

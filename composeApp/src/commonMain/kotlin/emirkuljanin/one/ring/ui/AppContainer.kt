@@ -6,9 +6,11 @@ import emirkuljanin.one.ring.core.ble.RingTransport
 import emirkuljanin.one.ring.core.ble.UnavailableRingTransport
 import emirkuljanin.one.ring.core.data.ConnectionTester
 import emirkuljanin.one.ring.core.data.DefaultConnectionTester
+import emirkuljanin.one.ring.core.data.DefaultHeartRateRepository
 import emirkuljanin.one.ring.core.data.DefaultPairingRepository
 import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
 import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
+import emirkuljanin.one.ring.core.data.HeartRateRepository
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SyncCoordinator
@@ -110,6 +112,9 @@ class AppContainer(
         timeZone = timeZone,
         isPaired = { settings.pairedRing.read().ring != null },
     )
+
+    val heartRateRepository: HeartRateRepository =
+        DefaultHeartRateRepository(ringCore, paths.dbPath, clock, timeZone)
 
     val syncCoordinator: SyncCoordinator = DefaultSyncCoordinator(
         ringCore = ringCore,

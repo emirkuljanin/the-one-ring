@@ -1,11 +1,16 @@
 package emirkuljanin.one.ring.ui.today
 
+import emirkuljanin.one.ring.ui.components.UsualComparison
+
 /** What the Today screen renders. All values are UI-ready strings (compose-ui skill). */
 sealed interface TodayUiState {
     data object Loading : TodayUiState
     data class Empty(val message: String) : TodayUiState
     data class Error(val message: String) : TodayUiState
-    data class Content(val lastNight: LastNightCard) : TodayUiState
+    data class Content(
+        val lastNight: LastNightCard,
+        val heart: HeartCard,
+    ) : TodayUiState
 }
 
 /** The "last night" summary card. Missing values are "—". */
@@ -15,6 +20,10 @@ data class LastNightCard(
     val asleep: String,
     val inBed: String,
     val efficiency: String,
-    val restingHr: String,
-    val hrv: String,
+)
+
+/** The newest night's resting heart rate and HRV against what's usual for the user. */
+data class HeartCard(
+    val restingHr: UsualComparison,
+    val hrv: UsualComparison,
 )

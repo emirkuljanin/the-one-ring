@@ -31,13 +31,11 @@ class SleepTrendCardTest {
 
     private val selected = mutableListOf<LocalDate>()
 
-    private fun show(state: SleepUiState) = compose.setContent {
-        OneRingTheme(darkTheme = false) {
-            Surface(Modifier.testTag(CARD)) {
-                TrendCard((state as SleepUiState.Content).trend, onSelect = {
-                    selected +=
-                        it
-                })
+    private fun show(state: SleepUiState) {
+        val trend = (state as SleepUiState.Content).trend
+        compose.setContent {
+            OneRingTheme(darkTheme = false) {
+                Surface(Modifier.testTag(CARD)) { TrendCard(trend, onSelect = { selected += it }) }
             }
         }
     }

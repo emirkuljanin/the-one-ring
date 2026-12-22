@@ -1,0 +1,158 @@
+package emirkuljanin.one.ring.ui.heart
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.NoDataReason
+import emirkuljanin.one.ring.core.data.SummaryState
+import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.testing.FakeHeartRateRepository
+import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
+import emirkuljanin.one.ring.ui.components.UsualComparison
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.ExperimentalTime
+
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
+class HeartViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
+    private val hours = FakeHeartRateRepository(Result.success(HeartPreviewData.hours()))
+    private var today = HeartPreviewData.today
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun ready(nights: List<Night>) = SummaryState.Ready(Summary(nights, null))
+
+    private fun TestScope.viewModel(repo: FakeSummaryRepository) = HeartViewModel(repo, hours, ticks) { today }
+        .also { vm -> backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} } }
+
+    private fun HeartViewModel.content() = assertIs<HeartUiState.Content>(state.value)
+
+    private fun content(nights: List<Night>) =
+        assertIs<HeartUiState.Content>(ready(nights).toHeartUiState(HeartPreviewData.today))
+
+    @Test
+    fun showsTheNightsThenTheHours() = runTest(dispatcher) {
+        val vm = HeartViewModel(FakeSummaryRepository(ready(HeartPreviewData.nights())), hours, ticks) { today }
+        assertEquals("Loading…", vm.content().today.note, "the nights are there before anything collects")
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        advanceUntilIdle()
+
+        val chart = assertNotNull(vm.content().today.chart)
+        assertEquals("Heart rate today by the hour: 14 with data, from 46 to 101 bpm", chart.description)
+        assertEquals(24, chart.bars.size)
+        assertEquals(listOf(11) + (15..23), chart.bars.indices.filter { chart.bars[it] == null })
+        assertEquals(listOf(today), hours.dates)
+    }
+
+    @Test
+    fun midnightMovesTheWindowAndAsksForTheNewDay() = runTest(dispatcher) {
+        val vm = viewModel(FakeSummaryRepository(ready(HeartPreviewData.nights())))
+        advanceUntilIdle()
+        assertEquals("Last night", vm.content().night)
+
+        today = LocalDate(2026, 12, 19)
+        ticks.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals("Night to Fri 18 Dec", vm.content().night)
+        assertEquals("19", vm.content().restingHr.chart?.points?.last()?.label)
+        assertEquals(LocalDate(2026, 12, 19), hours.dates.last())
+    }
+
+    @Test
+    fun aSyncReloadsTheHours() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(ready(HeartPreviewData.nights().dropLast(1)), ready(HeartPreviewData.nights()))
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+
+        vm.retry()
+        advanceUntilIdle()
+
+        assertEquals(2, hours.dates.size)
+        assertEquals("Last night", vm.content().night)
+    }
+
+    @Test
+    fun failingHoursKeepTheNights() = runTest(dispatcher) {
+        hours.result = Result.failure(RingError.Query("boom"))
+        val vm = viewModel(FakeSummaryRepository(ready(HeartPreviewData.nights())))
+        advanceUntilIdle()
+
+        assertEquals("Couldn't read today's heart rate", vm.content().today.note)
+        assertNotNull(vm.content().restingHr.chart)
+    }
+
+    @Test
+    fun emptyAndErrorDoNotAskForHours() = runTest(dispatcher) {
+        val repo = FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired))
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+        assertEquals(HeartUiState.Empty("Not paired yet: pair your ring on the Device tab"), vm.state.value)
+
+        repo.nextRefresh = SummaryState.Failed(RingError.Query("boom"))
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(HeartUiState.Error("boom"), vm.state.value)
+        assertEquals(emptyList(), hours.dates)
+    }
+
+    @Test
+    fun comparesTheNewestNightWithTheOnesBefore() {
+        // 20 nights at 50 bpm and 60 ms, then one at 53 bpm and 52 ms.
+        val before = (1..20).map { HeartPreviewData.night(it, restingHr = 50.0, hrv = 60.0) }.reversed()
+        val content = content(before + HeartPreviewData.night(0, restingHr = 53.0, hrv = 52.0))
+
+        assertEquals(UsualComparison("53 bpm", "+3 bpm vs usual"), content.restingHr.latest)
+        assertEquals(UsualComparison("52 ms", "−8 ms vs usual"), content.hrv.latest)
+        assertEquals(49f..51f, content.restingHr.chart?.points?.last()?.band)
+        assertEquals("Same as usual", content(before).restingHr.latest.comparison)
+    }
+
+    @Test
+    fun fewNightsHaveALineButNoRange() {
+        val content = content(HeartPreviewData.nights().takeLast(4))
+
+        assertEquals("Not enough nights yet (3/5)", content.restingHr.latest.comparison)
+        assertEquals(false, content.restingHr.hasBand)
+        assertNotNull(content.restingHr.chart)
+    }
+
+    @Test
+    fun unmeasuredValuesSaySo() {
+        val content = content(listOf(HeartPreviewData.night(0, restingHr = null, hrv = 45.0)))
+
+        assertEquals(UsualComparison("—", "Not measured"), content.restingHr.latest)
+        assertNull(content.restingHr.chart)
+        assertNotNull(content.hrv.chart)
+    }
+
+    @Test
+    fun missingNightsBreakTheLine() {
+        val points = assertNotNull(content(HeartPreviewData.nights()).hrv.chart).points
+        assertEquals(30, points.size)
+        assertEquals(listOf(19, 20), points.indices.filter { points[it].value == null })
+    }
+}

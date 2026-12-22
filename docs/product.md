@@ -80,6 +80,7 @@ Every window is in **nights** keyed by **wake date** (one main sleep per wake da
 - "Last night" means the newest main sleep. If that night isn't yesterday's, label it with its date ("Sun 14 Dec").
 - The night picker covers the 60 nights the summary holds. Arrows step through the nights that exist, the title opens the list, and tapping a bar of the 14-night chart picks that night. A sync moves the screen on to the new night, unless an older one is picked.
 - A night that is only partly staged says so, and its time asleep and efficiency are "—": the total would be too low. In the 14-night chart its bar is an outline ("Parts missing").
+- "vs usual" compares the newest night with the nights before it, as a signed difference ("+2 bpm vs usual"), never as good or bad. With fewer than 5 earlier nights it says "Not enough nights yet (3/5)".
 - Units: bpm, ms, %, °C deviation, min/h.
 
 ## Pairing flow (Device → "Pair ring")

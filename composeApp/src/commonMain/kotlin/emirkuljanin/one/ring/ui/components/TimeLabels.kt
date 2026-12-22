@@ -24,7 +24,7 @@ internal fun everyMinute(): Flow<Unit> = flow {
 
 /**
  * For states that follow the clock: they stop shortly after their screen is gone, and read the time again
- * as soon as it comes back. The delay keeps them running through a rotation.
+ * as soon as it comes back: until then, the last value stays. The delay keeps them running through a rotation.
  */
 internal val whileOnScreen: SharingStarted = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000)
 

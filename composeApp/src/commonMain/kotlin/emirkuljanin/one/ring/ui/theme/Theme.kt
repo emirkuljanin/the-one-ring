@@ -35,11 +35,14 @@ data class StageColors(
     }
 }
 
+/** Charts with a single series: ramp step 450, which reads on light and on dark. */
+val SeriesColor = Color(0xFF257DE0)
+
 // Ramp steps 600, 450 and 300, reversed on dark so that deep keeps the strongest contrast.
 private val LightStages =
-    StageColors(deep = Color(0xFF1757AC), light = Color(0xFF257DE0), rem = Color(0xFF6AABF1), awake = Color(0xFF8C8C8C))
+    StageColors(deep = Color(0xFF1757AC), light = SeriesColor, rem = Color(0xFF6AABF1), awake = Color(0xFF8C8C8C))
 private val DarkStages =
-    StageColors(deep = Color(0xFF6AABF1), light = Color(0xFF257DE0), rem = Color(0xFF1757AC), awake = Color(0xFF9A9A9A))
+    StageColors(deep = Color(0xFF6AABF1), light = SeriesColor, rem = Color(0xFF1757AC), awake = Color(0xFF9A9A9A))
 
 val LocalStageColors = staticCompositionLocalOf { LightStages }
 

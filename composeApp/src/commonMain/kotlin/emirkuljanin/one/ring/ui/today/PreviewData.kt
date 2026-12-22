@@ -1,5 +1,7 @@
 package emirkuljanin.one.ring.ui.today
 
+import emirkuljanin.one.ring.ui.components.UsualComparison
+
 /** Synthetic UiStates for previews and screenshot checks. Never real data. */
 internal object TodayPreviewData {
     val loading: TodayUiState = TodayUiState.Loading
@@ -11,8 +13,10 @@ internal object TodayPreviewData {
             asleep = "7 h 12 min",
             inBed = "7 h 48 min",
             efficiency = "92 %",
-            restingHr = "52 bpm",
-            hrv = "48 ms",
+        ),
+        HeartCard(
+            restingHr = UsualComparison("52 bpm", "+2 bpm vs usual"),
+            hrv = UsualComparison("48 ms", "Same as usual"),
         ),
     )
 }

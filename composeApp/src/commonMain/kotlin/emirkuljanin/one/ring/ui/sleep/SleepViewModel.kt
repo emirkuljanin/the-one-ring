@@ -38,7 +38,7 @@ class SleepViewModel(
             _,
         ->
         summary.toSleepUiState(date, today(), timeZone)
-    }.stateIn(viewModelScope, whileOnScreen, SleepUiState.Loading)
+    }.stateIn(viewModelScope, whileOnScreen, summaryRepository.state.value.toSleepUiState(null, today(), timeZone))
 
     /** Shows the night that ended on [wakeDate]. A date without a night is ignored. */
     fun select(wakeDate: LocalDate) {

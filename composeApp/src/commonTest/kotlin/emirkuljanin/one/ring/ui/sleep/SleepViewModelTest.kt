@@ -247,6 +247,7 @@ class SleepViewModelTest {
             awaitCancellation()
         }
         val vm = SleepViewModel(FakeSummaryRepository(ready(nights)), TimeZone.UTC, oneTickPerVisit) { now }
+        assertEquals("Last night", vm.content().picker.selected.label, "no Loading in the first frame")
         val visit = observe(vm)
         advanceUntilIdle()
         visit.cancel()

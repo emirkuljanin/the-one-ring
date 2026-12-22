@@ -116,10 +116,21 @@ class AppShellTest {
     }
 
     @Test
+    fun theHeartTabShowsTrendsAndTodaysHours() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.onNode(hasText("Heart") and hasClickAction()).performClick()
+        // 09:00 in the test clock: midnight to nine.
+        compose.waitUntilAtLeastOneExists(
+            hasContentDescription("Heart rate today by the hour: 10 with data", substring = true),
+            timeoutMillis = 10_000,
+        )
+        compose.onNodeWithText("Demo data").assertIsDisplayed()
+    }
+
+    @Test
     fun comingSoonTabsSayWhatsComing() {
         compose.setContent { App(UiTestSupport.demoContainer()) }
         val tabs = mapOf(
-            "Heart" to "Resting HR and HRV trends",
             "SpO2" to "Overnight curve and a 30-night trend",
             "Activity" to "Steps and calories",
         )
