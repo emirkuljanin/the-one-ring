@@ -66,9 +66,12 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true # static and ui save the Gradle cache: GitHub keeps 10 GB in all
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+          shared-key: gradle # one copy for unit, ui and build
       - name: Core and app unit tests
         run: ./gradlew --console=plain :core:testDebugUnitTest :androidApp:testDebugUnitTest
       - name: Upload test reports
@@ -95,6 +98,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+          shared-key: gradle
+          save-if: false # unit saves it
       # Runs composeApp's commonTest plus the Robolectric UI tests, and compares every screenshot
       # with the committed goldens in composeApp/src/androidUnitTest/screenshots.
       - name: UI tests and screenshot verification
@@ -121,9 +126,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true # static and ui save the Gradle cache: GitHub keeps 10 GB in all
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+          shared-key: gradle
+          save-if: false # unit saves it
       - name: Assemble debug APK
         run: ./gradlew --console=plain :androidApp:assembleDebug
       - name: Upload APK

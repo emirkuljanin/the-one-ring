@@ -30,7 +30,8 @@ Code is now being written, mostly by AI agents. The build already enforces the a
    - The tolerance is 0.5 %, to absorb Windows/Linux anti-aliasing differences.
 5. **CI order:**
    - `android.yml` runs `static`, `unit` and `ui` in parallel, and then `build` (`needs` all three).
-   - `ios.yml` runs `test` (commonTest on the iOS simulator), and then `build` (the app, a simulator screenshot and the `.ipa`).
+   - `ios.yml` runs one job: commonTest on the iOS simulator, and then the app and a simulator screenshot. The `.ipa` is built only when a run is started by hand. *(Changed 2026-12-22 with the owner's OK. It was two jobs, `test` and `build`, but free macOS runners are scarce and each job waited for its own. The order is the same: no app without passing tests.)*
+   - `ios.yml` skips pushes that only change docs, skills or scripts. `android.yml` runs on every push.
    - Failing jobs upload their reports and screenshot diffs.
 
 ## Consequences
