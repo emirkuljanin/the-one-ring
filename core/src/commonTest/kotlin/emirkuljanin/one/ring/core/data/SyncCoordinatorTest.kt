@@ -18,6 +18,7 @@ import emirkuljanin.one.ring.core.testing.FakeRingTransport
 import emirkuljanin.one.ring.core.testing.FakeSyncStatusStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -454,6 +456,46 @@ class SyncCoordinatorTest {
 
         assertEquals(1, refreshed, "the new data still reaches Today")
         assertEquals(sync.state.value.lastOutcome?.describe(), status.records.single().outcome)
+    }
+
+    @Test
+    fun aPullWhileAStoppedRunSavesItsResultStartsANewSync() = runTest {
+        pairWithKey()
+        val refresh = CompletableDeferred<Unit>()
+        afterSync = {
+            refresh.await()
+            refreshed++
+        }
+        val sync = coordinator(backgroundScope)
+        val worker = launch { sync.syncNow(SyncTrigger.Background) }
+        runCurrent()
+        worker.cancel()
+        runCurrent()
+
+        val pull = async { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+        assertEquals(1, core.syncCalls.size, "the pull waits for the first run to finish")
+        refresh.complete(Unit)
+
+        assertIs<SyncOutcome.Success>(pull.await())
+        assertEquals(2, core.syncCalls.size)
+        assertEquals(2, refreshed)
+        assertEquals(listOf("Background", "Manual"), status.records.map { it.trigger })
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aBackgroundRunStoppedBeforeItStartsIsRecorded() = runTest {
+        pairWithKey()
+        val sync = coordinator(backgroundScope)
+        // Unconfined: the worker reacts to its cancel at once, before the run gets its first turn.
+        val worker = launch(UnconfinedTestDispatcher(testScheduler)) { sync.syncNow(SyncTrigger.Background) }
+
+        worker.cancelAndJoin()
+
+        assertTrue("stopped before it finished" in status.records.single().outcome)
+        assertTrue(transport.connectTargets.isEmpty(), "nothing touched the ring")
+        assertFalse(sync.state.value.isSyncing)
     }
 
     @Test

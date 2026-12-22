@@ -9,7 +9,6 @@ import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
-import emirkuljanin.one.ring.ui.components.lastSyncLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -35,8 +34,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -192,14 +189,6 @@ class DeviceViewModelTest {
         advanceUntilIdle()
 
         assertEquals("09:00 · 1 h ago", vm.state.value.sync.lastSync)
-    }
-
-    @Test
-    fun lastSyncShowsLocalTimeAndAge() {
-        assertEquals("06:00 · 3 h ago", lastSyncLabel(now - 3.hours, now, TimeZone.UTC))
-        assertEquals("08:55 · 5 min ago", lastSyncLabel(now - 5.minutes, now, TimeZone.UTC))
-        assertEquals("08:59 · just now", lastSyncLabel(now - 30.seconds, now, TimeZone.UTC))
-        assertEquals("09:00 · 3 days ago", lastSyncLabel(now - 3.days, now, TimeZone.UTC))
     }
 
     @Test

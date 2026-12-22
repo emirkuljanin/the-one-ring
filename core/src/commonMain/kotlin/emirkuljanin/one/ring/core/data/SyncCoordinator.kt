@@ -16,10 +16,13 @@ import emirkuljanin.one.ring.core.settings.SyncRecord
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -126,16 +129,22 @@ class DefaultSyncCoordinator(
             run.result.await()
         } catch (e: CancellationException) {
             if (trigger == SyncTrigger.Background) {
-                // Under the lock until the link is closed, so a new sync can't start halfway through.
+                // Under the lock until the link is closed and a finished run has saved its result, so a
+                // new sync can't start halfway through.
                 withContext(NonCancellable) { lock.withLock { if (!run.joined) run.result.cancelAndJoin() } }
             }
             throw e
         }
     }
 
-    /** Only [syncNow] cancels a run, when its worker is gone. Without an outcome, it's recorded as stopped. */
-    private fun start(trigger: SyncTrigger): Deferred<SyncOutcome> = scope.async {
+    /**
+     * Only [syncNow] cancels a run, when its worker is gone. Without an outcome, it's recorded as stopped.
+     * `ATOMIC`: a run cancelled before its first turn still enters the `try`, so it's recorded too.
+     */
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun start(trigger: SyncTrigger): Deferred<SyncOutcome> = scope.async(start = CoroutineStart.ATOMIC) {
         try {
+            ensureActive() // cancelled before it started: do nothing else
             runSync(trigger)
         } catch (e: CancellationException) {
             withContext(NonCancellable) { record(trigger, STOPPED) }
