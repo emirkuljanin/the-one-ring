@@ -33,7 +33,7 @@ sealed class TransportError : Exception() // PermissionMissing, BluetoothOff, Bl
 - Only `:core` sees `TransportError`; the UI sees `RingError`.
 - **Error mapping:** `TransportError.toRingError()` turns every `TransportError` into `RingError.Transport(kind, message)`, which has the same kind names. One exception: a dropped link (`Gatt` with operation `TransportError.LINK`) becomes `RingError.Interrupted`, retryable for sync and the expected answer from a ring that belongs to another app.
 - **One link at a time:** everything connects through `RingConnector.withRing(target) { … }` (the transport behind the app-wide `RingLinkGate`). A second caller gets "busy" instead of a second GATT client. A build rule (`:architecture-tests`) rejects any other class, object, extension or top-level declaration that holds or takes a `RingTransport` (only `RingConnector`, `AppContainer` and `OneRingApplication` may), and any `connect(` call or `::connect` reference outside `RingConnector` and the platform transport files.
-- `RingTarget.Remembered(peripheralId)` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore). With `bondedOnly` (background sync), Android gives `BondRequired` before connecting to an unbonded ring; iOS ignores it, because it doesn't tell apps about bonds. The caller (`SyncCoordinator`) passes the ID, so the transport needs no store.
+- `RingTarget.Remembered(peripheralId)` connects directly to the peripheral stored in `PairedRingStore` (`core/settings`, DataStore). With `bondedOnly` (background sync, and opening the app), Android gives `BondRequired` before connecting to an unbonded ring; iOS ignores it, because it doesn't tell apps about bonds. The caller (`SyncCoordinator`) passes the ID, so the transport needs no store.
 - `Nearby` scans for the nearest ring: pairing, and Diagnostics' tier-0 "Test connection" on an unpaired phone. The transport can't tell whether the ring was reset.
 - The transport **never** builds a `BleWriter` or talks to `RingSession`. `RingSessionAdapter` in `ffi/` does that.
 
@@ -96,7 +96,7 @@ Put new link logic here when it isn't tied to a platform API: it's then tested o
 
 ## Background (Android)
 - Background sync (WorkManager, `docs/product.md`) connects with `RingTarget.Remembered` directly. **It doesn't scan in the background.** Connecting to a bonded device with the screen off is allowed.
-- It passes `bondedOnly = true`: an unbonded phone ends in `BondRequired` before connecting, because the first subscribe would bring up the pairing dialog. On pairing day, check that the stored address still reads as bonded after a phone restart.
+- It passes `bondedOnly = true`: an unbonded phone ends in `BondRequired` before connecting, because the first subscribe would bring up the pairing dialog. Still to check on the Pixel: that the stored address still reads as bonded after a phone restart.
 - Keep a link well under WorkManager's 10-minute limit. Sync is resumable, so it doesn't need a foreground service. If one is ever needed, it's type `connectedDevice` and needs an ADR.
 
 ## Logging

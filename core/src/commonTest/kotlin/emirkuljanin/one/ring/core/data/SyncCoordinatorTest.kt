@@ -246,12 +246,15 @@ class SyncCoordinatorTest {
     }
 
     @Test
-    fun demoBackgroundSyncIsSkipped() = runTest {
-        val outcome = coordinator(backgroundScope, demoMode = MutableStateFlow(true)).syncNow(SyncTrigger.Background)
+    fun withDemoDataASyncNobodyAskedForIsSkipped() = runTest {
+        val sync = coordinator(backgroundScope, demoMode = MutableStateFlow(true))
 
-        assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Demo), outcome)
+        for (trigger in listOf(SyncTrigger.Background, SyncTrigger.AppOpened)) {
+            assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Demo), sync.syncNow(trigger))
+        }
+
         assertTrue(core.syncCalls.isEmpty())
-        assertEquals("Background", status.records.single().trigger)
+        assertEquals(listOf("Background", "App opened"), status.records.map { it.trigger })
     }
 
     @Test

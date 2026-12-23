@@ -62,11 +62,11 @@ interface SyncCoordinator {
 /**
  * [SyncCoordinator] over [RingCore] (docs/product.md → Sync).
  * - Demo mode: manual sync runs `DemoRingCore.sync` over [DemoConnectedRing], skipping the
- *   transport, the key and the paired check. Background sync is skipped.
+ *   transport, the key and the paired check. A sync that nobody asked for is skipped.
  * - Otherwise: paired ring → key from [KeyVault] (local variable only) → connect → sync.
  * - Runs live in the app-scoped [scope], so leaving a screen doesn't cancel a sync.
- * - A run that nobody asked for (background, or opening the app) only uses an existing bond, so it never
- *   brings up a pairing dialog.
+ * - A run that nobody asked for (background, or opening the app) only uses an existing bond, so on Android it
+ *   never brings up a pairing dialog. iOS doesn't tell apps about bonds: an iPhone that lost its bond may ask.
  *
  * @param afterSync called after a successful sync, e.g. to refresh the summary.
  * @param connector the transport behind the app-wide link gate (one link to the ring at a time).
@@ -202,9 +202,9 @@ class DefaultSyncCoordinator(
     private suspend fun record(trigger: SyncTrigger, outcome: SyncOutcome, ringSynced: Boolean = false) =
         quietly { statusStore.record(SyncRecord(clock.now(), trigger.label, outcome.describe(), ringSynced)) }
 
-    /** Demo mode: no link, no key, no paired check. Background runs are skipped. */
+    /** Demo mode: no link, no key, no paired check. Only for someone who asked for a sync. */
     private suspend fun demoSync(trigger: SyncTrigger): SyncOutcome {
-        if (trigger == SyncTrigger.Background) return SyncOutcome.Skipped(SyncOutcome.SkipReason.Demo)
+        if (trigger != SyncTrigger.Manual) return SyncOutcome.Skipped(SyncOutcome.SkipReason.Demo)
         begin()
         val result = ringCore.sync(DemoConnectedRing, dbPath, keyHex = "", onProgress = ::onProgress)
         return SyncOutcome.Success(result.inserted, result.eventsSynced)
@@ -216,7 +216,7 @@ class DefaultSyncCoordinator(
         // The gate inside withRing still decides; this only avoids the flicker in the common case.
         if (connector.isBusy) return SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
         begin()
-        // Only someone who asked for the sync expects a pairing dialog.
+        // Only someone who asked for the sync expects a pairing dialog (Android; iOS can't tell).
         return syncWithKey(paired, bondedOnly = trigger != SyncTrigger.Manual)
     }
 

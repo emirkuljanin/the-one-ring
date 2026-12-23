@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.core.data
 
+import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
@@ -70,6 +71,7 @@ class OpenSyncTest {
     /** Turning the phone restarts the screen. The ring is still out of reach a second later. */
     @Test
     fun aFailedTryWaitsAMinute() = runTest {
+        sync.outcome = SyncOutcome.Failed(RingError.Interrupted("synthetic"), retryable = true)
         val openSync = openSync()
         open(openSync)
         now += 1.minutes - 1.seconds
@@ -79,6 +81,32 @@ class OpenSyncTest {
         now += 1.seconds
         open(openSync)
         assertEquals(2, sync.triggers.size)
+    }
+
+    /** An iPhone that was locked during a sync, opened again much later. */
+    @Test
+    fun aJoinedSyncThatBreaksOffIsTriedAgainOnce() = runTest {
+        sync.mutableState.value = SyncState(isSyncing = true)
+        sync.outcome = SyncOutcome.Failed(RingError.Interrupted("synthetic"), retryable = true)
+
+        open(openSync())
+
+        assertEquals(listOf(SyncTrigger.AppOpened, SyncTrigger.AppOpened), sync.triggers)
+    }
+
+    @Test
+    fun otherwiseTheJoinedSyncIsEnough() = runTest {
+        val outcomes = listOf(
+            SyncOutcome.Success(inserted = 1, eventsSynced = 1),
+            SyncOutcome.Failed(RingError.NotPaired, retryable = false),
+        )
+        outcomes.forEach {
+            sync.mutableState.value = SyncState(isSyncing = true)
+            sync.outcome = it
+            open(openSync())
+        }
+
+        assertEquals(outcomes.size, sync.triggers.size)
     }
 
     @Test

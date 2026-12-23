@@ -37,7 +37,17 @@ class OpenSync(
 
     /** The app was started, or came back to the front. Turning the phone may call it too. */
     fun onAppOpened() {
-        scope.launch { if (isDue()) syncCoordinator.syncNow(SyncTrigger.AppOpened) }
+        scope.launch { if (isDue()) sync() }
+    }
+
+    /**
+     * The sync it joins may be an old one: iOS pauses the app, and with it a sync, soon after the phone is locked.
+     * When the app comes back, that sync finds its link gone and fails. Then one new sync is due, never more.
+     */
+    private suspend fun sync() {
+        val joins = syncCoordinator.state.value.isSyncing
+        val outcome = syncCoordinator.syncNow(SyncTrigger.AppOpened)
+        if (joins && outcome is SyncOutcome.Failed && outcome.retryable) syncCoordinator.syncNow(SyncTrigger.AppOpened)
     }
 
     private suspend fun isDue(): Boolean {

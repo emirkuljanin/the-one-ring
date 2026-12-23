@@ -149,8 +149,8 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 - **Sync on opening the app** (both phones, `OpenSync`; the owner asked for it on 2026-12-23): starting the app, or bringing it back to the front, runs a sync by itself.
   - **When it's due:** the last sync with the ring that ran to the end, whoever asked for it, is 15 minutes old or more (or unknown, or ahead of the phone's clock). It goes by `SyncStatusStore.lastRingSyncAt`, not by the database's `last_sync_unix`, which also moves in a sync that broke off. After its own try it waits at least 1 minute, so turning the phone doesn't start another.
   - **Never** with demo data, without a paired ring, or on the pairing, key backup and key import screens, which need the ring for themselves (a trip to the password manager also counts as coming back).
-  - It joins a running sync. It shows like any other: the spinner on Today and Device, and the result on Device. Diagnostics calls it "App opened".
-  - Like background sync, it never brings up the phone's pairing dialog.
+  - It joins a running sync. If that one breaks off, it starts one new sync: iOS pauses a sync when the phone is locked, and it fails when the app comes back. It shows like any other: the spinner on Today and Device, and the result on Device. Diagnostics calls it "App opened".
+  - On Android it never brings up the phone's pairing dialog, like background sync. iOS doesn't tell apps about bonds, so an iPhone that lost its bond may show one.
 - **Background sync (Android):**
   - WorkManager unique periodic work `ring-sync`, roughly every **4 h** with a 1 h flex, battery-not-low, exponential backoff from 10 min (10, 20, 40), so the ring has time to come back into range. The first run is about 3 h after the install.
   - Up to 3 retries for retryable outcomes, then it waits for the next period.

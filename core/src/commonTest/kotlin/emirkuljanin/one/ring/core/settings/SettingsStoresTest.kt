@@ -188,7 +188,7 @@ class SettingsStoresTest {
         val finished = SyncRecord(Instant.fromEpochSeconds(1), "Manual", "Synced 12 events", ringSynced = true)
         store.record(finished)
         assertEquals(finished, store.last.first())
-        store.record(SyncRecord(Instant.fromEpochSeconds(2), "App opened", "Failed: synthetic"))
+        store.record(SyncRecord(finished.at, "App opened", "Failed: synthetic")) // in the same second
 
         assertEquals(finished.at, store.lastRingSyncAt.first())
         assertEquals(false, store.last.first()?.ringSynced)

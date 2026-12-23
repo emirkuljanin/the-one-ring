@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.core.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -45,7 +46,7 @@ internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences
             at = Instant.fromEpochSeconds(at),
             trigger = prefs[TRIGGER].orEmpty(),
             outcome = prefs[OUTCOME].orEmpty(),
-            ringSynced = at == prefs[RING_AT],
+            ringSynced = prefs[RING_SYNCED] == true,
         )
     }
 
@@ -58,6 +59,7 @@ internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences
             it[AT] = record.at.epochSeconds
             it[TRIGGER] = record.trigger
             it[OUTCOME] = record.outcome
+            it[RING_SYNCED] = record.ringSynced
             if (record.ringSynced) it[RING_AT] = record.at.epochSeconds
         }
     }
@@ -66,6 +68,7 @@ internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences
         val AT = longPreferencesKey("last_at_unix")
         val TRIGGER = stringPreferencesKey("last_trigger")
         val OUTCOME = stringPreferencesKey("last_outcome")
+        val RING_SYNCED = booleanPreferencesKey("last_ring_synced")
         val RING_AT = longPreferencesKey("last_ring_sync_unix")
     }
 }

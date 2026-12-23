@@ -22,7 +22,7 @@ sealed interface RingTarget {
      * without scanning (sync, including background sync). [toString] redacts the ID.
      *
      * @param bondedOnly fail with [TransportError.BondRequired] instead of letting the phone show its
-     *   pairing dialog (background sync). Android only: iOS doesn't tell apps about bonds.
+     *   pairing dialog (background sync, and opening the app). Android only: iOS doesn't tell apps about bonds.
      */
     data class Remembered(
         val peripheralId: String,
