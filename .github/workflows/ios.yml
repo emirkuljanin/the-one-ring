@@ -77,6 +77,16 @@ jobs:
           -derivedDataPath build/ios-sim
           CODE_SIGNING_ALLOWED=NO build
 
+      # Without an icon the home screen shows a blank one, and nothing else reports an error.
+      - name: Check that the app has its icon
+        run: |
+          APP=$(find build/ios-sim -name 'TheOneRing.app' -type d | head -1)
+          NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$APP/Info.plist" || true)
+          [ "$NAME" = AppIcon ] || { echo "Info.plist names no AppIcon (found: '$NAME')"; exit 1; }
+          ls "$APP"/AppIcon*.png "$APP/Assets.car" || { echo "Xcode didn't build the icon from Assets.xcassets"; exit 1; }
+          mkdir -p artifacts
+          cp "$APP"/AppIcon*.png artifacts/
+
       - name: Launch on a simulator and take a screenshot
         run: |
           set -e

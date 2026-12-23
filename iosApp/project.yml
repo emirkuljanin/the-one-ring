@@ -30,6 +30,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: emirkuljanin.one.ring
         PRODUCT_NAME: TheOneRing
+        # iosApp/Assets.xcassets. One 1024 px picture: Xcode makes the other sizes.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # The shared Kotlin UI and core, built by Gradle into a static framework (composeApp).
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         OTHER_LDFLAGS: ["-framework", "ComposeApp", "-lsqlite3"]

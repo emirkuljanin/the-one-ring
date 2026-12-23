@@ -5,7 +5,7 @@ The iOS app is built on GitHub's macOS runners (`.github/workflows/ios.yml`, ADR
 ## What CI produces
 Every push to `main` that can change the app runs one job (docs, skills and scripts alone don't start it):
 - **Shared tests** on the iOS simulator (`:core:iosSimulatorArm64Test`, which includes `core/src/iosTest`, and `:composeApp:iosSimulatorArm64Test`).
-- **A simulator build** of the host app. CI generates the project from `iosApp/project.yml` with XcodeGen, then launches the app on a simulator and saves a screenshot. The job fails if the app crashes on launch. The screenshot is in the run's **Artifacts** → `ios-build` (kept for 14 days).
+- **A simulator build** of the host app. CI generates the project from `iosApp/project.yml` with XcodeGen, then launches the app on a simulator and saves a screenshot. The job fails if the app has no icon or crashes on launch. The screenshot and the icon as Xcode built it are in the run's **Artifacts** → `ios-build` (kept for 14 days).
 
 Only when you ask for it, because it takes about 20 more minutes of Mac time:
 - **`TheOneRing-unsigned.ipa`**, an unsigned release build for the iPhone, in the same artifact. Start it on GitHub: **Actions → ios → Run workflow**, or with `gh workflow run ios.yml`.
@@ -23,6 +23,14 @@ Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry 
 - CI signs the app with a distribution certificate and provisioning profile stored in GitHub Secrets, then uploads it to TestFlight.
 - You install it from the TestFlight app on the iPhone, and builds last 90 days.
 - This needs an ADR, plus the secrets the owner adds. It isn't set up yet.
+
+## The app icon
+`docs/images/app-icon.svg` is the source. Android repeats its paths as vector drawables. iOS needs a picture: `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, 1024 × 1024 without transparency. Xcode makes the other sizes from it. A build rule (`AppIconTest`) compares Android's shapes with the source, and the picture in one spot of every part. A small shift can slip past that, so always render the picture again.
+
+After changing the drawing, copy the paths to `ic_launcher_foreground.xml` (and to `ic_launcher_monochrome.xml`, where the band and the rim are one path), then render the PNG with a browser (PowerShell, from the repo root):
+```powershell
+& "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" --headless --disable-gpu --force-device-scale-factor=1 --window-size="1024,1024" --screenshot="$PWD\iosApp\iosApp\Assets.xcassets\AppIcon.appiconset\AppIcon.png" "$PWD\docs\images\app-icon.svg"
+```
 
 ## Reading a red run
 There is one job, so one wait for a Mac. Tests come first: a failed test means the app wasn't built.

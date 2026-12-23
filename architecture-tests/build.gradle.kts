@@ -41,6 +41,8 @@ tasks.test {
                 "docs/**/*.md",
                 "AGENTS.md",
                 "androidApp/src/main/res/**/*.xml",
+                "docs/images/app-icon.svg",
+                "iosApp/iosApp/Assets.xcassets/**",
             )
             exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**", "rust/target/**", ".claude/worktrees/**")
         },
