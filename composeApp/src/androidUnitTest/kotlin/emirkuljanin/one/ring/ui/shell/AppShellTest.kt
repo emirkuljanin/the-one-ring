@@ -50,6 +50,7 @@ class AppShellTest {
         compose.onNode(hasText("Device") and hasClickAction()).performClick()
         // "Last sync" loads from the (demo) database in the background: wait so the golden is stable.
         compose.waitUntilAtLeastOneExists(hasText("Last sync: 06:00 · 3 h ago"), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasText("Battery · 05:48 · 3 h ago"), timeoutMillis = 10_000)
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
 
         compose.onNodeWithText("Diagnostics").performScrollTo().performClick()
@@ -64,11 +65,11 @@ class AppShellTest {
         compose.onNode(hasText("Device") and hasClickAction()).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Last sync: 06:00 · 3 h ago"), timeoutMillis = 10_000)
 
-        compose.onNodeWithText("Sync now").performClick()
+        compose.onNodeWithText("Sync now").performScrollTo().performClick()
 
         // DemoRingCore walks auth → setup → time → sync with short real delays.
         compose.waitUntilAtLeastOneExists(hasText("Synced 240 events"), timeoutMillis = 15_000)
-        compose.onNodeWithText("Last sync: 09:00 · just now").assertIsDisplayed()
+        compose.onNodeWithText("Last sync: 09:00 · just now").performScrollTo().assertIsDisplayed()
 
         // Windows can't replace a file that is being read, so the record would be lost: open Diagnostics after it.
         compose.waitUntil(10_000) { File(paths.settingsDir, "sync_status.preferences_pb").exists() }

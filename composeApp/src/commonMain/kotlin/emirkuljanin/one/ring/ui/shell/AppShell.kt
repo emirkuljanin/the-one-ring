@@ -39,6 +39,7 @@ import emirkuljanin.one.ring.ui.key.KeyImportScreen
 import emirkuljanin.one.ring.ui.key.KeyImportViewModel
 import emirkuljanin.one.ring.ui.pairing.PairingScreen
 import emirkuljanin.one.ring.ui.pairing.PairingViewModel
+import emirkuljanin.one.ring.ui.ring.RingStatusViewModel
 import emirkuljanin.one.ring.ui.sleep.SleepScreen
 import emirkuljanin.one.ring.ui.sleep.SleepViewModel
 import emirkuljanin.one.ring.ui.spo2.Spo2Screen
@@ -189,6 +190,9 @@ fun AppShell(container: AppContainer) {
                             container.clock,
                             container.timeZone,
                         )
+                    },
+                    viewModel {
+                        RingStatusViewModel(container.summaryRepository, container.clock, container.timeZone)
                     },
                     viewModel {
                         ExportViewModel(container.dataExporter, container.demoMode, container.summaryRepository.state)

@@ -126,15 +126,15 @@ data class AxisTick(
     val at: Float,
 )
 
-/** The labels that fit, from left to right. */
+/** The labels that aren't cut off at an edge: all of them, or every n-th when they don't all fit. */
 internal fun DrawScope.drawTimeTicks(ticks: List<AxisTick>, labels: ChartLabels, left: Float) {
-    var freeFrom = left
-    ticks.forEach { tick ->
+    val width = size.width - left
+    val whole = ticks.map { tick ->
         val label = labels.measure(tick.label)
-        val start = left + tick.at * (size.width - left) - label.size.width / 2
-        if (start >= freeFrom && start + label.size.width <= size.width) {
-            drawText(label, topLeft = Offset(start, size.height - label.size.height))
-            freeFrom = start + label.size.width + 8.dp.toPx()
-        }
-    }
+        label to left + tick.at * width - label.size.width / 2
+    }.filter { (label, start) -> start >= left && start + label.size.width <= size.width }
+    val widest = whole.maxOfOrNull { (label, _) -> label.size.width } ?: return
+    val spacing = ticks.zipWithNext { a, b -> (b.at - a.at) * width }.minOrNull() ?: width
+    whole.filterIndexed { index, _ -> index % labelStep(widest + 8.dp.toPx(), spacing) == 0 }
+        .forEach { (label, start) -> drawText(label, topLeft = Offset(start, size.height - label.size.height)) }
 }

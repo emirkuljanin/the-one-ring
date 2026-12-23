@@ -1,0 +1,90 @@
+package emirkuljanin.one.ring.ui.ring
+
+import emirkuljanin.one.ring.core.data.NoDataReason
+import emirkuljanin.one.ring.core.data.SummaryState
+import emirkuljanin.one.ring.core.domain.model.Battery
+import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.domain.model.TimedValue
+import emirkuljanin.one.ring.core.domain.model.stretches
+import emirkuljanin.one.ring.ui.charts.CurveModel
+import emirkuljanin.one.ring.ui.charts.CurvePoint
+import emirkuljanin.one.ring.ui.charts.ValueAxis
+import emirkuljanin.one.ring.ui.components.DASH
+import emirkuljanin.one.ring.ui.components.countLabel
+import emirkuljanin.one.ring.ui.components.dayTicks
+import emirkuljanin.one.ring.ui.components.fractionOf
+import emirkuljanin.one.ring.ui.components.hourTicks
+import emirkuljanin.one.ring.ui.components.lastSyncLabel
+import emirkuljanin.one.ring.ui.components.percentLabel
+import emirkuljanin.one.ring.ui.components.shortLabel
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/** An older reading gets the badge (docs/product.md → Battery). */
+private val STALE_AFTER = 12.hours
+
+/** The ring logs a level every 10 to 60 minutes: a longer silence is a gap in the line. */
+private val MAX_GAP = 2.hours
+
+/** A shorter history has hours on its axis instead of days. */
+private val DAYS_ON_AXIS_FROM = 2.days
+
+/** Always the full range, so that the line's height is the level. */
+private val percentAxis = ValueAxis(listOf(0, 25, 50, 75, 100))
+
+@OptIn(ExperimentalTime::class)
+internal fun SummaryState.toRingStatusUiState(now: Instant, timeZone: TimeZone): RingStatusUiState = when (this) {
+    SummaryState.Loading -> RingStatusUiState.Loading
+
+    // Not the wording of the other tabs: this card is on the Device tab itself.
+    is SummaryState.NoData -> RingStatusUiState.Empty(
+        when (reason) {
+            NoDataReason.NotPaired -> "No ring yet: pair yours below"
+            NoDataReason.NotSynced -> "Nothing here yet: the battery level arrives with your first sync"
+        },
+    )
+
+    is SummaryState.Failed -> RingStatusUiState.Error(error.message ?: "Something went wrong")
+
+    is SummaryState.Ready -> summary.toRingStatus(now, timeZone)
+}
+
+@OptIn(ExperimentalTime::class)
+private fun Summary.toRingStatus(now: Instant, timeZone: TimeZone) = RingStatusUiState.Content(
+    battery = battery?.toStatus(now, timeZone),
+    serial = ring?.serialTail ?: DASH,
+    firmware = ring?.firmware ?: DASH,
+    storedEvents = countLabel(ring?.storedEvents),
+)
+
+@OptIn(ExperimentalTime::class)
+private fun Battery.toStatus(now: Instant, timeZone: TimeZone) = BatteryStatus(
+    level = percentLabel(percent.toDouble()),
+    recorded = recordedAt?.let { lastSyncLabel(it, now, timeZone) } ?: "Time unknown",
+    isStale = recordedAt.let { it == null || now - it > STALE_AFTER },
+    history = if (history.size > 1) history.curve(timeZone) else null,
+)
+
+@OptIn(ExperimentalTime::class)
+private fun List<TimedValue>.curve(timeZone: TimeZone): CurveModel {
+    fun date(unixS: Long) = Instant.fromEpochSeconds(unixS).toLocalDateTime(timeZone).date.shortLabel()
+    val start = first().unixS
+    val end = last().unixS.coerceAtLeast(start + 1)
+    return CurveModel(
+        stretches = stretches(MAX_GAP.inWholeSeconds).map { stretch ->
+            stretch.map { CurvePoint((it.unixS - start).fractionOf(end - start), it.value.toFloat()) }
+        },
+        axis = percentAxis,
+        ticks = if (end - start < DAYS_ON_AXIS_FROM.inWholeSeconds) {
+            hourTicks(start, end, timeZone)
+        } else {
+            dayTicks(start, end, timeZone)
+        },
+        description = "Battery from ${date(start)} to ${date(end)}: " +
+            "between ${percentLabel(minOf { it.value })} and ${percentLabel(maxOf { it.value })}",
+    )
+}

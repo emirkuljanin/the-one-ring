@@ -10,7 +10,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
+import emirkuljanin.one.ring.ui.ring.RingStatusPreviewData
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
@@ -36,7 +38,7 @@ class DeviceScreenTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             OneRingTheme(darkTheme = false) {
-                DeviceContent(state, actions)
+                DeviceContent(state, actions, ringStatus = RingStatusPreviewData.content)
             }
         }
         compose.mainClock.advanceTimeBy(FRAME_MS)
@@ -80,6 +82,7 @@ class DeviceScreenTest {
                     state,
                     DeviceActions(onDemoChange = { switched += it }),
                     DeviceNavigation(onBackUpKey = { backups++ }),
+                    ringStatus = RingStatusPreviewData.withoutBattery,
                 )
             }
         }
@@ -91,7 +94,7 @@ class DeviceScreenTest {
         compose.onNodeWithText("Demo data").assertIsNotEnabled()
 
         state = state.copy(sync = syncing.copy(isSyncing = false, progress = null))
-        compose.onNodeWithText("Demo data").performClick()
+        compose.onNodeWithText("Demo data").performScrollTo().performClick()
         assertEquals(listOf(true), switched)
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }

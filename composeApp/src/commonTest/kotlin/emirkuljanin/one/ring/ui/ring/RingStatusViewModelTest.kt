@@ -1,0 +1,179 @@
+package emirkuljanin.one.ring.ui.ring
+
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.NoDataReason
+import emirkuljanin.one.ring.core.data.SummaryState
+import emirkuljanin.one.ring.core.domain.model.Battery
+import emirkuljanin.one.ring.core.domain.model.RingInfo
+import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.domain.model.TimedValue
+import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
+class RingStatusViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private var now = Instant.parse("2026-12-18T09:00:00Z")
+    private val clock = object : Clock {
+        override fun now(): Instant = now
+    }
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun ready(battery: Battery?, ring: RingInfo? = null) =
+        SummaryState.Ready(Summary(emptyList(), null, null, ring = ring, battery = battery), fromDemo = false)
+
+    private fun content(battery: Battery?, ring: RingInfo? = null, timeZone: TimeZone = TimeZone.UTC) =
+        assertIs<RingStatusUiState.Content>(ready(battery, ring).toRingStatusUiState(now, timeZone))
+
+    /** One reading per entry, this long before [now]. */
+    private fun history(ages: List<Duration>) = ages.map { TimedValue((now - it).epochSeconds, 60.0) }
+
+    @Test
+    fun theLevelShowsWithItsTimeAndTheRing() {
+        val content = content(Battery(63, now - 3.hours, emptyList()), RingInfo("…1234", "2.9.1", 48_200))
+
+        assertEquals(
+            RingStatusUiState.Content(
+                BatteryStatus("63 %", "06:00 · 3 h ago", false, null),
+                "…1234",
+                "2.9.1",
+                "48,200",
+            ),
+            content,
+        )
+    }
+
+    @Test
+    fun whatIsNotKnownIsADash() {
+        assertEquals(RingStatusUiState.Content(null, "—", "—", "—"), content(battery = null))
+    }
+
+    @Test
+    fun aReadingIsStaleAfterTwelveHoursOrWithoutATime() {
+        fun isStale(recordedAt: Instant?) = content(Battery(63, recordedAt, emptyList())).battery?.isStale
+
+        assertEquals(false, isStale(now - 12.hours))
+        assertEquals(true, isStale(now - 12.hours - 1.minutes))
+        assertEquals(true, isStale(null))
+        assertEquals("Time unknown", content(Battery(63, null, emptyList())).battery?.recorded)
+    }
+
+    @Test
+    fun theLineBreaksWhereTheRingWasSilentForMoreThanTwoHours() {
+        val ages = listOf(10.hours, 8.hours, 5.hours + 59.minutes, 3.hours)
+        val curve = assertNotNull(content(Battery(60, now, history(ages))).battery?.history)
+
+        assertEquals(listOf(2, 1, 1), curve.stretches.map { it.size })
+        assertEquals(0f, curve.stretches.first().first().at)
+        assertEquals(1f, curve.stretches.last().last().at)
+        assertEquals(0f to 100f, curve.axis.min to curve.axis.max)
+        assertEquals("Battery from Thu 17 Dec to Fri 18 Dec: between 60 % and 60 %", curve.description)
+    }
+
+    @Test
+    fun oneReadingIsNoHistory() {
+        assertNull(content(Battery(60, now, history(listOf(1.hours)))).battery?.history)
+    }
+
+    @Test
+    fun aFewHoursShowHoursAndLongerShowsDays() {
+        fun ticks(span: Duration, timeZone: TimeZone = TimeZone.UTC) = content(
+            Battery(60, now, history(listOf(span, Duration.ZERO))),
+            timeZone = timeZone,
+        ).battery?.history?.ticks.orEmpty()
+
+        assertEquals(listOf("04:00", "06:00", "08:00"), ticks(6.hours).map { it.label })
+        assertEquals(listOf("16", "17", "18"), ticks(3.days).map { it.label })
+        assertEquals(listOf("5", "18"), ticks(14.days).map { it.label }.let { listOf(it.first(), it.last()) })
+        assertEquals(15f / 72, ticks(3.days).first().at, 0.001f, "midnight is 15 h after 09:00")
+        // Midnight in Sarajevo is 23:00 UTC.
+        assertEquals(14f / 72, ticks(3.days, TimeZone.of("Europe/Sarajevo")).first().at, 0.001f)
+    }
+
+    @Test
+    fun theReasonForNoDataAndErrorsShow() {
+        fun SummaryState.ui() = toRingStatusUiState(now, TimeZone.UTC)
+
+        assertEquals(RingStatusUiState.Loading, SummaryState.Loading.ui())
+        assertEquals(
+            RingStatusUiState.Empty("No ring yet: pair yours below"),
+            SummaryState.NoData(NoDataReason.NotPaired).ui(),
+        )
+        assertTrue(
+            "first sync" in assertIs<RingStatusUiState.Empty>(SummaryState.NoData(NoDataReason.NotSynced).ui()).message,
+        )
+        assertEquals(RingStatusUiState.Error("broken"), SummaryState.Failed(RingError.Failed("broken")).ui())
+    }
+
+    @Test
+    fun theAgeMovesOnAndTheBadgeAppears() = runTest(dispatcher) {
+        val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
+        val repository = FakeSummaryRepository(ready(Battery(63, now - 11.hours, emptyList())))
+        val vm = RingStatusViewModel(repository, clock, TimeZone.UTC, ticks)
+        backgroundScope.launch { vm.state.collect {} }
+        advanceUntilIdle()
+        assertFalse(assertIs<RingStatusUiState.Content>(vm.state.value).battery!!.isStale)
+
+        now += 2.hours
+        ticks.emit(Unit)
+        advanceUntilIdle()
+
+        val battery = assertNotNull(assertIs<RingStatusUiState.Content>(vm.state.value).battery)
+        assertEquals("22:00 · 13 h ago", battery.recorded)
+        assertTrue(battery.isStale)
+    }
+
+    @Test
+    fun retryLoadsAgain() = runTest(dispatcher) {
+        val repository = FakeSummaryRepository(
+            initial = SummaryState.Failed(RingError.Failed("broken")),
+            nextRefresh = ready(Battery(63, now, emptyList())),
+        )
+        val vm =
+            RingStatusViewModel(
+                repository,
+                clock,
+                TimeZone.UTC,
+                MutableSharedFlow<Unit>(replay = 1).apply {
+                    tryEmit(Unit)
+                },
+            )
+        backgroundScope.launch { vm.state.collect {} }
+
+        vm.retry()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.refreshCalls)
+        assertIs<RingStatusUiState.Content>(vm.state.value)
+    }
+}

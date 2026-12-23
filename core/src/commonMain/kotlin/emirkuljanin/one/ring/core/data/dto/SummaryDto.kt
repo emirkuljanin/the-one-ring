@@ -54,9 +54,19 @@ data class NightMetricsDto(@SerialName("asleep_min") val asleepMin: Double? = nu
 @Serializable
 data class NightSeriesDto(val spo2: List<List<Double?>>? = null)
 
-/** `device`. */
+/** `device`. Upstream also sends the MAC address: it's never read. */
 @Serializable
-data class DeviceDto(val measuring: List<MeasuringDto>? = null)
+data class DeviceDto(
+    val measuring: List<MeasuringDto>? = null,
+    val serial: String? = null,
+    val firmware: String? = null,
+    @SerialName("total_events") val totalEvents: Int? = null,
+    @SerialName("battery_pct") val batteryPct: Int? = null,
+    /** Age of the newest reading, rounded to 0.1 h. */
+    @SerialName("battery_fresh_hours") val batteryFreshHours: Double? = null,
+    /** Each point is `[unix_s, percent]`. */
+    @SerialName("battery_history") val batteryHistory: List<List<Double?>>? = null,
+)
 
 /** `device.measuring[]`: whether the ring takes this measurement. */
 @Serializable

@@ -1,7 +1,10 @@
 package emirkuljanin.one.ring.ui.components
 
 import emirkuljanin.one.ring.ui.charts.AxisTick
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -19,6 +22,18 @@ internal fun hourTicks(start: Long, end: Long, timeZone: TimeZone): List<AxisTic
     return (firstFullHour..end step SECONDS_PER_HOUR)
         .filter { local(it).hour % TICK_EVERY_HOURS == 0 }
         .map { AxisTick(clockLabel(it, timeZone), (it - start).fractionOf(end - start)) }
+}
+
+/** The start of every day, with the day of the month like on the trend charts. */
+@OptIn(ExperimentalTime::class)
+internal fun dayTicks(start: Long, end: Long, timeZone: TimeZone): List<AxisTick> {
+    val firstDate = Instant.fromEpochSeconds(start).toLocalDateTime(timeZone).date
+    return generateSequence(firstDate) { it.plus(DatePeriod(days = 1)) }
+        .map { it to it.atStartOfDayIn(timeZone).epochSeconds }
+        .dropWhile { (_, at) -> at < start }
+        .takeWhile { (_, at) -> at <= end }
+        .map { (date, at) -> AxisTick(date.day.toString(), (at - start).fractionOf(end - start)) }
+        .toList()
 }
 
 internal fun Long.fractionOf(whole: Long): Float = (toDouble() / whole).toFloat()

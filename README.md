@@ -24,7 +24,7 @@ A personal **Kotlin Multiplatform** app (Android + iOS) for the Oura Ring 5. It 
 - **SpO2:** the overnight curve and the 30-night trend.
 - **Activity:** steps, distance, calories for your own weight, age and sex, and movement by the hour.
 - **Three scores (beta):** Rest (sleep), Recharge (recovery) and Motion (activity). Each one says what moved it and by how many points. The formulas are in [docs/scores.md](docs/scores.md).
-- **Device:** pairing, key backup and import, sync, data export and a demo mode that needs no ring.
+- **Device:** the ring's battery level and its last two weeks, pairing, key backup and import, sync, data export and a demo mode that needs no ring.
 
 ## How it works
 ```mermaid
@@ -83,7 +83,7 @@ iOS builds need macOS and Xcode. CI builds the iOS app on every push that can ch
 ## Roadmap
 1. ✅ **Foundation:** Kotlin calls the Rust core on Android and iOS.
 2. **Ring connection:** Bluetooth, pairing, sync and Android background sync are built, and tested with fakes. On the real ring, only the Android connection has been tried, up to Bluetooth pairing. Still to come: pairing for real, and turning on the heart rate and SpO2 measurements.
-3. **Screens:** Today, Sleep, Heart, SpO2, Activity and Device are built, plus data export. Still to come: the ring and battery card on Device, and the final colours.
+3. **Screens:** Today, Sleep, Heart, SpO2, Activity and Device are built, plus data export. Still to come: the final colours.
 4. **iOS:** CI builds the whole app, runs the shared tests and checks that it starts on a simulator. Bluetooth, the Keychain and export still have to be tried on a real iPhone.
 5. **Scores and polish:** all three scores are in beta until they have seen a month of real data.
 

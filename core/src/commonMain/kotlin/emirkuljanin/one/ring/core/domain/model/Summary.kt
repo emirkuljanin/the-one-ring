@@ -24,6 +24,10 @@ data class Summary(
     val caloriesFor: CaloriesFor = CaloriesFor.Unknown,
     /** Upstream's personal need: the usual time asleep of the last 3 months, between 7 and 9 h, or 8 h at first. */
     val sleepNeedHours: Double? = null,
+    /** `null` when nothing about the ring is known yet. */
+    val ring: RingInfo? = null,
+    /** `null` when the ring hasn't logged a level yet. */
+    val battery: Battery? = null,
 ) {
     /** One main sleep per wake date, oldest first (docs/scores.md → Main sleep). */
     val mainSleeps: List<Night> by lazy { selectMainSleeps(nights) }

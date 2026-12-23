@@ -17,7 +17,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import emirkuljanin.one.ring.ui.theme.SeriesColor
 
-/** [at] is a fraction (0–1) of the night. */
+/** [at] is a fraction (0–1) of the time axis. */
 data class CurvePoint(
     val at: Float,
     val value: Float,
@@ -32,9 +32,9 @@ data class CurveModel(
     val description: String,
 )
 
-/** Values over one night, on a true time axis. */
+/** Values over a night or some days, on a true time axis. */
 @Composable
-fun OvernightCurveChart(model: CurveModel, modifier: Modifier = Modifier) {
+fun TimeCurveChart(model: CurveModel, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle())
 

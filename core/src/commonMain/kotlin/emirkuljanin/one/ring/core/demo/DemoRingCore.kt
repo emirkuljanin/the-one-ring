@@ -46,8 +46,8 @@ class DemoRingCore(
 
     override suspend fun quickSummaryJson(dbPath: String): String {
         val lastSync = (clock.now() - DEMO_LAST_SYNC_AGE).epochSeconds
-        return """{"serials":["$DEMO_SERIAL"],"device":{"serial":"$DEMO_SERIAL","firmware":"demo",""" +
-            """"last_sync_unix":$lastSync},"total_events":$DEMO_EVENTS}"""
+        return """{"serials":["$DEMO_SERIAL"],"device":{"serial":"$DEMO_SERIAL","firmware":"$DEMO_FIRMWARE",""" +
+            """"last_sync_unix":$lastSync},"total_events":$DEMO_STORED_EVENTS}"""
     }
 
     override suspend fun backupDatabase(dbPath: String, destPath: String): Long =
@@ -87,6 +87,8 @@ class DemoRingCore(
 
     companion object {
         const val DEMO_SERIAL = "DEMO00000001"
+        internal const val DEMO_FIRMWARE = "1.0.0-demo"
+        internal const val DEMO_STORED_EVENTS = 48_200
         private const val DEMO_EVENTS = 240
         private const val BATCHES = 4
         private const val BYTES_PER_BATCH = 4096L

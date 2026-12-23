@@ -41,6 +41,9 @@ object SyntheticSummary {
     private const val SPO2_POINTS = 240
     private const val QUARTERS_PER_DAY = 96
     private const val QUARTER_S = 900
+
+    /** The newest battery reading is from just before the demo's last sync, three hours ago. */
+    private const val BATTERY_AGE_S = 11_520
     private const val DEMO_RESTING_KCAL_PER_KG = 23.3
 
     /** Upstream's default. */
@@ -62,9 +65,10 @@ object SyntheticSummary {
                 if (daysAgo % 9 == 4) add(nap(wakeDate, timeZone, random))
             }
         }
-        val generatedAt = now.toInstant(timeZone).epochSeconds.toDouble()
+        val generatedAt = now.toInstant(timeZone).epochSeconds
+        val battery = SyntheticBattery.history(newestUnixS = generatedAt - BATTERY_AGE_S)
         return buildJsonObject {
-            put("generated_at", generatedAt)
+            put("generated_at", generatedAt.toDouble())
             put("nights", nightsJson)
             val days = (nights - 1 downTo 0).filter { it !in missing }.map { today.minus(DatePeriod(days = it)) }
             putActivity(days, now, person.weightKg)
@@ -75,8 +79,12 @@ object SyntheticSummary {
             }
             putJsonObject("sleep_debt") { put("need_h", 7.9) }
             putJsonObject("device") {
-                put("battery_pct", 63)
-                put("battery_fresh_hours", 2.4)
+                put("serial", DemoRingCore.DEMO_SERIAL)
+                put("firmware", DemoRingCore.DEMO_FIRMWARE)
+                put("total_events", DemoRingCore.DEMO_STORED_EVENTS)
+                put("battery_pct", battery.last().second)
+                put("battery_fresh_hours", BATTERY_AGE_S / 3600.0)
+                put("battery_history", timedPoints(battery))
                 putJsonArray("measuring") {
                     add(feature("SpO2", "spo2", on = true))
                     add(feature("Daytime HR", "daytime_hr", on = true))
@@ -111,14 +119,7 @@ object SyntheticSummary {
             put("hrv_ms", hrv)
             put("spo2_mean", if (spo2.isEmpty()) null else spo2.map { it.second }.average().roundToInt().toDouble())
             putJsonObject("series_t") {
-                putJsonArray("spo2") {
-                    spo2.forEach { (at, percent) ->
-                        addJsonArray {
-                            add(at)
-                            add(percent)
-                        }
-                    }
-                }
+                put("spo2", timedPoints(spo2))
             }
             put("skin_temp", (335 + random.nextInt(0, 12)) / 10.0)
             put("breath_rate", (138 + random.nextInt(0, 20)) / 10.0)

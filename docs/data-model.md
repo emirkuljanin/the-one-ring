@@ -86,19 +86,19 @@ Field names below were checked against that rev. **When you use a field not list
 | `battery_v` | double? | Voltage |
 | `battery_recorded`, `battery_recorded_hm` | string? | When that reading was logged (date, `HH:mm`) |
 | `battery_fresh_hours` | double? | Age of the reading in hours |
-| `battery_history` | `[[unix_s, pct], …]` | Battery chart |
+| `battery_history` | `[[unix_s, pct], …]`, oldest first, only 0–100 % and dated readings, the 14 days before the newest one | Battery chart, and the exact time of the headline reading |
 | `measuring` | `[{ name, on: bool, feature }]` with `feature` ∈ `daytime_hr`, `spo2`, `exercise_hr`, `real_steps`, `cva_ppg` | Whether each measurement is producing data: upstream infers it from the last 10 days before the newest event (it would use the ring's own setting from `feature_modes.json`, which this app never writes). So `on` stays true for up to 10 days after a measurement stops, and the UI must not state a ring setting as a fact. `on: false` for `spo2` or `daytime_hr` means no such data in those 10 days: show the "hasn't measured … lately" explainer |
 | `insights` | array | Upstream hints (Diagnostics) |
 | `days_of_data`, `observed_days`, `nights`, `total_events`, `decoded_events`, `event_counts`, `streams`, `next_cursor` | numbers/arrays | Data-health panel |
 
-There are also serial, firmware and MAC fields; prefer `quick_summary_json` for those. **Never display or log the MAC.** Show the serial redacted to its last 4 characters.
+There are also `serial`, `firmware` and MAC fields, the same as in `quick_summary_json`. **Never read, display or log the MAC.** Show the serial redacted to its last 4 characters.
 
 ## Other queries
 
 | Function | Returns | Used for |
 |---|---|---|
 | `hourly_hr_json(db, tzHours: Double, days)` | `hours[]`: `{unix, ymd, hour, low, high, median, min, max, count}` per hour with beats, plus `latest`. `low` and `high` are the 5th and 95th percentile. `days` counts back from the newest reading | Heart screen, "today" bars |
-| `quick_summary_json(db)` | `{ serials, device{serial, hardware_id, firmware, api_version, mac, updated_unix, last_sync_unix, next_cursor}, event_counts, total_events, raw_events, decoded_events }`, fast, no history scan. **No battery** | Device screen header, last sync |
+| `quick_summary_json(db)` | `{ serials, device{serial, hardware_id, firmware, api_version, mac, updated_unix, last_sync_unix, next_cursor}, event_counts, total_events, raw_events, decoded_events }`, fast, no history scan. **No battery** | Last sync |
 | `events_json(db, filter, limit)` | `{ counts, events }` | Diagnostics → raw event browser |
 | `backup_database(db, dest)` | `ULong` bytes (Rust `u64`; map it to `Long` in `ffi/`), throws `SyncException` | Data export ([product.md](product.md#feature-defaults)) |
 | `database_integrity(db)` | `"ok"` or a problem description (throws) | Diagnostics |
@@ -114,7 +114,8 @@ There are also serial, firmware and MAC fields; prefer `quick_summary_json` for 
 | `sleep_debt` | `SleepDebtDto`: `need_h` | `Summary.sleepNeedHours` | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
 | `nights[].series_t` | `NightSeriesDto`: `spo2` | `Night.spo2Curve` (`TimedValue`; `stretches()` splits it at gaps) | built |
-| `device`, `device.measuring[]` | `DeviceDto`: `measuring`; `MeasuringDto`: `feature`, `on` | `Summary.spo2MeasurementOn` | built (SpO2 only) |
+| `device.measuring[]` | `DeviceDto`: `measuring`; `MeasuringDto`: `feature`, `on` | `Summary.spo2MeasurementOn` | built (SpO2 only) |
+| `device` | `DeviceDto`: `serial`, `firmware`, `total_events`, `battery_pct`, `battery_fresh_hours`, `battery_history` | `RingInfo` (the serial already shortened to "…1234") and `Battery` (`percent`, `recordedAt`, `history`) | built |
 | `profile` | `ProfileDto`: `sex`, `age`, `weight_kg` | `Summary.caloriesFor`: `User` (the person asked for), `DefaultPerson`, or `Unknown` | built |
 | `activity_daily[date]` | `ActivityDayDto`: `steps`, `active_kcal`, `total_kcal`, `distance_m` | `ActivityDay` (with `intensityByHour` from `activity_profile`: the average of four quarter-hours) | built |
 | `hourly_hr_json` | `HourlyHrDto`: `error`, `hours`; `HourDto`: `ymd`, `hour`, `low`, `high`, `median` | `HourHeartRate` | built |

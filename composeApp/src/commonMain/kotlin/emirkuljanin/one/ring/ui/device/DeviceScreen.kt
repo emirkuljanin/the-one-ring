@@ -31,10 +31,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import emirkuljanin.one.ring.ui.components.ScreenTitle
 import emirkuljanin.one.ring.ui.export.ExportCard
 import emirkuljanin.one.ring.ui.export.ExportUiState
 import emirkuljanin.one.ring.ui.export.ExportViewModel
-import emirkuljanin.one.ring.ui.shell.ComingSoonCard
+import emirkuljanin.one.ring.ui.ring.RingStatusCard
+import emirkuljanin.one.ring.ui.ring.RingStatusUiState
+import emirkuljanin.one.ring.ui.ring.RingStatusViewModel
 
 /** Where the Device tab's sections lead. */
 class DeviceNavigation(
@@ -48,30 +51,38 @@ class DeviceNavigation(
 /** What the tab does itself. */
 class DeviceActions(
     val onSyncNow: () -> Unit = {},
+    val onReloadRing: () -> Unit = {},
     val onDemoChange: (Boolean) -> Unit = {},
     val onExport: () -> Unit = {},
 )
 
 /** Stateful entry: collects the ViewModels' states and forwards events. */
 @Composable
-fun DeviceScreen(viewModel: DeviceViewModel, exportViewModel: ExportViewModel, navigation: DeviceNavigation) {
+fun DeviceScreen(
+    viewModel: DeviceViewModel,
+    ringStatusViewModel: RingStatusViewModel,
+    exportViewModel: ExportViewModel,
+    navigation: DeviceNavigation,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val ringStatus by ringStatusViewModel.state.collectAsStateWithLifecycle()
     val export by exportViewModel.state.collectAsStateWithLifecycle()
     DeviceContent(
         state = state,
         actions = DeviceActions(
             onSyncNow = viewModel::syncNow,
+            onReloadRing = ringStatusViewModel::retry,
             onDemoChange = viewModel::setDemo,
             onExport = exportViewModel::export,
         ),
         navigation = navigation,
+        ringStatus = ringStatus,
         export = export,
     )
 }
 
 /**
- * Device tab: a real screen from the start (docs/product.md → App shell). Sections arrive with
- * their features; until then they're "Coming soon" cards. Diagnostics is at the bottom.
+ * Device tab: the ring, its sync and key, and the app's own settings. Diagnostics is at the bottom.
  * Pull to refresh runs a sync.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,6 +91,7 @@ fun DeviceContent(
     state: DeviceUiState,
     actions: DeviceActions,
     navigation: DeviceNavigation = DeviceNavigation(),
+    ringStatus: RingStatusUiState = RingStatusUiState.Loading,
     export: ExportUiState = ExportUiState(),
 ) {
     PullToRefreshBox(
@@ -91,8 +103,8 @@ fun DeviceContent(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Device", style = MaterialTheme.typography.headlineMedium)
-            ComingSoonCard("Ring and battery", "serial, firmware, battery and its history")
+            ScreenTitle("Device", state.isDemo)
+            RingStatusCard(ringStatus, actions.onReloadRing)
             SyncSection(state.sync, actions.onSyncNow)
             LinkCard("Pair ring", state.ring.pairingDetail(), navigation.onPair)
             RingKeySection(state.ring, navigation)

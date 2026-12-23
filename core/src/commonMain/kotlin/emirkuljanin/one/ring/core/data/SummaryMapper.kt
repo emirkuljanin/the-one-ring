@@ -32,6 +32,8 @@ internal fun SummaryDto.toDomain(person: Person? = null): Summary = Summary(
     activityDays = activityDays(),
     caloriesFor = caloriesFor(person),
     sleepNeedHours = sleepDebt?.needH?.takeIf { it > 0 },
+    ring = device?.ringInfo(),
+    battery = device?.battery(generatedAt),
 )
 
 private val upstreamDefault = Person(Sex.Male, ageYears = 30, weightKg = 75.0)
@@ -95,7 +97,7 @@ private fun NightDto.toDomain(): Night? {
     )
 }
 
-private fun timedValue(point: List<Double?>): TimedValue? {
+internal fun timedValue(point: List<Double?>): TimedValue? {
     val unixS = point.getOrNull(0) ?: return null
     val value = point.getOrNull(1) ?: return null
     return TimedValue(unixS.roundToLong(), value)

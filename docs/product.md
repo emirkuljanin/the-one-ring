@@ -61,7 +61,7 @@ Features often depend on work that isn't built yet. [`status.md`](status.md) lis
 ## App shell
 - Bottom navigation (JetBrains `navigation-compose`, in the catalog) with the destinations **Today · Sleep · Heart · SpO2 · Activity · Device**.
 - The first feature that adds a second screen creates this shell. Unbuilt tabs show a "Coming soon" placeholder.
-- The phase 1 `CoreStatusScreen` moves to Device → "Diagnostics". The Device tab is a real screen from the start: whatever sections exist, "Coming soon" cards for the others, and a Diagnostics row at the bottom.
+- The phase 1 `CoreStatusScreen` moves to Device → "Diagnostics". The Device tab has a Diagnostics row at the bottom.
 - Pull-to-refresh (which runs a sync) is on **Today** and **Device**. Other screens refresh from the same shared sync state.
 
 ## Screen specs (the default meaning of a request)
@@ -129,8 +129,9 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 ## Feature defaults
 - **Battery:** read the value the ring logged, which `summary_json.device.battery_*` returns after a sync. Don't send a live battery command: that would be a new ring interaction.
   - **Recorded at** = the timestamp of the newest `battery_history` point (exact). Fall back to `generated_at − battery_fresh_hours × 3600` when the history is empty. **Age** = `clock.now() − recordedAt`. Show it as "14:05 · 3 h ago".
-  - Show a stale badge when the age is over 12 h or unknown.
-  - The history chart shows `battery_history` as given: upstream keeps 14 days before the newest reading. Draw it as a single line, with a gap where two readings are more than 2 h apart.
+  - Show a stale badge ("May be out of date") when the age is over 12 h or unknown.
+  - The history chart shows `battery_history` as given: upstream keeps 14 days before the newest reading. Draw it as a single line, with a gap where two readings are more than 2 h apart, and a fixed axis from 0 to 100 %.
+  - "Event counts" is one number, all the events stored so far. Counts per kind belong in Diagnostics.
 - **Sync (foreground):** a single app-scoped `SyncCoordinator` with a mutex, so only one sync runs at a time.
   - **One link to the ring at a time**, app-wide: sync, Diagnostics → "Test connection" and pairing all connect through `RingConnector`. A sync that finds the link held by another task ends `Skipped(Busy)`, manual included, and keeps the previous result on screen; a manual tap shows "The ring is busy with another task: try again in a moment" for a few seconds. Background sync doesn't retry a busy link: it waits for the next period.
   - The UI shows the stage and progress. Known stages map to labels (`auth` "Connecting", `setup` "Preparing", `time` "Setting clock", `sync` "Downloading", `rebase` "Recovering history"). Other progress strings are debug-log only.

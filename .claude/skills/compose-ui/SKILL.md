@@ -9,7 +9,6 @@ description: Building screens in The One Ring with Compose Multiplatform 1.11, c
 
 ## App shell (built by the first feature that adds a second screen)
 - `ui/shell/AppShell.kt`: Material3 `Scaffold` plus a `NavigationBar` with **Today · Sleep · Heart · SpO2 · Activity · Device**. It uses `org.jetbrains.androidx.navigation:navigation-compose` (catalog alias `androidx-navigation-compose`, 2.9.2) with type-safe `@Serializable` routes.
-- Unbuilt destinations show a `ComingSoon` placeholder.
 - `CoreStatusScreen` becomes Device → Diagnostics.
 - `App(container)` hosts `AppShell`.
 
@@ -43,7 +42,7 @@ Read the `dataviz` skill before choosing colours or building stat tiles. Apply i
   **Stage colour tokens** (define once in `Theme.kt`): Deep = the darkest step of one blue ordinal ramp, then Light and REM as lighter steps, with Awake as a neutral gray. The light theme uses ramp steps 600/450/300 and the dark theme 300/450/600. This is pre-approved, so it doesn't need the dataviz validator.
 - **`LineWithBand`:** a nightly series with gaps over the band of usual values (± MAD, `docs/scores.md`). It's used for RHR, HRV, SpO2 and temperature trends.
 - **`Bars`:** daily bars, optionally stacked (asleep time by stage, steps).
-- **`OvernightCurveChart`:** `series_t` points on a true time axis (SpO2 and HR overnight).
+- **`TimeCurveChart`:** points on a true time axis, with gaps (SpO2 overnight, two weeks of battery).
 
 Charts take plain models (`List<ChartPoint?>`, ranges, labels), never DTOs. Label the axes with units, and add a `semantics { contentDescription = "<one-sentence summary>" }`.
 

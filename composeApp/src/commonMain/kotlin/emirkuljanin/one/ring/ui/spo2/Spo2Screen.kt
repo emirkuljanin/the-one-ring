@@ -16,7 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import emirkuljanin.one.ring.ui.charts.OvernightCurveChart
+import emirkuljanin.one.ring.ui.charts.TimeCurveChart
 import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.ChartTitle
 import emirkuljanin.one.ring.ui.components.ScreenTitle
@@ -65,6 +65,6 @@ private fun NightCard(night: Spo2UiState.Content) = ChartCard {
         Text(night.average, style = MaterialTheme.typography.displaySmall)
         Text(night.comparison, style = MaterialTheme.typography.bodyMedium)
     }
-    night.curve?.let { OvernightCurveChart(it) }
+    night.curve?.let { TimeCurveChart(it) }
     night.curveNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 }
