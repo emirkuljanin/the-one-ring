@@ -13,11 +13,12 @@ import emirkuljanin.one.ring.ui.key.STORAGE_SILENT
 // Fixed texts: messages from the core can contain the ring's full serial.
 
 private const val KEY_UNREADABLE =
-    "This phone has a key for this ring but can't read it, and won't replace it. Import the key if you saved it."
+    "This phone can't read its key for this ring any more. Nothing was sent to the ring. Try again to import or " +
+        "replace the key."
 
 private const val KEY_LOST =
     "This phone can't read your ring's key any more, and it was never backed up. If you did save it, import it. " +
-        "Without it, this phone can only pair another ring."
+        "Without it, the ring needs a factory reset and a new key."
 
 private const val KEY_GONE =
     "This phone doesn't have your ring's key any more, and it was never backed up. If you did save it, import it."
@@ -29,8 +30,8 @@ internal const val NOT_RESET_YET =
 
 internal fun FindRingResult.toState(checklist: PairingUiState.Checklist): PairingUiState = when (this) {
     is FindRingResult.Found -> when (storedKey) {
-        StoredKey.Unreadable -> PairingUiState.Failed(KEY_UNREADABLE)
-        else -> PairingUiState.Confirm(ring.serialTail, reusesKey = storedKey == StoredKey.Present)
+        StoredKey.Unreadable -> PairingUiState.KeyUnreadable(ring.serialTail)
+        else -> PairingUiState.Confirm(ring.serialTail, storedKey)
     }
 
     is FindRingResult.Failed -> checklist.copy(problem = connectProblem(error, NOT_RESET_YET))

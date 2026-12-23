@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.ui.components.ProblemText
@@ -40,6 +41,7 @@ class PairingActions(
     val onFindRing: () -> Unit = {},
     val onInstallKey: () -> Unit = {},
     val onImportKey: () -> Unit = {},
+    val onReplaceKey: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onSyncNow: () -> Unit = {},
     val onClose: () -> Unit = {},
@@ -61,6 +63,7 @@ fun PairingScreen(
         onFindRing = viewModel::findRing,
         onInstallKey = viewModel::installKey,
         onImportKey = onImportKey,
+        onReplaceKey = viewModel::replaceKey,
         onRetry = viewModel::retry,
         onSyncNow = {
             viewModel.syncNow()
@@ -91,6 +94,8 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
             is PairingUiState.Checklist -> ChecklistStep(state, actions)
 
             is PairingUiState.Working -> WorkingRow(state.message)
+
+            is PairingUiState.KeyUnreadable -> KeyUnreadableStep(state, actions)
 
             is PairingUiState.Confirm -> ConfirmStep(state, actions)
 
@@ -143,22 +148,44 @@ private fun ChecklistStep(state: PairingUiState.Checklist, actions: PairingActio
 }
 
 @Composable
-private fun ConfirmStep(state: PairingUiState.Confirm, actions: PairingActions) {
+private fun KeyUnreadableStep(state: PairingUiState.KeyUnreadable, actions: PairingActions) {
     Text(
-        if (state.reusesKey) {
-            "Install this phone's saved key on ring ${state.serialTail} again?"
-        } else {
-            "Install a new key on ring ${state.serialTail}?"
+        "This phone can't read its key for ring ${state.serialTail} any more",
+        style = MaterialTheme.typography.titleMedium,
+    )
+    BodyText("If you saved the key, or your other phone still has it, import it here.")
+    Button(onClick = actions.onImportKey) { Text("Import a key") }
+    BodyText("No copy left? Then replace it with a new key. The ring only accepts one after a factory reset.")
+    SecondaryButton(onClick = actions.onReplaceKey) { Text("Replace the key") }
+    SecondaryButton(onClick = actions.onClose) { Text("Cancel") }
+}
+
+@Composable
+private fun ConfirmStep(state: PairingUiState.Confirm, actions: PairingActions) {
+    val replaces = state.storedKey == StoredKey.Unreadable
+    Text(
+        when (state.storedKey) {
+            StoredKey.None -> "Install a new key on ring ${state.serialTail}?"
+            StoredKey.Present -> "Install this phone's saved key on ring ${state.serialTail} again?"
+            StoredKey.Unreadable -> "Replace the key for ring ${state.serialTail} with a new one?"
         },
         style = MaterialTheme.typography.titleMedium,
     )
+    if (replaces) {
+        ProblemText(
+            "This deletes the old key from this phone for good. Once the ring has the new key, every copy of the " +
+                "old one stops working, also on your other phone.",
+        )
+    }
     BodyText(
         "The key is saved on this phone first. After this, the official Oura app can't use the ring " +
             "unless it's factory-reset again.",
     )
-    Button(onClick = actions.onInstallKey) { Text("Install the key") }
-    BodyText("Already paired the ring with your other phone? Don't install a key: import that one here.")
-    SecondaryButton(onClick = actions.onImportKey) { Text("Import a key") }
+    Button(onClick = actions.onInstallKey) { Text(if (replaces) "Replace and install" else "Install the key") }
+    if (!replaces) {
+        BodyText("Already paired the ring with your other phone? Don't install a key: import that one here.")
+        SecondaryButton(onClick = actions.onImportKey) { Text("Import a key") }
+    }
     SecondaryButton(onClick = actions.onClose) { Text("Cancel") }
 }
 

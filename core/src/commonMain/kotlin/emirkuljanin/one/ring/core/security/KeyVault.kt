@@ -15,8 +15,9 @@ interface KeyVault {
 
     /**
      * The stored key for [serial], or null if there is none. Throws [RingError.Failed] when an
-     * entry exists but can't be read (tampered, or the platform key was invalidated: import the
-     * key again). Throws [RingError.Interrupted] when the platform store doesn't respond (try again).
+     * entry exists but is certainly unreadable (tampered, or encrypted with a key the phone no longer
+     * has): the user may then replace it. Throws [RingError.Interrupted] for every other problem, because
+     * the entry may still be fine (try again).
      */
     suspend fun load(serial: String): String?
 

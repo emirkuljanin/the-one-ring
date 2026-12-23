@@ -158,15 +158,60 @@ class PairingRepositoryTest {
         assertEquals(0, core.mintCalls)
     }
 
+    /** An entry that can't be read until something new is stored over it. */
+    private class UnreadableVault(private val vault: FakeKeyVault = FakeKeyVault()) : KeyVault by vault {
+        val wasReplaced: Boolean get() = vault.serials.isNotEmpty()
+
+        override suspend fun load(serial: String): String? = vault.load(serial) ?: throw RingError.Failed("tampered")
+    }
+
     @Test
-    fun anUnreadableKeyBlocksPairing() = runTest {
-        val unreadable = object : KeyVault by FakeKeyVault() {
-            override suspend fun load(serial: String): String? = throw RingError.Failed("tampered")
+    fun anUnreadableKeyIsNotReplacedWithoutAYes() = runTest {
+        val vault = UnreadableVault()
+
+        val found = assertIs<FindRingResult.Found>(repository(vault).findRing())
+        assertEquals(StoredKey.Unreadable, found.storedKey)
+        assertEquals(InstallKeyResult.KeyUnreadable, repository(vault).installKey(found.ring))
+
+        assertEquals(0, core.pairCalls + core.mintCalls)
+        assertFalse(vault.wasReplaced)
+    }
+
+    @Test
+    fun afterAYesTheNewKeyIsStoredBeforeTheRingHearsOfIt() = runTest {
+        val vault = UnreadableVault()
+        var storedByThen: String? = null
+        core.onPair = { storedByThen = vault.load(serial) }
+
+        assertEquals(InstallKeyResult.Paired, repository(vault).installKey(confirmed, replaceUnreadable = true))
+
+        assertEquals(key, storedByThen)
+        assertEquals(1, core.mintCalls)
+        assertTrue(store.read().keyNeedsBackup, "the new key has no backup yet")
+    }
+
+    /** The yes was for a key that can't be read. If it can be read after all, it stays. */
+    @Test
+    fun aYesNeverReplacesAKeyThatCanBeRead() = runTest {
+        val vault = FakeKeyVault(mapOf(serial to otherKey))
+
+        assertEquals(InstallKeyResult.Paired, repository(vault).installKey(confirmed, replaceUnreadable = true))
+
+        assertEquals(otherKey, vault.load(serial))
+        assertEquals(0, core.mintCalls)
+    }
+
+    @Test
+    fun aYesDoesNotReplaceAnythingWhileTheKeyStoreIsSilent() = runTest {
+        val vault = FakeKeyVault()
+        val silent = object : KeyVault by vault {
+            override suspend fun load(serial: String): String? = throw RingError.Interrupted("keystore")
         }
 
-        val found = assertIs<FindRingResult.Found>(repository(unreadable).findRing())
-        assertEquals(StoredKey.Unreadable, found.storedKey)
-        assertEquals(InstallKeyResult.KeyUnreadable, repository(unreadable).installKey(found.ring))
+        val result = repository(silent).installKey(confirmed, replaceUnreadable = true)
+
+        assertFalse(assertIs<InstallKeyResult.Failed>(result).ringMayHaveKey)
+        assertTrue(vault.serials.isEmpty(), "the entry may still be fine")
         assertEquals(0, core.pairCalls + core.mintCalls)
     }
 

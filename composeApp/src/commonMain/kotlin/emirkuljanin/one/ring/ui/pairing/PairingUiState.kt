@@ -1,5 +1,7 @@
 package emirkuljanin.one.ring.ui.pairing
 
+import emirkuljanin.one.ring.core.data.StoredKey
+
 /** The pairing checklist: all must be ticked (docs/product.md → Pairing flow). */
 enum class PairingCheck(val label: String) {
     RingReset("Ring was factory-reset in the official Oura app"),
@@ -25,10 +27,13 @@ sealed interface PairingUiState {
 
     data class Working(val message: String) : PairingUiState
 
-    /** The last stop before the ring changes. [reusesKey]: this phone already has a key for it. */
+    /** This phone can't read its key for the ring: import a copy, or go on to replace it. Nothing is lost yet. */
+    data class KeyUnreadable(val serialTail: String) : PairingUiState
+
+    /** The last stop before the ring changes. [storedKey]: what this phone has. An unreadable key gets replaced. */
     data class Confirm(
         val serialTail: String,
-        val reusesKey: Boolean,
+        val storedKey: StoredKey,
     ) : PairingUiState
 
     /** [canTrySync]: the ring may have accepted the key, and only a sync can tell. */

@@ -28,6 +28,7 @@ import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
 import platform.Security.SecItemUpdate
+import platform.Security.errSecDecode
 import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
@@ -114,7 +115,10 @@ class IosKeyVault(private val service: String = "emirkuljanin.one.ring") : KeyVa
 
                 errSecItemNotFound -> null
 
-                else -> throw RingError.Failed("couldn't read the ring key from the Keychain ($status)")
+                errSecDecode -> throw RingError.Failed(UNREADABLE)
+
+                // Locked or busy, for example. The entry may be fine, and only an unreadable one may be replaced.
+                else -> throw RingError.Interrupted("couldn't read the ring key from the Keychain ($status)")
             }
         }
     }

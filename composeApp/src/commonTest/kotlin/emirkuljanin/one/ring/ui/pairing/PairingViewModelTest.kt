@@ -81,7 +81,7 @@ class PairingViewModelTest {
     fun theRingIsConfirmedBeforeAnythingIsInstalled() = runTest(dispatcher) {
         val vm = atConfirm()
 
-        assertEquals(PairingUiState.Confirm("…1234", reusesKey = false), vm.state.value)
+        assertEquals(PairingUiState.Confirm("…1234", StoredKey.None), vm.state.value)
         assertTrue(repository.installCalls.isEmpty())
 
         repository.backupDue = true // stored by the install
@@ -89,7 +89,7 @@ class PairingViewModelTest {
         vm.installKey() // a double tap
         advanceUntilIdle()
 
-        assertEquals(listOf(FakePairingRepository.RING), repository.installCalls)
+        assertEquals(listOf(FakePairingRepository.RING to false), repository.installCalls)
         assertEquals(PairingUiState.BackUpKey, vm.state.value)
     }
 
@@ -159,20 +159,6 @@ class PairingViewModelTest {
             vm.retry()
             assertEquals(PairingUiState.Checklist(), vm.state.value, "nothing is ticked for the user")
         }
-    }
-
-    /** One ring is the normal case: finding it again must not send the user to a backup that never was. */
-    @Test
-    fun theSameRingWithALostKeyIsNotSentToABackup() = runTest(dispatcher) {
-        repository.found = FindRingResult.Found(FakePairingRepository.RING, StoredKey.Unreadable)
-        val vm = viewModel()
-        PairingCheck.entries.forEach { vm.tick(it, true) }
-        vm.findRing()
-        advanceUntilIdle()
-
-        val message = assertIs<PairingUiState.Failed>(vm.state.value).message
-        assertFalse("backup" in message, message)
-        assertTrue("if you saved it" in message, message)
     }
 
     @Test
@@ -258,7 +244,8 @@ class PairingViewModelTest {
         }
 
         assertTrue("different ring" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.DifferentRing)).message)
-        assertTrue("Import the key" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.KeyUnreadable)).message)
+        val unreadable = assertIs<PairingUiState.Failed>(after(InstallKeyResult.KeyUnreadable)).message
+        assertTrue("Nothing was sent" in unreadable && "import or replace" in unreadable, unreadable)
         assertTrue("busy" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.Busy)).message)
         assertEquals(PairingUiState.DemoData(), after(InstallKeyResult.Demo))
     }
@@ -277,14 +264,31 @@ class PairingViewModelTest {
     @Test
     fun aStoredKeyIsOfferedAgain() = runTest(dispatcher) {
         repository.found = FindRingResult.Found(FakePairingRepository.RING, StoredKey.Present)
-        assertTrue(assertIs<PairingUiState.Confirm>(atConfirm().state.value).reusesKey)
+        assertEquals(PairingUiState.Confirm("…1234", StoredKey.Present), atConfirm().state.value)
+    }
 
+    @Test
+    fun replacingAnUnreadableKeyTakesTwoYeses() = runTest(dispatcher) {
         repository.found = FindRingResult.Found(FakePairingRepository.RING, StoredKey.Unreadable)
         val vm = viewModel()
+        vm.replaceKey()
+        assertIs<PairingUiState.Checklist>(vm.state.value, "only from its own step")
         vm.tickAll()
         vm.findRing()
         advanceUntilIdle()
-        assertTrue("Import the key" in assertIs<PairingUiState.Failed>(vm.state.value).message)
+        assertEquals(PairingUiState.KeyUnreadable("…1234"), vm.state.value)
+
+        vm.installKey()
+        assertEquals(PairingUiState.KeyUnreadable("…1234"), vm.state.value, "not without the warning")
+        vm.replaceKey()
+        vm.replaceKey() // a double tap
+        advanceUntilIdle()
+        assertEquals(PairingUiState.Confirm("…1234", StoredKey.Unreadable), vm.state.value)
+        assertTrue(repository.installCalls.isEmpty())
+
+        vm.installKey()
+        advanceUntilIdle()
+        assertEquals(listOf(FakePairingRepository.RING to true), repository.installCalls)
     }
 
     @Test

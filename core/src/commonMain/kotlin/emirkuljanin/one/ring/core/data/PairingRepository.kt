@@ -44,8 +44,11 @@ interface PairingRepository {
     /**
      * Installs a key on the **factory-reset** [ring] the user confirmed. Hard stop: an agent never
      * runs this against the real ring without the owner (ADR 0004).
+     *
+     * @param replaceUnreadable the user agreed to lose a stored key this phone can't read. A key that can be read
+     *   is never replaced: it's installed again.
      */
-    suspend fun installKey(ring: FoundRing): InstallKeyResult
+    suspend fun installKey(ring: FoundRing, replaceUnreadable: Boolean = false): InstallKeyResult
 
     /** The user has seen how the last install ended: clears [installation]. */
     fun installationSeen()
@@ -76,7 +79,7 @@ interface PairingRepository {
  *
  * Store-first (ring-safety skill): the key is in [keyVault], read back and compared, before the
  * ring hears of it. Whatever happens afterwards, the only copy can't be lost. An existing key is
- * reused, never replaced by a new one.
+ * reused. Only one that can't be read is replaced by a new one, and only after the user agreed.
  *
  * @param scope app-scoped: once started, [installKey] finishes even if the user leaves the screen.
  */
@@ -113,7 +116,7 @@ class DefaultPairingRepository(
         pairedRingStore.read().ring?.let { FoundRing(it.serial, it.peripheralId) }
     }
 
-    override suspend fun installKey(ring: FoundRing): InstallKeyResult {
+    override suspend fun installKey(ring: FoundRing, replaceUnreadable: Boolean): InstallKeyResult {
         if (isDemo()) return InstallKeyResult.Demo
         val previous = _installation.value
         if (previous == Installation.Running || !_installation.compareAndSet(previous, Installation.Running)) {
@@ -125,7 +128,7 @@ class DefaultPairingRepository(
             try {
                 guarded({ InstallKeyResult.Failed(it, ringMayHaveKey = sent) }) {
                     connector.withRing(RingTarget.Remembered(ring.peripheralId)) { link ->
-                        keyLock.withLock { install(link, ring) { sent = true } }
+                        keyLock.withLock { install(link, ring, replaceUnreadable) { sent = true } }
                     } ?: InstallKeyResult.Busy
                 }.also { result = it }
             } finally {
@@ -137,12 +140,20 @@ class DefaultPairingRepository(
     }
 
     /** The order here is the safety rule: serial check → key stored and verified → reminder stored → ring. */
-    private suspend fun install(link: ConnectedRing, confirmed: FoundRing, onSending: () -> Unit): InstallKeyResult {
+    private suspend fun install(
+        link: ConnectedRing,
+        confirmed: FoundRing,
+        replaceUnreadable: Boolean,
+        onSending: () -> Unit,
+    ): InstallKeyResult {
         val serial = realCore.readSerial(link)
         if (serial != confirmed.serial) return InstallKeyResult.DifferentRing
-        if (keys.state(serial) == StoredKey.Unreadable) return InstallKeyResult.KeyUnreadable
+        // Checked again, because it may have changed since the user was asked.
+        val stored = keys.state(serial)
+        if (stored == StoredKey.Unreadable && !replaceUnreadable) return InstallKeyResult.KeyUnreadable
         // Only ever a local variable (ring-safety skill).
-        val key = keys.load(serial) ?: realCore.mintKeyHex().also { keys.storeVerified(serial, it) }
+        val readable = if (stored == StoredKey.Unreadable) null else keys.load(serial)
+        val key = readable ?: realCore.mintKeyHex().also { keys.storeVerified(serial, it) }
         pairedRingStore.save(PairedRing(serial, link.peripheralId, clock.now()), keyNeedsBackup = true)
         onSending()
         realCore.pair(link, existingKeyHex = key)

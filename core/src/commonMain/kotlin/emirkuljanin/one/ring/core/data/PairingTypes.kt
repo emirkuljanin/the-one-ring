@@ -23,7 +23,7 @@ enum class StoredKey {
     /** Pairing installs this one again instead of a new one. */
     Present,
 
-    /** There is an entry, but it can't be decrypted. Only importing a backup replaces it. */
+    /** There is an entry, but it can't be decrypted. Only an import or a new key the user agreed to replaces it. */
     Unreadable,
 }
 
@@ -58,7 +58,7 @@ sealed interface InstallKeyResult {
     /** Another ring answered than the one the user confirmed. Nothing was sent. */
     data object DifferentRing : InstallKeyResult
 
-    /** This phone's key for the ring can't be read: import it from the backup. Nothing was sent. */
+    /** This phone's key for the ring can't be read, and nobody agreed to replace it. Nothing was sent. */
     data object KeyUnreadable : InstallKeyResult
 
     data object Busy : InstallKeyResult

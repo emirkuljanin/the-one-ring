@@ -33,7 +33,7 @@ Only the official Oura app resets the ring (the owner's decision). After the fir
 1. **Store first, then pair.**
    1. `serial = RingCore.readSerial(ring)` (tier 0).
    2. `key = RingCore.mintKeyHex()`.
-   3. **`keyVault.store(serial, key)`**, then `pairedRingStore.save(ring, keyNeedsBackup = true)`. An existing stored key is reused instead of minting. `DefaultPairingRepository.install` is the only code that does this.
+   3. **`keyVault.store(serial, key)`**, then `pairedRingStore.save(ring, keyNeedsBackup = true)`. An existing stored key is reused instead of minting. One that can't be read is replaced by a new key only with `replaceUnreadable = true`, after the user confirmed the warning. `KeyVault.load` throws `Failed` only when the entry is certainly unreadable, and `Interrupted` for every other problem. `DefaultPairingRepository.install` is the only code that does this.
    4. **Only then** `RingCore.pair(ring, existingKeyHex = key)`. Never `pair(ring, null)`.
 
    This way a verification failure after the ring accepted the key can never lose the only copy. The result is our `PairResult(serial, keyHex, minted)`, whose `toString()` redacts the key. The generated `PairReport` never leaves `ffi/`.

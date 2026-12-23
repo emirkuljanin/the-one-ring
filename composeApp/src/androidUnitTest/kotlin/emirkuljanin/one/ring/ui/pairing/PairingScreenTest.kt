@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
+import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeSecureScreen
 import emirkuljanin.one.ring.ui.key.KeyBackupCard
@@ -67,7 +68,7 @@ class PairingScreenTest {
     @Test
     fun theConfirmStepNamesTheRing() {
         var installs = 0
-        show(PairingUiState.Confirm("…1234", reusesKey = false), PairingActions(onInstallKey = { installs++ }))
+        show(PairingUiState.Confirm("…1234", StoredKey.None), PairingActions(onInstallKey = { installs++ }))
 
         compose.onNodeWithText("Install a new key on ring …1234?").assertIsDisplayed()
         capture()

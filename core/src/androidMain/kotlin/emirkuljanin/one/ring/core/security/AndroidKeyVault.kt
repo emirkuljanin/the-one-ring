@@ -9,9 +9,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.GeneralSecurityException
+import java.security.InvalidAlgorithmParameterException
 import java.security.KeyStore
 import java.security.ProviderException
 import java.util.Base64
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -51,9 +53,11 @@ class AndroidKeyVault internal constructor(
         val plain = try {
             decrypt(iv, ciphertext)
         } catch (_: ProviderException) { // a Keystore glitch: the entry itself is fine
-            throw RingError.Interrupted("the phone's key store didn't respond")
+            throw RingError.Interrupted(KEYSTORE_SILENT)
+        } catch (_: GeneralSecurityException) { // the Keystore failed in another way: the entry may be fine
+            throw RingError.Interrupted(KEYSTORE_SILENT)
         }
-        // A tampered entry, or a Keystore key that was invalidated: never return a wrong key.
+        // A tampered entry, or one from a Keystore key that is gone: never return a wrong key.
         plain ?: throw RingError.Failed("couldn't read the stored ring key: import it from your backup")
     }
 
@@ -73,12 +77,17 @@ class AndroidKeyVault internal constructor(
         null
     }
 
-    /** The plain key, or null if the entry can't be decrypted. A Keystore glitch ([ProviderException]) is thrown. */
+    /**
+     * The plain key, or null if this entry can never be decrypted. The user may then replace it, so only a
+     * certain answer counts: every other failure is thrown.
+     */
     private fun decrypt(iv: String, ciphertext: String): String? = try {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, wrappingKey(), GCMParameterSpec(GCM_TAG_BITS, decoder.decode(iv)))
         cipher.doFinal(decoder.decode(ciphertext)).decodeToString()
-    } catch (_: GeneralSecurityException) {
+    } catch (_: AEADBadTagException) { // tampered, or encrypted with another key
+        null
+    } catch (_: InvalidAlgorithmParameterException) { // not a valid IV
         null
     } catch (_: IllegalArgumentException) { // not valid Base64
         null
@@ -92,6 +101,7 @@ class AndroidKeyVault internal constructor(
 
     private companion object {
         const val PREFS_FILE = "key_vault"
+        const val KEYSTORE_SILENT = "the phone's key store didn't respond"
         const val KEYSTORE = "AndroidKeyStore"
         const val ALIAS = "one_ring_key_wrap"
         const val TRANSFORMATION = "AES/GCM/NoPadding"

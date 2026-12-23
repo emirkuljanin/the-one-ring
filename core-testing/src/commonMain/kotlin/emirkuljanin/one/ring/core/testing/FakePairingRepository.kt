@@ -30,7 +30,9 @@ class FakePairingRepository(
     var backupGate: CompletableDeferred<Unit>? = null
     var findCalls = 0
         private set
-    val installCalls = mutableListOf<FoundRing>()
+
+    /** Every install as (ring, replaceUnreadable). */
+    val installCalls = mutableListOf<Pair<FoundRing, Boolean>>()
 
     /** Every import as (ring, replace). */
     val importCalls = mutableListOf<Pair<FoundRing, Boolean>>()
@@ -42,8 +44,8 @@ class FakePairingRepository(
 
     override suspend fun linkedRing(): FoundRing? = linked
 
-    override suspend fun installKey(ring: FoundRing): InstallKeyResult {
-        installCalls += ring
+    override suspend fun installKey(ring: FoundRing, replaceUnreadable: Boolean): InstallKeyResult {
+        installCalls += ring to replaceUnreadable
         installation.value = Installation.Ended(installed)
         return installed
     }

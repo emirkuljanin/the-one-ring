@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.core.data.InstallKeyResult
 import emirkuljanin.one.ring.core.data.Installation
 import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.PairingRepository
+import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.demo.awaitKnown
@@ -46,16 +47,20 @@ class PairingViewModel(
     private var ticked: Set<PairingCheck> = emptySet()
     private var offer: KeyOffer? = null
 
+    private val firstStep: suspend () -> PairingUiState = {
+        if (demoMode.awaitKnown()) PairingUiState.DemoData() else PairingUiState.Checklist()
+    }
+
     init {
         // The factory, not a bare lambda: only the JVM's AutoCloseable converts from one, so iOS wouldn't compile.
         addCloseable(AutoCloseable { offer?.let(ticket::withdraw) })
         viewModelScope.launch {
-            if (repository.installation.value == null) _state.value = firstState()
+            if (repository.installation.value == null) _state.value = backupOr(firstStep)
             // An install outlives this screen: one that was started earlier shows its progress and result here.
             repository.installation.collect { installation ->
                 when (installation) {
                     // Another open pairing screen already showed how the install ended.
-                    null -> if (_state.value == PairingUiState.Working(INSTALLING)) _state.value = firstState()
+                    null -> if (_state.value == PairingUiState.Working(INSTALLING)) _state.value = backupOr(firstStep)
 
                     Installation.Running -> _state.value = PairingUiState.Working(INSTALLING)
 
@@ -66,16 +71,13 @@ class PairingViewModel(
     }
 
     private suspend fun showEnd(result: InstallKeyResult) {
-        _state.value = if (result == InstallKeyResult.Paired) backup() ?: PairingUiState.Done else result.toProblem()
+        _state.value = if (result == InstallKeyResult.Paired) backupOr { PairingUiState.Done } else result.toProblem()
         repository.installationSeen()
     }
 
-    private suspend fun firstState(): PairingUiState =
-        backup() ?: if (demoMode.awaitKnown()) PairingUiState.DemoData() else PairingUiState.Checklist()
-
-    /** Null when no backup is due: a key that is backed up is only shown when the user asks (Device screen). */
-    private suspend fun backup(): PairingUiState? {
-        val result = repository.offerBackup(onlyIfDue = true) ?: return null
+    /** [next] when no backup is due: a key that is backed up is only shown when the user asks (Device screen). */
+    private suspend fun backupOr(next: suspend () -> PairingUiState): PairingUiState {
+        val result = repository.offerBackup(onlyIfDue = true) ?: return next()
         if (result is KeyBackupResult.Ready) offer = result.offer
         return result.toState()
     }
@@ -111,12 +113,20 @@ class PairingViewModel(
         }
     }
 
+    /** The first of two yeses: only asks. The key is still there until [installKey]. */
+    fun replaceKey() {
+        val current = _state.value as? PairingUiState.KeyUnreadable ?: return
+        _state.value = PairingUiState.Confirm(current.serialTail, StoredKey.Unreadable)
+    }
+
     /** From the confirm step only. **Tier: changes the ring's key** (pairing day, owner present). */
     fun installKey() {
-        val target = ring.takeIf { _state.value is PairingUiState.Confirm } ?: return
+        val confirmed = _state.value as? PairingUiState.Confirm ?: return
+        val target = ring ?: return
+        val replaces = confirmed.storedKey == StoredKey.Unreadable
         _state.value = PairingUiState.Working(INSTALLING)
         // Its own answer, not only [PairingRepository.installation]: another open screen may have seen that one.
-        viewModelScope.launch { showEnd(repository.installKey(target)) }
+        viewModelScope.launch { showEnd(repository.installKey(target, replaceUnreadable = replaces)) }
     }
 
     /** Reads the key again, or goes back to the checklist as it was: the next try finds the ring and asks again. */
@@ -124,7 +134,7 @@ class PairingViewModel(
         val current = _state.value
         if (current is PairingUiState.KeyNotShown && current.canRetry) {
             _state.value = PairingUiState.Working("Reading the key")
-            viewModelScope.launch { _state.value = firstState() }
+            viewModelScope.launch { _state.value = backupOr(firstStep) }
         } else if (current is PairingUiState.KeyNotShown || current is PairingUiState.Failed) {
             ring = null
             _state.value = PairingUiState.Checklist(ticked)
