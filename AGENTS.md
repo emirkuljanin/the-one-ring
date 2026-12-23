@@ -164,4 +164,4 @@ gitleaks git --staged                         # before every commit
   - The app runs on the owner's iPhone (sideloaded, 2026-12-23), and "Test connection" there read the ring's serial. A free Apple ID's install expires after 7 days (`docs/ios.md`).
   - The Pixel is not bonded to the ring: the owner cancelled the pairing dialog during "Test connection".
   - On-device sync tests are impossible until pairing day. Never suggest resetting the ring before then.
-- **Pairing day is deferred** (ADR 0004, decision d). The ring stays on the official Oura app until both the Android and the iOS pairing flows exist. Build and verify everything against demo mode and fakes. On pairing day the owner resets the ring, both phones bond, one pairs, and the other imports the key.
+- **Pairing day is deferred** (ADR 0004, decision d). The ring stays on the official Oura app until both the Android and the iOS pairing flows exist. Build and verify everything against demo mode and fakes. On pairing day the owner resets the ring, both phones bond, one pairs, and the other imports the key. The steps are in [`docs/pairing-day.md`](docs/pairing-day.md).
