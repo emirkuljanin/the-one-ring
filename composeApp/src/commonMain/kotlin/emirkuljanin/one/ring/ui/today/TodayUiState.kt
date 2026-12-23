@@ -7,10 +7,11 @@ import emirkuljanin.one.ring.ui.components.UsualComparison
 sealed interface TodayUiState {
     data object Loading : TodayUiState
 
-    /** [activity] is there when the ring was worn, but not to sleep yet. */
+    /** [activity] is there when the ring was worn, but not to sleep yet. [motion] is as in [Content]. */
     data class Empty(
         val message: String,
         val activity: ActivityCard? = null,
+        val motion: ScoreCard? = null,
     ) : TodayUiState
     data class Error(val message: String) : TodayUiState
     data class Content(
@@ -21,6 +22,8 @@ sealed interface TodayUiState {
         val heart: HeartCard,
         val spo2: Spo2Card,
         val activity: ActivityCard,
+        /** For the newest day that is over, short like [rest]. `null` before the first one. */
+        val motion: ScoreCard?,
     ) : TodayUiState
 }
 

@@ -14,6 +14,14 @@ internal object TodayPreviewData {
         note = "Estimated, with calories for a man of 75 kg",
     )
 
+    private val motion = ScoreCard(
+        title = "Motion",
+        date = "Yesterday",
+        score = "81",
+        explanation = "How active you were, out of 100. With everything at your usual it's 75",
+        notes = listOf("The Activity tab says what moved it"),
+    )
+
     val loading: TodayUiState = TodayUiState.Loading
     val empty: TodayUiState = TodayUiState.Empty("Not paired yet: pair your ring on the Device tab")
     val error: TodayUiState = TodayUiState.Error("couldn't decode the summary")
@@ -26,7 +34,7 @@ internal object TodayPreviewData {
         ),
         ScoreCard(
             title = "Rest",
-            night = "Last night",
+            date = "Last night",
             score = "79",
             explanation = "How good your sleep was, out of 100. " +
                 "With enough sleep and everything else at your usual it's 85",
@@ -34,7 +42,7 @@ internal object TodayPreviewData {
         ),
         ScoreCard(
             title = "Recharge",
-            night = "Last night",
+            date = "Last night",
             score = "71",
             explanation = "How recovered you are, out of 100. " +
                 "With enough sleep and everything else at your usual it's 83",
@@ -52,12 +60,13 @@ internal object TodayPreviewData {
         ),
         Spo2Card(night = "Last night", average = UsualComparison("96 %", "−1 % vs usual")),
         activity,
+        motion,
     )
 
     /** The first scores, from few nights and without two of the measurements. */
     val firstScore: ScoreCard = ScoreCard(
         title = "Recharge",
-        night = "Night to Fri 18 Dec",
+        date = "Night to Fri 18 Dec",
         score = "82",
         explanation = "How recovered you are, out of 100. " +
             "With enough sleep and everything else at your usual it's 81",
@@ -70,5 +79,5 @@ internal object TodayPreviewData {
     val noScore: ScoreCard = ScoreCard("Recharge", "Last night", "—", "Not enough nights yet (3/5)")
 
     /** Worn during the day, but no night yet. */
-    val activityBeforeTheFirstNight: TodayUiState = TodayUiState.Empty(NO_NIGHTS_YET, activity)
+    val activityBeforeTheFirstNight: TodayUiState = TodayUiState.Empty(NO_NIGHTS_YET, activity, motion)
 }

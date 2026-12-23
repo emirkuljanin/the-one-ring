@@ -61,6 +61,14 @@ class ActivityScreenTest {
     }
 
     @Test
+    fun aFullDayShowsWhatMovedItsScore() {
+        show(ActivityPreviewData.fullDay)
+        compose.onNodeWithText("Motion").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("What moved it").performScrollTo().assertIsDisplayed()
+        capture()
+    }
+
+    @Test
     fun darkKeepsTheBarsVisible() {
         show(ActivityPreviewData.content, dark = true)
         capture()

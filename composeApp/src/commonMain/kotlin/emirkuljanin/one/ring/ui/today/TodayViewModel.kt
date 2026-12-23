@@ -10,6 +10,7 @@ import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.domain.scoring.lastFullDay
 import emirkuljanin.one.ring.core.domain.scoring.recharge
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import emirkuljanin.one.ring.core.domain.trends.newestNight
@@ -22,10 +23,12 @@ import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.kcalLabel
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.minutesLabel
+import emirkuljanin.one.ring.ui.components.motionCard
 import emirkuljanin.one.ring.ui.components.nightTitle
 import emirkuljanin.one.ring.ui.components.percentLabel
 import emirkuljanin.one.ring.ui.components.restCard
 import emirkuljanin.one.ring.ui.components.short
+import emirkuljanin.one.ring.ui.components.shortLabel
 import emirkuljanin.one.ring.ui.components.spo2Comparison
 import emirkuljanin.one.ring.ui.components.toCard
 import emirkuljanin.one.ring.ui.components.whileOnScreen
@@ -36,12 +39,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 
 /**
- * Today tab. It shows last night's sleep, our Rest and Recharge scores, heart and SpO2, and today's activity.
- * It observes the shared [SummaryRepository], which `AppContainer` loads at the start. Pull to refresh runs a sync
- * through the shared [SyncCoordinator].
+ * Today tab. It shows last night's sleep, our Rest and Recharge scores, heart and SpO2, today's activity, and
+ * our Motion score of the last full day. It observes the shared [SummaryRepository], which `AppContainer` loads at
+ * the start. Pull to refresh runs a sync through the shared [SyncCoordinator].
  *
  * @param ticks when to look at the date again, so "Last night" stays true after midnight.
  */
@@ -90,6 +95,7 @@ internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when 
                     summary.heartCard(it, today),
                     summary.spo2Card(it, today),
                     summary.activityCard(today),
+                    summary.motionCard(today),
                 )
             }
             ?: TodayUiState.Empty(
@@ -97,6 +103,7 @@ internal fun SummaryState.toTodayUiState(today: LocalDate): TodayUiState = when 
                 summary.activityCard(today).takeIf {
                     summary.activityDays.isNotEmpty()
                 },
+                summary.motionCard(today),
             )
 }
 
@@ -104,7 +111,7 @@ private fun Summary.restCard(newest: Night, today: LocalDate): ScoreCard =
     restCard(mainSleeps, sleepNeedHours, nightTitle(newest.wakeDate, today)).short(tab = "Sleep")
 
 internal fun Summary.rechargeCard(newest: Night, today: LocalDate): ScoreCard =
-    recharge().toCard("Recharge", "How recovered you are", nightTitle(newest.wakeDate, today), mainSleeps)
+    recharge().toCard("Recharge", "How recovered you are", nightTitle(newest.wakeDate, today))
 
 private fun Summary.heartCard(newest: Night, today: LocalDate) = HeartCard(
     night = nightTitle(newest.wakeDate, today),
@@ -131,6 +138,12 @@ private fun Summary.activityCard(today: LocalDate): ActivityCard {
             else -> ESTIMATED
         },
     )
+}
+
+/** Today isn't over, so this is about an earlier day. */
+private fun Summary.motionCard(today: LocalDate): ScoreCard? = lastFullDay(activityDays)?.let { day ->
+    val date = if (day == today.minus(DatePeriod(days = 1))) "Yesterday" else day.shortLabel()
+    motionCard(activityDays, day, date).short(tab = "Activity")
 }
 
 internal fun Night.toCard(today: LocalDate) = LastNightCard(

@@ -147,16 +147,16 @@ class RechargeTest {
             }
             return score(usualNight.copy(restingHrBpm = null), earlier).noScore
         }
-        assertEquals(NoScore.TooFewNights(1), why(hrvNights = 1, temperatureNights = 4))
-        assertEquals(NoScore.TooFewNights(2), why(hrvNights = 2, temperatureNights = 5))
+        assertEquals(NoScore.TooFewEarlier(1), why(hrvNights = 1, temperatureNights = 4))
+        assertEquals(NoScore.TooFewEarlier(2), why(hrvNights = 2, temperatureNights = 5))
         assertNull(why(hrvNights = 5, temperatureNights = 8))
     }
 
     @Test
     fun itStartsWithTheFifthEarlierNightAtLowConfidence() {
         assertNull(score(usualNight, history(4)).value)
-        assertEquals(NoScore.TooFewNights(4), score(usualNight, history(4)).noScore)
-        assertEquals(NoScore.TooFewNights(0), recharge(listOf(usualNight), 8.0).noScore)
+        assertEquals(NoScore.TooFewEarlier(4), score(usualNight, history(4)).noScore)
+        assertEquals(NoScore.TooFewEarlier(0), recharge(listOf(usualNight), 8.0).noScore)
         assertNull(recharge(emptyList(), null).value)
 
         val first = score(usualNight, history(5))

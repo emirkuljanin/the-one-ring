@@ -13,14 +13,14 @@ data class Baseline(
 )
 
 /**
- * One wake date of a trend. [value] is `null` when it wasn't measured, [baseline] when fewer than [MIN_NIGHTS]
- * of the nights before it were: [earlierNights] counts those.
+ * One day of a trend: a wake date, or a calendar day for activity. [value] is `null` when it wasn't measured,
+ * [baseline] when fewer than [MIN_EARLIER] of the days before it were: [earlier] counts those.
  */
 data class TrendPoint(
-    val wakeDate: LocalDate,
+    val date: LocalDate,
     val value: Double?,
     val baseline: Baseline?,
-    val earlierNights: Int,
+    val earlier: Int,
 ) {
     /** "vs usual": the value minus the baseline. */
     val vsUsual: Double? get() = if (value != null && baseline != null) value - baseline.median else null
@@ -49,11 +49,7 @@ enum class NightMetric(
 fun nightlyTrend(mainSleeps: List<Night>, metric: NightMetric, today: LocalDate, nights: Int): List<TrendPoint> {
     val valid = mainSleeps.mapNotNull { night -> metric.of(night)?.let { night.wakeDate to it } }.sortedBy { it.first }
     return nightWindow(mainSleeps, today, nights).map { slot ->
-        // From earlier nights only, so a night is never compared with itself.
-        val oldest = slot.wakeDate.minus(DatePeriod(days = FALLBACK_NIGHTS))
-        val prior = valid.filter { (day, _) -> day < slot.wakeDate && day >= oldest }
-        val baseline = baselineFrom(prior, slot.wakeDate, metric.minHalfWidth)
-        TrendPoint(slot.wakeDate, slot.night?.let(metric.of), baseline, prior.size)
+        trendPoint(slot.wakeDate, slot.night?.let(metric.of), valid, metric.minHalfWidth)
     }
 }
 
@@ -61,10 +57,22 @@ fun nightlyTrend(mainSleeps: List<Night>, metric: NightMetric, today: LocalDate,
 fun newestNight(mainSleeps: List<Night>, metric: NightMetric): TrendPoint =
     nightlyTrend(mainSleeps, metric, mainSleeps.last().wakeDate, nights = 1).single()
 
+/** @param valid every measured value, oldest first. Only those before [date] count: it's never compared with itself. */
+internal fun trendPoint(
+    date: LocalDate,
+    value: Double?,
+    valid: List<Pair<LocalDate, Double>>,
+    minHalfWidth: Double,
+): TrendPoint {
+    val oldest = date.minus(DatePeriod(days = FALLBACK_NIGHTS))
+    val prior = valid.filter { (day, _) -> day < date && day >= oldest }
+    return TrendPoint(date, value, baselineFrom(prior, date, minHalfWidth), prior.size)
+}
+
 private fun baselineFrom(prior: List<Pair<LocalDate, Double>>, date: LocalDate, minHalfWidth: Double): Baseline? {
     val recent = prior.count { (day, _) -> day >= date.minus(DatePeriod(days = BASELINE_NIGHTS)) }
-    val used = (if (recent >= MIN_NIGHTS) prior.takeLast(BASELINE_NIGHTS) else prior).map { it.second }
-    if (used.size < MIN_NIGHTS) return null
+    val used = (if (recent >= MIN_EARLIER) prior.takeLast(BASELINE_NIGHTS) else prior).map { it.second }
+    if (used.size < MIN_EARLIER) return null
     val median = median(used)
     return Baseline(median, maxOf(MAD_TO_SIGMA * median(used.map { abs(it - median) }), minHalfWidth))
 }
@@ -75,8 +83,8 @@ internal fun median(values: List<Double>): Double {
     return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2
 }
 
-/** Fewer earlier nights than this give no baseline. */
-const val MIN_NIGHTS: Int = 5
+/** Fewer earlier nights or days than this give no baseline. */
+const val MIN_EARLIER: Int = 5
 private const val BASELINE_NIGHTS = 14
 private const val FALLBACK_NIGHTS = 60
 

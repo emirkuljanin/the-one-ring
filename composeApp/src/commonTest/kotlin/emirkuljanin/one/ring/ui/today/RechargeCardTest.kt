@@ -37,7 +37,7 @@ class RechargeCardTest {
             ),
         )
 
-        assertEquals("Last night", card.night)
+        assertEquals("Last night", card.date)
         assertEquals("66", card.score)
         assertEquals(
             "How recovered you are, out of 100. With enough sleep and everything else at your usual it's 83",
@@ -134,6 +134,6 @@ class RechargeCardTest {
     @Test
     fun anOlderNightIsNamed() {
         val yesterday = usualNight.copy(wakeDate = FIXTURE_TODAY.minus(DatePeriod(days = 1)))
-        assertEquals("Night to Thu 17 Dec", card(yesterday, earlierNights = 0).night)
+        assertEquals("Night to Thu 17 Dec", card(yesterday, earlierNights = 0).date)
     }
 }

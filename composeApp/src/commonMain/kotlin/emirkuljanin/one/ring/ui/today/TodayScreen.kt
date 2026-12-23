@@ -71,6 +71,7 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
             is TodayUiState.Empty -> {
                 Text(state.message, style = MaterialTheme.typography.bodyLarge)
                 state.activity?.let { Activity(it) }
+                state.motion?.let { Score(it) }
             }
 
             is TodayUiState.Error -> {
@@ -88,6 +89,7 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
                 }
                 ValuesCard("SpO2", state.spo2.night) { Compared("Average", state.spo2.average) }
                 Activity(state.activity)
+                state.motion?.let { Score(it) }
             }
         }
     }

@@ -1,0 +1,59 @@
+package emirkuljanin.one.ring.ui.components
+
+import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.minus
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** What the Motion card says. The numbers themselves are tested in `MotionTest`. */
+class MotionCardTest {
+    private fun day(daysAgo: Int, kcal: Int = 400, steps: Int = 8_000, activeHours: Int = 5) = ActivityDay(
+        date = FIXTURE_TODAY.minus(DatePeriod(days = daysAgo)),
+        steps = steps,
+        activeKcal = kcal,
+        totalKcal = null,
+        distanceM = null,
+        intensityByHour = List(24) { if (it < activeHours) 1.0 else 0.1 },
+    )
+
+    private fun history(days: Int) = (days + 1 downTo 2).map { day(it) }
+
+    private fun card(yesterday: ActivityDay, earlier: Int = 14) =
+        motionCard(history(earlier) + yesterday + day(0), yesterday.date, date = "Yesterday")
+
+    @Test
+    fun whatMovedItHasItsUnits() {
+        val card = card(day(1, kcal = 455, steps = 6_900, activeHours = 4))
+        assertEquals("Motion" to "Yesterday", card.title to card.date)
+        assertEquals("How active you were, out of 100. With everything at your usual it's 75", card.explanation)
+        assertEquals("73", card.score)
+        assertEquals(
+            listOf(
+                Mover("Active calories", "455 kcal, +55 kcal vs usual", "+10"),
+                Mover("Steps", "6,900 steps, −1,100 steps vs usual", "−8"),
+                Mover("Active hours", "4 h, −1 h vs usual", "−4"),
+            ),
+            card.movers,
+        )
+    }
+
+    @Test
+    fun itSpeaksOfDays() {
+        assertEquals("Not enough days yet (3/5)", card(day(1), earlier = 3).explanation)
+        assertEquals(
+            listOf("Low confidence: there were few days or measurements to go by"),
+            card(day(1), 5).notes.drop(1),
+        )
+
+        val days = history(8) + day(1) + day(0)
+        val olderDay = motionCard(days, day(6).date, date = null)
+        assertEquals("Not enough days before it (3/5)", olderDay.explanation)
+        assertEquals("Too little was measured that day", motionCard(days, day(20).date, date = null).explanation)
+        assertEquals(
+            "Comes once the day is over and your ring has synced",
+            motionCard(days, FIXTURE_TODAY, date = null).explanation,
+        )
+    }
+}

@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 /** One of our own scores (docs/scores.md), as the UI shows it. */
 data class ScoreCard(
     val title: String,
-    /** Which night this is. `null` where the screen already says so. */
-    val night: String?,
+    /** Which night or day this is. `null` where the screen already says so. */
+    val date: String?,
     /** "78", or "—" when there is none: [explanation] says why. */
     val score: String,
     val explanation: String,
@@ -47,7 +47,7 @@ internal fun Score(card: ScoreCard) = Card(Modifier.fillMaxWidth()) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        card.night?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        card.date?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text(card.score, style = MaterialTheme.typography.displaySmall)
             Text(card.explanation, style = MaterialTheme.typography.bodyMedium)

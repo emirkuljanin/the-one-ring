@@ -1,56 +1,71 @@
 package emirkuljanin.one.ring.ui.components
 
+import emirkuljanin.one.ring.core.domain.model.ActivityDay
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.scoring.Contributor
 import emirkuljanin.one.ring.core.domain.scoring.NoScore
 import emirkuljanin.one.ring.core.domain.scoring.ScoreInput
 import emirkuljanin.one.ring.core.domain.scoring.ScoreResult
+import emirkuljanin.one.ring.core.domain.scoring.lastFullDay
+import emirkuljanin.one.ring.core.domain.scoring.motion
 import emirkuljanin.one.ring.core.domain.scoring.rest
-import emirkuljanin.one.ring.core.domain.trends.MIN_NIGHTS
+import emirkuljanin.one.ring.core.domain.trends.MIN_EARLIER
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
-import emirkuljanin.one.ring.core.domain.trends.newestNight
+import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // Wording that every one of our scores shares.
 
+/** What a score is about, and compared with. */
+internal enum class ScoreSpan(
+    val plural: String,
+    val thatOne: String,
+) {
+    Night("nights", "that night"),
+    Day("days", "that day"),
+}
+
 /**
  * @param question what the score answers, as in "How recovered you are".
- * @param night which night this is, or `null` where the screen already says so.
- * @param nights the scored night, and before it the ones it was compared with.
+ * @param date which night or day this is, or `null` where the screen already says so.
  * @param isNewest an older night doesn't get more nights to compare with.
  */
 internal fun ScoreResult.toCard(
     title: String,
     question: String,
-    night: String?,
-    nights: List<Night>,
+    date: String?,
     isNewest: Boolean = true,
+    span: ScoreSpan = ScoreSpan.Night,
 ): ScoreCard {
-    val value = value ?: return ScoreCard(title, night, DASH, noScore.message(isNewest))
+    val value = value ?: return ScoreCard(title, date, DASH, noScore.message(isNewest, span))
     return ScoreCard(
         title = title,
-        night = night,
+        date = date,
         score = value.toString(),
         explanation = "$question, out of 100. ${usualNight()} it's $usual",
         movers = contributors
             .filter { it.roundedPoints != 0 }
             .sortedByDescending { abs(it.points ?: 0.0) }
-            .map { Mover(it.input.label, it.detail(nights), signed(it.roundedPoints)) },
-        notes = notes(),
+            .map { Mover(it.input.label, it.detail(), signed(it.roundedPoints)) },
+        notes = notes(span),
     )
 }
 
 /**
  * Our Rest score for the last of [nights]. The ones before it say what's usual.
- * [night] and [isNewest] are as in [toCard].
+ * [date] and [isNewest] are as in [toCard].
  */
 internal fun restCard(
     nights: List<Night>,
     sleepNeedHours: Double?,
-    night: String?,
+    date: String?,
     isNewest: Boolean = true,
-): ScoreCard = rest(nights, sleepNeedHours).toCard("Rest", "How good your sleep was", night, nights, isNewest)
+): ScoreCard = rest(nights, sleepNeedHours).toCard("Rest", "How good your sleep was", date, isNewest)
+
+/** Our Motion score for [day]. The earlier ones of [days] say what's usual. [date] is as in [toCard]. */
+internal fun motionCard(days: List<ActivityDay>, day: LocalDate, date: String?): ScoreCard = motion(days, day)
+    .toCard("Motion", "How active you were", date, isNewest = day == lastFullDay(days), ScoreSpan.Day)
 
 /** For a screen that leaves "What moved it" to the [tab] about it. When nothing did, there is nothing to point to. */
 internal fun ScoreCard.short(tab: String): ScoreCard =
@@ -66,44 +81,52 @@ private fun ScoreResult.usualNight(): String =
         "With everything at your usual"
     }
 
-private fun NoScore?.message(isNewest: Boolean): String = when (this) {
-    is NoScore.TooFewNights -> "Not enough ${if (isNewest) "nights yet" else "nights before it"} ($nights/$MIN_NIGHTS)"
-    NoScore.TooLittleMeasured, null -> "Too little was measured that night"
+private fun NoScore?.message(isNewest: Boolean, span: ScoreSpan): String = when (this) {
+    is NoScore.TooFewEarlier ->
+        "Not enough ${span.plural} ${if (isNewest) "yet" else "before it"} ($count/$MIN_EARLIER)"
+
+    NoScore.DayNotOver -> "Comes once the day is over and your ring has synced"
+
+    NoScore.TooLittleMeasured, null -> "Too little was measured ${span.thatOne}"
 }
 
-private fun ScoreResult.notes(): List<String> = buildList {
+private fun ScoreResult.notes(span: ScoreSpan): List<String> = buildList {
     if (contributors.all { it.roundedPoints == 0 }) {
         // Less than a point each can still add up to one.
         add(if (value == usual) "Nothing moved it" else "Only small changes, each less than a point")
     }
     val missing = contributors.filter { it.points == null }.map { it.input.label }
     if (missing.isNotEmpty()) add("Left out, for lack of data: ${missing.joinToString()}")
-    if (isLowConfidence) add("Low confidence: there were few nights or measurements to go by")
+    if (isLowConfidence) add("Low confidence: there were few ${span.plural} or measurements to go by")
 }
 
-private fun Contributor.detail(nights: List<Night>): String = when (input) {
-    ScoreInput.Asleep -> "${minutesLabel(value)} of ${minutesLabel(reference)} needed"
+/** For an input that moved the score: it has a value, and something to compare it with. */
+private fun Contributor.detail(): String {
+    val change = vsUsualLabel(difference ?: 0.0, input::text)
+    return when (input) {
+        ScoreInput.Asleep -> "${minutesLabel(value)} of ${minutesLabel(reference)} needed"
 
-    ScoreInput.Hrv -> nights.comparison(NightMetric.Hrv)
+        // On its own, a skin temperature reads like a fever thermometer. Only the change means something.
+        ScoreInput.SkinTemperature -> change
 
-    ScoreInput.RestingHr -> nights.comparison(NightMetric.RestingHr)
-
-    // On its own, a skin temperature reads like a fever thermometer. Only the change means something.
-    ScoreInput.SkinTemperature -> nights.compared(NightMetric.SkinTemperature).comparison
-
-    ScoreInput.BreathingRate -> nights.comparison(NightMetric.BreathingRate)
-
-    ScoreInput.Efficiency -> nights.comparison(NightMetric.Efficiency)
-
-    ScoreInput.DeepSleep -> nights.comparison(NightMetric.DeepSleep)
-
-    ScoreInput.RemSleep -> nights.comparison(NightMetric.RemSleep)
+        else -> "${input.text(value ?: 0.0)}, $change"
+    }
 }
 
-private fun List<Night>.comparison(metric: NightMetric): String =
-    compared(metric).let { "${it.value}, ${it.comparison}" }
-
-private fun List<Night>.compared(metric: NightMetric) = newestNight(this, metric).compare(metric)
+/** With its unit. */
+private fun ScoreInput.text(value: Double): String = when (this) {
+    ScoreInput.Hrv -> NightMetric.Hrv.text(value)
+    ScoreInput.RestingHr -> NightMetric.RestingHr.text(value)
+    ScoreInput.Asleep -> shortMinutesLabel(value)
+    ScoreInput.SkinTemperature -> NightMetric.SkinTemperature.text(value)
+    ScoreInput.BreathingRate -> NightMetric.BreathingRate.text(value)
+    ScoreInput.Efficiency -> NightMetric.Efficiency.text(value)
+    ScoreInput.DeepSleep -> NightMetric.DeepSleep.text(value)
+    ScoreInput.RemSleep -> NightMetric.RemSleep.text(value)
+    ScoreInput.ActiveCalories -> kcalLabel(value.roundToInt())
+    ScoreInput.Steps -> "${countLabel(value.roundToInt())} steps"
+    ScoreInput.ActiveHours -> "${value.roundToInt()} h"
+}
 
 private val ScoreInput.label: String
     get() = when (this) {
@@ -115,6 +138,9 @@ private val ScoreInput.label: String
         ScoreInput.Efficiency -> "Efficiency"
         ScoreInput.DeepSleep -> "Deep sleep"
         ScoreInput.RemSleep -> "REM sleep"
+        ScoreInput.ActiveCalories -> "Active calories"
+        ScoreInput.Steps -> "Steps"
+        ScoreInput.ActiveHours -> "Active hours"
     }
 
 private fun signed(points: Int): String = if (points > 0) "+$points" else "−${abs(points)}"

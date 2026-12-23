@@ -38,7 +38,7 @@ data class MetricTrend(
 /** [mainSleeps] must not be empty. */
 internal fun metricTrend(mainSleeps: List<Night>, metric: NightMetric, today: LocalDate): MetricTrend {
     val trend = nightlyTrend(mainSleeps, metric, today, TREND_NIGHTS)
-    val points = trend.map { BandPoint(it.wakeDate.day.toString(), it.value?.toFloat(), it.band(metric)) }
+    val points = trend.map { BandPoint(it.date.day.toString(), it.value?.toFloat(), it.band(metric)) }
     val values = points.mapNotNull { it.value }
     val chart = if (values.isEmpty()) {
         null

@@ -80,6 +80,7 @@ class TodayScreenTest {
         compose.onNodeWithText(NO_NIGHTS_YET).assertIsDisplayed()
         compose.onNodeWithText("5,200").assertIsDisplayed()
         compose.onNodeWithText("Estimated", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Motion").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 

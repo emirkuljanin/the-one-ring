@@ -22,6 +22,7 @@ import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.ChartTitle
 import emirkuljanin.one.ring.ui.components.DayPickerRow
 import emirkuljanin.one.ring.ui.components.Metric
+import emirkuljanin.one.ring.ui.components.Score
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import emirkuljanin.one.ring.ui.theme.SeriesColor
 import kotlinx.datetime.LocalDate
@@ -60,6 +61,7 @@ fun ActivityContent(
             is ActivityUiState.Content -> {
                 DayPickerRow(state.picker, noun = "day", onSelect)
                 DayCard(state.day)
+                Score(state.motion)
                 TrendCard(state.trend, onSelect)
             }
         }
@@ -78,7 +80,10 @@ private fun DayCard(day: DayDetails) = ChartCard {
         Metric("Distance", day.distance)
     }
     day.byHour?.let {
-        ChartTitle("Movement by the hour", "Average effort above rest, in MET. Walking is about 2")
+        ChartTitle(
+            "Movement by the hour",
+            "Average effort above rest, in MET. Walking is about 2. From 0.5 it's an active hour",
+        )
         BarsChart(it, listOf(SeriesColor))
     }
     Text(

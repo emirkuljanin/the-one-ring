@@ -336,12 +336,12 @@ class SleepViewModelTest {
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()
         val content = { assertIs<SleepUiState.Content>(viewModel.state.value) }
-        assertEquals(restCard(nights, null, night = null), content().rest)
+        assertEquals(restCard(nights, null, date = null), content().rest)
 
         viewModel.select(daysAgo(3))
         advanceUntilIdle()
         val upToIt = nights.filter { it.wakeDate <= daysAgo(3) }
-        assertEquals(restCard(upToIt, null, night = null, isNewest = false), content().rest)
+        assertEquals(restCard(upToIt, null, date = null, isNewest = false), content().rest)
 
         // The oldest night has none before it, and never will.
         viewModel.select(daysAgo(19))

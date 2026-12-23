@@ -6,6 +6,8 @@ import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
 import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
+import emirkuljanin.one.ring.ui.components.ScoreCard
+import emirkuljanin.one.ring.ui.components.motionCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -96,6 +98,24 @@ class ActivityViewModelTest {
         advanceUntilIdle()
         assertEquals("Today", vm.content().picker.selected.label, "today moves on at midnight")
         assertEquals("No activity for today yet: sync your ring", vm.content().day.note)
+    }
+
+    @Test
+    fun motionFollowsThePickedDay() = runTest(dispatcher) {
+        val vm = observed(FakeSummaryRepository(ready(ActivityPreviewData.days())))
+        advanceUntilIdle()
+        assertEquals(
+            ScoreCard("Motion", null, "—", "Comes once the day is over and your ring has synced"),
+            vm.content().motion,
+        )
+
+        vm.select(LocalDate(2026, 12, 17))
+        advanceUntilIdle()
+        assertEquals(motionCard(ActivityPreviewData.days(), LocalDate(2026, 12, 17), null), vm.content().motion)
+
+        vm.select(LocalDate(2026, 12, 13)) // the day without data
+        advanceUntilIdle()
+        assertEquals("Too little was measured that day", vm.content().motion.explanation)
     }
 
     @Test

@@ -18,4 +18,13 @@ data class ActivityDay(
      * ring wasn't worn: upstream doesn't tell these apart.
      */
     val intensityByHour: List<Double> = emptyList(),
-)
+) {
+    /** Hours with about 15 minutes of walking, or as much of something else. `null` when unknown. */
+    val activeHours: Int?
+        get() = intensityByHour.takeIf { it.isNotEmpty() }?.count { it >= ACTIVE_HOUR_MET }
+
+    private companion object {
+        /** Walking is about 2 MET above rest, so a quarter of an hour of it averages this over the hour. */
+        const val ACTIVE_HOUR_MET = 0.5
+    }
+}

@@ -49,7 +49,7 @@ internal fun sleepContent(
     return SleepUiState.Content(
         picker = DayPicker(nights.map { DayOption(it.wakeDate, nightTitle(it.wakeDate, today)) }, index),
         night = nights[index].toDetails(timeZone),
-        rest = restCard(mainSleeps.dropLast(index), summary.sleepNeedHours, night = null, isNewest = index == 0),
+        rest = restCard(mainSleeps.dropLast(index), summary.sleepNeedHours, date = null, isNewest = index == 0),
         trend = sleepTrend(nightWindow(mainSleeps, today, TREND_NIGHTS), nights[index].wakeDate),
     )
 }

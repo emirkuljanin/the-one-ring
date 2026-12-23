@@ -26,6 +26,7 @@ This page holds every metric definition, trend method and score formula the app 
 | Breathing rate | main sleep `nights[].breath_rate` | /min | |
 | Sleep need | `sleep_debt.need_h` | h | Upstream's personal need for the newest day: the mean time asleep of the 90 days before it without outliers, naps included, kept within 7 to 9 h. 8 h until there are 14 days |
 | Steps, active kcal | `activity_daily[date]` | steps, kcal | Estimated from movement, not counted. Steps are rounded to 100 upstream. A calendar day, not a wake date |
+| Active hours | `activity_profile[date]`, averaged per hour | h | Hours that average at least 0.5 MET above rest: about 15 minutes of walking, or as much of something else. The threshold is ours |
 | Battery | `device.battery_pct`, `battery_history` | % | Last reading logged by the ring |
 
 **Main sleep:** for each `wake_ymd`, the night with the longest `in_bed_h` among those with `in_bed_h >= 3.0`. Day-level metrics come from it.
@@ -34,7 +35,8 @@ This page holds every metric definition, trend method and score formula the app 
 The standard method, unless a screen spec says otherwise:
 - **Series:** one value per wake date over the window (14 or 30 nights). Missing nights are `null` gaps.
 - **Baseline:** for each night, the median of the previous 14 valid nights, at most 60 days back. These may come from before the displayed window, since the summary holds 60 nights. If fewer than 5 of the last 14 nights are valid, use every valid night of those 60 days (the **60-night fallback**). Below 5 valid nights in total, there's no baseline yet.
-- **Band:** baseline ± max(1.4826 × MAD, **minimum half-width**) over the same nights. The minimum stops the band collapsing to a line when the values are integers and MAD = 0. Minimums: SpO2 1 %, RHR 1 bpm, HRV 3 ms, skin temperature 0.1 °C, asleep time 15 min, steps 500, breathing rate 0.5 /min, sleep efficiency 2 %, deep and REM sleep 10 min each. A band never passes a value that can't exist (SpO2 and efficiency stop at 100 %).
+- **Band:** baseline ± max(1.4826 × MAD, **minimum half-width**) over the same nights. The minimum stops the band collapsing to a line when the values are integers and MAD = 0. Minimums: SpO2 1 %, RHR 1 bpm, HRV 3 ms, skin temperature 0.1 °C, asleep time 15 min, steps 500, active calories 25 kcal, active hours 1, breathing rate 0.5 /min, sleep efficiency 2 %, deep and REM sleep 10 min each. A band never passes a value that can't exist (SpO2 and efficiency stop at 100 %).
+- **Activity** works the same way, with calendar days instead of nights.
 - **z-score** for scores: (value − baseline) / max(1.4826 × MAD, minimum half-width).
 - **"vs usual":** today's value minus the baseline, shown as a signed difference with the unit.
 
@@ -85,13 +87,35 @@ The owner flips a score from `Proposed` to `Accepted`. Until then the app labels
 - **Tests:** `RestTest` (usual and bad night, clamping, monotonicity, missing stages, partly staged night, cold start) and `RestCardTest` (wording).
 - **Changelog:** 2026-12-22: first version.
 
+### Motion (0–100). Status: Proposed
+- **Question:** how active was this day, compared with my own usual?
+- **Day:** a calendar day that is over. Only the days before it say what's usual.
+
+| Input | Weight | Sub-score (Score defaults below) | At your usual |
+|---|---|---|---|
+| Active calories | 40 % | one-sided, higher is better | 75 |
+| Steps | 30 % | one-sided, higher is better | 75 |
+| Active hours | 30 % | one-sided, higher is better | 75 |
+
+- **Weights:** calories first, because they count every kind of movement and its effort. Steps only see walking and running. Active hours are the one input that can tell a day on your feet from one workout and a chair. These weights are a judgement, not a fit to data. Review them after a month with the ring.
+- **Baseline:** Trends → Baseline over calendar days, with the 60-day fallback and at least 5 days. The narrowest standard deviation is 25 kcal, 500 steps and 1 active hour.
+- **Formula:** as in Recharge. With everything at your usual that is **75**, and the highest possible score is 100.
+- **Today has no score:** half a day next to whole ones would look lazy every morning. A day counts as over once a **later day has data**. The clock alone isn't enough: after a last sync at 18:00 the evening is missing.
+- **A quiet day scores lower,** also a rest day on purpose. It says how much you moved, not whether that was right.
+- **Missing data:** as in Recharge. A day with 0 active kcal wasn't worn: it has no score, and doesn't count as an earlier day.
+- **Known limit:** upstream can't tell "not worn" from "sat still" within a day. A day with the ring off for some hours scores too low.
+- **Overlap:** all three come from the same movement data, so they rarely disagree by much. Calories follow the weight in "Your details", for the earlier days too, so a new weight hardly moves the score.
+- **Not included:** heart rate, workouts, and distance (it is steps × 0.762 m).
+- **Tests:** `MotionTest` (usual day, what moved it, clamping, monotonicity, a day that isn't over, ring not worn, cold start, missing hours) and `MotionCardTest` (wording).
+- **Changelog:** 2026-12-23: first version.
+
 ## Score defaults (use unless a score documents otherwise)
 - **Scale anchor:** a night at your usual (z = 0) scores **75**. That way "typical" reads as a good, ordinary day, not 50.
 - **One-sided** sub-score (higher is better, e.g. HRV; or lower is better, e.g. RHR, by using −z): `clamp(75 + 12.5·z, 0, 100)`. So +2σ gives 100 and −2σ gives 50.
 - **Two-sided** sub-score (any deviation is worse, e.g. skin-temperature deviation, breathing rate): `clamp(90 − 20·|z|, 0, 100)`. So usual gives 90, ±1σ gives 70 and ±2σ gives 50.
 - **Target-based** sub-score (asleep time vs need): the need is `sleep_debt.need_h` (upstream's computed personal need: allowed as an input, product.md → Scores), or 8 h. Sub-score = `clamp(100 × asleep / need, 0, 100)`.
-- **Confidence** = (sum of available weights / sum of all weights) × min(1, n / 14), where n is the **smallest** baseline-night count among the inputs used. Show "low confidence" below 0.6.
-- **Null** when the available weight is below 0.5, or there are fewer than 5 baseline nights.
+- **Confidence** = (sum of available weights / sum of all weights) × min(1, n / 14), where n is the **smallest** count of baseline nights (or days) among the inputs used. Show "low confidence" below 0.6.
+- **Null** when the available weight is below 0.5, or there are fewer than 5 baseline nights (or days).
 - **Internal names** such as `Contributor` and `ScoreResult` are fine in code. The **UI** label is "What moved it", never "Contributors".
 
 ## Score template

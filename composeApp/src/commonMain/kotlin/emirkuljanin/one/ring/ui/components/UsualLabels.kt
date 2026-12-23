@@ -1,7 +1,7 @@
 package emirkuljanin.one.ring.ui.components
 
 import emirkuljanin.one.ring.core.domain.model.Summary
-import emirkuljanin.one.ring.core.domain.trends.MIN_NIGHTS
+import emirkuljanin.one.ring.core.domain.trends.MIN_EARLIER
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import emirkuljanin.one.ring.core.domain.trends.TrendPoint
 import emirkuljanin.one.ring.core.domain.trends.newestNight
@@ -19,7 +19,7 @@ data class UsualComparison(
 internal fun NightMetric.label(value: Double?): String = value?.let(::text) ?: DASH
 
 /** With its unit. For values from 0. */
-private fun NightMetric.text(value: Double): String = when (this) {
+internal fun NightMetric.text(value: Double): String = when (this) {
     NightMetric.RestingHr -> "${value.roundToInt()} bpm"
     NightMetric.Hrv -> "${value.roundToInt()} ms"
     NightMetric.Spo2, NightMetric.Efficiency -> percentLabel(value)
@@ -36,15 +36,18 @@ private fun tenths(value: Double): String {
 
 internal fun TrendPoint.compare(metric: NightMetric): UsualComparison {
     val difference = vsUsual
-    // The size is rounded, not the signed value: +0.5 and −0.5 must read the same.
-    val size = metric.text(abs(difference ?: 0.0))
     val comparison = when {
         value == null -> "Not measured"
-        difference == null -> "Not enough nights yet ($earlierNights/$MIN_NIGHTS)"
-        size == metric.text(0.0) -> "Same as usual"
-        else -> "${if (difference > 0) "+" else "−"}$size vs usual"
+        difference == null -> "Not enough nights yet ($earlier/$MIN_EARLIER)"
+        else -> vsUsualLabel(difference, metric::text)
     }
     return UsualComparison(metric.label(value), comparison)
+}
+
+/** "+2 bpm vs usual". The size is rounded, not the signed value: +0.5 and −0.5 must read the same. */
+internal fun vsUsualLabel(difference: Double, text: (Double) -> String): String {
+    val size = text(abs(difference))
+    return if (size == text(0.0)) "Same as usual" else "${if (difference > 0) "+" else "−"}$size vs usual"
 }
 
 /** The newest night's SpO2. Without a value it says whether the ring still measures SpO2. */

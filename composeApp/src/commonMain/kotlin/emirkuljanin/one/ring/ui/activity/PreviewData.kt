@@ -10,6 +10,7 @@ import kotlinx.datetime.minus
 /** Sample states for previews and UI tests. All values are synthetic. */
 internal object ActivityPreviewData {
     val today = LocalDate(2026, 12, 18)
+    private val yesterday = LocalDate(2026, 12, 17)
 
     val empty: ActivityUiState = ActivityUiState.Empty("Not paired yet: pair your ring on the Device tab")
     val error: ActivityUiState = ActivityUiState.Error("couldn't decode the summary")
@@ -17,6 +18,20 @@ internal object ActivityPreviewData {
 
     /** Before today's first sync. */
     val nothingToday: ActivityUiState = activityContent(summary(days().dropLast(1)), picked = null, today)
+
+    /** Yesterday, which is over: busier than usual, but with the movement in fewer hours. */
+    val fullDay: ActivityUiState = activityContent(summary(days().map(::busyYesterday)), yesterday, today)
+
+    private fun busyYesterday(day: ActivityDay) = if (day.date != yesterday) {
+        day
+    } else {
+        day.copy(
+            steps = 9_800,
+            activeKcal = 450,
+            distanceM = 7_467.6,
+            intensityByHour = day.intensityByHour.mapIndexed { hour, met -> if (hour == 12) 0.2 else met },
+        )
+    }
 
     fun summary(days: List<ActivityDay>, caloriesFor: CaloriesFor = CaloriesFor.DefaultPerson) =
         Summary(emptyList(), null, activityDays = days, caloriesFor = caloriesFor)

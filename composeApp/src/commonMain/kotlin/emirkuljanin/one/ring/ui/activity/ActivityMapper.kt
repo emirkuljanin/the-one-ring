@@ -12,6 +12,7 @@ import emirkuljanin.one.ring.ui.components.DayPicker
 import emirkuljanin.one.ring.ui.components.countLabel
 import emirkuljanin.one.ring.ui.components.distanceLabel
 import emirkuljanin.one.ring.ui.components.kcalLabel
+import emirkuljanin.one.ring.ui.components.motionCard
 import emirkuljanin.one.ring.ui.components.shortLabel
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -47,6 +48,7 @@ internal fun activityContent(summary: Summary, picked: LocalDate?, today: LocalD
     return ActivityUiState.Content(
         picker = DayPicker(newestFirst.map { DayOption(it, dayTitle(it, today)) }, index),
         day = byDate[newestFirst[index]].toDetails(isToday = index == 0, caloriesFor = summary.caloriesFor),
+        motion = motionCard(summary.activityDays, newestFirst[index], date = null),
         trend = stepsTrend(window, window.map { byDate[it]?.steps }, newestFirst[index]),
     )
 }

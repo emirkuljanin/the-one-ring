@@ -114,7 +114,7 @@ class RestTest {
     @Test
     fun enoughSleepAloneIsNoScore() {
         assertNull(score(usualNight, history(4)).value)
-        assertEquals(NoScore.TooFewNights(4), score(usualNight, history(4)).noScore)
+        assertEquals(NoScore.TooFewEarlier(4), score(usualNight, history(4)).noScore)
         assertEquals(85, score(usualNight, history(5)).value)
         assertNull(rest(emptyList(), null).value)
     }

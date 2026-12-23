@@ -14,6 +14,7 @@ import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
+import emirkuljanin.one.ring.ui.components.ScoreCard
 import emirkuljanin.one.ring.ui.components.UsualComparison
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +40,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
@@ -236,11 +238,36 @@ class TodayViewModelTest {
 
         val card = ActivityCard("So far today", "12,300", "410 kcal", "Estimated, with calories for a man of 75 kg")
         assertEquals(card, assertIs<TodayUiState.Content>(state(listOf(night(FIXTURE_TODAY)))).activity)
-        assertEquals(TodayUiState.Empty(NO_NIGHTS_YET, card), state(emptyList()))
+        assertEquals(TodayUiState.Empty(NO_NIGHTS_YET, card), state(emptyList()), "no Motion before a day is over")
 
         val estimated = TodayUiState.Empty(NO_NIGHTS_YET, card.copy(note = "Estimated"))
         assertEquals(estimated, state(emptyList(), CaloriesFor.User))
         assertEquals(estimated, state(emptyList(), CaloriesFor.Unknown))
+    }
+
+    @Test
+    fun motionIsAboutTheLastFullDay() {
+        fun days(vararg daysAgo: Int) = daysAgo.map {
+            val date = FIXTURE_TODAY.minus(DatePeriod(days = it))
+            ActivityDay(date, steps = 8_000, activeKcal = 400, totalKcal = 2_150, distanceM = 6_096.0)
+        }
+        fun motion(days: List<ActivityDay>, nights: List<Night> = listOf(night(FIXTURE_TODAY))) = when (
+            val state = SummaryState.Ready(Summary(nights, null, activityDays = days), fromDemo = false)
+                .toTodayUiState(FIXTURE_TODAY)
+        ) {
+            is TodayUiState.Content -> state.motion
+            is TodayUiState.Empty -> state.motion
+            else -> null
+        }
+
+        assertNull(motion(days(0)))
+        assertEquals(
+            ScoreCard("Motion", "Yesterday", "—", "Not enough days yet (2/5)"),
+            motion(days(3, 2, 1, 0)),
+        )
+        // Nothing was synced today, so yesterday may have parts missing.
+        assertEquals("Wed 16 Dec", motion(days(3, 2, 1))?.date)
+        assertEquals("75", motion(days(7, 6, 5, 4, 3, 2, 1, 0), nights = emptyList())?.score)
     }
 
     @Test

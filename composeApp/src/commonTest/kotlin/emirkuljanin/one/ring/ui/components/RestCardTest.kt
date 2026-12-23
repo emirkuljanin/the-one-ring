@@ -20,7 +20,7 @@ class RestCardTest {
         (earlier downTo 1).map { usualNight.copy(wakeDate = FIXTURE_TODAY.minus(DatePeriod(days = it))) } + newest
 
     private fun card(newest: Night, earlier: Int = 14, isNewest: Boolean = true) =
-        restCard(nights(newest, earlier), sleepNeedHours = 7.75, night = null, isNewest = isNewest)
+        restCard(nights(newest, earlier), sleepNeedHours = 7.75, date = null, isNewest = isNewest)
 
     @Test
     fun whatMovedItIsInMinutesAndPercent() {

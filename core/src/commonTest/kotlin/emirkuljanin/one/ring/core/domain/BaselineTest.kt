@@ -80,7 +80,7 @@ class BaselineTest {
         val trend = nightlyTrend((1..10).filter { it != 3 }.map { night(it, 50.0) }, NightMetric.RestingHr, today, 30)
 
         assertEquals(30, trend.size)
-        val gap = trend.single { it.wakeDate == today.minus(DatePeriod(days = 3)) }
+        val gap = trend.single { it.date == today.minus(DatePeriod(days = 3)) }
         assertNull(gap.value)
         assertNotNull(gap.baseline)
     }

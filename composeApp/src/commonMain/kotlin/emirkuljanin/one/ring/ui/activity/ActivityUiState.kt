@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.ui.activity
 
 import emirkuljanin.one.ring.ui.charts.BarsModel
 import emirkuljanin.one.ring.ui.components.DayPicker
+import emirkuljanin.one.ring.ui.components.ScoreCard
 import kotlinx.datetime.LocalDate
 
 /** What the Activity screen renders. All values are UI-ready (compose-ui skill). */
@@ -12,6 +13,8 @@ sealed interface ActivityUiState {
     data class Content(
         val picker: DayPicker,
         val day: DayDetails,
+        /** Our Motion score of the chosen day. */
+        val motion: ScoreCard,
         val trend: StepsTrend,
     ) : ActivityUiState
 }
