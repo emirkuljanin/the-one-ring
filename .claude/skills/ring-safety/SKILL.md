@@ -19,7 +19,7 @@ An approval covers that one action on that one occasion.
 
 ## Not hard stops (go ahead)
 - **Tier 0/1 inside a session:**
-  - `sync`: auth, time sync, sleep-analysis trigger, drain and ACK
+  - `sync`: auth, time sync, sleep-analysis trigger, history drain
   - reads such as `battery`, `firmware` and `feature_status`
   
   These need auth, so they run only inside a `RingSession` call that authenticates first. Manual, pull-to-refresh and **unattended background** sync are all fine.
