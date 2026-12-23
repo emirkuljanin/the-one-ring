@@ -123,7 +123,7 @@ class SleepViewModelTest {
         assertEquals("04:50" to "12:22", night.bedtime to night.wakeTime)
         assertEquals(listOf("06:00", "08:00", "10:00", "12:00"), night.hypnogram!!.ticks.map { it.label })
 
-        // Clocks go back from 03:00 to 02:00 that night, so 02:00 comes twice and 8 hours look like 7.
+        // Clocks go back from 03:00 to 02:00 that night: 8 hours look like 7, and the second 02:00 has no label.
         val berlin = TimeZone.of("Europe/Berlin")
         val start = LocalDateTime(2026, 10, 24, 23, 0).toInstant(berlin).epochSeconds
         val autumn = nights.last().copy(
@@ -133,7 +133,7 @@ class SleepViewModelTest {
         )
         val shown = content(listOf(autumn), berlin).night
         assertEquals("23:00" to "06:00", shown.bedtime to shown.wakeTime)
-        assertEquals(listOf("00:00", "02:00", "02:00", "04:00", "06:00"), shown.hypnogram!!.ticks.map { it.label })
+        assertEquals(listOf("00:00", "02:00", "04:00", "06:00"), shown.hypnogram!!.ticks.map { it.label })
     }
 
     @Test

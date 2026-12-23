@@ -89,6 +89,15 @@ class RingStatusViewModelTest {
     }
 
     @Test
+    fun aReadingFromTheFutureHasNoKnownTime() {
+        fun battery(ahead: Duration) = assertNotNull(content(Battery(63, now + ahead, emptyList())).battery)
+
+        assertEquals("09:05 · just now" to false, battery(5.minutes).let { it.recorded to it.isStale })
+        assertEquals("Time unknown" to true, battery(6.minutes).let { it.recorded to it.isStale })
+        assertEquals("Time unknown" to true, battery(60.days).let { it.recorded to it.isStale })
+    }
+
+    @Test
     fun theLineBreaksWhereTheRingWasSilentForMoreThanTwoHours() {
         val ages = listOf(10.hours, 8.hours, 5.hours + 59.minutes, 3.hours)
         val curve = assertNotNull(content(Battery(60, now, history(ages))).battery?.history)
@@ -101,8 +110,14 @@ class RingStatusViewModelTest {
     }
 
     @Test
-    fun oneReadingIsNoHistory() {
-        assertNull(content(Battery(60, now, history(listOf(1.hours)))).battery?.history)
+    fun aHistoryTooShortForTimeLabelsIsNotDrawn() {
+        fun curve(vararg minutesAgo: Int) =
+            content(Battery(60, now, history(minutesAgo.map { it.minutes }))).battery?.history
+
+        assertNull(curve())
+        assertNull(curve(60))
+        assertNull(curve(239, 120, 0))
+        assertEquals(listOf("06:00", "08:00"), curve(240, 120, 0)?.ticks?.map { it.label })
     }
 
     @Test

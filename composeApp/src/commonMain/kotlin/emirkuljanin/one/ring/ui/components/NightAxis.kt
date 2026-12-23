@@ -13,14 +13,18 @@ private const val SECONDS_PER_HOUR = 3600L
 private const val SECONDS_PER_MINUTE = 60L
 private const val TICK_EVERY_HOURS = 2
 
-/** Every second full hour on the wall clock, also in time zones that are off by half an hour. */
+/**
+ * Every second full hour on the wall clock, also in time zones that are off by half an hour. An hour that comes twice
+ * because the clocks go back is labelled once.
+ */
 @OptIn(ExperimentalTime::class)
 internal fun hourTicks(start: Long, end: Long, timeZone: TimeZone): List<AxisTick> {
     fun local(unixS: Long) = Instant.fromEpochSeconds(unixS).toLocalDateTime(timeZone)
     val intoHour = local(start).let { it.minute * SECONDS_PER_MINUTE + it.second }
     val firstFullHour = start + (SECONDS_PER_HOUR - intoHour) % SECONDS_PER_HOUR
-    return (firstFullHour..end step SECONDS_PER_HOUR)
-        .filter { local(it).hour % TICK_EVERY_HOURS == 0 }
+    val evenHours = (firstFullHour..end step SECONDS_PER_HOUR).filter { local(it).hour % TICK_EVERY_HOURS == 0 }
+    return evenHours
+        .filterIndexed { index, at -> index == 0 || local(at).hour != local(evenHours[index - 1]).hour }
         .map { AxisTick(clockLabel(it, timeZone), (it - start).fractionOf(end - start)) }
 }
 

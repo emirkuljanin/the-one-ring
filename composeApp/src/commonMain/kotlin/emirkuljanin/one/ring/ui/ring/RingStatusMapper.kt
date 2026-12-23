@@ -19,19 +19,28 @@ import emirkuljanin.one.ring.ui.components.percentLabel
 import emirkuljanin.one.ring.ui.components.shortLabel
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /** An older reading gets the badge (docs/product.md → Battery). */
 private val STALE_AFTER = 12.hours
 
+/** The phone's clock may be this far behind. A reading from further ahead has a time that can't be right. */
+private val CLOCK_TOLERANCE = 5.minutes
+
 /** The ring logs a level every 10 to 60 minutes: a longer silence is a gap in the line. */
 private val MAX_GAP = 2.hours
 
 /** A shorter history has hours on its axis instead of days. */
 private val DAYS_ON_AXIS_FROM = 2.days
+
+/** From here on at least one hour label is well inside the chart. A shorter history isn't drawn. */
+private val SHORTEST_HISTORY = 4.hours
 
 /** Always the full range, so that the line's height is the level. */
 private val percentAxis = ValueAxis(listOf(0, 25, 50, 75, 100))
@@ -62,18 +71,23 @@ private fun Summary.toRingStatus(now: Instant, timeZone: TimeZone) = RingStatusU
 )
 
 @OptIn(ExperimentalTime::class)
-private fun Battery.toStatus(now: Instant, timeZone: TimeZone) = BatteryStatus(
-    level = percentLabel(percent.toDouble()),
-    recorded = recordedAt?.let { lastSyncLabel(it, now, timeZone) } ?: "Time unknown",
-    isStale = recordedAt.let { it == null || now - it > STALE_AFTER },
-    history = if (history.size > 1) history.curve(timeZone) else null,
-)
+private fun Battery.toStatus(now: Instant, timeZone: TimeZone): BatteryStatus {
+    val at = recordedAt?.takeIf { it - now <= CLOCK_TOLERANCE }
+    return BatteryStatus(
+        level = percentLabel(percent.toDouble()),
+        recorded = at?.let { lastSyncLabel(it, now, timeZone) } ?: "Time unknown",
+        isStale = at == null || now - at > STALE_AFTER,
+        history = history.takeIf { it.span() >= SHORTEST_HISTORY }?.curve(timeZone),
+    )
+}
+
+private fun List<TimedValue>.span(): Duration = if (isEmpty()) Duration.ZERO else (last().unixS - first().unixS).seconds
 
 @OptIn(ExperimentalTime::class)
 private fun List<TimedValue>.curve(timeZone: TimeZone): CurveModel {
     fun date(unixS: Long) = Instant.fromEpochSeconds(unixS).toLocalDateTime(timeZone).date.shortLabel()
     val start = first().unixS
-    val end = last().unixS.coerceAtLeast(start + 1)
+    val end = last().unixS
     return CurveModel(
         stretches = stretches(MAX_GAP.inWholeSeconds).map { stretch ->
             stretch.map { CurvePoint((it.unixS - start).fractionOf(end - start), it.value.toFloat()) }
