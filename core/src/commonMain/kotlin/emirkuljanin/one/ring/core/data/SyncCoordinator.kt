@@ -52,6 +52,10 @@ interface SyncCoordinator {
      * `Skipped(Busy)` comes back for a background trigger during a sync, and for any trigger while
      * another task (the connection test, pairing) holds the ring link.
      *
+     * If opening the app joined a sync that then breaks off, one new sync follows, never more. The joined one may
+     * be old: iOS pauses the app, and with it a sync, soon after the phone is locked, and the link is gone when the
+     * app comes back.
+     *
      * Cancelling a caller from the app (leaving the screen) leaves the sync running. Cancelling a
      * **background** caller (its time is up, or the system stopped it) stops the sync too, unless
      * the app joined it: without its worker, nothing keeps the phone awake for it.
@@ -91,9 +95,38 @@ class DefaultSyncCoordinator(
     private val lock = Mutex()
     private var running: Run? = null
 
-    /** One sync, and whether the app (a manual pull, or opening it) joined it. Read and written under [lock]. */
-    private class Run(val result: Deferred<SyncOutcome>) {
+    /** One sync, started right away. */
+    private inner class Run(private val trigger: SyncTrigger) {
+        /** Whether the app (a manual pull, or opening it) joined it. Read and written under [lock]. */
         var joined = false
+
+        /**
+         * Only [await] cancels it, when its worker is gone. Without an outcome, it's recorded as stopped.
+         * `ATOMIC`: a run cancelled before its first turn still enters the `try`, so it's recorded too.
+         */
+        @OptIn(DelicateCoroutinesApi::class)
+        private val result: Deferred<SyncOutcome> = scope.async(start = CoroutineStart.ATOMIC) {
+            try {
+                ensureActive() // cancelled before it started: do nothing else
+                runSync(trigger)
+            } catch (e: CancellationException) {
+                withContext(NonCancellable) { record(trigger, STOPPED) }
+                throw e
+            }
+        }
+        val isActive get() = result.isActive
+
+        /** Waits for the outcome. If a background [caller] is cancelled, so is the run, unless the app joined it. */
+        suspend fun await(caller: SyncTrigger): SyncOutcome = try {
+            result.await()
+        } catch (e: CancellationException) {
+            if (caller == SyncTrigger.Background) {
+                // Under the lock until the link is closed and a finished run has saved its result, so a
+                // new sync can't start halfway through.
+                withContext(NonCancellable) { lock.withLock { if (!joined) result.cancelAndJoin() } }
+            }
+            throw e
+        }
     }
 
     init {
@@ -112,12 +145,13 @@ class DefaultSyncCoordinator(
     }
 
     override suspend fun syncNow(trigger: SyncTrigger): SyncOutcome {
+        var joins = false
         val run = lock.withLock {
-            val active = running?.takeIf { it.result.isActive }
-            when {
-                active == null -> Run(start(trigger)).also { running = it }
-                trigger == SyncTrigger.Background -> null
-                else -> active.also { it.joined = true }
+            val before = running
+            if (trigger == SyncTrigger.Background && before?.isActive == true) {
+                null
+            } else {
+                joinOrStart(trigger).also { joins = it === before }
             }
         }
         if (run == null) {
@@ -126,32 +160,15 @@ class DefaultSyncCoordinator(
             record(trigger, busy)
             return busy
         }
-        return try {
-            run.result.await()
-        } catch (e: CancellationException) {
-            if (trigger == SyncTrigger.Background) {
-                // Under the lock until the link is closed and a finished run has saved its result, so a
-                // new sync can't start halfway through.
-                withContext(NonCancellable) { lock.withLock { if (!run.joined) run.result.cancelAndJoin() } }
-            }
-            throw e
-        }
+        val outcome = run.await(trigger)
+        val brokeOff = joins && outcome is SyncOutcome.Failed && outcome.retryable
+        if (!brokeOff || trigger != SyncTrigger.AppOpened) return outcome
+        return lock.withLock { joinOrStart(trigger) }.await(trigger)
     }
 
-    /**
-     * Only [syncNow] cancels a run, when its worker is gone. Without an outcome, it's recorded as stopped.
-     * `ATOMIC`: a run cancelled before its first turn still enters the `try`, so it's recorded too.
-     */
-    @OptIn(DelicateCoroutinesApi::class)
-    private fun start(trigger: SyncTrigger): Deferred<SyncOutcome> = scope.async(start = CoroutineStart.ATOMIC) {
-        try {
-            ensureActive() // cancelled before it started: do nothing else
-            runSync(trigger)
-        } catch (e: CancellationException) {
-            withContext(NonCancellable) { record(trigger, STOPPED) }
-            throw e
-        }
-    }
+    /** For the app, or when nothing is running. Call it under [lock]. */
+    private fun joinOrStart(trigger: SyncTrigger): Run =
+        running?.takeIf { it.isActive }?.also { it.joined = true } ?: Run(trigger).also { running = it }
 
     /**
      * Every run ends in a [SyncOutcome], never an exception (except cancellation): callers and

@@ -11,6 +11,8 @@ import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.settings.RingSettings
+import emirkuljanin.one.ring.core.settings.SyncRecord
+import emirkuljanin.one.ring.core.settings.SyncStatusStore
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
@@ -57,6 +59,7 @@ class SyncCoordinatorTest {
     private val vault = FakeKeyVault()
     private val pairedStore = FakePairedRingStore()
     private val status = FakeSyncStatusStore()
+    private var statusStore: SyncStatusStore = status
     private var refreshed = 0
     private var afterSync: suspend () -> Unit = { refreshed++ }
     private val gate = RingLinkGate()
@@ -72,7 +75,7 @@ class SyncCoordinatorTest {
         connector = RingConnector(transport, gate),
         keyVault = keyVault,
         pairedRingStore = pairedRingStore,
-        statusStore = status,
+        statusStore = statusStore,
         dbPath = "/data/ring.db",
         demoMode = demoMode,
         databaseExists = { dbExists },
@@ -506,6 +509,71 @@ class SyncCoordinatorTest {
 
         assertIs<SyncOutcome.Success>(opened.await())
         assertEquals(1, core.syncCalls.size)
+    }
+
+    /** An iPhone that was locked during a sync, opened again much later. */
+    @Test
+    fun openingTheAppReplacesAJoinedSyncThatBreaksOffOnce() = runTest {
+        pairWithKey()
+        core.syncGate = CompletableDeferred()
+        core.syncError = RingError.Interrupted("synthetic")
+        val sync = coordinator(backgroundScope)
+        val old = async { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+        val opened = async { sync.syncNow(SyncTrigger.AppOpened) }
+        runCurrent()
+
+        core.syncGate?.complete(Unit)
+
+        assertIs<SyncOutcome.Failed>(opened.await())
+        assertIs<SyncOutcome.Failed>(old.await())
+        assertEquals(2, core.syncCalls.size, "the new one failed too, and that's the end of it")
+    }
+
+    /** The old sync no longer shows as running, but it hasn't ended either: it can still be joined. */
+    @Test
+    fun aSyncThatBreaksOffJustAsTheAppOpensIsReplacedToo() = runTest {
+        pairWithKey()
+        core.syncError = RingError.Interrupted("synthetic")
+        val saving = CompletableDeferred<Unit>()
+        statusStore = object : SyncStatusStore by status {
+            override suspend fun record(record: SyncRecord) {
+                saving.await()
+                status.record(record)
+            }
+        }
+        val sync = coordinator(backgroundScope)
+        launch { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+        assertFalse(sync.state.value.isSyncing)
+        val opened = async { sync.syncNow(SyncTrigger.AppOpened) }
+        runCurrent()
+
+        core.syncError = null
+        saving.complete(Unit)
+
+        assertIs<SyncOutcome.Success>(opened.await())
+        assertEquals(2, core.syncCalls.size)
+    }
+
+    @Test
+    fun onlyABrokenOffSyncThatWasJoinedIsReplaced() = runTest {
+        pairWithKey()
+        core.syncError = RingError.Interrupted("synthetic")
+        val sync = coordinator(backgroundScope)
+        sync.syncNow(SyncTrigger.AppOpened)
+        assertEquals(1, core.syncCalls.size, "its own failed try waits for the next opening")
+
+        core.syncGate = CompletableDeferred()
+        core.syncError = RingError.KeyRejected
+        val old = async { sync.syncNow(SyncTrigger.Manual) }
+        runCurrent()
+        val opened = async { sync.syncNow(SyncTrigger.AppOpened) }
+        runCurrent()
+        core.syncGate?.complete(Unit)
+
+        assertEquals(old.await(), opened.await())
+        assertEquals(2, core.syncCalls.size, "a new try can't help here")
     }
 
     @Test
