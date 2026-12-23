@@ -389,11 +389,11 @@
     <string name="core_unreachable">Rust-kjernen svarer ikke: %1$s</string>
     <string name="test_title">Test tilkoblingen</string>
     <string name="test_detail">Kobler til over Bluetooth og leser ringens serienummer. Det endrer ingenting på ringen.</string>
-    <string name="test_do_not_pair">Hvis telefonen spør om å pare, trykker du på Avbryt: paring venter til paringsdagen.</string>
+    <string name="test_do_not_pair">Hvis telefonen spør om å pare, trykker du på Avbryt: denne testen parer aldri ringen.</string>
     <string name="test_granted">Appen har tilgang til Bluetooth</string>
     <string name="test_connected">Koblet til ringen %1$s: Bluetooth-forbindelsen og Rust-kjernen virker</string>
-    <string name="test_dropped">Forbindelsen ble brutt: som ventet når ringen er paret et annet sted</string>
-    <string name="test_wants_bond">Ringen svarte og ba om paring: som ventet når den er paret et annet sted</string>
+    <string name="test_dropped">Forbindelsen ble brutt: som ventet, siden denne telefonen ikke er paret med ringen</string>
+    <string name="test_wants_bond">Ringen svarte og ba om paring: som ventet, siden denne telefonen ikke er paret med den</string>
     <string name="test_failed">Testen mislyktes. Detaljer: %1$s</string>
     <string name="run_title">Siste synkronisering</string>
     <string name="run_none">Ingen synkronisering registrert</string>

@@ -74,7 +74,7 @@ class ConnectionTestCardTest {
 
     @Test
     fun anExpectedAnswerIsShownCalmly() {
-        val message = "The ring answered and asked for a bond: expected while it's paired elsewhere"
+        val message = "The ring answered and asked for a bond: expected, because this phone isn't paired with it"
         show(ConnectionTestUiState.Done(message.asUiText(), isError = false))
 
         compose.onNodeWithText(message).assertIsDisplayed()

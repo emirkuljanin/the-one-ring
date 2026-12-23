@@ -388,11 +388,11 @@
     <string name="core_unreachable">Rust core unreachable: %1$s</string>
     <string name="test_title">Test connection</string>
     <string name="test_detail">Connects over Bluetooth and reads the ring's serial. It changes nothing on the ring.</string>
-    <string name="test_do_not_pair">If the phone asks to pair, tap Cancel: pairing waits for pairing day.</string>
+    <string name="test_do_not_pair">If the phone asks to pair, tap Cancel: this test never pairs your ring.</string>
     <string name="test_granted">Bluetooth permission granted</string>
     <string name="test_connected">Connected to ring %1$s: the Bluetooth link and the Rust core work</string>
-    <string name="test_dropped">The link dropped: expected while the ring is paired elsewhere</string>
-    <string name="test_wants_bond">The ring answered and asked for a bond: expected while it's paired elsewhere</string>
+    <string name="test_dropped">The link dropped: expected, because this phone isn't paired with the ring</string>
+    <string name="test_wants_bond">The ring answered and asked for a bond: expected, because this phone isn't paired with it</string>
     <string name="test_failed">Test failed. Details: %1$s</string>
     <string name="run_title">Last sync run</string>
     <string name="run_none">No sync recorded</string>

@@ -64,8 +64,8 @@ internal fun ConnectionTestResult.toUiState(): ConnectionTestUiState.Done = when
 }
 
 /**
- * Until pairing day the ring belongs to the official app (ADR 0004), so a missing bond or a dropped
- * link is the expected answer. On this phone's own paired ring they're real problems.
+ * A ring that this phone isn't paired with refuses it, so a missing bond or a dropped link is the
+ * expected answer. On this phone's own paired ring they're real problems.
  */
 private fun RingError.toUiState(toPairedRing: Boolean): ConnectionTestUiState.Done = when (this) {
     is RingError.Transport -> linkProblem(toPairedRing)

@@ -120,7 +120,7 @@ Defaults:
 - **The second phone** doesn't install a key: the confirm step links to "Import a key".
 
 ## Diagnostics: "Test connection" (Device → Diagnostics)
-Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no pairing**), then disconnect. It's safe on any ring, including one still provisioned to the official app: the expected result there is the link dropping or `BondRequired`, and nothing changes on the ring. Agents may run it on the owner's phone when AGENTS.md "Hardware state" says the phone is attached.
+Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no pairing**), then disconnect. It's safe on any ring and changes nothing on it. On a phone that isn't paired with the ring, the expected result is the link dropping or `BondRequired`. On a paired phone both are shown as problems. Agents may run it on the owner's phone when AGENTS.md "Hardware state" says the phone is attached.
 
 ## Your details (Device → "Your details")
 Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for the calories (ADR 0009). All three are needed to save.

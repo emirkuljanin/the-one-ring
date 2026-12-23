@@ -68,7 +68,7 @@ class ConnectionTestViewModelTest {
         val done = failed.toUiState()
 
         assertFalse(done.isError)
-        assertTrue("paired elsewhere" in done.message.english())
+        assertTrue("this phone isn't paired" in done.message.english())
     }
 
     @Test
@@ -96,7 +96,7 @@ class ConnectionTestViewModelTest {
         ).toUiState()
 
         assertTrue(drop.isError)
-        assertFalse("paired elsewhere" in drop.message.english())
+        assertFalse("this phone isn't paired" in drop.message.english())
         assertTrue(bond.isError)
         assertEquals("The phone lost its bond with the ring: pair it again", bond.message.english())
     }
