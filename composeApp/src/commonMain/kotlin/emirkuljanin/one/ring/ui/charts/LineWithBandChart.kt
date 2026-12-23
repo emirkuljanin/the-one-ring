@@ -29,17 +29,24 @@ data class LineModel(
     val axis: ValueAxis,
     /** One sentence for screen readers. */
     val description: String,
+    /** Index of the picked day, which is marked as in [BarsChart]. */
+    val selected: Int? = null,
 )
 
 /** How strongly the band is tinted, here and in its legend mark. */
 internal const val BAND_ALPHA = 0.18f
 
-/** A daily line over the band of usual values. The newest day has a larger dot. */
+/** A daily line over the band of usual values. The picked day has a larger dot, or else the newest. */
 @Composable
 fun LineWithBandChart(model: LineModel, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val seriesColor = LocalChartColors.current.series
-    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle(), model.axis.label)
+    val selectionColor = LocalChartColors.current.selection
+    val pickedColor = MaterialTheme.colorScheme.primary
+    val textStyle = chartTextStyle()
+    val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)
+    val labels = ChartLabels(measurer, textStyle, model.axis.label)
+    val pickedLabels = ChartLabels(measurer, textStyle.copy(color = pickedColor))
 
     Canvas(
         modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = model.description },
@@ -47,18 +54,22 @@ fun LineWithBandChart(model: LineModel, modifier: Modifier = Modifier) {
         val axis = model.axis
         val plot = plotArea(labels, axis.gridlines, model.points.size, axis.min, axis.max) ?: return@Canvas
 
+        val picked = model.selected?.let { pickedColumn(it, plot, axis.min) }
+        picked?.let { drawPickedFill(it, selectionColor) }
         drawGrid(axis.gridlines, labels, gridColor, plot)
         runsOf(model.points) { it.band }.forEach { run -> drawBand(run, plot, seriesColor) }
+        picked?.let { drawPickedFrame(it, pickedColor) }
         runsOf(model.points) { it.value }.forEach { run -> drawLine(run, plot, seriesColor) }
-        model.points.lastOrNull()?.value?.let {
-            drawCircle(seriesColor, 4.dp.toPx(), Offset(plot.x(model.points.lastIndex), plot.y(it)))
+        val large = model.selected ?: model.points.lastIndex
+        model.points.getOrNull(large)?.value?.let {
+            drawCircle(seriesColor, 4.dp.toPx(), Offset(plot.x(large), plot.y(it)))
         }
 
         val widest = model.points.maxOf { labels.measure(it.label).size.width }
         val every = labelStep(widest + 8.dp.toPx(), plot.slot)
-        model.points.forEachIndexed { i, point ->
-            // Counted from the right, so the newest day always has its label.
-            if ((model.points.lastIndex - i) % every == 0) drawXLabel(labels.measure(point.label), plot.x(i))
+        labelledDays(model.points.size, every, model.selected).forEach { i ->
+            val style = if (i == model.selected) pickedLabels else labels
+            drawXLabel(style.measure(model.points[i].label), plot.x(i))
         }
     }
 }

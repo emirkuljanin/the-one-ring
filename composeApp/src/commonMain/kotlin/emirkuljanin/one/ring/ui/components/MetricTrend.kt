@@ -24,12 +24,12 @@ import emirkuljanin.one.ring.ui.charts.ValueAxis
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
 import kotlinx.datetime.LocalDate
 
-internal const val TREND_NIGHTS = 30
+internal const val METRIC_TREND_NIGHTS = 30
 
 /** One night's value, the newest or the picked one, and the 30 nights up to today. */
 data class MetricTrend(
     val latest: UsualComparison,
-    /** `null` when none of these nights has a value: [note] says so. */
+    /** `null` when there's nothing to draw: [note] says why. */
     val chart: LineModel?,
     val note: String?,
     val hasBand: Boolean,
@@ -37,7 +37,7 @@ data class MetricTrend(
 
 /** [mainSleeps] must not be empty. */
 internal fun metricTrend(mainSleeps: List<Night>, metric: NightMetric, today: LocalDate): MetricTrend {
-    val trend = nightlyTrend(mainSleeps, metric, today, TREND_NIGHTS)
+    val trend = nightlyTrend(mainSleeps, metric, today, METRIC_TREND_NIGHTS)
     val points = trend.map { BandPoint(it.date.day.toString(), it.value?.toFloat(), it.band(metric)) }
     val values = points.mapNotNull { it.value }
     val chart = if (values.isEmpty()) {
@@ -50,7 +50,7 @@ internal fun metricTrend(mainSleeps: List<Night>, metric: NightMetric, today: Lo
     return MetricTrend(
         latest = newestNight(mainSleeps, metric).compare(metric),
         chart = chart,
-        note = if (chart == null) "No values in the last $TREND_NIGHTS nights" else null,
+        note = if (chart == null) "No values in the last $METRIC_TREND_NIGHTS nights" else null,
         hasBand = points.any { it.band != null },
     )
 }
@@ -70,7 +70,7 @@ private fun description(values: List<Double>, metric: NightMetric): String {
         NightMetric.DeepSleep -> "Deep sleep"
         NightMetric.RemSleep -> "REM sleep"
     }
-    return "$name in the last $TREND_NIGHTS nights: ${values.size} with data, " +
+    return "$name in the last $METRIC_TREND_NIGHTS nights: ${values.size} with data, " +
         "from ${metric.label(values.min())} to ${metric.label(values.max())}"
 }
 

@@ -44,8 +44,11 @@ internal object SleepPreviewData {
     /** The newest night is a month old, so the 14-night chart has nothing to show. */
     val old: SleepUiState = state(listOf(night(30)))
 
-    private fun state(nights: List<Night>) =
-        sleepContent(Summary(nights, generatedAt = null), picked = null, today, TimeZone.UTC)
+    /** The night three days ago is picked. */
+    val olderPicked: SleepUiState = state(nights(), picked = today.minus(DatePeriod(days = 3)))
+
+    private fun state(nights: List<Night>, picked: LocalDate? = null) =
+        sleepContent(Summary(nights, generatedAt = null), picked, today, TimeZone.UTC)
 
     /** 20 nights with one gap, five nights ago. */
     fun nights(): List<Night> = (19 downTo 0).filter { it != 5 }.map(::night)

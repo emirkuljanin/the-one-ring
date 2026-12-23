@@ -11,6 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TemperatureTrendTest {
     private val today = SleepPreviewData.today
@@ -44,6 +45,7 @@ class TemperatureTrendTest {
 
         assertEquals(30, chart.points.size)
         assertEquals("18", chart.points.last().label)
+        assertEquals(29, chart.selected)
         // In tenths. The first five nights have too few before them.
         assertEquals(listOf(0f, 0f, 0f, 0f, 0f, 3f), chart.points.mapNotNull { it.value })
         assertEquals(-1f..1f, chart.points.last().band, "the smallest range is 0.1 °C both ways")
@@ -73,9 +75,30 @@ class TemperatureTrendTest {
         assertEquals(UsualComparison("—", "Not enough nights yet (2/5)"), first.latest)
         assertNull(first.chart)
         assertFalse(first.hasBand)
-        assertEquals("The chart starts after 5 nights with a value", first.note)
+        assertEquals("The chart starts with your 6th measured night", first.note)
+        val sixthMissing = trend(nights(34.0, 34.1, 34.0, 34.2, 34.1, null)).trend
+        assertEquals("The chart starts with your 6th measured night", sixthMissing.note)
 
         assertEquals("No values in the last 30 nights", trend(nights(null, null)).trend.note)
+    }
+
+    @Test
+    fun aNightJustInsideTheUsualRangeIsDrawnInside() {
+        // Median 34.25 and half-width 0.37: at −0.35 it's inside, but rounded to −0.4 it would be outside.
+        val history = arrayOf<Double?>(
+            34.0, 34.6, 34.2, 34.0, 34.4, 34.3, 34.3, 34.6, 34.6, 34.5, 33.8, 34.1, 34.1, 33.6,
+        )
+        val trend = trend(nights(*history, 33.9)).trend
+        val last = assertNotNull(trend.chart).points.last()
+        assertEquals(-3.5f, assertNotNull(last.value), absoluteTolerance = 0.001f)
+        assertTrue(last.value!! in last.band!!)
+        assertEquals("−0.4 °C", trend.latest.value, "only the text is rounded")
+    }
+
+    @Test
+    fun aPickedNightOutsideTheChartIsNotMarked() {
+        val nights = nights(*Array(40) { 34.0 })
+        assertNull(assertNotNull(trend(nights, dropped = 35).trend.chart).selected)
     }
 
     @Test
@@ -85,6 +108,7 @@ class TemperatureTrendTest {
         assertEquals("Night to Thu 17 Dec", picked.night)
         assertEquals(UsualComparison("+0.2 °C", "vs usual"), picked.trend.latest)
         assertEquals(trend(nights).trend.chart?.points, picked.trend.chart?.points, "the chart doesn't move")
+        assertEquals(28, picked.trend.chart?.selected)
 
         val early = trend(nights, dropped = 4).trend.latest
         assertEquals(UsualComparison("—", "Not enough nights before it (2/5)"), early)

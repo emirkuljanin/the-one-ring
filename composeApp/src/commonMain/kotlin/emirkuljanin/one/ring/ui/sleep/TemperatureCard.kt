@@ -16,11 +16,12 @@ import emirkuljanin.one.ring.ui.charts.ValueAxis
 import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.ChartTitle
 import emirkuljanin.one.ring.ui.components.DASH
+import emirkuljanin.one.ring.ui.components.METRIC_TREND_NIGHTS
 import emirkuljanin.one.ring.ui.components.MetricTrend
-import emirkuljanin.one.ring.ui.components.TREND_NIGHTS
 import emirkuljanin.one.ring.ui.components.TrendChart
 import emirkuljanin.one.ring.ui.components.UsualComparison
 import emirkuljanin.one.ring.ui.components.nightTitle
+import emirkuljanin.one.ring.ui.components.notEnoughLabel
 import emirkuljanin.one.ring.ui.components.signedTenths
 import emirkuljanin.one.ring.ui.components.toTenths
 import kotlinx.datetime.LocalDate
@@ -37,54 +38,55 @@ data class TemperatureTrend(
 
 /** @param upToPicked the main sleeps up to and including the picked night. The chart shows all [mainSleeps]. */
 internal fun temperatureTrend(mainSleeps: List<Night>, upToPicked: List<Night>, today: LocalDate): TemperatureTrend {
-    val nights = nightlyTrend(mainSleeps, NightMetric.SkinTemperature, today, TREND_NIGHTS)
-    val differences = nights.mapNotNull { it.vsUsual?.toTenths() }
-    val chart = if (differences.isEmpty()) null else chart(nights, differences)
+    val nights = nightlyTrend(mainSleeps, NightMetric.SkinTemperature, today, METRIC_TREND_NIGHTS)
+    val picked = upToPicked.last().wakeDate
+    val chart = if (nights.all { it.vsUsual == null }) null else chart(nights, picked)
     return TemperatureTrend(
-        night = nightTitle(upToPicked.last().wakeDate, today),
+        night = nightTitle(picked, today),
         trend = MetricTrend(
             latest = newestNight(upToPicked, NightMetric.SkinTemperature)
                 .differenceOnly(isNewest = upToPicked.size == mainSleeps.size),
             chart = chart,
             note = when {
                 chart != null -> null
-                nights.all { it.value == null } -> "No values in the last $TREND_NIGHTS nights"
-                else -> "The chart starts after $MIN_EARLIER nights with a value"
+                nights.all { it.value == null } -> "No values in the last $METRIC_TREND_NIGHTS nights"
+                else -> "The chart starts with your ${MIN_EARLIER + 1}th measured night"
             },
             hasBand = chart != null,
         ),
     )
 }
 
-/** In tenths of a degree, because the gridlines are whole numbers. */
-private fun chart(nights: List<TrendPoint>, differences: List<Int>): LineModel {
+/**
+ * In tenths of a degree, because the gridlines are whole numbers. The dots aren't rounded: a rounded one could
+ * leave the usual range it's really in.
+ */
+private fun chart(nights: List<TrendPoint>, picked: LocalDate): LineModel {
     val points = nights.map { night ->
         BandPoint(
             label = "${night.date.day}",
-            value = night.vsUsual?.toTenths()?.toFloat(),
+            value = night.vsUsual?.let { (it * TENTHS).toFloat() },
             band = night.baseline?.let { (it.halfWidth * TENTHS).toFloat() }?.let { -it..it },
         )
     }
     val bands = points.mapNotNull { it.band }.flatMap { listOf(it.start, it.endInclusive) }
+    val differences = nights.mapNotNull { it.vsUsual?.toTenths() }
     return LineModel(
         points = points,
-        axis = ValueAxis.around(differences.map { it.toFloat() } + bands + quietRange).copy(label = ::signedTenths),
-        description = "Skin temperature in the last $TREND_NIGHTS nights: ${differences.size} compared with your " +
+        axis = ValueAxis.around(points.mapNotNull { it.value } + bands + quietRange).copy(label = ::signedTenths),
+        selected = nights.indexOfFirst { it.date == picked }.takeIf { it >= 0 },
+        description =
+        "Skin temperature in the last $METRIC_TREND_NIGHTS nights: ${differences.size} compared with your " +
             "usual, from ${signedTenths(differences.min())} to ${signedTenths(differences.max())} °C",
     )
 }
 
-/** An older night never gets more nights before it, so "yet" is only for the newest. */
 private fun TrendPoint.differenceOnly(isNewest: Boolean): UsualComparison {
     val difference = vsUsual?.toTenths()
     return when {
         value == null -> UsualComparison(DASH, "Not measured")
-
-        difference == null ->
-            UsualComparison(DASH, "Not enough nights ${if (isNewest) "yet" else "before it"} ($earlier/$MIN_EARLIER)")
-
+        difference == null -> UsualComparison(DASH, notEnoughLabel("nights", earlier, isNewest))
         difference == 0 -> UsualComparison("0.0 °C", "Same as usual")
-
         else -> UsualComparison("${signedTenths(difference)} °C", "vs usual")
     }
 }

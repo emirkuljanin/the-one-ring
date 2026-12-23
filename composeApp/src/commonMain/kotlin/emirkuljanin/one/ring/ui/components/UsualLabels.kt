@@ -55,11 +55,15 @@ internal fun TrendPoint.compare(metric: NightMetric): UsualComparison {
     val difference = vsUsual
     val comparison = when {
         value == null -> "Not measured"
-        difference == null -> "Not enough nights yet ($earlier/$MIN_EARLIER)"
+        difference == null -> notEnoughLabel("nights", earlier)
         else -> vsUsualLabel(difference, metric::text)
     }
     return UsualComparison(metric.label(value), comparison)
 }
+
+/** "Not enough nights yet (3/5)". An older night or day never gets more before it, so "yet" is only for the newest. */
+internal fun notEnoughLabel(plural: String, earlier: Int, isNewest: Boolean = true): String =
+    "Not enough $plural ${if (isNewest) "yet" else "before it"} ($earlier/$MIN_EARLIER)"
 
 /** "+2 bpm vs usual". The size is rounded, not the signed value: +0.5 and −0.5 must read the same. */
 internal fun vsUsualLabel(difference: Double, text: (Double) -> String): String {

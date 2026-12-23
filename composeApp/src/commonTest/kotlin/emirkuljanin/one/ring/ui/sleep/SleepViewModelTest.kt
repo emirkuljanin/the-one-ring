@@ -350,6 +350,19 @@ class SleepViewModelTest {
     }
 
     @Test
+    fun theTemperatureIsForThePickedNight() = runTest(dispatcher) {
+        val vm = viewModel(FakeSummaryRepository(ready(nights)))
+        advanceUntilIdle()
+        assertEquals(temperatureTrend(nights, nights, today), vm.content().temperature)
+
+        vm.select(daysAgo(3))
+        advanceUntilIdle()
+        assertEquals("Night to Tue 15 Dec", vm.content().temperature.night)
+        val upToIt = nights.filter { it.wakeDate <= daysAgo(3) }
+        assertEquals(temperatureTrend(nights, upToIt, today), vm.content().temperature)
+    }
+
+    @Test
     fun restUsesTheUsersOwnSleepNeed() = runTest(dispatcher) {
         val summary = SummaryState.Ready(Summary(nights, null, sleepNeedHours = 9.0), fromDemo = false)
         val viewModel = SleepViewModel(FakeSummaryRepository(summary), TimeZone.UTC, flowOf(Unit)) { today }

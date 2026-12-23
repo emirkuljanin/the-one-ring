@@ -58,6 +58,13 @@ class TemperatureCardTest {
     }
 
     @Test
+    fun anOlderPickedNightIsMarked() {
+        show(SleepPreviewData.olderPicked)
+        compose.onNodeWithText("Night to Tue 15 Dec · vs usual").assertIsDisplayed()
+        capture()
+    }
+
+    @Test
     fun oldDataSaysThereIsNothingToDraw() {
         show(SleepPreviewData.old)
         compose.onNodeWithText("No values in the last 30 nights").assertIsDisplayed()

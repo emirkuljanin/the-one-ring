@@ -29,6 +29,14 @@ class ChartAxisTest {
     }
 
     @Test
+    fun thePickedDayAlwaysHasItsLabel() {
+        assertEquals(listOf(0, 3, 6, 9), labelledDays(count = 10, every = 3, selected = null))
+        assertEquals(listOf(0, 3, 6, 9), labelledDays(count = 10, every = 3, selected = 6))
+        assertEquals(listOf(0, 5, 9), labelledDays(count = 10, every = 3, selected = 5), "3 and 6 would touch it")
+        assertEquals(listOf(0, 3, 8), labelledDays(count = 10, every = 3, selected = 8), "even before the newest")
+    }
+
+    @Test
     fun runsEndAtGaps() {
         val points = listOf(1f, 2f, null, 3f, null, null, 4f, 5f).map { BandPoint("", it, null) }
         val runs = runsOf(points) { it.value }.map { run -> run.map { it.first } }

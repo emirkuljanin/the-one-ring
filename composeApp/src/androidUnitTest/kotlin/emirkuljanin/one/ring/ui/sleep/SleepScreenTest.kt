@@ -50,6 +50,8 @@ class SleepScreenTest {
         compose.onNodeWithText("Demo data").assertIsDisplayed()
         compose.onNodeWithContentDescription("Sleep stages from 23:20 to 06:52", substring = true).assertIsDisplayed()
         capture()
+        compose.onNodeWithContentDescription("Skin temperature in the last 30 nights", substring = true)
+            .performScrollTo().assertIsDisplayed()
     }
 
     @Test

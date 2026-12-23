@@ -9,7 +9,6 @@ import emirkuljanin.one.ring.core.domain.scoring.ScoreResult
 import emirkuljanin.one.ring.core.domain.scoring.lastFullDay
 import emirkuljanin.one.ring.core.domain.scoring.motion
 import emirkuljanin.one.ring.core.domain.scoring.rest
-import emirkuljanin.one.ring.core.domain.trends.MIN_EARLIER
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
@@ -90,11 +89,8 @@ private fun ScoreResult.usualNight(): String =
     }
 
 private fun NoScore?.message(isNewest: Boolean, span: ScoreSpan): String = when (this) {
-    is NoScore.TooFewEarlier ->
-        "Not enough ${span.plural} ${if (isNewest) "yet" else "before it"} ($count/$MIN_EARLIER)"
-
+    is NoScore.TooFewEarlier -> notEnoughLabel(span.plural, count, isNewest)
     NoScore.DayNotOver -> "Needs data from a later day, to be sure this one is complete"
-
     NoScore.TooLittleMeasured, null -> "Too little was measured ${span.thatOne}"
 }
 

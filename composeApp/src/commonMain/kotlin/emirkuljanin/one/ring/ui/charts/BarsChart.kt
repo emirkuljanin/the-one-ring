@@ -10,14 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -42,10 +39,6 @@ data class Bar(
 
 /** Outline width of a partial bar, and of its legend mark. */
 internal val PARTIAL_STROKE = 1.5.dp
-
-/** Frame of the picked day, and how far it reaches below the bars. It has to end above the labels. */
-private val PICKED_STROKE = 1.5.dp
-private val PICKED_BELOW = 3.dp
 
 data class BarsModel(
     val bars: List<Bar>,
@@ -91,13 +84,10 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit = {
         val plot = plotArea(labels, model.gridlines, model.bars.size, min = 0f, model.max) ?: return@Canvas
         val barWidth = barWidth(plot.slot)
 
-        val picked = model.selected?.let {
-            Rect(Offset(plot.left + it * plot.slot, 0f), Size(plot.slot, plot.y(0f) + PICKED_BELOW.toPx()))
-        }
-        // The fill is pale so that every mark stays visible on it. The frame is what shows the pick.
-        picked?.let { drawPicked(it, selectionColor, Fill) }
+        val picked = model.selected?.let { pickedColumn(it, plot, lowest = 0f) }
+        picked?.let { drawPickedFill(it, selectionColor) }
         drawGrid(model.gridlines, labels, gridColor, plot)
-        picked?.let { drawPicked(it.deflate(PICKED_STROKE.toPx() / 2), pickedColor, Stroke(PICKED_STROKE.toPx())) }
+        picked?.let { drawPickedFrame(it, pickedColor) }
         val widestLabel = model.bars.maxOf { labels.measure(it.label).size.width }
         val every = labelStep(widestLabel + 4.dp.toPx(), plot.slot)
         model.bars.forEachIndexed { i, bar ->
@@ -110,9 +100,6 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit = {
         }
     }
 }
-
-private fun DrawScope.drawPicked(column: Rect, color: Color, style: DrawStyle) =
-    drawRoundRect(color, column.topLeft, column.size, CornerRadius(4.dp.toPx()), style)
 
 /** Square at the baseline, rounded at the top end, with a small gap between the parts. */
 private fun DrawScope.drawStack(bar: Bar, colors: List<Color>, x: Float, width: Float, y: (Float) -> Float) {
