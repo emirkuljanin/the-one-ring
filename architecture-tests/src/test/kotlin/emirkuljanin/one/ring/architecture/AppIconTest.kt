@@ -57,14 +57,18 @@ class AppIconTest {
         if (vector("ic_launcher_background") != square) add("ic_launcher_background.xml isn't a square in $background")
 
         // One colour, so the band and the rim are one shape: the outline of the band with the hole of the rim.
+        // The inside is see-through, or the sensors on it would disappear.
         if (shapes.size == PARTS.size) {
             val paths = PARTS.zip(shapes.map { it.path }).toMap()
             val outline = paths.getValue("band").substringBefore("Z") + "Z" + paths.getValue("rim").substringAfter("Z")
-            val themed = listOf(outline, paths.getValue("inside"), paths.getValue("sensors")).map {
-                vectorPath(WHITE, it)
+            val themed = listOf(
+                vectorPath(WHITE, outline),
+                vectorPath(WHITE, paths.getValue("inside")) + ("android:fillAlpha" to "0.4"),
+                vectorPath(WHITE, paths.getValue("sensors")),
+            )
+            if (vector("ic_launcher_monochrome") != themed) {
+                add("ic_launcher_monochrome.xml differs from app-icon.svg")
             }
-            val found = vector("ic_launcher_monochrome").map { it - "android:fillAlpha" }
-            if (found != themed) add("ic_launcher_monochrome.xml differs from app-icon.svg")
         }
     }
 
