@@ -233,6 +233,7 @@ class DefaultSyncCoordinator(
             // One link at a time: a connection test (or pairing) holding the ring makes this run busy.
             connector.withRing(RingTarget.Remembered(paired.peripheralId, bondedOnly)) { ring ->
                 val result = ringCore.sync(ring, dbPath, key, ::onProgress)
+                result.measurements?.let { quietly { pairedRingStore.saveMeasurements(paired.serial, it) } }
                 SyncOutcome.Success(result.inserted, result.eventsSynced)
             } ?: SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
         } catch (e: TransportError) {
@@ -270,17 +271,5 @@ class DefaultSyncCoordinator(
             RingError.Interrupted("the background sync was stopped before it finished"),
             retryable = true,
         )
-    }
-}
-
-/** Runs a best-effort step whose failure must not change the sync's outcome. */
-@Suppress("TooGenericExceptionCaught") // DataStore and repositories surface IO errors of several types
-private suspend fun quietly(block: suspend () -> Unit) {
-    try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        // Nothing to do: the in-memory state already has the outcome.
     }
 }

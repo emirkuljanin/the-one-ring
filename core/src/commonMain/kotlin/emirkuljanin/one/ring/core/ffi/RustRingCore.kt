@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.core.ffi
 
+import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
@@ -14,6 +15,7 @@ import emirkuljanin.one.ring.core.ffi.bindings.SyncProgressListener
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import emirkuljanin.one.ring.core.ffi.bindings.Measurements as FfiMeasurements
 import emirkuljanin.one.ring.core.ffi.bindings.Person as FfiPerson
 import emirkuljanin.one.ring.core.ffi.bindings.Sex as FfiSex
 import emirkuljanin.one.ring.core.ffi.bindings.backupDatabase as ffiBackupDatabase
@@ -97,9 +99,15 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
                 eventsSynced = report.eventsSynced.toInt(),
                 inserted = report.inserted.toInt(),
                 nextCursor = report.nextCursor.toLong(),
+                measurements = report.measurements?.toCore(),
             )
         }
     }
+
+    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): Measurements =
+        withContext(dispatcher) { runRingSession(ring) { it.enableMeasurements(keyHex).toCore() } }
+
+    private fun FfiMeasurements.toCore() = Measurements(heartRateOn = heartRateOn, spo2On = spo2On)
 
     private fun Person.toBinding() = FfiPerson(
         sex = when (sex) {

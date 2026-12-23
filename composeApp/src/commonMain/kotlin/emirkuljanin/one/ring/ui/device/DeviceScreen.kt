@@ -35,6 +35,9 @@ import emirkuljanin.one.ring.ui.components.SecondaryButton
 import emirkuljanin.one.ring.ui.export.ExportCard
 import emirkuljanin.one.ring.ui.export.ExportUiState
 import emirkuljanin.one.ring.ui.export.ExportViewModel
+import emirkuljanin.one.ring.ui.measurements.MeasurementsCard
+import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState
+import emirkuljanin.one.ring.ui.measurements.MeasurementsViewModel
 import emirkuljanin.one.ring.ui.ring.RingStatusCard
 import emirkuljanin.one.ring.ui.ring.RingStatusUiState
 import emirkuljanin.one.ring.ui.ring.RingStatusViewModel
@@ -54,6 +57,7 @@ class DeviceActions(
     val onReloadRing: () -> Unit = {},
     val onDemoChange: (Boolean) -> Unit = {},
     val onExport: () -> Unit = {},
+    val onEnableMeasurements: () -> Unit = {},
 )
 
 /** Stateful entry: collects the ViewModels' states and forwards events. */
@@ -62,11 +66,13 @@ fun DeviceScreen(
     viewModel: DeviceViewModel,
     ringStatusViewModel: RingStatusViewModel,
     exportViewModel: ExportViewModel,
+    measurementsViewModel: MeasurementsViewModel,
     navigation: DeviceNavigation,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val ringStatus by ringStatusViewModel.state.collectAsStateWithLifecycle()
     val export by exportViewModel.state.collectAsStateWithLifecycle()
+    val measurements by measurementsViewModel.state.collectAsStateWithLifecycle()
     DeviceContent(
         state = state,
         actions = DeviceActions(
@@ -74,10 +80,12 @@ fun DeviceScreen(
             onReloadRing = ringStatusViewModel::retry,
             onDemoChange = viewModel::setDemo,
             onExport = exportViewModel::export,
+            onEnableMeasurements = measurementsViewModel::enable,
         ),
         navigation = navigation,
         ringStatus = ringStatus,
         export = export,
+        measurements = measurements,
     )
 }
 
@@ -93,6 +101,7 @@ fun DeviceContent(
     navigation: DeviceNavigation = DeviceNavigation(),
     ringStatus: RingStatusUiState = RingStatusUiState.Loading,
     export: ExportUiState = ExportUiState(),
+    measurements: MeasurementsUiState = MeasurementsUiState.Hidden,
 ) {
     PullToRefreshBox(
         isRefreshing = state.sync.isSyncing,
@@ -106,6 +115,7 @@ fun DeviceContent(
             ScreenTitle("Device", state.isDemo)
             RingStatusCard(ringStatus, actions.onReloadRing)
             SyncSection(state.sync, actions.onSyncNow)
+            MeasurementsCard(measurements, actions.onEnableMeasurements)
             LinkCard("Pair ring", state.ring.pairingDetail(), navigation.onPair)
             RingKeySection(state.ring, navigation)
             LinkCard("Your details", "Weight, birth year and sex, for your calories", navigation.onDetails)

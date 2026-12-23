@@ -3,8 +3,14 @@ package emirkuljanin.one.ring.ui.bluetooth
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.platform.PermissionResult
 
-/** Bluetooth problems in words, each with what to do about it. Shared by Diagnostics, pairing and key import. */
+/** Bluetooth problems in words, each with what to do about it. Shared by all that connects. */
 internal const val RING_BUSY = "The ring is busy with another task: try again in a moment"
+
+/** On this phone's own ring both are real problems. */
+internal const val LINK_DROPPED = "The link dropped: put the ring on its charger and try again"
+internal const val LOST_BOND = "The phone lost its bond with the ring: pair it again"
+
+internal const val NO_RING_KEY = "No key for this ring: import it if you saved it, or open Pair ring"
 
 private const val TURN_ON_BLUETOOTH = "Turn on Bluetooth"
 private const val TURN_ON_LOCATION = "Turn on Location: Android 11 and older need it for Bluetooth"

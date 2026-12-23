@@ -24,6 +24,7 @@ Usually not. `summary_json` already carries nights, stages, vitals, SpO2, activi
 - `key.rs`: key mint, parse and hex, plus the exports `mint_key_hex` and `is_valid_key_hex`
 - `queries.rs`: synchronous read-only DB queries. JSON strings take `tz_offset_hours: f64`.
 - `session.rs`: `RingSession` (Object: `read_serial`, `pair`, `sync`, `cancel`, `push_frame`), `BleWriter` and `SyncProgressListener` (callback interfaces), `SyncReport`/`PairReport` (Records)
+- `measurements.rs`: `RingSession.enable_measurements` (tier 2), the tier 0 read that `sync` reuses, and the `Measurements` Record
 
 ## Patterns
 ```rust

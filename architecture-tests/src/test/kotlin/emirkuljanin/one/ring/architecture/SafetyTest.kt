@@ -29,6 +29,10 @@ class SafetyTest {
         "rdata_configure",
     )
     private val tier2Marker = "ring-safety: tier2-approved"
+    private val enableMeasurementsFiles =
+        setOf("RingCore", "RustRingCore", "DemoRingCore", "SwitchingRingCore", "MeasurementEnabler")
+    private val measurementEnablerFiles =
+        setOf("RingCore", "MeasurementEnabler", "MeasurementsViewModel", "AppContainer")
     private val destructiveKotlin = Regex("""\b(factoryReset|factory_reset|rdataClear|flightMode)\b""")
     private val pairWithNull = Regex("""\.pair\([^)]*\bnull\b""")
     private val bannedNames = Regex("""(?i)\b(readiness|sleep score|activity score)\b""")
@@ -61,6 +65,22 @@ class SafetyTest {
             .filter { file -> destructiveKotlin.containsMatchIn(file.text) }
             .map { "${it.relativePath} references a destructive ring command" }
         assertNoViolations("no tier 3 commands in app code", "docs/ring-safety.md", violations)
+    }
+
+    /** Tier 2 runs only after the user confirmed, so nothing that syncs or starts by itself may reach it. */
+    @Test
+    fun `only the confirmed path switches measurements on`() {
+        val violations = Repo.production.flatMap { file ->
+            buildList {
+                if ("enableMeasurements(" in file.text && file.name !in enableMeasurementsFiles) {
+                    add("${file.relativePath} calls RingCore.enableMeasurements: only DefaultMeasurementEnabler may")
+                }
+                if ("MeasurementEnabler" in file.text && file.name !in measurementEnablerFiles) {
+                    add("${file.relativePath} uses MeasurementEnabler: only MeasurementsViewModel may, after a yes")
+                }
+            }
+        }
+        assertNoViolations("tier 2 never runs unattended", "docs/ring-safety.md; ring-safety skill", violations)
     }
 
     @Test

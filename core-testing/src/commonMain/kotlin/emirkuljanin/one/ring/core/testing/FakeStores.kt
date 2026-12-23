@@ -1,8 +1,11 @@
 package emirkuljanin.one.ring.core.testing
 
+import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.ConnectionTestResult
 import emirkuljanin.one.ring.core.data.ConnectionTester
+import emirkuljanin.one.ring.core.data.EnableResult
+import emirkuljanin.one.ring.core.data.MeasurementEnabler
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
@@ -21,6 +24,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 /** In-memory [KeyVault]. Tests use only [FakeRingCore.SYNTHETIC_KEY]. */
 class FakeKeyVault(initial: Map<String, String> = emptyMap()) : KeyVault {
@@ -43,6 +48,7 @@ class FakeKeyVault(initial: Map<String, String> = emptyMap()) : KeyVault {
 }
 
 /** In-memory [PairedRingStore]. */
+@OptIn(ExperimentalTime::class)
 class FakePairedRingStore(
     ring: PairedRing? = null,
     demoOverride: Boolean? = null,
@@ -51,7 +57,14 @@ class FakePairedRingStore(
     override val settings = MutableStateFlow(RingSettings(ring, demoOverride, keyNeedsBackup))
 
     override suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean) {
-        settings.update { it.copy(ring = ring, keyNeedsBackup = keyNeedsBackup) }
+        settings.update {
+            it.copy(
+                ring = ring,
+                keyNeedsBackup = keyNeedsBackup,
+                measurements = null,
+                measurementsEnabledAt = null,
+            )
+        }
     }
 
     override suspend fun confirmKeyBackup() {
@@ -60,6 +73,13 @@ class FakePairedRingStore(
 
     override suspend fun setDemoOverride(on: Boolean?) {
         settings.update { it.copy(demoOverride = on) }
+    }
+
+    override suspend fun saveMeasurements(serial: String, measurements: Measurements, enabledAt: Instant?) {
+        settings.update {
+            if (it.ring?.serial != serial) return@update it
+            it.copy(measurements = measurements, measurementsEnabledAt = enabledAt ?: it.measurementsEnabledAt)
+        }
     }
 }
 
@@ -135,5 +155,18 @@ class FakeConnectionTester(var result: ConnectionTestResult = ConnectionTestResu
     override suspend fun run(): ConnectionTestResult {
         runs++
         return result
+    }
+}
+
+/** [MeasurementEnabler] that answers with [onEnable] and counts the runs. */
+class FakeMeasurementEnabler(
+    var onEnable: suspend () -> EnableResult = { EnableResult.Done(Measurements(heartRateOn = true, spo2On = true)) },
+) : MeasurementEnabler {
+    var runs = 0
+        private set
+
+    override suspend fun enable(): EnableResult {
+        runs++
+        return onEnable()
     }
 }

@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.core.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.domain.model.Sex
 import kotlinx.coroutines.CoroutineScope
@@ -89,6 +90,29 @@ class SettingsStoresTest {
         store.confirmKeyBackup()
         assertFalse(store.read().keyNeedsBackup)
         assertEquals(ring, store.read().ring)
+    }
+
+    @Test
+    fun measurementsBelongToTheLinkedRing() = runTest {
+        val store = DataStorePairedRingStore(MemoryDataStore())
+        val on = Measurements(heartRateOn = true, spo2On = true)
+        store.save(ring, keyNeedsBackup = true)
+        assertNull(store.read().measurements)
+
+        store.saveMeasurements("FAKE99999999", on)
+        assertNull(store.read().measurements, "another ring's answer")
+
+        val enabledAt = Instant.fromEpochSeconds(1_800_000_000)
+        store.saveMeasurements(ring.serial, on, enabledAt)
+        assertEquals(RingSettings(ring, null, true, on, enabledAt), store.read())
+
+        val off = Measurements(heartRateOn = false, spo2On = true)
+        store.saveMeasurements(ring.serial, off)
+        assertEquals(off, store.read().measurements)
+        assertEquals(enabledAt, store.read().measurementsEnabledAt, "only asking keeps the record")
+
+        store.save(ring, keyNeedsBackup = false)
+        assertEquals(RingSettings(ring), store.read(), "a new pairing knows nothing yet")
     }
 
     @Test

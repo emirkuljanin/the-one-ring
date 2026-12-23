@@ -82,7 +82,7 @@ iOS builds need macOS and Xcode. CI builds the iOS app on every push that can ch
 
 ## Roadmap
 1. ✅ **Foundation:** Kotlin calls the Rust core on Android and iOS.
-2. **Ring connection:** Bluetooth, pairing, sync and Android background sync are built, and tested with fakes. On the real ring, only connecting has been tried: the iPhone read the ring's serial, and Android got as far as Bluetooth pairing. Still to come: pairing for real, and turning on the heart rate and SpO2 measurements.
+2. **Ring connection:** Bluetooth, pairing, sync, Android background sync and turning on the heart rate and SpO2 measurements are built, and tested with fakes. On the real ring, only connecting has been tried: the iPhone read the ring's serial, and Android got as far as Bluetooth pairing. Still to come: doing all of it with the real ring.
 3. ✅ **Screens:** Today, Sleep, Heart, SpO2, Activity and Device are built, plus data export, in light and dark.
 4. **iOS:** CI builds the whole app, runs the shared tests and checks that it starts on a simulator. It also runs on a real iPhone, where it connects to the ring. The Keychain and export still have to be tried there.
 5. **Scores and polish:** all three scores are in beta until they have seen a month of real data.

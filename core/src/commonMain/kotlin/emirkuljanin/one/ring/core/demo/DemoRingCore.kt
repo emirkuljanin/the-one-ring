@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.core.demo
 
+import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
@@ -24,11 +25,12 @@ import kotlin.time.ExperimentalTime
  *   emulator, in previews and in the iOS CI screenshot, without a ring.
  * - [sync] ignores the link: it walks the stages `auth → setup → time → sync` with short
  *   delays and returns a synthetic result.
- * - [pair] and [backupDatabase] aren't available in demo mode.
+ * - [pair], [enableMeasurements] and [backupDatabase] aren't available in demo mode.
  * - [coreVersion], [mintKeyHex] and [isValidKeyHex] still ask the real core, so Device →
  *   Diagnostics keeps proving the Rust bridge works.
  */
 @OptIn(ExperimentalTime::class)
+@Suppress("TooManyFunctions") // one per core call
 class DemoRingCore(
     private val real: RingCore,
     private val clock: Clock,
@@ -84,6 +86,9 @@ class DemoRingCore(
             nextCursor = DEMO_EVENTS.toLong(),
         )
     }
+
+    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): Measurements =
+        throw RingError.Failed("Turn off demo data first")
 
     companion object {
         const val DEMO_SERIAL = "DEMO00000001"

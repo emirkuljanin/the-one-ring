@@ -7,6 +7,8 @@ import emirkuljanin.one.ring.core.data.ConnectionTestResult
 import emirkuljanin.one.ring.core.data.ConnectionTester
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.PermissionResult
+import emirkuljanin.one.ring.ui.bluetooth.LINK_DROPPED
+import emirkuljanin.one.ring.ui.bluetooth.LOST_BOND
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.bluetooth.advice
 import emirkuljanin.one.ring.ui.bluetooth.problem
@@ -61,7 +63,7 @@ private fun RingError.toUiState(toPairedRing: Boolean): ConnectionTestUiState.Do
     is RingError.Transport -> linkProblem(toPairedRing)
 
     is RingError.Interrupted -> if (toPairedRing) {
-        ConnectionTestUiState.Done("The link dropped: put the ring on its charger and try again", true)
+        ConnectionTestUiState.Done(LINK_DROPPED, true)
     } else {
         ConnectionTestUiState.Done("The link dropped: expected while the ring is paired elsewhere", false)
     }
@@ -74,7 +76,7 @@ private fun RingError.toUiState(toPairedRing: Boolean): ConnectionTestUiState.Do
 private fun RingError.Transport.linkProblem(toPairedRing: Boolean): ConnectionTestUiState.Done = when {
     kind != RingError.Transport.Kind.BondRequired -> ConnectionTestUiState.Done(advice(), true)
 
-    toPairedRing -> ConnectionTestUiState.Done("The phone lost its bond with the ring: pair it again", true)
+    toPairedRing -> ConnectionTestUiState.Done(LOST_BOND, true)
 
     else -> ConnectionTestUiState.Done(
         "The ring answered and asked for a bond: expected while it's paired elsewhere",

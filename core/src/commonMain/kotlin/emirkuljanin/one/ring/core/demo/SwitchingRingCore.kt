@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.core.demo
 
+import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.SyncProgress
@@ -47,4 +48,7 @@ class SwitchingRingCore(
         keyHex: String,
         onProgress: (SyncProgress) -> Unit,
     ): SyncResult = current().sync(ring, dbPath, keyHex, onProgress)
+
+    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): Measurements =
+        current().enableMeasurements(ring, keyHex)
 }

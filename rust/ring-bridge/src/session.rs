@@ -10,6 +10,7 @@
 //! Derived from open_health `crates/oura-core` @ febcdf3, MIT, (c) 2026 Thomas Marchand.
 //! Deliberately NOT ported: `factory_reset` (docs/adr/0004).
 
+use std::future::Future;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -20,6 +21,7 @@ use tokio::sync::{broadcast, watch};
 
 use crate::error::{storage_failure, SyncError};
 use crate::key::{parse_key, random_key, to_hex};
+use crate::measurements::{self, Measurements};
 
 /// Implemented by the platform to send one request frame to the ring's write
 /// characteristic (98ED0002). Fire-and-forget: responses come back through
@@ -45,6 +47,8 @@ pub struct SyncReport {
     pub events_synced: u32,
     pub inserted: u32,
     pub next_cursor: u32,
+    /// What the ring measures by itself, or `None` if it didn't say.
+    pub measurements: Option<Measurements>,
 }
 
 /// What a successful [`RingSession::pair`] installed.
@@ -81,7 +85,7 @@ pub struct RingSession {
 }
 
 /// Bridges oura-link's `Transport` onto the platform writer and the inbound channel.
-struct FfiTransport {
+pub(crate) struct FfiTransport {
     tx: broadcast::Sender<Vec<u8>>,
     writer: Arc<dyn BleWriter>,
 }
@@ -125,7 +129,8 @@ impl RingSession {
     /// events into the DB at `db_path`. `key_hex` is the 32-char auth key.
     ///
     /// Ring commands sent (docs/ring-safety.md, tier 1): authenticate, app-stream
-    /// setup, time sync, sleep-analysis trigger, history drain + ACK.
+    /// setup, time sync, sleep-analysis trigger, history drain + ACK. Also tier 0 reads:
+    /// serial, firmware and the status of two measurements.
     ///
     /// The drain checkpoints its cursor after every batch, so a failed call can be
     /// retried (reconnect + call again) and resumes where it left off.
@@ -135,16 +140,8 @@ impl RingSession {
         key_hex: String,
         progress: Box<dyn SyncProgressListener>,
     ) -> Result<SyncReport, SyncError> {
-        let mut stop = self.stop.subscribe();
-        if let Some(reason) = stop.borrow().clone() {
-            return Err(SyncError::Interrupted { reason });
-        }
-        tokio::select! {
-            biased;
-            _ = stop.changed() => Err(SyncError::Interrupted {
-                reason: stop.borrow().clone().unwrap_or_else(|| "cancelled".into()) }),
-            result = self.sync_inner(db_path, key_hex, progress) => result,
-        }
+        self.unless_stopped(self.sync_inner(db_path, key_hex, progress))
+            .await
     }
 
     /// Read the ring's serial number. This is **tier 0**: it needs no auth and changes
@@ -152,18 +149,13 @@ impl RingSession {
     /// Diagnostics → "Test connection". It works on any ring, including one still
     /// provisioned to the official app.
     pub async fn read_serial(&self) -> Result<String, SyncError> {
-        let mut stop = self.stop.subscribe();
-        if let Some(reason) = stop.borrow().clone() {
-            return Err(SyncError::Interrupted { reason });
-        }
-        let client = self.client();
-        tokio::select! {
-            biased;
-            _ = stop.changed() => Err(SyncError::Interrupted {
-                reason: stop.borrow().clone().unwrap_or_else(|| "cancelled".into()) }),
-            result = client.serial() => result
-                .map_err(|e| SyncError::Failed(format!("reading the ring serial: {e}"))),
-        }
+        self.unless_stopped(async {
+            self.client()
+                .serial()
+                .await
+                .map_err(|e| SyncError::Failed(format!("reading the ring serial: {e}")))
+        })
+        .await
     }
 
     /// Pair with a **factory-reset** ring: install a 16-byte auth key over the
@@ -178,6 +170,16 @@ impl RingSession {
     /// Only valid on a reset ring. One that still holds a key answers `set_auth_key`
     /// with a non-zero status, and the call fails without changing anything.
     pub async fn pair(&self, existing_key_hex: Option<String>) -> Result<PairReport, SyncError> {
+        self.unless_stopped(self.pair_inner(existing_key_hex)).await
+    }
+}
+
+impl RingSession {
+    /// Runs `work` until it ends or [`RingSession::cancel`] is called. After a cancel it never starts.
+    pub(crate) async fn unless_stopped<T>(
+        &self,
+        work: impl Future<Output = Result<T, SyncError>>,
+    ) -> Result<T, SyncError> {
         let mut stop = self.stop.subscribe();
         if let Some(reason) = stop.borrow().clone() {
             return Err(SyncError::Interrupted { reason });
@@ -186,13 +188,11 @@ impl RingSession {
             biased;
             _ = stop.changed() => Err(SyncError::Interrupted {
                 reason: stop.borrow().clone().unwrap_or_else(|| "cancelled".into()) }),
-            result = self.pair_inner(existing_key_hex) => result,
+            result = work => result,
         }
     }
-}
 
-impl RingSession {
-    fn client(&self) -> OuraClient<FfiTransport> {
+    pub(crate) fn client(&self) -> OuraClient<FfiTransport> {
         OuraClient::new(FfiTransport {
             tx: self.tx.clone(),
             writer: self.writer.clone(),
@@ -271,6 +271,8 @@ impl RingSession {
         let _ = client.check_sleep_analysis(false).await;
         let serial = client.serial().await.unwrap_or_else(|_| "unknown".into());
         let info = client.firmware().await.ok();
+        // Only a read, for the app to say when they're off. A ring that doesn't answer still syncs.
+        let measurements = measurements::read(&client).await.ok();
 
         // Mutex<Store> keeps the future Send across awaits (rusqlite's Connection is
         // !Sync) while still writing incrementally.
@@ -339,6 +341,7 @@ impl RingSession {
             events_synced: outcome.events_synced,
             inserted: inserted.into_inner(),
             next_cursor: outcome.next_cursor,
+            measurements,
         })
     }
 }

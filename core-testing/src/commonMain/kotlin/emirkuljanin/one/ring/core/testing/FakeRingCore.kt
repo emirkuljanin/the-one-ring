@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.core.testing
 
+import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.SyncProgress
@@ -16,6 +17,7 @@ import kotlinx.coroutines.CompletableDeferred
  * When you add a member to [RingCore], add it here too, with a configurable result and a
  * record of the calls.
  */
+@Suppress("TooManyFunctions") // one per core call
 class FakeRingCore(
     var version: String = "ring-bridge 0.0.0-fake",
     var summary: String = "{\"nights\":[]}",
@@ -58,6 +60,14 @@ class FakeRingCore(
         private set
     var mintCalls = 0
         private set
+
+    /** Every `enableMeasurements` call. The key is recorded only as "was it non-empty". */
+    val enableCalls = mutableListOf<ConnectedRing>()
+    var lastEnableHadKey: Boolean? = null
+        private set
+
+    /** What [enableMeasurements] answers: return, wait or throw. */
+    var onEnable: suspend () -> Measurements = { Measurements(heartRateOn = true, spo2On = true) }
 
     /** When set, [sync] suspends until it's completed (to test joining a running sync). */
     var syncGate: CompletableDeferred<Unit>? = null
@@ -112,6 +122,12 @@ class FakeRingCore(
         syncGate?.await()
         syncError?.let { throw it }
         return syncResult
+    }
+
+    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): Measurements {
+        enableCalls += ring
+        lastEnableHadKey = keyHex.isNotEmpty()
+        return onEnable()
     }
 
     companion object {

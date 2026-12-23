@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.core.data
 
+import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingLinkGate
@@ -104,6 +105,38 @@ class SyncCoordinatorTest {
         assertEquals(outcome, state.lastOutcome)
         assertEquals(now, state.lastSyncAt)
         assertEquals("Manual" to "Synced 12 events", status.records.single().let { it.trigger to it.outcome })
+    }
+
+    @Test
+    fun aSyncRemembersWhatTheRingMeasuresAndNeverSwitchesItOn() = runTest {
+        pairWithKey()
+        val off = Measurements(heartRateOn = false, spo2On = false)
+        core.syncResult = core.syncResult.copy(measurements = off)
+        coordinator(backgroundScope).syncNow(SyncTrigger.Background)
+        assertEquals(off, pairedStore.read().measurements)
+        assertNull(pairedStore.read().measurementsEnabledAt)
+        assertTrue(core.enableCalls.isEmpty())
+
+        core.syncResult = core.syncResult.copy(measurements = null)
+        coordinator(backgroundScope).syncNow(SyncTrigger.Manual)
+        assertEquals(off, pairedStore.read().measurements, "a ring that didn't say changes nothing")
+    }
+
+    @Test
+    fun measurementsThatCannotBeSavedDoNotFailTheSync() = runTest {
+        pairWithKey()
+        core.syncResult = core.syncResult.copy(measurements = Measurements(heartRateOn = true, spo2On = true))
+        val full = object : PairedRingStore by pairedStore {
+            override suspend fun saveMeasurements(
+                serial: String,
+                measurements: Measurements,
+                enabledAt: Instant?,
+            ): Unit = throw RingError.Internal("disk full")
+        }
+
+        val outcome = coordinator(backgroundScope, pairedRingStore = full).syncNow(SyncTrigger.Manual)
+
+        assertIs<SyncOutcome.Success>(outcome)
     }
 
     @Test

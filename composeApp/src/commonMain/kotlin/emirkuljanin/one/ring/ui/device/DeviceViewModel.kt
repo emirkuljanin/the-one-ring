@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.security.redactSerial
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.ui.bluetooth.NO_RING_KEY
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.lastSyncLabel
@@ -134,7 +135,7 @@ internal fun outcomeMessage(outcome: SyncOutcome): String = when (outcome) {
 
     is SyncOutcome.Failed -> when (val error = outcome.error) {
         is RingError.NotBuiltYet -> "Coming in a later phase: ${error.capability.lowercase()}"
-        is RingError.NotPaired -> "No key for this ring: import it if you saved it, or open Pair ring"
+        is RingError.NotPaired -> NO_RING_KEY
         else -> "Sync failed: ${error.message}" + if (outcome.retryable) " (try again)" else ""
     }
 }

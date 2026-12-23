@@ -14,6 +14,7 @@ import emirkuljanin.one.ring.core.domain.model.Person
  * Every member is `suspend`: the implementation moves blocking FFI calls off the
  * main thread. Session members throw [RingError] (never a binding type).
  */
+@Suppress("TooManyFunctions") // one per core call
 interface RingCore {
     /** Version string of the Rust bridge, e.g. "ring-bridge 0.1.0". */
     suspend fun coreVersion(): String
@@ -70,4 +71,11 @@ interface RingCore {
         keyHex: String,
         onProgress: (SyncProgress) -> Unit,
     ): SyncResult
+
+    /**
+     * Switches daytime heart rate and SpO2 on and returns what the ring says afterwards. Changes only what is off.
+     * **Tier 2**: only `MeasurementEnabler` calls it, after the user confirmed. Running it on the real ring is a
+     * hard stop: ask the owner each time (ring-safety skill).
+     */
+    suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): Measurements
 }

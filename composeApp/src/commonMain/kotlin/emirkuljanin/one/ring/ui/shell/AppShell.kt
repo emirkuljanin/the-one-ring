@@ -37,6 +37,7 @@ import emirkuljanin.one.ring.ui.key.KeyBackupScreen
 import emirkuljanin.one.ring.ui.key.KeyBackupViewModel
 import emirkuljanin.one.ring.ui.key.KeyImportScreen
 import emirkuljanin.one.ring.ui.key.KeyImportViewModel
+import emirkuljanin.one.ring.ui.measurements.MeasurementsViewModel
 import emirkuljanin.one.ring.ui.pairing.PairingScreen
 import emirkuljanin.one.ring.ui.pairing.PairingViewModel
 import emirkuljanin.one.ring.ui.ring.RingStatusViewModel
@@ -196,6 +197,15 @@ fun AppShell(container: AppContainer) {
                     },
                     viewModel {
                         ExportViewModel(container.dataExporter, container.demoMode, container.summaryRepository.state)
+                    },
+                    viewModel {
+                        MeasurementsViewModel(
+                            container.measurementEnabler,
+                            container.blePermissions,
+                            container.demoMode,
+                            container.settings.pairedRing.settings,
+                            container.timeZone,
+                        )
                     },
                     navigation = DeviceNavigation(
                         onPair = { navController.open(PairingRoute) },

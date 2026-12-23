@@ -77,7 +77,8 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 5. Sync: stages auth → setup → time → sync, event count rises, the second sync is incremental.
 6. Kill the app mid-sync, then sync again: it resumes, with no duplicate events.
 7. Summary screens render. Empty panels are explained (measurement off, not enough nights).
-8. Logs contain no key, no full peripheral ID and no payload dumps (release build).
+8. After the first sync, Device says "Measurements off". "Enable" (tier 2) needs the owner's yes on that day (`ring-safety` skill). Afterwards it says "Measurements on", and still does after the next sync.
+9. Logs contain no key, no full peripheral ID and no payload dumps (release build).
 
 ## iPhone key protection checklist
 No ring needed for 1 to 4: "Import ring key" is protected too. Never do this with a real key on screen while recording.

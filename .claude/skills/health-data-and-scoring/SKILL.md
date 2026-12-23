@@ -17,7 +17,7 @@ Things that are easy to get wrong:
 - **Main sleep:** for each wake date, the longest night with `in_bed_h >= 3.0`. Naps are excluded from day-level metrics.
 - `start_ds`/`end_ds` are ring deciseconds. Use `start_unix`/`end_unix`.
 - **Battery** is already in `summary_json.device.battery_*`, from events the sync drains. It needs no ring command.
-- **SpO2/HR off:** `device.measuring[]` (`feature` `spo2`/`daytime_hr`, `on: false`). After self-pairing these are off until enabled (tier 2; `ring-safety` skill). Empty data usually means this.
+- **SpO2/HR off:** `device.measuring[]` (`feature` `spo2`/`daytime_hr`, `on: false`). After self-pairing these are off until enabled on the Device tab (tier 2; `ring-safety` skill). `RingSettings.measurements` holds the ring's own setting, read at every sync; `device.measuring[]` is inferred from the data. Empty data usually means this.
 
 ## Data path
 `RingCore.summaryJson(dbPath, tzOffsetHours: Double)` → `SummaryRepository` (checks `{"error"}`, decodes with the shared `JsonFormat`) → `SummaryDto` (partial, nullable) → domain models → trends and scores (pure functions) → ViewModel → UiState.

@@ -22,9 +22,19 @@ data class SyncResult(
     val eventsSynced: Int,
     val inserted: Int,
     val nextCursor: Long,
+    /** What the ring measures by itself, or null if it didn't say. */
+    val measurements: Measurements? = null,
 ) {
     override fun toString(): String =
         "SyncResult(serial=${redactSerial(serial)}, eventsSynced=$eventsSynced, inserted=$inserted)"
+}
+
+/** What the ring says it measures by itself. Both are off after a self-pairing (ADR 0004). */
+data class Measurements(
+    val heartRateOn: Boolean,
+    val spo2On: Boolean,
+) {
+    val allOn: Boolean get() = heartRateOn && spo2On
 }
 
 /**

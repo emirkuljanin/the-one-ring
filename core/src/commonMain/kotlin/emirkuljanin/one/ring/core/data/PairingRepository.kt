@@ -5,13 +5,10 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.ble.ConnectedRing
 import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingTarget
-import emirkuljanin.one.ring.core.ble.TransportError
-import emirkuljanin.one.ring.core.ble.toRingError
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -239,17 +236,3 @@ private class RingKeys(private val vault: KeyVault) {
 
 /** The backup screen shows the key in groups of four, so it may be typed that way too. */
 private fun String.withoutSpaces(): String = filterNot { it.isWhitespace() }
-
-@Suppress("TooGenericExceptionCaught") // the last line of defence, like SyncCoordinator.runSync
-private suspend fun <T> guarded(failed: (RingError) -> T, block: suspend () -> T): T = try {
-    block()
-} catch (e: CancellationException) {
-    throw e
-} catch (e: TransportError) {
-    failed(e.toRingError())
-} catch (e: RingError) {
-    failed(e)
-} catch (e: Exception) {
-    // A fixed message with the type only: an unexpected message could carry a path.
-    failed(RingError.Internal("unexpected error (${e::class.simpleName ?: "unknown"})"))
-}

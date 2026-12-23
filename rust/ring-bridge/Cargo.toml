@@ -30,3 +30,7 @@ thiserror = "1"
 serde_json = "1"
 # Same version oura-store links, so there is only one SQLite in the binary.
 rusqlite = "0.31"
+
+[dev-dependencies]
+# A paused clock, so the tests don't wait out the ring's reply windows.
+tokio = { version = "1", features = ["test-util"] }
