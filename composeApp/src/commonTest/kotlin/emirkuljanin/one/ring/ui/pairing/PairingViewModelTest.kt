@@ -7,10 +7,10 @@ import emirkuljanin.one.ring.core.data.InstallKeyResult
 import emirkuljanin.one.ring.core.data.Installation
 import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.StoredKey
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairingRepository

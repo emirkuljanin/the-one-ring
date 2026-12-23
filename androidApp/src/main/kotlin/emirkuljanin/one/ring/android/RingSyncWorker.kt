@@ -6,7 +6,7 @@ import androidx.work.ListenableWorker.Result
 import androidx.work.WorkerParameters
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
-import emirkuljanin.one.ring.core.data.SyncTrigger
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.minutes
 

@@ -4,9 +4,9 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncStage
 import emirkuljanin.one.ring.core.data.SyncState
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import emirkuljanin.one.ring.ui.bluetooth.KEY_REJECTED
@@ -76,7 +76,7 @@ class DeviceViewModelTest {
 
         val card = vm.state.value.sync
         assertTrue(card.isSyncing)
-        assertEquals("Downloading · 120 events", card.progress?.english())
+        assertEquals("Downloading · events: 120", card.progress?.english())
         assertEquals("Never", card.lastSync.english())
     }
 
@@ -140,7 +140,7 @@ class DeviceViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(SyncTrigger.Manual), sync.triggers)
-        assertEquals("Synced 12 events", vm.state.value.sync.result?.english())
+        assertEquals("Events synced: 12", vm.state.value.sync.result?.english())
         assertFalse(vm.state.value.sync.resultIsError)
         assertNull(vm.state.value.sync.notice, "the notice is only for a busy link")
     }
@@ -174,7 +174,7 @@ class DeviceViewModelTest {
         runCurrent()
 
         assertNull(vm.state.value.sync.notice, "no busy notice next to the newer result")
-        assertEquals("Synced 2 events", vm.state.value.sync.result?.english())
+        assertEquals("Events synced: 2", vm.state.value.sync.result?.english())
     }
 
     @Test

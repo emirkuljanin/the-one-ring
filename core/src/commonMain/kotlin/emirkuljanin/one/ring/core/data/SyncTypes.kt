@@ -5,18 +5,6 @@ import emirkuljanin.one.ring.core.settings.SyncRunResult
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** Who asked for a sync. The name is stored in `SyncStatusStore`, so renaming one makes older records unreadable. */
-enum class SyncTrigger {
-    /** The button and pull-to-refresh. */
-    Manual,
-
-    /** The app was opened ([OpenSync]). */
-    AppOpened,
-
-    /** Android's background worker. */
-    Background,
-}
-
 /** The stages the UI shows (docs/product.md → Sync). Other progress strings are ignored. */
 enum class SyncStage {
     Connecting,

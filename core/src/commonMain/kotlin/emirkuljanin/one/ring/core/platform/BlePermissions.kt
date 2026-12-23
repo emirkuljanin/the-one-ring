@@ -27,8 +27,8 @@ sealed interface PermissionResult {
 
 /**
  * The default where no platform implementation is wired, such as previews. It answers
- * "granted" so the next step, `UnavailableRingTransport`, explains what's missing ("Coming in a
- * later phase") instead of sending the user to settings that can't fix it.
+ * "granted" so the next step, `UnavailableRingTransport`, explains what's missing (this part
+ * isn't built yet) instead of sending the user to settings that can't fix it.
  */
 class UnavailableBlePermissions : BlePermissions {
     override suspend fun ensureGranted(): PermissionResult = PermissionResult.Granted

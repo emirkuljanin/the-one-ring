@@ -193,7 +193,7 @@ class ActivityViewModelTest {
         assertEquals(24, hours.bars.size)
         assertEquals(setOf(0, 6, 12, 18), hours.labelled)
         assertEquals(4f, hours.max)
-        assertEquals("Movement by the hour: 16 hours with movement, the most from 18:00", hours.description.english())
+        assertEquals("Movement by the hour. Hours with movement: 16, the most from 18:00", hours.description.english())
 
         val still = ActivityPreviewData.day(0).copy(intensityByHour = List(24) { 0.0 })
         assertNull(content(listOf(still)).day.byHour, "no empty chart")

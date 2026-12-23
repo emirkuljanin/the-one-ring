@@ -11,12 +11,12 @@ import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.core.data.SyncCoordinator
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyOffer
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.ui.bluetooth.problem
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.pairing_finding

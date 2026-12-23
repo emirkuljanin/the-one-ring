@@ -14,6 +14,7 @@ import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.settings.SyncRecord
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart

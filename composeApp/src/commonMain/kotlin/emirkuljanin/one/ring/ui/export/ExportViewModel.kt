@@ -9,8 +9,8 @@ import emirkuljanin.one.ring.ui.components.tenthsLabel
 import emirkuljanin.one.ring.ui.components.whileOnScreen
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.export_failed
-import emirkuljanin.one.ring.ui.resources.export_no_copy
 import emirkuljanin.one.ring.ui.resources.export_no_picker
+import emirkuljanin.one.ring.ui.resources.export_no_temporary_file
 import emirkuljanin.one.ring.ui.resources.export_not_with_demo
 import emirkuljanin.one.ring.ui.resources.export_not_written
 import emirkuljanin.one.ring.ui.resources.export_saved
@@ -79,7 +79,7 @@ class ExportViewModel(
 private fun ExportOutcome.Failed.message(): UiText = when (reason) {
     ExportOutcome.Failed.Reason.NoPicker -> uiText(Res.string.export_no_picker)
     ExportOutcome.Failed.Reason.NotWritten -> uiText(Res.string.export_not_written)
-    ExportOutcome.Failed.Reason.NoTemporaryFile -> uiText(Res.string.export_no_copy)
+    ExportOutcome.Failed.Reason.NoTemporaryFile -> uiText(Res.string.export_no_temporary_file)
     ExportOutcome.Failed.Reason.NoCopy -> uiText(Res.string.export_failed, detail)
 }
 

@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.settings.RingSettings
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow

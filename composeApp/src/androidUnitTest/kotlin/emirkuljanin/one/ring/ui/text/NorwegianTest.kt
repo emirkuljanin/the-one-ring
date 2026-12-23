@@ -1,14 +1,10 @@
 package emirkuljanin.one.ring.ui.text
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -17,7 +13,6 @@ import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.App
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,11 +28,6 @@ import org.robolectric.annotation.GraphicsMode
 class NorwegianTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** The English texts without placeholders that differ in Norwegian. */
-    private val englishOnly = TranslationFile.english
-        .filter { (key, text) -> "%" !in text && text != TranslationFile.norwegian[key] }
-        .values.toSet()
-
     private fun open(tab: String?, until: String) {
         compose.setContent { App(UiTestSupport.demoContainer()) }
         tab?.let { compose.onNode(hasText(it) and hasClickAction()).performClick() }
@@ -48,22 +38,9 @@ class NorwegianTest {
     }
 
     private fun check() {
-        assertEquals("still in English", emptyList<String>(), shownTexts().filter { it in englishOnly })
+        compose.assertNothingIsEnglish()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
-
-    /** What is seen and what a screen reader says. */
-    private fun shownTexts(): List<String> = compose
-        .onAllNodes(isRoot().not())
-        .fetchSemanticsNodes()
-        .flatMap { node ->
-            node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
-                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
-                listOfNotNull(
-                    node.config.getOrNull(SemanticsProperties.StateDescription),
-                    node.config.getOrNull(SemanticsActions.OnClick)?.label,
-                )
-        }
 
     @Test
     fun today() {
@@ -103,6 +80,6 @@ class NorwegianTest {
         check()
         compose.onNodeWithText("Diagnostikk").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Ingen synkronisering registrert"), timeoutMillis = 10_000)
-        assertEquals(emptyList<String>(), shownTexts().filter { it in englishOnly })
+        compose.assertNothingIsEnglish()
     }
 }

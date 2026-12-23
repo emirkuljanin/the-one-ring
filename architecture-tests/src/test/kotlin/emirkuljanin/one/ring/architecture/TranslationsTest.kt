@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.architecture
 
 import org.junit.jupiter.api.Test
+import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -10,22 +11,31 @@ class TranslationsTest {
     private val literal = Regex("""\"((?:[^"\\]|\\.)*)\"""")
     private val interpolated = Regex("""\$\{[^}]*\}|\$\w+""")
     private val word = Regex("""\p{L}{2}""")
-    private val placeholder = Regex("""%\d+\$\w""")
+    private val annotations = Regex("""^(@[\w:.]+(\([^)]*\))?\s*)+""")
+
+    /** Compose fills only these in. It would show any other kind, such as "%s", as it is. */
+    private val placeholder = Regex("""%\d+\$[sd]""")
+    private val otherPlaceholder = Regex("""%[\w$]""")
     private val docs = "docs/adr/0010-translations.md"
 
-    /** "nb" to its texts by key; English is "en". */
-    private val languages: Map<String, Map<String, String>> = resources.listFiles().orEmpty()
-        .filter { it.name.startsWith("values") }
-        .associate {
-            it.name.removePrefix("values").removePrefix("-").ifEmpty { "en" } to texts(File(it, "strings.xml"))
-        }
+    /** Names, units and abbreviations that aren't translated. Any other text equal to the English one was forgotten. */
+    private val sameInEveryLanguage = setOf(
+        "app_name", "input_hrv", "measured_spo2", "metric_spo2", "score_beta", "stage_rem", "tab_spo2",
+        "pairing_link_problem", // only a placeholder and a full stop
+        "size_kb", "size_mb", "unit_celsius", "unit_kcal", "unit_km", "unit_minutes", "unit_ms", "unit_percent",
+    )
 
-    private fun texts(file: File): Map<String, String> {
-        val strings = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
-            file,
-        ).getElementsByTagName("string")
-        return (0 until strings.length).map(strings::item)
-            .associate { it.attributes.getNamedItem("name").nodeValue to it.textContent }
+    private val folders = resources.listFiles().orEmpty().filter { it.name.startsWith("values") }
+
+    /** "nb" to its texts by key; English is "en". */
+    private val languages: Map<String, Map<String, String>> = folders.associate { folder ->
+        folder.name.removePrefix("values").removePrefix("-").ifEmpty { "en" } to
+            elements(File(folder, "strings.xml")).associate { it.getAttribute("name") to it.textContent }
+    }
+
+    private fun elements(file: File): List<Element> {
+        val children = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement.childNodes
+        return (0 until children.length).map(children::item).filterIsInstance<Element>()
     }
 
     @Test
@@ -37,11 +47,11 @@ class TranslationsTest {
             .flatMap { file ->
                 file.text.lines().mapIndexedNotNull { i, line ->
                     val code = line.trimStart().takeUnless { it.startsWith("*") || it.startsWith("/") }.orEmpty()
-                        .substringBefore(" // ")
+                        .replace(annotations, "").substringBefore(" // ")
                     val texts = literal.findAll(code).map { it.groupValues[1] }
                     val hasText = texts.any { word.containsMatchIn(it.replace(interpolated, "")) }
                     "${file.relativePath}:${i + 1}: ${line.trim()}"
-                        .takeIf { hasText && !code.startsWith("@") && "fun toString()" !in code }
+                        .takeIf { hasText && "fun toString()" !in code }
                 }
             }
         assertNoViolations("texts come from composeResources, in every language", docs, violations)
@@ -56,9 +66,28 @@ class TranslationsTest {
                 (texts.keys - english.keys).map { "$language: $it isn't in English" } +
                 texts.filterValues { it.isBlank() }.keys.map { "$language: $it is empty" } +
                 texts.filter { (key, text) -> key in english && placeholders(text) != placeholders(english[key]) }
-                    .keys.map { "$language: $it has other placeholders than the English text" }
+                    .keys.map { "$language: $it has other placeholders than the English text" } +
+                texts.filterValues { otherPlaceholder.containsMatchIn(it.replace(placeholder, "")) }
+                    .keys.map { "$language: $it has a placeholder that isn't like %1\$s" } +
+                texts.filter { (key, text) -> language != "en" && text == english[key] && key !in sameInEveryLanguage }
+                    .keys.map { "$language: $it is still in English" }
         }
         assertNoViolations("translations are complete", docs, violations)
+    }
+
+    /** The other rules only read `<string>`, so nothing else may hold texts. */
+    @Test
+    fun `translation files hold only plain texts`() {
+        val violations = folders.flatMap { folder ->
+            folder.list().orEmpty().filter {
+                it != "strings.xml"
+            }.map { "${folder.name}/$it: only strings.xml is checked" } +
+                elements(File(folder, "strings.xml")).filter { it.tagName != "string" }
+                    .map {
+                        "${folder.name}: <${it.tagName}> ${it.getAttribute("name")} isn't checked by these rules yet"
+                    }
+        }
+        assertNoViolations("every text is a <string>", docs, violations)
     }
 
     /** Both phones only offer the languages that they are told about. */

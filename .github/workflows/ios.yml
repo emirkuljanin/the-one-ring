@@ -87,6 +87,9 @@ jobs:
           mkdir -p artifacts
           cp "$APP"/AppIcon*.png artifacts/
 
+      - name: Check that the app has its texts in every language
+        run: bash .github/check-ios-texts.sh build/ios-sim
+
       - name: Launch on a simulator and take a screenshot
         run: |
           set -e
@@ -113,6 +116,7 @@ jobs:
             -derivedDataPath build/ios-device \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           APP=$(find build/ios-device -name 'TheOneRing.app' -type d | head -1)
+          bash .github/check-ios-texts.sh build/ios-device
           mkdir -p Payload artifacts
           cp -R "$APP" Payload/
           zip -qr artifacts/TheOneRing-unsigned.ipa Payload

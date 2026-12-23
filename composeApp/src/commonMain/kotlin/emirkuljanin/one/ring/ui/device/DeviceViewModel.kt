@@ -6,9 +6,9 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.security.redactSerial
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.ui.bluetooth.KEY_REJECTED
 import emirkuljanin.one.ring.ui.bluetooth.NO_RING_KEY
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY

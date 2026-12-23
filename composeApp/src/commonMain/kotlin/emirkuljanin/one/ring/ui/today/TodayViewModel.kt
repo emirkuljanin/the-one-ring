@@ -6,7 +6,6 @@ import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
@@ -14,6 +13,7 @@ import emirkuljanin.one.ring.core.domain.scoring.lastFullDay
 import emirkuljanin.one.ring.core.domain.scoring.recharge
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import emirkuljanin.one.ring.core.domain.trends.newestNight
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.ui.activity.ACTIVITY_DAYS
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.components.ScoreCard

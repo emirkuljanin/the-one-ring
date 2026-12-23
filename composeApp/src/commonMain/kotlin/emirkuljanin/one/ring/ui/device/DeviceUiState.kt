@@ -21,7 +21,7 @@ data class RingCard(
 
 /**
  * The Sync section: a button, the running stage, the last sync time and the last result.
- * @param progress e.g. "Downloading · 120 events", only while syncing
+ * @param progress e.g. "Downloading · events: 120", only while syncing
  * @param lastSync e.g. "06:00 · 3 h ago", or "Never"
  * @param result the last run's outcome in words, or null before the first run
  * @param notice a short answer to a tap that did nothing (the link was busy, a setting wasn't saved), or null

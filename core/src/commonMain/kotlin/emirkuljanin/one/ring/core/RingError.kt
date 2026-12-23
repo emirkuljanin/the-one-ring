@@ -61,7 +61,7 @@ sealed class RingError(message: String) : Exception(message) {
 
     /**
      * Production placeholder for a capability that isn't built yet: the `Unavailable*`
-     * implementations throw this. The UI shows "Coming in a later phase".
+     * implementations throw this. The UI says so (`error_not_built`).
      */
     class NotBuiltYet(val capability: String) : RingError("$capability is not built yet")
 }

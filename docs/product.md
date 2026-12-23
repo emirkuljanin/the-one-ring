@@ -35,7 +35,7 @@ Features often depend on work that isn't built yet. [`status.md`](status.md) lis
 
 **Hardware prerequisites: build only when the request is about them.** That means the real BLE transport implementation, running pairing against a ring, and enabling measurements.
 - Otherwise, code against the interface.
-- In **production wiring**, use the `Unavailable*` stub from `:core` (for example `UnavailableRingTransport`). It throws `RingError.NotBuiltYet`, and the UI shows "Coming in a later phase".
+- In **production wiring**, use the `Unavailable*` stub from `:core` (for example `UnavailableRingTransport`). It throws `RingError.NotBuiltYet`, and the UI says that this part of the app isn't built yet (`error_not_built`).
 - `:core-testing` fakes are only for tests.
 
 **Minimum slice:** build what the request names, fully: data → domain → UI → tests → demo data. Then build only the frame it needs: the screen it lives on and the nav shell. Other sections of that screen's spec don't get built. "Show battery" builds the Device screen's battery card, not the whole Device screen.

@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -25,6 +24,18 @@ data class SyncRecord(
     val result: SyncRunResult,
     val ringSynced: Boolean = false,
 )
+
+/** Who asked for a sync. Stored by name, so renaming one makes older records unreadable. */
+enum class SyncTrigger {
+    /** The button and pull-to-refresh. */
+    Manual,
+
+    /** The app was opened (`OpenSync`). */
+    AppOpened,
+
+    /** Android's background worker. */
+    Background,
+}
 
 /**
  * How a run ended.

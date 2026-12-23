@@ -1,9 +1,9 @@
 package emirkuljanin.one.ring.ui.status
 
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.settings.SyncRecord
 import emirkuljanin.one.ring.core.settings.SyncRunResult
 import emirkuljanin.one.ring.core.settings.SyncRunResult.Kind
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.core.testing.FakeSyncStatusStore
 import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +58,7 @@ class SyncRunViewModelTest {
         now += 1.minutes
         advanceTimeBy(1.minutes)
         runCurrent()
-        assertEquals("Manual · 14:30 · 1 min ago" to "Synced 240 events", vm.texts())
+        assertEquals("Manual · 14:30 · 1 min ago" to "Events synced: 240", vm.texts())
     }
 
     @Test
@@ -73,7 +73,7 @@ class SyncRunViewModelTest {
         assertEquals(setOf("App opened · 09:00 · just now"), texts.map { it.first }.toSet())
         assertEquals(
             listOf(
-                "Synced 3 events",
+                "Events synced: 3",
                 "Skipped: demo data",
                 "Skipped: no ring paired",
                 "Skipped: the ring link was busy",

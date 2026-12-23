@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import kotlinx.coroutines.ExperimentalCoroutinesApi

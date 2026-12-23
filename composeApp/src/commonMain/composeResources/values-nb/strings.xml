@@ -3,7 +3,8 @@
 <resources>
     <!-- Numbers, units and dates. A language can change the separators, the order and the names. -->
     <string name="number_decimal">%1$s,%2$s</string>
-    <string name="number_thousands">%1$s %2$s</string>
+    <!-- &#160; is a no-break space: with an ordinary one "8 200" could break into two numbers. -->
+    <string name="number_thousands">%1$s&#160;%2$s</string>
     <string name="unit_kcal">%1$s kcal</string>
     <string name="unit_km">%1$s km</string>
     <string name="unit_steps">%1$s skritt</string>
@@ -182,7 +183,7 @@
     <string name="activity_distance">Avstand</string>
     <string name="activity_by_hour_title">Bevegelse time for time</string>
     <string name="activity_by_hour_subtitle">Gjennomsnittlig innsats over hvile, i MET. Å gå er omtrent 2. Fra %1$s er det en aktiv time</string>
-    <string name="activity_by_hour_description">Bevegelse time for time: %1$s timer med bevegelse, mest fra %2$s</string>
+    <string name="activity_by_hour_description">Bevegelse time for time. Timer med bevegelse: %1$s, mest fra %2$s</string>
     <string name="activity_for_you">Beregnet ut fra bevegelsene dine og opplysningene dine i Enhet-fanen. Totalen inkluderer et helt døgn i hvile.</string>
     <string name="activity_for_unknown">Beregnet ut fra bevegelsene dine. Totalen inkluderer et helt døgn i hvile.</string>
     <string name="activity_for_default">Beregnet ut fra bevegelsene dine. Kaloriene gjelder for en mann på 30 år og 75 kg: legg inn opplysningene dine i Enhet-fanen. Totalen inkluderer et helt døgn i hvile.</string>
@@ -245,8 +246,8 @@
     <string name="sync_stage_clock">Stiller klokken</string>
     <string name="sync_stage_downloading">Laster ned</string>
     <string name="sync_stage_recovering">Henter historikk</string>
-    <string name="sync_progress">%1$s · %2$s hendelser</string>
-    <string name="sync_done">Synkroniserte %1$s hendelser</string>
+    <string name="sync_progress">%1$s · hendelser: %2$s</string>
+    <string name="sync_done">Synkroniserte hendelser: %1$s</string>
     <string name="sync_no_ring">Ingen ring er paret ennå</string>
     <string name="sync_demo">Synkronisering i bakgrunnen er av med demodata</string>
     <string name="sync_needs_permission">Appen trenger tilgang til Bluetooth for å synkronisere</string>
@@ -278,10 +279,10 @@
     <string name="measurements_on">Ringen måler %1$s av seg selv.</string>
     <string name="measurements_off">Måler ikke av seg selv: %1$s.</string>
     <string name="measurements_reset_hint">Slik er en ring etter en tilbakestilling.</string>
-    <string name="measurements_last_enabled">Sist slått på fra denne telefonen %1$s.</string>
-    <string name="measurements_last_turned_off">Sist slått av fra denne telefonen %1$s.</string>
-    <string name="measurements_tried_enabling">Sist forsøkt slått på fra denne telefonen %1$s.</string>
-    <string name="measurements_tried_turning_off">Sist forsøkt slått av fra denne telefonen %1$s.</string>
+    <string name="measurements_last_enabled">Sist slått på %1$s fra denne telefonen.</string>
+    <string name="measurements_last_turned_off">Sist slått av %1$s fra denne telefonen.</string>
+    <string name="measurements_tried_enabling">Sist forsøkt slått på %1$s fra denne telefonen.</string>
+    <string name="measurements_tried_turning_off">Sist forsøkt slått av %1$s fra denne telefonen.</string>
     <string name="measurements_asking">Spør ringen…</string>
     <string name="measurements_enable">Slå på</string>
     <string name="measurements_turn_off">Slå av</string>
@@ -360,7 +361,7 @@
     <string name="key_unreadable">Denne telefonen kan ikke lenger lese nøkkelen: importer den hvis du har lagret den</string>
     <string name="key_import_title">Importer ringens nøkkel</string>
     <string name="key_import_detail">For en ring som allerede har en nøkkel: på den andre telefonen din, eller etter at appen er installert på nytt. Dette endrer ingenting på ringen.</string>
-    <string name="key_import_replaces">Denne telefonen har allerede en annen nøkkel til ringen, eller en den ikke kan lese. Hvis du erstatter den, slettes den for godt. Det kan være den ringen din bruker, så hvis den fortsatt kan vises, bør du sikkerhetskopiere den først.</string>
+    <string name="key_import_replaces">Denne telefonen har allerede en annen nøkkel til ringen, eller en den ikke kan lese. Hvis du erstatter den, slettes den for godt. Det kan være den ringen din bruker. Hvis den fortsatt kan vises, sikkerhetskopier den først.</string>
     <string name="key_imported">Nøkkelen til ringen %1$s er lagret på denne telefonen. Synkroniser for å sjekke at den virker.</string>
     <string name="key_checking">Sjekker nøkkelen</string>
     <string name="key_finding_ring">Leter etter ringen din</string>
@@ -377,7 +378,7 @@
     <string name="export_saved">Lagret (%1$s)</string>
     <string name="export_no_picker">Eksporten mislyktes: denne telefonen har ingen app for å velge et sted</string>
     <string name="export_not_written">Eksporten mislyktes: filen kunne ikke skrives. Sjekk ledig plass, eller velg et annet sted</string>
-    <string name="export_no_copy">Eksporten mislyktes: kunne ikke lage en midlertidig fil. Sjekk ledig plass</string>
+    <string name="export_no_temporary_file">Eksporten mislyktes: kunne ikke lage en midlertidig fil. Sjekk ledig plass</string>
     <string name="export_failed">Eksporten mislyktes. Detaljer: %1$s</string>
     <string name="size_kb">%1$s kB</string>
     <string name="size_mb">%1$s MB</string>

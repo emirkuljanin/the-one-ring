@@ -9,7 +9,6 @@ import emirkuljanin.one.ring.core.data.SwitchResult
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.KeyVault
@@ -19,6 +18,7 @@ import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.core.settings.SyncRecord
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.core.settings.UserDetails
 import emirkuljanin.one.ring.core.settings.UserDetailsStore
 import kotlinx.coroutines.flow.Flow

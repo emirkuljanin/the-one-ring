@@ -50,14 +50,14 @@ class DeviceScreenTest {
         show(
             SyncCard(
                 isSyncing = true,
-                progress = "Downloading · 120 events".asUiText(),
+                progress = "Downloading · events: 120".asUiText(),
                 lastSync = "06:00 · 3 h ago".asUiText(),
                 result = null,
                 resultIsError = false,
             ),
         )
 
-        compose.onNodeWithText("Downloading · 120 events").assertIsDisplayed()
+        compose.onNodeWithText("Downloading · events: 120").assertIsDisplayed()
         compose.onNodeWithText("Sync now").assertIsNotEnabled()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
@@ -128,13 +128,13 @@ class DeviceScreenTest {
                 isSyncing = false,
                 progress = null,
                 lastSync = "06:00 · 3 h ago".asUiText(),
-                result = "Synced 240 events".asUiText(),
+                result = "Events synced: 240".asUiText(),
                 resultIsError = false,
                 notice = "The ring is busy with another task: try again in a moment".asUiText(),
             ),
         )
 
-        compose.onNodeWithText("Synced 240 events").assertIsDisplayed()
+        compose.onNodeWithText("Events synced: 240").assertIsDisplayed()
         compose.onNodeWithText("The ring is busy with another task: try again in a moment").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }

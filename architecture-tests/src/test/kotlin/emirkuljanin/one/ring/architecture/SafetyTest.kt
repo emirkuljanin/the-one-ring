@@ -62,7 +62,9 @@ class SafetyTest {
     )
     private val destructiveKotlin = Regex("""\b(factoryReset|factory_reset|rdataClear|flightMode)\b""")
     private val pairWithNull = Regex("""\.pair\([^)]*\bnull\b""")
-    private val bannedNames = Regex("""(?i)\b(readiness|sleep score|activity score)\b""")
+    private val bannedNames = Regex(
+        """(?iu)\b(readiness|sleep score|activity score|beredskap\w*|søvnpoeng\w*)\b""",
+    )
     private val hexKey = Regex("""\b[0-9a-fA-F]{32}\b""")
     private val allowedKeys = setOf("0123456789abcdef0123456789abcdef", "00000000000000000000000000000000")
 
@@ -147,7 +149,11 @@ class SafetyTest {
             .map { it.relativeTo(Repo.root).path to it.readText() }
         val violations = (code + texts)
             .flatMap { (path, text) -> bannedNames.findAll(text).map { "$path: \"${it.value}\"" }.toList() }
-        assertNoViolations("our own names: Recharge, Rest, Motion", "docs/product.md -> Scores", violations)
+        assertNoViolations(
+            "our own names, in every language: Recharge, Rest, Motion",
+            "docs/product.md -> Scores",
+            violations,
+        )
     }
 
     @Test

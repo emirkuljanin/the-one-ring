@@ -35,7 +35,7 @@ ui/<feature>/
 - Translate whole sentences with placeholders (`%1$s`). `joined()` is only for lists.
 - Numbers, dates and units go through the helpers in `ui/components`, which take their format from the translation files.
 - An error starts with a translated sentence. A technical message comes after "Details:", in English.
-- `NorwegianTest` runs every tab in Norwegian: look at its screenshots after a text change, because Norwegian words are often longer.
+- `NorwegianTest` runs every tab in Norwegian, and `NorwegianCardsTest` what demo mode never shows (measurements, key texts): look at its screenshots after a text change, because Norwegian words are often longer.
 
 ## Sync UI
 - `SyncCoordinator` (app-scoped, in `:core`) owns syncing. ViewModels expose `container.syncCoordinator.state` and call `syncNow(Manual)`. They never run a sync in `viewModelScope` themselves.

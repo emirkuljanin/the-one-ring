@@ -182,7 +182,7 @@
     <string name="activity_distance">Distance</string>
     <string name="activity_by_hour_title">Movement by the hour</string>
     <string name="activity_by_hour_subtitle">Average effort above rest, in MET. Walking is about 2. From %1$s it's an active hour</string>
-    <string name="activity_by_hour_description">Movement by the hour: %1$s hours with movement, the most from %2$s</string>
+    <string name="activity_by_hour_description">Movement by the hour. Hours with movement: %1$s, the most from %2$s</string>
     <string name="activity_for_you">Estimated from your movement and your details on the Device tab. The total includes a whole day at rest.</string>
     <string name="activity_for_unknown">Estimated from your movement. The total includes a whole day at rest.</string>
     <string name="activity_for_default">Estimated from your movement. Calories assume a 30-year-old man of 75 kg: add your details on the Device tab. The total includes a whole day at rest.</string>
@@ -245,8 +245,8 @@
     <string name="sync_stage_clock">Setting clock</string>
     <string name="sync_stage_downloading">Downloading</string>
     <string name="sync_stage_recovering">Recovering history</string>
-    <string name="sync_progress">%1$s · %2$s events</string>
-    <string name="sync_done">Synced %1$s events</string>
+    <string name="sync_progress">%1$s · events: %2$s</string>
+    <string name="sync_done">Events synced: %1$s</string>
     <string name="sync_no_ring">No ring paired yet</string>
     <string name="sync_demo">Background sync is off with demo data</string>
     <string name="sync_needs_permission">Bluetooth permission is needed to sync</string>
@@ -377,7 +377,7 @@
     <string name="export_saved">Saved (%1$s)</string>
     <string name="export_no_picker">Export failed: this phone has no app to pick a place with</string>
     <string name="export_not_written">Export failed: the file couldn't be written. Check the free space or pick another place</string>
-    <string name="export_no_copy">Export failed: no temporary file could be made. Check the free space</string>
+    <string name="export_no_temporary_file">Export failed: no temporary file could be made. Check the free space</string>
     <string name="export_failed">Export failed. Details: %1$s</string>
     <string name="size_kb">%1$s kB</string>
     <string name="size_mb">%1$s MB</string>

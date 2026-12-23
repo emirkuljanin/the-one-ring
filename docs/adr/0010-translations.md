@@ -14,14 +14,14 @@ Every text was written in the Kotlin code, in English: in composables, in mapper
 - **Formats are texts as well:** the decimal and thousands separators, units, date order, and the names of days and months. A date or number can't be in another language than the sentence around it.
 - **The phone picks the language.** Every language is also listed in `androidApp/src/main/res/xml/locales_config.xml` and in `CFBundleLocalizations` (`iosApp/project.yml`), so Android 13+ and iOS can offer it for this app alone. The app has no language setting of its own.
 - **Texts that the system shows** can't come from Compose resources: iOS's Bluetooth question is in `project.yml` and `iosApp/iosApp/<language>.lproj/InfoPlist.strings`. Android writes its permission questions itself.
-- **The build checks it** (`TranslationsTest` in `:architecture-tests`): no texts in shared UI code, every language complete with the same placeholders, and both apps listing every language. The "no Oura score names" rule reads the translation files too.
+- **The build checks it** (`TranslationsTest` in `:architecture-tests`): no texts in shared UI code, every language complete with the same placeholders, nothing left in English except the names and units on a short list, and both apps listing every language. The "no Oura score names" rule reads the translation files too.
 
 ## Consequences
 - A new text needs a key in both files, and an import of that key.
 - Whole sentences are translated, never parts glued together, because word order differs. `joined()` is only for lists.
-- There are no plural forms: texts are worded so that they work for any number. A language that needs them can use `<plurals>`.
+- There are no plural forms: a number stands after its noun ("Events synced: 1"), or is one that isn't 1 in practice ("6,900 steps"). A language that needs `<plurals>` needs `TranslationsTest` to check them first.
 - Names: The One Ring and SpO2 are the same in both languages. Our scores are translated: Recharge is "Restitusjon", Rest is "Hvile" and Motion is "Bevegelse".
-- A phone set to nynorsk gets English unless bokmål is its next language, or is picked for this app.
+- On Android, Compose only looks at the phone's first language. A phone set to nynorsk gets English, also with bokmål as its second language, unless bokmål is picked for this app. The iPhone's behaviour hasn't been checked.
 - Tests read the English texts through `english()` (`commonTest/…/ui/text/English.kt`), so an assertion still says what a user reads.
 - `"The One Ring key"` in `AndroidSecureScreen` stays in the code: it's the label by which the app recognises its own clipboard entry.
 - The build rule covers shared UI code. `:core`, `:androidApp` and `iosMain` hold technical English messages, which it can't tell from texts for users, so reviews have to.

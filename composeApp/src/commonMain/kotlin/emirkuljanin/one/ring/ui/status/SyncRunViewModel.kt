@@ -2,10 +2,10 @@ package emirkuljanin.one.ring.ui.status
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.settings.SyncRecord
 import emirkuljanin.one.ring.core.settings.SyncRunResult
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.lastSyncLabel
 import emirkuljanin.one.ring.ui.components.whileOnScreen

@@ -8,9 +8,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
-import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.settings.SyncRunResult.Kind
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

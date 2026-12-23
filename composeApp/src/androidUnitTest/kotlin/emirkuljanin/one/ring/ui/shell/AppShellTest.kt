@@ -68,7 +68,7 @@ class AppShellTest {
         compose.onNodeWithText("Sync now").performScrollTo().performClick()
 
         // DemoRingCore walks auth → setup → time → sync with short real delays.
-        compose.waitUntilAtLeastOneExists(hasText("Synced 240 events"), timeoutMillis = 15_000)
+        compose.waitUntilAtLeastOneExists(hasText("Events synced: 240"), timeoutMillis = 15_000)
         compose.onNodeWithText("Last sync: 09:00 · just now").performScrollTo().assertIsDisplayed()
 
         // Windows can't replace a file that is being read, so the record would be lost: open Diagnostics after it.
