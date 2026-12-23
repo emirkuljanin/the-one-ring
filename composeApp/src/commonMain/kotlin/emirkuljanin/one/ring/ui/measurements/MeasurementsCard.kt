@@ -83,5 +83,9 @@ private fun MeasurementsUiState.Status.detail(): String = when (this) {
 
     is MeasurementsUiState.Status.On ->
         "Your ring measures daytime heart rate and SpO2 by itself" +
-            enabledOn?.let { ". Enabled from this phone on $it." }.orEmpty()
+            when {
+                enabledOn != null -> ". Enabled from this phone on $enabledOn."
+                triedOn != null -> ". Last tried to enable from this phone on $triedOn."
+                else -> ""
+            }
 }

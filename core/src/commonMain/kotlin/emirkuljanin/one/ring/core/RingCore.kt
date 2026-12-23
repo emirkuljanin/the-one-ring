@@ -77,5 +77,5 @@ interface RingCore {
      * **Tier 2**: only `MeasurementEnabler` calls it, after the user confirmed. Running it on the real ring is a
      * hard stop: ask the owner each time (ring-safety skill).
      */
-    suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): Measurements
+    suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): SwitchOnResult
 }

@@ -20,7 +20,13 @@ sealed interface MeasurementsUiState {
         /** @param what "daytime heart rate and SpO2", or the one that is off */
         data class Off(val what: String) : Status
 
-        /** @param enabledOn "Tue 22 Dec" when this phone switched them on */
-        data class On(val enabledOn: String?) : Status
+        /**
+         * @param enabledOn "Tue 22 Dec" when this phone switched them on
+         * @param triedOn when this phone last tried to, if it never heard that it worked
+         */
+        data class On(
+            val enabledOn: String?,
+            val triedOn: String? = null,
+        ) : Status
     }
 }

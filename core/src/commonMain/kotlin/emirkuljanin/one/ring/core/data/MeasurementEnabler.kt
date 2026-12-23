@@ -71,10 +71,15 @@ class DefaultMeasurementEnabler(
             throw RingError.Internal("the phone's key storage didn't respond")
         } ?: return EnableResult.NoKey
         return connector.withRing(RingTarget.Remembered(ring.peripheralId)) { link ->
-            val measurements = realCore.enableMeasurements(link, key)
+            // First, and not quietly: a link that drops halfway may have changed the ring, so no run without a record.
+            pairedRingStore.saveEnableAttempt(ring.serial, clock.now())
+            val result = realCore.enableMeasurements(link, key)
             // If this fails, the next sync asks the ring again.
-            quietly { pairedRingStore.saveMeasurements(ring.serial, measurements, enabledAt = clock.now()) }
-            EnableResult.Done(measurements)
+            quietly {
+                val enabledAt = clock.now().takeIf { result.changed }
+                pairedRingStore.saveMeasurements(ring.serial, result.measurements, enabledAt)
+            }
+            EnableResult.Done(result.measurements)
         } ?: EnableResult.Busy
     }
 }

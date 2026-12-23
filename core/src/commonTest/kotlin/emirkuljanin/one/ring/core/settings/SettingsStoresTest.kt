@@ -100,11 +100,14 @@ class SettingsStoresTest {
         assertNull(store.read().measurements)
 
         store.saveMeasurements("FAKE99999999", on)
-        assertNull(store.read().measurements, "another ring's answer")
+        store.saveEnableAttempt("FAKE99999999", Instant.fromEpochSeconds(1))
+        assertEquals(RingSettings(ring, keyNeedsBackup = true), store.read(), "that was another ring")
 
         val enabledAt = Instant.fromEpochSeconds(1_800_000_000)
+        val attemptAt = Instant.fromEpochSeconds(1_799_999_990)
+        store.saveEnableAttempt(ring.serial, attemptAt)
         store.saveMeasurements(ring.serial, on, enabledAt)
-        assertEquals(RingSettings(ring, null, true, on, enabledAt), store.read())
+        assertEquals(RingSettings(ring, null, true, on, enabledAt, attemptAt), store.read())
 
         val off = Measurements(heartRateOn = false, spo2On = true)
         store.saveMeasurements(ring.serial, off)

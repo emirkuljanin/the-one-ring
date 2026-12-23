@@ -63,6 +63,7 @@ class FakePairedRingStore(
                 keyNeedsBackup = keyNeedsBackup,
                 measurements = null,
                 measurementsEnabledAt = null,
+                enableAttemptAt = null,
             )
         }
     }
@@ -73,6 +74,10 @@ class FakePairedRingStore(
 
     override suspend fun setDemoOverride(on: Boolean?) {
         settings.update { it.copy(demoOverride = on) }
+    }
+
+    override suspend fun saveEnableAttempt(serial: String, at: Instant) {
+        settings.update { if (it.ring?.serial == serial) it.copy(enableAttemptAt = at) else it }
     }
 
     override suspend fun saveMeasurements(serial: String, measurements: Measurements, enabledAt: Instant?) {

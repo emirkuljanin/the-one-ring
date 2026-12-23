@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.SwitchOnResult
 import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingLinkGate
 import emirkuljanin.one.ring.core.ble.RingTarget
@@ -61,6 +62,7 @@ class MeasurementEnablerTest {
         assertTrue(transport.connectTargets.isEmpty())
         assertTrue(core.enableCalls.isEmpty())
         assertNull(store.settings.value.measurementsEnabledAt)
+        assertNull(store.settings.value.enableAttemptAt)
     }
 
     @Test
@@ -78,10 +80,24 @@ class MeasurementEnablerTest {
     @Test
     fun whatTheRingRefusedIsStoredAsOff() = runTest {
         val partly = Measurements(heartRateOn = true, spo2On = false)
-        core.onEnable = { partly }
+        core.onEnable = { SwitchOnResult(partly, changed = true) }
 
         assertEquals(EnableResult.Done(partly), enabler().enable())
         assertEquals(partly, store.read().measurements)
+        assertEquals(now, store.read().measurementsEnabledAt)
+    }
+
+    /** They were on already (the other phone did it), or the ring refused: this phone mustn't claim it. */
+    @Test
+    fun aRunThatChangedNothingIsOnlyAnAttempt() = runTest {
+        for (measurements in listOf(on, Measurements(heartRateOn = false, spo2On = false))) {
+            core.onEnable = { SwitchOnResult(measurements, changed = false) }
+
+            assertEquals(EnableResult.Done(measurements), enabler().enable())
+            assertEquals(measurements, store.read().measurements)
+            assertNull(store.read().measurementsEnabledAt)
+            assertEquals(now, store.read().enableAttemptAt)
+        }
     }
 
     @Test
@@ -125,16 +141,41 @@ class MeasurementEnablerTest {
     }
 
     @Test
-    fun failuresBecomeResultsAndRecordNothing() = runTest {
-        core.onEnable = { throw RingError.Interrupted("link dropped") }
+    fun aRingThatIsNotFoundLeavesNoRecord() = runTest {
+        transport.connectError = TransportError.NotFound()
+
+        assertIs<RingError.Transport>(assertIs<EnableResult.Failed>(enabler().enable()).error)
+        assertTrue(core.enableCalls.isEmpty())
+        assertNull(store.read().enableAttemptAt)
+    }
+
+    /** The command may have reached the ring, so the attempt is on record before it's sent. */
+    @Test
+    fun aDroppedLinkLeavesTheAttemptOnRecord() = runTest {
+        core.onEnable = {
+            assertEquals(now, store.read().enableAttemptAt)
+            throw RingError.Interrupted("link dropped")
+        }
+
         assertIs<RingError.Interrupted>(assertIs<EnableResult.Failed>(enabler().enable()).error)
         assertTrue(ring.closed)
-
-        transport.connectError = TransportError.NotFound()
-        assertIs<RingError.Transport>(assertIs<EnableResult.Failed>(enabler().enable()).error)
-
+        assertEquals(now, store.read().enableAttemptAt)
         assertNull(store.read().measurements)
         assertNull(store.read().measurementsEnabledAt)
+    }
+
+    @Test
+    fun withoutARecordNothingIsSent() = runTest {
+        val full = object : PairedRingStore by store {
+            override suspend fun saveEnableAttempt(serial: String, at: Instant): Unit =
+                throw RingError.Internal("disk full")
+        }
+
+        assertIs<RingError.Internal>(
+            assertIs<EnableResult.Failed>(enabler(pairedRingStore = full).enable()).error,
+        )
+        assertTrue(core.enableCalls.isEmpty())
+        assertTrue(ring.closed)
     }
 
     @Test
@@ -152,13 +193,13 @@ class MeasurementEnablerTest {
 
     @Test
     fun itFinishesWhenTheScreenIsLeft() = runTest {
-        val answer = CompletableDeferred<Measurements>()
+        val answer = CompletableDeferred<SwitchOnResult>()
         core.onEnable = { answer.await() }
         val screen = launch { enabler().enable() }
         runCurrent()
 
         screen.cancel()
-        answer.complete(on)
+        answer.complete(SwitchOnResult(on, changed = true))
         runCurrent()
 
         assertEquals(on, store.read().measurements)

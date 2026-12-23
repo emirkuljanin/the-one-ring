@@ -1,9 +1,9 @@
 package emirkuljanin.one.ring.core.demo
 
-import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.SwitchOnResult
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
@@ -87,7 +87,7 @@ class DemoRingCore(
         )
     }
 
-    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): Measurements =
+    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): SwitchOnResult =
         throw RingError.Failed("Turn off demo data first")
 
     companion object {

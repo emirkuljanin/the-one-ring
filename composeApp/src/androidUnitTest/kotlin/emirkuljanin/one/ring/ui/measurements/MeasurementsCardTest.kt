@@ -64,6 +64,7 @@ class MeasurementsCardTest {
             ),
             off.copy(status = Status.On(enabledOn = null)),
             off.copy(status = Status.On(enabledOn = "Wed 23 Dec")),
+            off.copy(status = Status.On(enabledOn = null, triedOn = "Wed 23 Dec")),
             dark = dark,
         )
         compose.mainClock.advanceTimeBy(FRAME_MS)

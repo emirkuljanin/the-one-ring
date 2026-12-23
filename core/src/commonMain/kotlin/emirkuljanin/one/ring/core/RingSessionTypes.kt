@@ -38,6 +38,16 @@ data class Measurements(
 }
 
 /**
+ * How switching them on ended.
+ * @param measurements what the ring said afterwards
+ * @param changed this run switched at least one on. False when they were on already, or the ring refused.
+ */
+data class SwitchOnResult(
+    val measurements: Measurements,
+    val changed: Boolean,
+)
+
+/**
  * Progress from a running sync. [stage] is the core's short tag ("auth", "setup", "time",
  * "sync", "rebase") or free-text diagnostics. [bytesLeft] is the ring's count of event bytes
  * still to send (0 = unknown or done); [eventsSynced] counts events pulled so far.

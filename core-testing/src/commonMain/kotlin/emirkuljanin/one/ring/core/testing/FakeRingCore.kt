@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.core.testing
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.SwitchOnResult
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
@@ -67,7 +68,9 @@ class FakeRingCore(
         private set
 
     /** What [enableMeasurements] answers: return, wait or throw. */
-    var onEnable: suspend () -> Measurements = { Measurements(heartRateOn = true, spo2On = true) }
+    var onEnable: suspend () -> SwitchOnResult = {
+        SwitchOnResult(Measurements(heartRateOn = true, spo2On = true), changed = true)
+    }
 
     /** When set, [sync] suspends until it's completed (to test joining a running sync). */
     var syncGate: CompletableDeferred<Unit>? = null
@@ -124,7 +127,7 @@ class FakeRingCore(
         return syncResult
     }
 
-    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): Measurements {
+    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): SwitchOnResult {
         enableCalls += ring
         lastEnableHadKey = keyHex.isNotEmpty()
         return onEnable()

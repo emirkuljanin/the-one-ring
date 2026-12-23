@@ -120,6 +120,19 @@ class MeasurementsViewModelTest {
         assertEquals(Shown("…1234", Status.On(enabledOn = "Wed 23 Dec")), vm.state.value)
     }
 
+    /** The link dropped before the ring confirmed: the next sync finds them on, and only the attempt is known. */
+    @Test
+    fun anUnconfirmedRunIsShownAsTried() = runTest(dispatcher) {
+        store.saveEnableAttempt(serial, enabledAt)
+        store.saveMeasurements(serial, on)
+        val vm = observed()
+        assertEquals(Shown("…1234", Status.On(enabledOn = null, triedOn = "Wed 23 Dec")), vm.state.value)
+
+        store.saveMeasurements(serial, on, enabledAt)
+        advanceUntilIdle()
+        assertEquals(Shown("…1234", Status.On(enabledOn = "Wed 23 Dec")), vm.state.value)
+    }
+
     @Test
     fun aDeniedPermissionNeverTouchesTheRing() = runTest(dispatcher) {
         store.saveMeasurements(serial, off)

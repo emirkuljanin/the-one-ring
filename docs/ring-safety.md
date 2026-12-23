@@ -36,7 +36,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   3. `set_feature_mode(…, automatic)` (2), only for a measurement that isn't in automatic mode. That is the mode the official app uses.
   4. `feature_status` again (0): this answer is the result, whatever step 3 said
 
-  In the app it runs only from Device → "Measurements off" → "Enable", behind a confirm dialog, never by itself. The phone records when (`RingSettings.measurementsEnabledAt`). Nothing in the app switches them off again.
+  In the app it runs only from Device → "Measurements off" → "Enable", behind a confirm dialog, never by itself. Every run is recorded on the phone before anything is sent (`RingSettings.enableAttemptAt`), and a run without a record isn't sent. When the ring confirms that this run switched one on, that is recorded too (`measurementsEnabledAt`). Nothing in the app switches them off again.
 
 ## Auth key rules
 - `pair()` returns the only copy. Persist it to `KeyVault` before doing anything else, then show the one-time backup screen.

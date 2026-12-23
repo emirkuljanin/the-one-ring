@@ -18,6 +18,15 @@ pub struct Measurements {
     pub spo2_on: bool,
 }
 
+/// How switching them on ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct SwitchOnReport {
+    /// What the ring said afterwards.
+    pub measurements: Measurements,
+    /// This run switched at least one of them on. False when they were on already, or the ring refused.
+    pub changed: bool,
+}
+
 #[uniffi::export(async_runtime = "tokio")]
 impl RingSession {
     /// Switches daytime heart rate and SpO2 to automatic, and returns what the ring says afterwards.
@@ -27,7 +36,7 @@ impl RingSession {
     ///
     /// Ring commands sent: authenticate (tier 1), feature status (tier 0), and set feature mode (tier 2)
     /// only for a measurement that isn't on yet. Nothing is changed when the status can't be read.
-    pub async fn enable_measurements(&self, key_hex: String) -> Result<Measurements, SyncError> {
+    pub async fn enable_measurements(&self, key_hex: String) -> Result<SwitchOnReport, SyncError> {
         self.unless_stopped(async {
             let key = parse_key(&key_hex)
                 .ok_or_else(|| SyncError::Failed("auth key must be 32 hex chars".into()))?;
@@ -65,10 +74,13 @@ async fn is_automatic<T: Transport>(client: &OuraClient<T>, id: u8) -> Result<bo
     Ok(status.mode == feature_mode::AUTOMATIC)
 }
 
-async fn switch_on<T: Transport>(client: &OuraClient<T>) -> Result<Measurements, SyncError> {
+async fn switch_on<T: Transport>(client: &OuraClient<T>) -> Result<SwitchOnReport, SyncError> {
     let before = read(client).await?;
     if before.heart_rate_on && before.spo2_on {
-        return Ok(before);
+        return Ok(SwitchOnReport {
+            measurements: before,
+            changed: false,
+        });
     }
     let on = feature_mode::AUTOMATIC;
     let measurements = [
@@ -81,7 +93,12 @@ async fn switch_on<T: Transport>(client: &OuraClient<T>) -> Result<Measurements,
             let _ = client.set_feature_mode(id, on).await; // ring-safety: tier2-approved 2026-12-23
         }
     }
-    read(client).await
+    let after = read(client).await?;
+    Ok(SwitchOnReport {
+        measurements: after,
+        changed: (after.heart_rate_on && !before.heart_rate_on)
+            || (after.spo2_on && !before.spo2_on),
+    })
 }
 
 #[cfg(test)]
@@ -172,20 +189,25 @@ mod tests {
         fn on_progress(&self, _: String, _: u64, _: u32) {}
     }
 
-    async fn enable(ring: Ring) -> (Result<Measurements, SyncError>, Arc<Ring>) {
+    async fn enable(ring: Ring) -> (Result<SwitchOnReport, SyncError>, Arc<Ring>) {
         let (session, ring) = session(ring);
         (session.enable_measurements(KEY.into()).await, ring)
     }
 
-    const BOTH: Measurements = Measurements {
-        heart_rate_on: true,
-        spo2_on: true,
-    };
+    fn report(heart_rate_on: bool, spo2_on: bool, changed: bool) -> SwitchOnReport {
+        SwitchOnReport {
+            measurements: Measurements {
+                heart_rate_on,
+                spo2_on,
+            },
+            changed,
+        }
+    }
 
     #[tokio::test(start_paused = true)]
     async fn switches_both_on_and_reads_them_back() {
         let (result, ring) = enable(Ring::new(Some(0), Some(0))).await;
-        assert_eq!(result.unwrap(), BOTH);
+        assert_eq!(result.unwrap(), report(true, true, true));
         assert_eq!(
             ring.changes(),
             [[0x2f, 0x03, 0x22, HR, 1], [0x2f, 0x03, 0x22, SPO2, 1]]
@@ -195,11 +217,11 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn changes_only_what_is_off() {
         let (result, ring) = enable(Ring::new(Some(1), Some(0))).await;
-        assert_eq!(result.unwrap(), BOTH);
+        assert_eq!(result.unwrap(), report(true, true, true));
         assert_eq!(ring.changes(), [[0x2f, 0x03, 0x22, SPO2, 1]]);
 
         let (result, ring) = enable(Ring::new(Some(1), Some(1))).await;
-        assert_eq!(result.unwrap(), BOTH);
+        assert_eq!(result.unwrap(), report(true, true, false));
         assert!(ring.changes().is_empty());
     }
 
@@ -208,11 +230,12 @@ mod tests {
         let mut ring = Ring::new(Some(0), Some(0));
         ring.refuses = vec![HR];
         let (result, _) = enable(ring).await;
-        let only_spo2 = Measurements {
-            heart_rate_on: false,
-            spo2_on: true,
-        };
-        assert_eq!(result.unwrap(), only_spo2);
+        assert_eq!(result.unwrap(), report(false, true, true));
+
+        let mut ring = Ring::new(Some(0), Some(1));
+        ring.refuses = vec![HR];
+        let (result, _) = enable(ring).await;
+        assert_eq!(result.unwrap(), report(false, true, false));
     }
 
     #[tokio::test(start_paused = true)]

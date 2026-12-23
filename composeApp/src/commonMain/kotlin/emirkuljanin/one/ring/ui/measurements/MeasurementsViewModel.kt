@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 /**
  * Device → "Measurements" (docs/product.md): says when the ring doesn't measure daytime heart rate or SpO2, and
@@ -77,11 +78,13 @@ class MeasurementsViewModel(
 
     private fun RingSettings.status(): MeasurementsUiState.Status {
         val measurements = measurements ?: return MeasurementsUiState.Status.Unknown
-        val off = measurements.off() ?: return MeasurementsUiState.Status.On(
-            measurementsEnabledAt?.toLocalDateTime(timeZone)?.date?.shortLabel(),
-        )
-        return MeasurementsUiState.Status.Off(off)
+        val off = measurements.off()
+        if (off != null) return MeasurementsUiState.Status.Off(off)
+        val enabledOn = measurementsEnabledAt?.label()
+        return MeasurementsUiState.Status.On(enabledOn, enableAttemptAt?.label().takeIf { enabledOn == null })
     }
+
+    private fun Instant.label(): String = toLocalDateTime(timeZone).date.shortLabel()
 }
 
 /** What is off, or null when both are on. */
