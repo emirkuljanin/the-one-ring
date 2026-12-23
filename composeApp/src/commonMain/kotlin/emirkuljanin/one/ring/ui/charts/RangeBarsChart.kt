@@ -13,7 +13,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import emirkuljanin.one.ring.ui.theme.SeriesColor
+import emirkuljanin.one.ring.ui.theme.LocalChartColors
 
 /** From [low] to [high], with a mark at [middle]. */
 data class RangeBar(
@@ -36,6 +36,7 @@ data class RangeBarsModel(
 @Composable
 fun RangeBarsChart(model: RangeBarsModel, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val seriesColor = LocalChartColors.current.series
     val markColor = MaterialTheme.colorScheme.surface
     val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle())
 
@@ -53,7 +54,7 @@ fun RangeBarsChart(model: RangeBarsModel, modifier: Modifier = Modifier) {
             // At least as high as it is wide, so an hour with one steady value stays visible.
             val height = (plot.y(bar.low) - plot.y(bar.high)).coerceAtLeast(barWidth)
             val upper = (plot.y(bar.high) + plot.y(bar.low) - height) / 2
-            drawRoundRect(SeriesColor, Offset(x, upper), Size(barWidth, height), CornerRadius(barWidth / 2))
+            drawRoundRect(seriesColor, Offset(x, upper), Size(barWidth, height), CornerRadius(barWidth / 2))
             drawLine(markColor, Offset(x, plot.y(bar.middle)), Offset(x + barWidth, plot.y(bar.middle)), 2.dp.toPx())
         }
         model.labels.forEach { (i, text) -> drawXLabel(labels.measure(text), plot.x(i)) }

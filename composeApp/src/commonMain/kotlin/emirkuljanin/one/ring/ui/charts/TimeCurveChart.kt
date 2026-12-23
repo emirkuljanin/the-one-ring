@@ -15,7 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import emirkuljanin.one.ring.ui.theme.SeriesColor
+import emirkuljanin.one.ring.ui.theme.LocalChartColors
 
 /** [at] is a fraction (0–1) of the time axis. */
 data class CurvePoint(
@@ -36,6 +36,7 @@ data class CurveModel(
 @Composable
 fun TimeCurveChart(model: CurveModel, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val seriesColor = LocalChartColors.current.series
     val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle())
 
     Canvas(
@@ -49,14 +50,14 @@ fun TimeCurveChart(model: CurveModel, modifier: Modifier = Modifier) {
         model.stretches.forEach { stretch ->
             val dots = stretch.map(::offset)
             // A lone sample has no line.
-            if (dots.size == 1) drawCircle(SeriesColor, 2.dp.toPx(), dots.single())
+            if (dots.size == 1) drawCircle(seriesColor, 2.dp.toPx(), dots.single())
             val path = Path().apply {
                 moveTo(dots.first().x, dots.first().y)
                 dots.drop(1).forEach { lineTo(it.x, it.y) }
             }
             drawPath(
                 path,
-                SeriesColor,
+                seriesColor,
                 style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
         }

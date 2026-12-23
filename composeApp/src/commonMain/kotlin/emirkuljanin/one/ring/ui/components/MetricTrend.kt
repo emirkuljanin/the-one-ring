@@ -21,7 +21,7 @@ import emirkuljanin.one.ring.ui.charts.BandPoint
 import emirkuljanin.one.ring.ui.charts.LineModel
 import emirkuljanin.one.ring.ui.charts.LineWithBandChart
 import emirkuljanin.one.ring.ui.charts.ValueAxis
-import emirkuljanin.one.ring.ui.theme.SeriesColor
+import emirkuljanin.one.ring.ui.theme.LocalChartColors
 import kotlinx.datetime.LocalDate
 
 private const val TREND_NIGHTS = 30
@@ -89,4 +89,4 @@ internal fun TrendChart(trend: MetricTrend) {
 
 @Composable
 private fun Mark(alpha: Float) =
-    Box(Modifier.size(12.dp).background(SeriesColor.copy(alpha = alpha), RoundedCornerShape(3.dp)))
+    Box(Modifier.size(12.dp).background(LocalChartColors.current.series.copy(alpha = alpha), RoundedCornerShape(3.dp)))

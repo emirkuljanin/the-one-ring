@@ -25,7 +25,7 @@ import emirkuljanin.one.ring.ui.components.DayPickerRow
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.Score
 import emirkuljanin.one.ring.ui.components.ScreenTitle
-import emirkuljanin.one.ring.ui.theme.SeriesColor
+import emirkuljanin.one.ring.ui.theme.LocalChartColors
 import kotlinx.datetime.LocalDate
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
@@ -85,7 +85,7 @@ private fun DayCard(day: DayDetails) = ChartCard {
             "Movement by the hour",
             "Average effort above rest, in MET. Walking is about 2. From $ACTIVE_HOUR_MET it's an active hour",
         )
-        BarsChart(it, listOf(SeriesColor))
+        BarsChart(it, listOf(LocalChartColors.current.series))
     }
     Text(
         day.note,
@@ -101,6 +101,6 @@ private fun TrendCard(trend: StepsTrend, onSelect: (LocalDate) -> Unit) = ChartC
     if (trend.emptyNote != null) {
         Text(trend.emptyNote, style = MaterialTheme.typography.bodyMedium)
     } else {
-        BarsChart(trend.bars, listOf(SeriesColor), onSelect = { onSelect(trend.dates[it]) })
+        BarsChart(trend.bars, listOf(LocalChartColors.current.series), onSelect = { onSelect(trend.dates[it]) })
     }
 }

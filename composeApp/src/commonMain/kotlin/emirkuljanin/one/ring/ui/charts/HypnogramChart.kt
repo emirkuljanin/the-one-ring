@@ -16,7 +16,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import emirkuljanin.one.ring.core.domain.model.SleepStage
-import emirkuljanin.one.ring.ui.theme.LocalStageColors
+import emirkuljanin.one.ring.ui.theme.LocalChartColors
 
 /** A stretch in one stage. [from] and [to] are fractions (0–1) of the chart's width. */
 data class HypnogramSegment(
@@ -38,7 +38,7 @@ private val rows = listOf(SleepStage.Awake, SleepStage.Rem, SleepStage.Light, Sl
 /** Sleep stages over time: one row per stage, and a thin line where one stage follows another. */
 @Composable
 fun HypnogramChart(model: HypnogramModel, modifier: Modifier = Modifier) {
-    val stageColors = LocalStageColors.current
+    val stageColors = LocalChartColors.current.stages
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle())
     val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)

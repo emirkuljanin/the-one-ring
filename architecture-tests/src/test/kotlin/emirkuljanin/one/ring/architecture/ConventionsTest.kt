@@ -120,4 +120,34 @@ class ConventionsTest {
             violations,
         )
     }
+
+    @Test
+    fun `colours are defined only in the theme`() {
+        val violations = Repo.production
+            .filter { it.unixPath.contains("/composeApp/") && !it.unixPath.contains("/ui/theme/") }
+            .flatMap { file ->
+                Regex("""\bColor\(\s*0x\w+""").findAll(file.text).map { "${file.relativePath}: ${it.value})" }.toList()
+            }
+        assertNoViolations("take colours from the theme", "compose-ui skill -> Theme", violations)
+    }
+
+    @Test
+    fun `the launch window has the theme's background`() {
+        val palette = Repo.file("composeApp/src/commonMain/kotlin/emirkuljanin/one/ring/ui/theme/Palette.kt").readText()
+        val inTheme = Regex("""\n    background = Color\(0xFF(\w{6})\)""").findAll(palette).map {
+            it.groupValues[1]
+        }.toList()
+        val inWindow = listOf("values", "values-night").map { folder ->
+            val colors = Repo.file("androidApp/src/main/res/$folder/colors.xml").readText()
+            Regex("""name="window_background">#(\w{6})<""").find(colors)?.groupValues?.get(1)
+        }
+        val violations = if (inTheme ==
+            inWindow
+        ) {
+            emptyList()
+        } else {
+            listOf("Palette.kt has $inTheme, colors.xml $inWindow")
+        }
+        assertNoViolations("opening the app doesn't flash", "compose-ui skill -> Theme", violations)
+    }
 }

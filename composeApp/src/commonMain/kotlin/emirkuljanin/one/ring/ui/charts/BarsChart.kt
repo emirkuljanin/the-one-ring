@@ -27,6 +27,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.theme.LocalChartColors
 
 /**
  * One day or hour. [values] stack from the bottom up; an empty list is a gap. A [partial] bar is drawn as an outline:
@@ -61,7 +62,7 @@ data class BarsModel(
 @Composable
 fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit = {}, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val selectionColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val selectionColor = LocalChartColors.current.selection
     val textStyle = chartTextStyle()
     val selectedStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
     val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)

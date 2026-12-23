@@ -19,13 +19,13 @@ import emirkuljanin.one.ring.ui.charts.label
 import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.ChartTitle
 import emirkuljanin.one.ring.ui.components.LegendItem
-import emirkuljanin.one.ring.ui.theme.LocalStageColors
+import emirkuljanin.one.ring.ui.theme.LocalChartColors
 import kotlinx.datetime.LocalDate
 
 /** The last 14 nights. Tapping a bar picks its night. */
 @Composable
 internal fun TrendCard(trend: SleepTrend, onSelect: (LocalDate) -> Unit) = ChartCard {
-    val colors = LocalStageColors.current
+    val colors = LocalChartColors.current.stages
     ChartTitle("Last ${trend.dates.size} nights", "Hours asleep, by stage")
     if (trend.emptyNote != null) {
         Text(trend.emptyNote, style = MaterialTheme.typography.bodyMedium)
@@ -37,7 +37,7 @@ internal fun TrendCard(trend: SleepTrend, onSelect: (LocalDate) -> Unit) = Chart
 
 @Composable
 private fun TrendLegend(trend: SleepTrend) {
-    val colors = LocalStageColors.current
+    val colors = LocalChartColors.current.stages
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         asleepStages.forEach { stage ->
             LegendItem(stage.label) { Swatch(stage) }
@@ -52,4 +52,4 @@ private fun TrendLegend(trend: SleepTrend) {
 
 @Composable
 internal fun Swatch(stage: SleepStage) =
-    Box(Modifier.size(12.dp).background(LocalStageColors.current[stage], RoundedCornerShape(3.dp)))
+    Box(Modifier.size(12.dp).background(LocalChartColors.current.stages[stage], RoundedCornerShape(3.dp)))

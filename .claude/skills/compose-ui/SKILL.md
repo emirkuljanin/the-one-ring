@@ -39,7 +39,7 @@ Views that several features share (`WorkingRow`, `ProblemText`) live in `ui/comp
 ## Charts (`ui/charts/`, Canvas only, no chart library)
 Read the `dataviz` skill before choosing colours or building stat tiles. Apply its palette, form and labelling rules to Compose Canvas. Ignore the HTML-only parts (hover tooltips, table views), and don't run its Node validator: that would be a new tool. The primitives:
 - **`Hypnogram`:** a step chart. Rows from top to bottom are Awake, REM, Light, Deep. X is time from `start_unix`, with 30 s epochs (`stages_full`) or display cells (`stages`). It uses one ordinal colour ramp, with Awake as a neutral accent.
-  **Stage colour tokens** (define once in `Theme.kt`): Deep = the darkest step of one blue ordinal ramp, then Light and REM as lighter steps, with Awake as a neutral gray. The light theme uses ramp steps 600/450/300 and the dark theme 300/450/600. This is pre-approved, so it doesn't need the dataviz validator.
+  **Stage colours** (`StageColors` in `Palette.kt`): one blue ramp, with Deep furthest from the background, then Light, then REM, and Awake as a neutral gray. On dark the ramp runs the other way, so Deep is the palest blue there.
 - **`LineWithBand`:** a nightly series with gaps over the band of usual values (± MAD, `docs/scores.md`). It's used for RHR, HRV, SpO2 and temperature trends.
 - **`Bars`:** daily bars, optionally stacked (asleep time by stage, steps).
 - **`TimeCurveChart`:** points on a true time axis, with gaps (SpO2 overnight, two weeks of battery).
@@ -51,7 +51,11 @@ Charts take plain models (`List<ChartPoint?>`, ranges, labels), never DTOs. Labe
 - Emulator checks: run debug builds in demo mode (`docs/product.md`) and screenshot each state you can reach. Loading, Error and Empty are covered by previews.
 
 ## Theme
-`ui/theme/Theme.kt` (`OneRingTheme`) holds the gold placeholder palette. Phase 3 adds tokens (colours, type, spacing, shapes) there. Support dark mode, and take stage and chart colours from the theme.
+- **Gold is for what can be tapped or is selected, blue is for data**, and everything else is a warm neutral (`docs/product.md` → Colours).
+- `ui/theme/Palette.kt` holds every colour, for light and dark. Screens take them from `MaterialTheme.colorScheme` and charts from `LocalChartColors.current` (`series`, `selection`, `stages`). A build rule rejects a colour written anywhere else.
+- `PaletteTest` calculates the contrast and how far apart the stages are, also when colour-blind. After changing a colour, run it, re-record the screenshots and look at them in light and dark.
+- The Android launch window repeats the theme's background in `androidApp/src/main/res/values*/colors.xml`. A build rule keeps them equal.
+- Type, spacing and shapes are Material's defaults.
 
 ## Accessibility and polish
 - Touch targets of at least 48 dp, contrast-checked colours, content descriptions on icons and charts.

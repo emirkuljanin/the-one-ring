@@ -95,6 +95,7 @@ gitleaks git --staged                         # before every commit
   - ViewModel + UiState pairs, DTO shape, a fake for every `:core` interface, `actual` file naming, no `expect class`
   - logging through `core/log`
   - ring command tiers in Rust, store-first pairing, key redaction, no Oura score names, no real keys
+  - colours only in `ui/theme`, and the Android launch window in the theme's background
   - toolchain pins, DTOs documented, ADR index complete
 - The **module-graph guard** (root `build.gradle.kts`) fails the build on forbidden module dependencies.
 - **Static analysis and UI tests** (ADR 0008): `spotlessCheck` (ktlint), `detekt`, Android Lint (`:androidApp:lintDebug`), and Compose UI and Roborazzi screenshot tests (`:composeApp:verifyRoborazziDebug`). CI runs them before building.
