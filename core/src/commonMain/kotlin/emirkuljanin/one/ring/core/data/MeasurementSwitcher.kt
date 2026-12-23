@@ -72,7 +72,9 @@ class DefaultMeasurementSwitcher(
         } ?: return SwitchResult.NoKey
         return connector.withRing(RingTarget.Remembered(ring.peripheralId)) { link ->
             // First, and not quietly: a link that drops halfway may have changed the ring, so no run without a record.
-            pairedRingStore.saveSwitchAttempt(ring.serial, on, clock.now())
+            if (!pairedRingStore.saveSwitchAttempt(ring.serial, on, clock.now())) {
+                throw RingError.Internal("another ring was linked meanwhile")
+            }
             val report = realCore.setMeasurements(link, key, on)
             // If this fails, the next sync asks the ring again.
             quietly {

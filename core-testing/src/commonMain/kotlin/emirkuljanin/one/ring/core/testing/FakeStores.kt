@@ -64,7 +64,7 @@ class FakePairedRingStore(
                 keyNeedsBackup = keyNeedsBackup,
                 measurements = null,
                 measurementsAsked = false,
-                lastSwitch = null,
+                lastSwitch = it.lastSwitch.takeIf { _ -> it.ring?.serial == ring.serial },
             )
         }
     }
@@ -77,8 +77,10 @@ class FakePairedRingStore(
         settings.update { it.copy(demoOverride = on) }
     }
 
-    override suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant) {
-        settings.update { if (it.ring?.serial == serial) it.copy(lastSwitch = MeasurementSwitch(on, at)) else it }
+    override suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant): Boolean {
+        if (settings.value.ring?.serial != serial) return false
+        settings.update { it.copy(lastSwitch = MeasurementSwitch(on, at)) }
+        return true
     }
 
     override suspend fun saveMeasurements(serial: String, measurements: Measurements?, confirmsSwitch: Boolean) {

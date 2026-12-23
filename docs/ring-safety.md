@@ -26,17 +26,17 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   2. `setup_app_stream`
   3. `sync_time_app`, falling back to `sync_time`
   4. `check_sleep_analysis(false)`
-  5. `serial`, `firmware`, and `feature_status` for daytime heart rate and SpO2 (only to show whether they're on; at most 5 seconds, and the sync goes on without an answer)
+  5. `serial`, `firmware`, and `feature_status` for daytime heart rate and SpO2 (only to show whether they're on; at most 8 seconds, and the sync goes on without an answer)
   6. `drain_events`, plus a cursor-probe drain if needed
 
   Steps 1–4 and 6 are tier 1; step 5 is tier 0.
 - `RingSession.set_measurements(key, on)`: **tier 2**, the only one. Adding it was approved on 2026-12-23, first for switching on and then for off, for fakes only. **Neither has ever run on the real ring, and running either there needs the owner's approval.** It gives up after 30 seconds.
   1. `authenticate` (1)
   2. `feature_status` for daytime heart rate and SpO2 (0). If either can't be read, it stops here and changes nothing.
-  3. `set_feature_mode(…, automatic)` or `(…, off)` (2), only for a measurement that isn't in that mode yet. Automatic is the mode the official app uses. Off was seen working on a Ring 3 by open_oura; we know of no record of it on a Ring 5.
+  3. `set_feature_mode(…, automatic)` or `(…, off)` (2), only for a measurement that isn't in that mode yet. Automatic is the mode the official app uses. Off was seen working for daytime heart rate on a Ring 3 (open_oura). We know of no record of it for SpO2, or for either on a Ring 5.
   4. `feature_status` again (0): this answer is the result, whatever step 3 said
 
-  In the app it runs only from Device → "Measurements" → "Enable" or "Turn off", each behind a confirm dialog, never by itself. Every run is recorded on the phone before anything is sent (`RingSettings.lastSwitch`: on or off, and when), and a run without a record isn't sent. When the ring says that the run switched something, the record is marked as confirmed.
+  In the app it runs only from Device → "Measurements" → "Enable" or "Turn off", each behind a confirm dialog, never by itself. Every run is recorded on the phone before anything is sent (`RingSettings.lastSwitch`: on or off, and when), and a run without a record isn't sent. Importing the ring's key again keeps the record; linking another ring starts without one. When the ring says that the run switched something, the record is marked as confirmed.
 
 ## Auth key rules
 - `pair()` returns the only copy. Persist it to `KeyVault` before doing anything else, then show the one-time backup screen.

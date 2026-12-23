@@ -12,6 +12,7 @@ import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.MeasurementSwitch
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
+import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
@@ -181,7 +182,7 @@ class MeasurementSwitcherTest {
     @Test
     fun withoutARecordNothingIsSent() = runTest {
         val full = object : PairedRingStore by store {
-            override suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant): Unit =
+            override suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant): Boolean =
                 throw RingError.Internal("disk full")
         }
 
@@ -189,6 +190,22 @@ class MeasurementSwitcherTest {
             assertIs<SwitchResult.Failed>(switcher(pairedRingStore = full).switchTo(on = true)).error,
         )
         assertTrue(core.switchCalls.isEmpty())
+        assertTrue(ring.closed)
+    }
+
+    /** Importing another ring's key doesn't wait for the link, so it can happen while this one connects. */
+    @Test
+    fun anotherRingLinkedMeanwhileStopsIt() = runTest {
+        val other = PairedRing("FAKE99999999", "00:11:22:33:44:99", now)
+        val switching = object : PairedRingStore by store {
+            override suspend fun read() = store.read().also { store.save(other, keyNeedsBackup = false) }
+        }
+
+        assertIs<RingError.Internal>(
+            assertIs<SwitchResult.Failed>(switcher(pairedRingStore = switching).switchTo(on = true)).error,
+        )
+        assertTrue(core.switchCalls.isEmpty())
+        assertEquals(RingSettings(other), store.read())
         assertTrue(ring.closed)
     }
 

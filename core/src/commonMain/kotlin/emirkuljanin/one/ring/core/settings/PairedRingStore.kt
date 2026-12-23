@@ -81,7 +81,8 @@ interface PairedRingStore {
 
     /**
      * Saved right after `KeyVault.store`, before `pair` (store-first, ring-safety skill). One write for both.
-     * Forgets what the ring measured: a reset switches that off.
+     * Forgets what the ring measured: a reset switches that off. [RingSettings.lastSwitch] stays for the same ring,
+     * because it is a record of what this phone sent.
      */
     suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean)
 
@@ -91,10 +92,10 @@ interface PairedRingStore {
     suspend fun setDemoOverride(on: Boolean?)
 
     /**
-     * [RingSettings.lastSwitch], saved right before the ring with this [serial] is told. Ignored when another one is
-     * linked by now.
+     * [RingSettings.lastSwitch], saved right before the ring with this [serial] is told.
+     * @return false when nothing was saved, because another ring is linked by now. Then nothing may be sent either.
      */
-    suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant)
+    suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant): Boolean
 
     /**
      * What the ring with this [serial] says it measures. Ignored when another ring is linked by now.
@@ -115,6 +116,11 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
     override suspend fun save(ring: PairedRing, keyNeedsBackup: Boolean) {
         settingsAccess {
             store.edit {
+                if (it[SERIAL] != ring.serial) {
+                    it.remove(SWITCH_ON)
+                    it.remove(SWITCH_AT)
+                    it.remove(SWITCH_CONFIRMED)
+                }
                 it[SERIAL] = ring.serial
                 it[PERIPHERAL_ID] = ring.peripheralId
                 it[PAIRED_AT] = ring.pairedAt.epochSeconds
@@ -122,9 +128,6 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
                 it.remove(HEART_RATE_ON)
                 it.remove(SPO2_ON)
                 it.remove(ASKED)
-                it.remove(SWITCH_ON)
-                it.remove(SWITCH_AT)
-                it.remove(SWITCH_CONFIRMED)
             }
         }
     }
@@ -137,15 +140,18 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
         settingsAccess { store.edit { if (on == null) it.remove(DEMO) else it[DEMO] = on } }
     }
 
-    override suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant) {
+    override suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant): Boolean {
+        var isSaved = false
         settingsAccess {
             store.edit {
                 if (it[SERIAL] != serial) return@edit
+                isSaved = true
                 it[SWITCH_ON] = on
                 it[SWITCH_AT] = at.epochSeconds
                 it.remove(SWITCH_CONFIRMED)
             }
         }
+        return isSaved
     }
 
     override suspend fun saveMeasurements(serial: String, measurements: Measurements?, confirmsSwitch: Boolean) {

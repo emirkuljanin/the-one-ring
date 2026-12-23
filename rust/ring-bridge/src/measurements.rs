@@ -15,8 +15,9 @@ use crate::key::parse_key;
 use crate::session::RingSession;
 
 /// How long a sync waits for the two answers. Every frame restarts the wait for one reply, so without
-/// this a ring that keeps sending something else could hold up the sync.
-const ASK_LIMIT: Duration = Duration::from_secs(5);
+/// this a ring that keeps sending something else could hold up the sync. Two slow but valid answers
+/// take almost 6 seconds.
+const ASK_LIMIT: Duration = Duration::from_secs(8);
 
 /// The same for a whole switch: normally about ten short exchanges.
 const SWITCH_LIMIT: Duration = Duration::from_secs(30);
@@ -164,8 +165,11 @@ mod tests {
     struct Ring {
         modes: Mutex<HashMap<u8, Option<u8>>>,
         refuses: Vec<u8>,
-        rejects_key: bool,
+        /// Its answer to the key check: 0 is yes, `None` is silence.
+        key_state: Option<u8>,
         answers_for: Option<u8>,
+        /// How long it thinks about a status.
+        delay: Duration,
         /// Asked for a status, it only sends something else, every second until the next command.
         chatters: bool,
         written: Mutex<Vec<Vec<u8>>>,
@@ -187,6 +191,12 @@ mod tests {
                         sleep(Duration::from_secs(1)).await;
                     }
                 });
+            } else if let ([0x2f, _, 0x20, _], Some(reply)) = (&data[..], ring.reply(&data)) {
+                let delay = ring.delay;
+                tokio::spawn(async move {
+                    sleep(delay).await;
+                    session.push_frame(reply);
+                });
             } else if let Some(reply) = ring.reply(&data) {
                 session.push_frame(reply);
             }
@@ -197,6 +207,7 @@ mod tests {
         fn new(heart_rate: Option<u8>, spo2: Option<u8>) -> Self {
             Self {
                 modes: Mutex::new(HashMap::from([(HR, heart_rate), (SPO2, spo2)])),
+                key_state: Some(0),
                 ..Self::default()
             }
         }
@@ -205,7 +216,7 @@ mod tests {
             let mut modes = self.modes.lock().unwrap();
             match request {
                 [0x2f, _, 0x2b, ..] => Some([&[0x2f, 0x10, 0x2c][..], &[7; 15]].concat()),
-                [0x2f, _, 0x2d, ..] => Some(vec![0x2f, 0x02, 0x2e, u8::from(self.rejects_key)]),
+                [0x2f, _, 0x2d, ..] => Some(vec![0x2f, 0x02, 0x2e, self.key_state?]),
                 [0x2f, _, 0x20, id] => {
                     let mode = modes[id]?;
                     let id = self.answers_for.unwrap_or(*id);
@@ -358,12 +369,21 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn changes_nothing_without_a_valid_key() {
-        let mut ring = Ring::new(Some(0), Some(0));
-        ring.rejects_key = true;
-        let (result, ring) = enable(ring).await;
-        assert!(matches!(result, Err(SyncError::KeyRejected)));
-        let written = ring.written.lock().unwrap();
-        assert!(written.iter().all(|w| matches!(w[2], 0x2b | 0x2d)));
+        // 1 to 3 are the ring's ways of saying "not this key". Anything else is unclear, so it may be tried again.
+        for key_state in [Some(1), Some(2), Some(3), Some(9), None] {
+            let mut ring = Ring::new(Some(0), Some(0));
+            ring.key_state = key_state;
+            let (result, ring) = enable(ring).await;
+            match (key_state, result) {
+                (Some(1..=3), Err(SyncError::KeyRejected)) => {}
+                (Some(9) | None, Err(SyncError::Failed(text))) => {
+                    assert_eq!(text, "the ring didn't finish the key check");
+                }
+                (_, result) => panic!("{key_state:?}: {result:?}"),
+            }
+            let written = ring.written.lock().unwrap();
+            assert!(written.iter().all(|w| matches!(w[2], 0x2b | 0x2d)));
+        }
     }
 
     #[tokio::test(start_paused = true)]
@@ -381,6 +401,18 @@ mod tests {
             assert!(ring.changes().is_empty());
         }
         let _ = std::fs::remove_file(db);
+    }
+
+    /// Upstream waits 1.5 seconds for each answer.
+    #[tokio::test(start_paused = true)]
+    async fn slow_answers_still_count() {
+        let mut ring = Ring::new(Some(1), Some(1));
+        ring.delay = Duration::from_millis(1_400);
+        let (session, _) = session(ring);
+        let client = session.client();
+        client.authenticate(&[7; 16]).await.unwrap();
+        let answer = ask(&client).await.unwrap();
+        assert!(answer.heart_rate_on && answer.spo2_on);
     }
 
     /// It never says which measurements are on, and never stops talking.

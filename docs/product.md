@@ -204,7 +204,7 @@ The ring can do more that could be switched on and off like the measurements (th
 |---|---|---|
 | **Steps counted by the ring** | Real step data next to today's estimate from movement | A Ring 5 accepted switching it on |
 | **Workout heart rate** | Denser heart rate and movement during exercise | A Ring 5 accepted switching it on; it needs the ring's step counting on first |
-| **Live heart rate** | The current pulse while the app is open and connected | Works through a different mode of daytime heart rate, which has to be put back afterwards |
+| **Live heart rate** | The current pulse while the app is open and connected | Works through a different mode of daytime heart rate, which has to be put back afterwards. The Measurements card counts only the automatic mode as on, so it needs a text for this one |
 | **Raw optical signal** | The unprocessed pulse wave, only useful for our own analysis | A Ring 5 accepted switching it on; the most data by far, so probably hard on the battery |
 
 Not worth planning: the ring's experimental, ambient light and research features. They gave no usable data, aren't supported on a Ring 5, or are locked.

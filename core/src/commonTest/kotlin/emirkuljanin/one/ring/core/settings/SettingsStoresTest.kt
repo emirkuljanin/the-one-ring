@@ -100,7 +100,7 @@ class SettingsStoresTest {
         assertNull(store.read().measurements)
 
         store.saveMeasurements("FAKE99999999", on)
-        store.saveSwitchAttempt("FAKE99999999", on = true, Instant.fromEpochSeconds(1))
+        assertFalse(store.saveSwitchAttempt("FAKE99999999", on = true, Instant.fromEpochSeconds(1)))
         assertEquals(RingSettings(ring, keyNeedsBackup = true), store.read(), "that was another ring")
 
         store.saveMeasurements(ring.serial, null)
@@ -108,7 +108,7 @@ class SettingsStoresTest {
 
         val attempt = MeasurementSwitch(on = true, at = Instant.fromEpochSeconds(1_800_000_000))
         val enabled = attempt.copy(confirmed = true)
-        store.saveSwitchAttempt(ring.serial, attempt.on, attempt.at)
+        assertTrue(store.saveSwitchAttempt(ring.serial, attempt.on, attempt.at))
         assertEquals(attempt, store.read().lastSwitch)
         store.saveMeasurements(ring.serial, on, confirmsSwitch = true)
         assertEquals(RingSettings(ring, null, true, on, true, enabled), store.read())
@@ -124,7 +124,15 @@ class SettingsStoresTest {
         assertEquals(attempt.copy(on = false), store.read().lastSwitch, "a new attempt isn't confirmed yet")
 
         store.save(ring, keyNeedsBackup = false)
-        assertEquals(RingSettings(ring), store.read(), "a new pairing knows nothing yet")
+        assertEquals(
+            RingSettings(ring, lastSwitch = attempt.copy(on = false)),
+            store.read(),
+            "importing its key again keeps only the record",
+        )
+
+        val other = ring.copy(serial = "FAKE99999999")
+        store.save(other, keyNeedsBackup = false)
+        assertEquals(RingSettings(other), store.read(), "another ring has no record")
     }
 
     @Test

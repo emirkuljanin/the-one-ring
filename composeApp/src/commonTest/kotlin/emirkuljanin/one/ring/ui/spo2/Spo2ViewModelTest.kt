@@ -148,7 +148,7 @@ class Spo2ViewModelTest {
             return vm.content().curveNote
         }
         assertEquals(SWITCHED_OFF, noteWhen(spo2On = false))
-        assertEquals(FIRST_VALUES_SOON, noteWhen(spo2On = true))
+        assertEquals(NO_VALUES_LATELY, noteWhen(spo2On = true))
     }
 
     @Test
