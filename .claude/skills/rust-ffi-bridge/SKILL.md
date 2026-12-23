@@ -20,11 +20,11 @@ Usually not. `summary_json` already carries nights, stages, vitals, SpO2, activi
 
 ## Module map
 - `lib.rs`: `setup_scaffolding!()`, `core_version`
-- `error.rs`: `SyncError` (becomes Kotlin `SyncException`)
+- `error.rs`: `SyncError` (becomes Kotlin `SyncException`), and `auth_failure`, which tells a rejected key from a ring that didn't answer
 - `key.rs`: key mint, parse and hex, plus the exports `mint_key_hex` and `is_valid_key_hex`
 - `queries.rs`: synchronous read-only DB queries. JSON strings take `tz_offset_hours: f64`.
 - `session.rs`: `RingSession` (Object: `read_serial`, `pair`, `sync`, `cancel`, `push_frame`), `BleWriter` and `SyncProgressListener` (callback interfaces), `SyncReport`/`PairReport` (Records)
-- `measurements.rs`: `RingSession.enable_measurements` (tier 2), the tier 0 read that `sync` reuses, and the `Measurements` Record
+- `measurements.rs`: `RingSession.set_measurements` (tier 2, on or off), the tier 0 read that `sync` uses, and the `Measurements` and `SwitchReport` Records
 
 ## Patterns
 ```rust

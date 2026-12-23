@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
+import emirkuljanin.one.ring.ui.bluetooth.KEY_REJECTED
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -212,6 +213,11 @@ class DeviceViewModelTest {
         val message = outcomeMessage(SyncOutcome.Failed(RingError.NotPaired, retryable = false))
 
         assertEquals("No key for this ring: import it if you saved it, or open Pair ring", message)
+    }
+
+    @Test
+    fun aRejectedKeyAsksForTheRightOne() {
+        assertEquals(KEY_REJECTED, outcomeMessage(SyncOutcome.Failed(RingError.KeyRejected, retryable = false)))
     }
 
     @Test

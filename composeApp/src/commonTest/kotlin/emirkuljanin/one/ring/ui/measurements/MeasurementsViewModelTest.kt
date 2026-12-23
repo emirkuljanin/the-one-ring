@@ -2,12 +2,13 @@ package emirkuljanin.one.ring.ui.measurements
 
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
-import emirkuljanin.one.ring.core.data.EnableResult
+import emirkuljanin.one.ring.core.data.SwitchResult
 import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
-import emirkuljanin.one.ring.core.testing.FakeMeasurementEnabler
+import emirkuljanin.one.ring.core.testing.FakeMeasurementSwitcher
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
+import emirkuljanin.one.ring.ui.bluetooth.KEY_REJECTED
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Hidden
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Shown
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Status
@@ -28,7 +29,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -36,10 +39,10 @@ import kotlin.time.Instant
 class MeasurementsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val serial = "FAKE00001234"
-    private val enabledAt = Instant.parse("2026-12-22T23:30:00Z")
-    private val store = FakePairedRingStore(PairedRing(serial, "00:11:22:33:44:55", enabledAt))
+    private val switchedAt = Instant.parse("2026-12-22T23:30:00Z")
+    private val store = FakePairedRingStore(PairedRing(serial, "00:11:22:33:44:55", switchedAt))
     private val permissions = FakeBlePermissions()
-    private val enabler = FakeMeasurementEnabler()
+    private val switcher = FakeMeasurementSwitcher()
     private val demoMode = MutableStateFlow<Boolean?>(false)
     private val off = Measurements(heartRateOn = false, spo2On = false)
     private val on = Measurements(heartRateOn = true, spo2On = true)
@@ -51,15 +54,15 @@ class MeasurementsViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.observed() =
-        MeasurementsViewModel(enabler, permissions, demoMode, store.settings, TimeZone.of("Europe/Sarajevo")).also {
+        MeasurementsViewModel(switcher, permissions, demoMode, store.settings, TimeZone.of("Europe/Sarajevo")).also {
             backgroundScope.launch { it.state.collect {} }
             advanceUntilIdle()
         }
 
-    private fun TestScope.problemAfter(result: EnableResult): String? {
-        enabler.onEnable = { result }
+    private fun TestScope.problemAfter(result: SwitchResult, on: Boolean = true): String? {
+        switcher.onSwitch = { result }
         val vm = observed()
-        vm.enable()
+        vm.switchMeasurements(on)
         advanceUntilIdle()
         return (vm.state.value as Shown).problem
     }
@@ -67,7 +70,7 @@ class MeasurementsViewModelTest {
     @Test
     fun hiddenWithDemoDataAndWithoutARing() = runTest(dispatcher) {
         val vm = observed()
-        assertEquals(Shown("…1234", Status.Unknown), vm.state.value)
+        assertEquals(Shown("…1234", Status.NotAsked), vm.state.value)
 
         for (demo in listOf(true, null)) {
             demoMode.value = demo
@@ -82,13 +85,19 @@ class MeasurementsViewModelTest {
     }
 
     @Test
-    fun namesWhatIsOff() = runTest(dispatcher) {
+    fun aRingThatDidNotSayIsNotTheSameAsNeverAsked() = runTest(dispatcher) {
+        store.saveMeasurements(serial, null)
+        assertEquals(Shown("…1234", Status.NoAnswer), observed().state.value)
+    }
+
+    @Test
+    fun namesWhatIsOnAndOff() = runTest(dispatcher) {
         val vm = observed()
         val expected = mapOf(
-            off to Status.Off("daytime heart rate and SpO2"),
-            Measurements(heartRateOn = true, spo2On = false) to Status.Off("SpO2"),
-            Measurements(heartRateOn = false, spo2On = true) to Status.Off("daytime heart rate"),
-            on to Status.On(enabledOn = null),
+            off to Status.Known(on = null, off = "daytime heart rate and SpO2"),
+            Measurements(heartRateOn = true, spo2On = false) to Status.Known("daytime heart rate", "SpO2"),
+            Measurements(heartRateOn = false, spo2On = true) to Status.Known("SpO2", "daytime heart rate"),
+            on to Status.Known(on = "daytime heart rate and SpO2", off = null),
         )
         for ((measurements, status) in expected) {
             store.saveMeasurements(serial, measurements)
@@ -98,40 +107,58 @@ class MeasurementsViewModelTest {
     }
 
     @Test
-    fun enablingRunsOnceAndShowsTheLocalDate() = runTest(dispatcher) {
+    fun aSwitchRunsOnceAndShowsTheLocalDate() = runTest(dispatcher) {
         store.saveMeasurements(serial, off)
         val answer = CompletableDeferred<Unit>()
-        enabler.onEnable = {
+        switcher.onSwitch = {
             answer.await()
-            store.saveMeasurements(serial, on, enabledAt)
-            EnableResult.Done(on)
+            store.saveSwitchAttempt(serial, on = true, switchedAt)
+            store.saveMeasurements(serial, on, confirmsSwitch = true)
+            SwitchResult.Done(on)
         }
         val vm = observed()
-        assertEquals(0, enabler.runs, "never by itself")
+        assertTrue(switcher.runs.isEmpty(), "never by itself")
 
-        vm.enable()
-        vm.enable() // a double tap
+        vm.switchMeasurements(on = true)
+        vm.switchMeasurements(on = true) // a double tap
         advanceUntilIdle()
-        assertEquals(true, (vm.state.value as Shown).isEnabling)
+        assertEquals(true, (vm.state.value as Shown).isSwitching)
 
         answer.complete(Unit)
         advanceUntilIdle()
-        assertEquals(1, enabler.runs)
-        assertEquals(Shown("…1234", Status.On(enabledOn = "Wed 23 Dec")), vm.state.value)
+        assertEquals(listOf(true), switcher.runs)
+        assertEquals("Last enabled from this phone on Wed 23 Dec", vm.lastSwitch())
     }
 
-    /** The link dropped before the ring confirmed: the next sync finds them on, and only the attempt is known. */
     @Test
-    fun anUnconfirmedRunIsShownAsTried() = runTest(dispatcher) {
-        store.saveEnableAttempt(serial, enabledAt)
+    fun turningOffIsItsOwnCommand() = runTest(dispatcher) {
         store.saveMeasurements(serial, on)
         val vm = observed()
-        assertEquals(Shown("…1234", Status.On(enabledOn = null, triedOn = "Wed 23 Dec")), vm.state.value)
 
-        store.saveMeasurements(serial, on, enabledAt)
+        vm.switchMeasurements(on = false)
         advanceUntilIdle()
-        assertEquals(Shown("…1234", Status.On(enabledOn = "Wed 23 Dec")), vm.state.value)
+
+        assertEquals(listOf(false), switcher.runs)
     }
+
+    /** The link dropped before the ring confirmed: the next sync tells the result, and only the attempt is known. */
+    @Test
+    fun anUnconfirmedRunIsShownAsTried() = runTest(dispatcher) {
+        store.saveSwitchAttempt(serial, on = true, switchedAt)
+        store.saveMeasurements(serial, on)
+        val vm = observed()
+        assertEquals("Last tried to enable them from this phone on Wed 23 Dec", vm.lastSwitch())
+
+        store.saveSwitchAttempt(serial, on = false, switchedAt)
+        advanceUntilIdle()
+        assertEquals("Last tried to turn them off from this phone on Wed 23 Dec", vm.lastSwitch())
+
+        store.saveMeasurements(serial, off, confirmsSwitch = true)
+        advanceUntilIdle()
+        assertEquals("Last turned off from this phone on Wed 23 Dec", vm.lastSwitch())
+    }
+
+    private fun MeasurementsViewModel.lastSwitch(): String? = ((state.value as Shown).status as Status.Known).lastSwitch
 
     @Test
     fun aDeniedPermissionNeverTouchesTheRing() = runTest(dispatcher) {
@@ -139,54 +166,67 @@ class MeasurementsViewModelTest {
         permissions.result = PermissionResult.BluetoothOff
         val vm = observed()
 
-        vm.enable()
+        vm.switchMeasurements(on = true)
         advanceUntilIdle()
 
         assertEquals("Turn on Bluetooth", (vm.state.value as Shown).problem)
-        assertFalse((vm.state.value as Shown).isEnabling)
-        assertEquals(0, enabler.runs)
+        assertFalse((vm.state.value as Shown).isSwitching)
+        assertTrue(switcher.runs.isEmpty())
     }
 
     @Test
     fun everyProblemSaysWhatToDo() = runTest(dispatcher) {
-        store.saveMeasurements(serial, off)
+        store.saveMeasurements(serial, Measurements(heartRateOn = true, spo2On = false))
         val bond = RingError.Transport(RingError.Transport.Kind.BondRequired, "bond")
         val refused = Measurements(heartRateOn = true, spo2On = false)
 
         assertEquals(
             "The ring didn't switch on SpO2: put it on its charger and try again",
-            problemAfter(EnableResult.Done(refused)),
+            problemAfter(SwitchResult.Done(refused)),
         )
         assertEquals(
+            "The ring didn't switch off daytime heart rate: put it on its charger and try again",
+            problemAfter(SwitchResult.Done(refused), on = false),
+        )
+        assertEquals(KEY_REJECTED, problemAfter(SwitchResult.Failed(RingError.KeyRejected)))
+        assertEquals(
             "The link dropped: put the ring on its charger and try again",
-            problemAfter(EnableResult.Failed(RingError.Interrupted("x"))),
+            problemAfter(SwitchResult.Failed(RingError.Interrupted("x"))),
         )
         assertEquals(
             "The phone lost its bond with the ring: pair it again",
-            problemAfter(EnableResult.Failed(bond)),
+            problemAfter(SwitchResult.Failed(bond)),
         )
         assertEquals(
             "Couldn't read the ring: put it on its charger and try again",
-            problemAfter(EnableResult.Failed(RingError.Failed("auth failed for $serial"))),
+            problemAfter(SwitchResult.Failed(RingError.Failed("auth failed for $serial"))),
         )
         assertEquals(
             "No key for this ring: import it if you saved it, or open Pair ring",
-            problemAfter(EnableResult.NoKey),
+            problemAfter(SwitchResult.NoKey),
         )
-        assertEquals("The ring is busy with another task: try again in a moment", problemAfter(EnableResult.Busy))
+        assertEquals("The ring is busy with another task: try again in a moment", problemAfter(SwitchResult.Busy))
     }
 
     @Test
-    fun aProblemEndsOnceTheyAreOn() = runTest(dispatcher) {
+    fun aProblemEndsOnceItIsDone() = runTest(dispatcher) {
         store.saveMeasurements(serial, off)
-        enabler.onEnable = { EnableResult.Failed(RingError.Interrupted("x")) }
+        switcher.onSwitch = { SwitchResult.Failed(RingError.Interrupted("x")) }
         val vm = observed()
-        vm.enable()
+        vm.switchMeasurements(on = true)
         advanceUntilIdle()
 
         store.saveMeasurements(serial, on) // the next sync found that it had worked
         advanceUntilIdle()
 
+        assertNull((vm.state.value as Shown).problem)
+
+        vm.switchMeasurements(on = false)
+        advanceUntilIdle()
+        assertNotNull((vm.state.value as Shown).problem, "still on")
+
+        store.saveMeasurements(serial, off)
+        advanceUntilIdle()
         assertNull((vm.state.value as Shown).problem)
     }
 }

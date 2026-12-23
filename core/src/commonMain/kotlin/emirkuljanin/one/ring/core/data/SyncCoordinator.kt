@@ -233,7 +233,7 @@ class DefaultSyncCoordinator(
             // One link at a time: a connection test (or pairing) holding the ring makes this run busy.
             connector.withRing(RingTarget.Remembered(paired.peripheralId, bondedOnly)) { ring ->
                 val result = ringCore.sync(ring, dbPath, key, ::onProgress)
-                result.measurements?.let { quietly { pairedRingStore.saveMeasurements(paired.serial, it) } }
+                quietly { pairedRingStore.saveMeasurements(paired.serial, result.measurements) }
                 SyncOutcome.Success(result.inserted, result.eventsSynced)
             } ?: SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
         } catch (e: TransportError) {

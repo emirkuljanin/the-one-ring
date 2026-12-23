@@ -1,16 +1,19 @@
 package emirkuljanin.one.ring.ui.spo2
 
+import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.model.TimedValue
+import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -33,6 +36,7 @@ import kotlin.test.assertNull
 class Spo2ViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
+    private val settings = MutableStateFlow(RingSettings())
     private var today = Spo2PreviewData.today
 
     @BeforeTest
@@ -45,7 +49,7 @@ class Spo2ViewModelTest {
         SummaryState.Ready(Summary(nights, null, measurementOn), fromDemo = false)
 
     private fun TestScope.observed(repo: FakeSummaryRepository) =
-        Spo2ViewModel(repo, TimeZone.UTC, ticks) { today }.also { vm ->
+        Spo2ViewModel(repo, settings, TimeZone.UTC, ticks) { today }.also { vm ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         }
 
@@ -57,7 +61,7 @@ class Spo2ViewModelTest {
     @Test
     fun showsTheNewestNightInTheFirstFrameAndItsDateAfterMidnight() = runTest(dispatcher) {
         val repo = FakeSummaryRepository(ready(Spo2PreviewData.nights()))
-        assertEquals("Last night", Spo2ViewModel(repo, TimeZone.UTC, ticks) { today }.content().night)
+        assertEquals("Last night", Spo2ViewModel(repo, settings, TimeZone.UTC, ticks) { today }.content().night)
 
         val vm = observed(repo)
         today = LocalDate(2026, 12, 19)
@@ -127,6 +131,37 @@ class Spo2ViewModelTest {
         assertEquals(listOf(90, 95, 100), curve.axis.gridlines, "a quiet night looks quiet")
         assertEquals("SpO2 from 23:16 to 06:52: between 96 % and 96 %", curve.description)
         assertEquals(listOf("00:00", "02:00", "04:00", "06:00"), curve.ticks.map { it.label })
+    }
+
+    /** The summary only knows that there were no values lately. The ring's own answer beats that. */
+    @Test
+    fun theRingsOwnSettingExplainsAMissingCurve() = runTest(dispatcher) {
+        val nights = Spo2PreviewData.nights().dropLast(1) + Spo2PreviewData.night(0, average = null)
+        val repo = FakeSummaryRepository(ready(nights, measurementOn = false))
+        val vm = observed(repo)
+        advanceUntilIdle()
+        assertEquals(NOT_MEASURED_LATELY, vm.content().curveNote)
+
+        fun noteWhen(spo2On: Boolean): String? {
+            settings.value = RingSettings(measurements = Measurements(heartRateOn = false, spo2On = spo2On))
+            advanceUntilIdle()
+            return vm.content().curveNote
+        }
+        assertEquals(SWITCHED_OFF, noteWhen(spo2On = false))
+        assertEquals(FIRST_VALUES_SOON, noteWhen(spo2On = true))
+    }
+
+    @Test
+    fun whatTheRingSaysNeverExplainsDemoNightsOrHidesACurve() {
+        val nights = Spo2PreviewData.nights().dropLast(1) + Spo2PreviewData.night(0, average = null)
+        val demo = SummaryState.Ready(Summary(nights, null, true), fromDemo = true)
+        val state = demo.toSpo2UiState(Spo2PreviewData.today, TimeZone.UTC, ringMeasures = false)
+        assertEquals("No SpO2 curve for this night", assertIs<Spo2UiState.Content>(state).curveNote)
+
+        val measured = ready(Spo2PreviewData.nights())
+            .toSpo2UiState(Spo2PreviewData.today, TimeZone.UTC, ringMeasures = false)
+        assertNotNull(assertIs<Spo2UiState.Content>(measured).curve)
+        assertNull(measured.curveNote)
     }
 
     @Test

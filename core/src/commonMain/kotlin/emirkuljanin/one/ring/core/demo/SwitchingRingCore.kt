@@ -2,7 +2,7 @@ package emirkuljanin.one.ring.core.demo
 
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
-import emirkuljanin.one.ring.core.SwitchOnResult
+import emirkuljanin.one.ring.core.SwitchReport
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
@@ -49,6 +49,6 @@ class SwitchingRingCore(
         onProgress: (SyncProgress) -> Unit,
     ): SyncResult = current().sync(ring, dbPath, keyHex, onProgress)
 
-    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): SwitchOnResult =
-        current().enableMeasurements(ring, keyHex)
+    override suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport =
+        current().setMeasurements(ring, keyHex, on)
 }

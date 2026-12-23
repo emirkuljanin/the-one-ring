@@ -9,11 +9,11 @@ The full table is in `docs/ring-safety.md`, and the decisions are in ADR 0004. T
 
 ## Hard stops: ask the owner in chat first, every time
 - Any **tier 3** action: factory reset (`1a 00`), DFU, firmware, flight mode, soft reset, `rdata_clear`. These are not exported. Exporting one needs a new ADR **and** the owner's go-ahead.
-- Any **tier 2** action: features (`set_feature_mode` and others), capture modes, profile writes, exercise start/stop, rdata configure. Ask before exporting it, and again before running it on the real ring. The only one exported is `enable_measurements` (heart rate and SpO2; adding it was approved on 2026-12-23): **running it on the ring still needs a yes**, also when the owner taps "Enable" at your suggestion.
+- Any **tier 2** action: features (`set_feature_mode` and others), capture modes, profile writes, exercise start/stop, rdata configure. Ask before exporting it, and again before running it on the real ring. The only one exported is `set_measurements` (heart rate and SpO2, on or off; adding both was approved on 2026-12-23): **running either on the ring still needs a yes**, also when the owner taps "Enable" or "Turn off" at your suggestion.
 - The **first real `pair()`**. It happens only on pairing day (ADR 0004 → Updates), after both the Android and the iOS pairing flows exist, with the owner present. Before that, never suggest resetting the ring.
 
 Approval wording (one action, its target and its effect, in plain words):
-> I'd like to run **enable HR + SpO2 measurement** on your ring (serial …1234). It changes what the ring measures and uses more of its battery (tier 2). The app has no button to switch it off again. OK to run it once now?
+> I'd like to run **enable HR + SpO2 measurement** on your ring (serial …1234). It changes what the ring measures and uses more of its battery (tier 2). Device → "Turn off" can undo it, but that has never been tried on a real ring either. OK to run it once now?
 
 An approval covers that one action on that one occasion.
 

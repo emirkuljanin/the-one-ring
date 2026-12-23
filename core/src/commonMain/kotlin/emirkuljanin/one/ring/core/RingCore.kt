@@ -73,9 +73,10 @@ interface RingCore {
     ): SyncResult
 
     /**
-     * Switches daytime heart rate and SpO2 on and returns what the ring says afterwards. Changes only what is off.
-     * **Tier 2**: only `MeasurementEnabler` calls it, after the user confirmed. Running it on the real ring is a
+     * Switches daytime heart rate and SpO2 [on] or off and returns what the ring says afterwards. Changes only what
+     * isn't like that yet.
+     * **Tier 2**: only `MeasurementSwitcher` calls it, after the user confirmed. Running it on the real ring is a
      * hard stop: ask the owner each time (ring-safety skill).
      */
-    suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): SwitchOnResult
+    suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport
 }

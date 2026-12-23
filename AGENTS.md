@@ -155,7 +155,7 @@ gitleaks git --staged                         # before every commit
 
 ## Status (update when it changes)
 - **Phase 1 is done on Android and iOS.** `core_version()` renders on the Android emulator (2026-12-18) and on the iOS simulator in CI (2026-12-19). Both CI workflows are green.
-- **Next: pairing day** (ADR 0004). The pairing flow, Android background sync and "Enable measurements" (tier 2: running it on the ring needs its own approval) are built but have never run against the ring. The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
+- **Next: pairing day** (ADR 0004). The pairing flow, Android background sync and "Measurements" (enable and turn off; tier 2: running either on the ring needs its own approval) are built but have never run against the ring. The session API, `SyncCoordinator`, `KeyVault`, the settings stores and the summary screen exist.
 - **Built so far:** [`docs/status.md`](docs/status.md) lists what exists and what doesn't. Read it before building a prerequisite, and update it with every feature.
 - **Hardware state:**
   - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.

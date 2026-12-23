@@ -26,6 +26,18 @@ data class PairedRing(
 }
 
 /**
+ * The last time this phone told the ring to measure or to stop (tier 2: every run is recorded before it's sent).
+ * @param confirmed the ring said that this run switched at least one measurement. False is not a "no": the link may
+ *   have dropped before the answer.
+ */
+@OptIn(ExperimentalTime::class)
+data class MeasurementSwitch(
+    val on: Boolean,
+    val at: Instant,
+    val confirmed: Boolean = false,
+)
+
+/**
  * What [PairedRingStore] holds, read in one go: the parts always come from the same moment. Decide from one of
  * these, never from two reads, because the second one can fail or recover on its own.
  *
@@ -33,9 +45,8 @@ data class PairedRing(
  * @param demoOverride the Device screen's "Demo data" switch, or null when the user hasn't touched it
  * @param keyNeedsBackup true from just before a key is installed until the user says it's saved elsewhere.
  *   Stored, so neither a failed pairing nor a restart can lose the reminder.
- * @param measurements what [ring] measured by itself when it was last asked, or null before that
- * @param measurementsEnabledAt when this phone last switched one on, confirmed by the ring
- * @param enableAttemptAt when this phone last tried to, whatever came of it (tier 2: every run is recorded)
+ * @param measurements what [ring] last said it measures by itself, or null before its first answer
+ * @param measurementsAsked a sync has asked for [measurements], whether the ring answered or not
  */
 @OptIn(ExperimentalTime::class)
 data class RingSettings(
@@ -43,8 +54,8 @@ data class RingSettings(
     val demoOverride: Boolean? = null,
     val keyNeedsBackup: Boolean = false,
     val measurements: Measurements? = null,
-    val measurementsEnabledAt: Instant? = null,
-    val enableAttemptAt: Instant? = null,
+    val measurementsAsked: Boolean = false,
+    val lastSwitch: MeasurementSwitch? = null,
 ) {
     /** The switch decides, or else [byDefault] until a ring is paired. */
     fun usesDemoData(byDefault: Boolean): Boolean = demoOverride ?: (byDefault && ring == null)
@@ -79,14 +90,18 @@ interface PairedRingStore {
 
     suspend fun setDemoOverride(on: Boolean?)
 
-    /** Saved right before the ring with this [serial] is told to measure. Ignored when another one is linked by now. */
-    suspend fun saveEnableAttempt(serial: String, at: Instant)
+    /**
+     * [RingSettings.lastSwitch], saved right before the ring with this [serial] is told. Ignored when another one is
+     * linked by now.
+     */
+    suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant)
 
     /**
      * What the ring with this [serial] says it measures. Ignored when another ring is linked by now.
-     * @param enabledAt when this phone has just switched one on, or null when it changed nothing
+     * @param measurements null when it was asked and didn't say: an earlier answer stays
+     * @param confirmsSwitch this answer shows that the attempt saved before it switched something
      */
-    suspend fun saveMeasurements(serial: String, measurements: Measurements, enabledAt: Instant? = null)
+    suspend fun saveMeasurements(serial: String, measurements: Measurements?, confirmsSwitch: Boolean = false)
 }
 
 /** [PairedRingStore] in a DataStore Preferences file. */
@@ -106,8 +121,10 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
                 it[NEEDS_BACKUP] = keyNeedsBackup
                 it.remove(HEART_RATE_ON)
                 it.remove(SPO2_ON)
-                it.remove(ENABLED_AT)
-                it.remove(ATTEMPT_AT)
+                it.remove(ASKED)
+                it.remove(SWITCH_ON)
+                it.remove(SWITCH_AT)
+                it.remove(SWITCH_CONFIRMED)
             }
         }
     }
@@ -120,17 +137,27 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
         settingsAccess { store.edit { if (on == null) it.remove(DEMO) else it[DEMO] = on } }
     }
 
-    override suspend fun saveEnableAttempt(serial: String, at: Instant) {
-        settingsAccess { store.edit { if (it[SERIAL] == serial) it[ATTEMPT_AT] = at.epochSeconds } }
-    }
-
-    override suspend fun saveMeasurements(serial: String, measurements: Measurements, enabledAt: Instant?) {
+    override suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant) {
         settingsAccess {
             store.edit {
                 if (it[SERIAL] != serial) return@edit
-                it[HEART_RATE_ON] = measurements.heartRateOn
-                it[SPO2_ON] = measurements.spo2On
-                if (enabledAt != null) it[ENABLED_AT] = enabledAt.epochSeconds
+                it[SWITCH_ON] = on
+                it[SWITCH_AT] = at.epochSeconds
+                it.remove(SWITCH_CONFIRMED)
+            }
+        }
+    }
+
+    override suspend fun saveMeasurements(serial: String, measurements: Measurements?, confirmsSwitch: Boolean) {
+        settingsAccess {
+            store.edit {
+                if (it[SERIAL] != serial) return@edit
+                it[ASKED] = true
+                if (measurements != null) {
+                    it[HEART_RATE_ON] = measurements.heartRateOn
+                    it[SPO2_ON] = measurements.spo2On
+                }
+                if (confirmsSwitch) it[SWITCH_CONFIRMED] = true
             }
         }
     }
@@ -140,9 +167,15 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
         demoOverride = prefs[DEMO],
         keyNeedsBackup = prefs[NEEDS_BACKUP] == true,
         measurements = toMeasurements(prefs),
-        measurementsEnabledAt = prefs[ENABLED_AT]?.let(Instant::fromEpochSeconds),
-        enableAttemptAt = prefs[ATTEMPT_AT]?.let(Instant::fromEpochSeconds),
+        measurementsAsked = prefs[ASKED] == true,
+        lastSwitch = toSwitch(prefs),
     )
+
+    private fun toSwitch(prefs: Preferences): MeasurementSwitch? {
+        val on = prefs[SWITCH_ON] ?: return null
+        val at = Instant.fromEpochSeconds(prefs[SWITCH_AT] ?: return null)
+        return MeasurementSwitch(on, at, confirmed = prefs[SWITCH_CONFIRMED] == true)
+    }
 
     private fun toMeasurements(prefs: Preferences): Measurements? {
         val heartRateOn = prefs[HEART_RATE_ON] ?: return null
@@ -166,7 +199,9 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
         val NEEDS_BACKUP = booleanPreferencesKey("key_needs_backup")
         val HEART_RATE_ON = booleanPreferencesKey("heart_rate_on")
         val SPO2_ON = booleanPreferencesKey("spo2_on")
-        val ENABLED_AT = longPreferencesKey("measurements_enabled_at_unix")
-        val ATTEMPT_AT = longPreferencesKey("enable_attempt_at_unix")
+        val ASKED = booleanPreferencesKey("measurements_asked")
+        val SWITCH_ON = booleanPreferencesKey("measurement_switch_on")
+        val SWITCH_AT = longPreferencesKey("measurement_switch_at_unix")
+        val SWITCH_CONFIRMED = booleanPreferencesKey("measurement_switch_confirmed")
     }
 }

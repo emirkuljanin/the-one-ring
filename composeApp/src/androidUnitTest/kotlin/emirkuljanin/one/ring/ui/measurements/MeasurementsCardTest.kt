@@ -30,14 +30,17 @@ import org.robolectric.annotation.GraphicsMode
 class MeasurementsCardTest {
     @get:Rule val compose = createComposeRule()
 
-    private val off = Shown("…1234", Status.Off("daytime heart rate and SpO2"))
-    private var enabled = 0
+    private val both = "daytime heart rate and SpO2"
+    private val off = Shown("…1234", Status.Known(on = null, off = both))
+    private val on = off.copy(status = Status.Known(on = both, off = null))
+    private val partly = off.copy(status = Status.Known(on = "daytime heart rate", off = "SpO2"))
+    private val switched = mutableListOf<Boolean>()
 
     private fun show(vararg states: MeasurementsUiState, dark: Boolean = false) {
         compose.setContent {
             TestPage(dark = dark) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    states.forEach { state -> MeasurementsCard(state, onEnable = { enabled++ }) }
+                    states.forEach { state -> MeasurementsCard(state, onSwitch = { switched += it }) }
                 }
             }
         }
@@ -55,16 +58,17 @@ class MeasurementsCardTest {
     private fun showEveryState(dark: Boolean) {
         compose.mainClock.autoAdvance = false // the spinner never stops
         show(
-            off.copy(status = Status.Unknown),
+            off.copy(status = Status.NotAsked),
+            off.copy(status = Status.NoAnswer),
             off,
-            off.copy(isEnabling = true),
             off.copy(
-                status = Status.Off("SpO2"),
+                status = Status.Known(null, both, "Last tried to turn them off from this phone on Wed 23 Dec"),
+                isSwitching = true,
+            ),
+            partly.copy(
                 problem = "The ring didn't switch on SpO2: put it on its charger and try again",
             ),
-            off.copy(status = Status.On(enabledOn = null)),
-            off.copy(status = Status.On(enabledOn = "Wed 23 Dec")),
-            off.copy(status = Status.On(enabledOn = null, triedOn = "Wed 23 Dec")),
+            on.copy(status = Status.Known(both, null, "Last enabled from this phone on Wed 23 Dec")),
             dark = dark,
         )
         compose.mainClock.advanceTimeBy(FRAME_MS)
@@ -82,32 +86,42 @@ class MeasurementsCardTest {
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 
-    @Test
-    fun enableAsksFirstAndCancelChangesNothing() {
-        show(off)
+    /** The dialog names both, even when the last sync found only one off: the ring may have changed since. */
+    private fun asksFirst(state: Shown, button: String, expected: Boolean, dark: Boolean) {
+        show(state, dark = dark)
 
-        tap("Enable")
+        tap(button)
         compose.onNodeWithText("ring …1234", substring = true).assertIsDisplayed()
+        compose.onNode(hasText(both, substring = true) and hasAnyAncestor(isDialog())).assertIsDisplayed()
         compose.onNode(isDialog()).captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
         tap("Cancel", inDialog = true)
         compose.onNode(isDialog()).assertDoesNotExist()
-        assertEquals(0, enabled)
 
-        tap("Enable")
-        assertEquals(0, enabled)
-        tap("Enable", inDialog = true)
+        tap(button)
+        assertEquals(emptyList<Boolean>(), switched)
+        tap(button, inDialog = true)
         compose.onNode(isDialog()).assertDoesNotExist()
-        assertEquals(1, enabled)
+        assertEquals(listOf(expected), switched)
     }
 
     @Test
-    fun tryingAgainAsksAgain() {
-        show(off.copy(problem = "The link dropped"), dark = true)
+    fun enableAsksFirstAndCancelChangesNothing() = asksFirst(partly, "Enable", expected = true, dark = false)
 
-        tap("Try again")
+    @Test
+    fun turnOffAsksFirstAndCancelChangesNothing() = asksFirst(partly, "Turn off", expected = false, dark = true)
 
-        compose.onNode(isDialog()).captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
-        assertEquals(0, enabled)
+    @Test
+    fun offersOnlyWhatWouldChangeSomething() {
+        show(off)
+        compose.onNodeWithText("Enable").assertIsDisplayed()
+        compose.onNodeWithText("Turn off").assertDoesNotExist()
+    }
+
+    @Test
+    fun allOnOffersOnlyTurningOff() {
+        show(on)
+        compose.onNodeWithText("Turn off").assertIsDisplayed()
+        compose.onNodeWithText("Enable").assertDoesNotExist()
     }
 
     private companion object {

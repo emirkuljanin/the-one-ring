@@ -71,7 +71,7 @@ Features often depend on work that isn't built yet. [`status.md`](status.md) lis
 | **Today** | Last night's sleep summary card, a resting-HR and HRV vs baseline card, last night's SpO2, today's steps and active kcal, our scores (once they exist), last sync time | — |
 | **Sleep** | Last night's **hypnogram** (stages over time), totals (asleep, in bed, efficiency, deep/REM/light %), bedtime and wake time. Then our Rest score for that night. Below that, a **14-night** bar chart of asleep time, stacked by stage, and the 30-night skin temperature trend. A night picker covers the previous nights | "sleep graph" = the hypnogram, plus the 14-night chart below it. "temperature trend" = the skin temperature card |
 | **Heart** | Resting HR (lowest overnight HR) and HRV (overnight RMSSD): 30-night line, 14-night median baseline band, last value vs baseline. Today's hourly HR bars from `hourly_hr_json` | "HR trend" = 30-night resting-HR line with the baseline band |
-| **SpO2** | Last night's average SpO2 and overnight curve, plus a 30-night trend with a baseline band. If SpO2 measurement is off, an explainer instead of an empty chart | "SpO2 graph" = the overnight curve |
+| **SpO2** | Last night's average SpO2 and overnight curve, plus a 30-night trend with a baseline band. If SpO2 measurement is off, an explainer instead of an empty chart: it goes by the ring's own answer when there is one | "SpO2 graph" = the overnight curve |
 | **Activity** | Today's steps, active and total kcal, distance; a 14-day steps bar chart; the activity profile as movement by the hour. Then our Motion score for that day. Any of the 14 days can be picked. The screen says that everything is estimated, and for whom the calories are | "steps graph" = the 14-day bars |
 | **Device** | Ring serial (redacted to its last 4), firmware, **battery** (last value recorded at sync, its age and the history chart), last sync, event counts, sync button and progress, the Demo data toggle, data export, key backup/import, your details, Diagnostics | "battery" = the last synced reading |
 
@@ -167,7 +167,8 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
   - File checks and deletes in commonMain use **kotlinx-io** (`SystemFileSystem`), which is allowed by the Libraries policy.
   - Import and restore are not built by default (that is hard stop 3).
 - **Key backup:** shown once, right after pairing. Re-showing it is behind "Back up ring key" on the Device screen, with a confirm step. Import has its own screen ("Import ring key"): it changes nothing on the ring, reads the serial first when the phone isn't linked yet, and asks before replacing a different key.
-- **Enable measurements:** HR and SpO2 are off after self-pairing. Every sync asks the ring whether they're on (tier 0). The Device screen shows "Measurements off" with an "Enable" button, which opens a confirm dialog and then sends a tier 2 command (`docs/ring-safety.md`). The owner approved adding it (2026-12-23); running it on the real ring needs another yes. The card is hidden with demo data and without a linked ring, and before the first answer it says to sync. Switching them off again isn't offered.
+- **Measurements (enable, turn off):** HR and SpO2 are off after self-pairing. Every sync asks the ring whether they're on (tier 0). The Device screen shows "Measurements on", "off" or "partly on", with "Enable" when something is off and "Turn off" when something is on. Each opens a confirm dialog that names both measurements, because the command sets both, and then sends a tier 2 command (`docs/ring-safety.md`). The card also says when this phone last did either, or only tried. The owner approved adding both (2026-12-23); running either on the real ring needs another yes. The card is hidden with demo data and without a linked ring. Before the first sync it says to sync, and after a sync without an answer it says that the ring didn't say.
+- **A rejected key:** the ring answers, but holds another key (or none after a reset). The app says so and points to importing the current key or pairing again. Background sync doesn't retry it.
 - **Notifications:** none by default.
 - **Colours:** gold is for what can be tapped or is selected, blue is for data, and everything else is a warm neutral. Light and dark follow the phone. Text has a contrast of at least 4.5:1, controls and chart marks at least 3:1, and the sleep stages stay apart for colour-blind eyes (`PaletteTest` calculates these). Deliberately fainter: gridlines, card borders and the "usual range" band, whose line keeps 3:1 on it. A chart's picked day has a gold frame and label on a pale neutral.
 - **App icon:** a gold finger ring seen from above, with its sensors on the inside, on the dark background in light mode too. It must not look like Oura's logo, so never a plain circle seen from the front.
@@ -195,6 +196,18 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
   - touches ring I/O, crypto or storage of health data
 - **Applying a plugin that is already in the catalog** to another module (for example `kotlin-serialization` in `:composeApp`) is not "adding a Gradle plugin". No ADR is needed.
 - **Ask the owner** before changing a pinned toolchain version, or installing anything on the machine (an SDK system image or emulator AVD counts) (hard stop 5).
+
+## Later: other ring features
+The ring can do more that could be switched on and off like the measurements (the owner asked to keep these on the roadmap, 2026-12-23). None is built. Each is tier 2, so adding one and running it both need the owner's yes.
+
+| Feature | What it would give | What is known (open_oura) |
+|---|---|---|
+| **Steps counted by the ring** | Real step data next to today's estimate from movement | A Ring 5 accepted switching it on |
+| **Workout heart rate** | Denser heart rate and movement during exercise | A Ring 5 accepted switching it on; it needs the ring's step counting on first |
+| **Live heart rate** | The current pulse while the app is open and connected | Works through a different mode of daytime heart rate, which has to be put back afterwards |
+| **Raw optical signal** | The unprocessed pulse wave, only useful for our own analysis | A Ring 5 accepted switching it on; the most data by far, so probably hard on the battery |
+
+Not worth planning: the ring's experimental, ambient light and research features. They gave no usable data, aren't supported on a Ring 5, or are locked.
 
 ## Out of scope unless asked
 Apple Health / Health Connect export, a local LLM, ML sleep models, cloud anything, app-store release, multiple rings, accounts.

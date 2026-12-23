@@ -9,24 +9,27 @@ sealed interface MeasurementsUiState {
     data class Shown(
         val ring: String,
         val status: Status,
-        val isEnabling: Boolean = false,
+        val isSwitching: Boolean = false,
         val problem: String? = null,
     ) : MeasurementsUiState
 
     sealed interface Status {
         /** No sync has asked the ring yet. */
-        data object Unknown : Status
+        data object NotAsked : Status
 
-        /** @param what "daytime heart rate and SpO2", or the one that is off */
-        data class Off(val what: String) : Status
+        /** A sync asked, and the ring has never said. */
+        data object NoAnswer : Status
 
         /**
-         * @param enabledOn "Tue 22 Dec" when this phone switched them on
-         * @param triedOn when this phone last tried to, if it never heard that it worked
+         * What the ring last said. At least one of [on] and [off] is set.
+         * @param on what it measures: "daytime heart rate and SpO2", one of the two, or null
+         * @param off what it doesn't
+         * @param lastSwitch "Last enabled from this phone on Tue 22 Dec", or null when this phone never tried
          */
-        data class On(
-            val enabledOn: String?,
-            val triedOn: String? = null,
+        data class Known(
+            val on: String?,
+            val off: String?,
+            val lastSwitch: String? = null,
         ) : Status
     }
 }

@@ -19,7 +19,7 @@ use oura_link::OuraClient;
 use oura_store::storage::Store;
 use tokio::sync::{broadcast, watch};
 
-use crate::error::{storage_failure, SyncError};
+use crate::error::{auth_failure, storage_failure, SyncError};
 use crate::key::{parse_key, random_key, to_hex};
 use crate::measurements::{self, Measurements};
 
@@ -248,10 +248,7 @@ impl RingSession {
         let client = self.client();
 
         progress.on_progress("auth".into(), 0, 0);
-        client
-            .authenticate(&key)
-            .await
-            .map_err(|e| fail(e.to_string()))?;
+        client.authenticate(&key).await.map_err(auth_failure)?;
         progress.on_progress("setup".into(), 0, 0);
         client
             .setup_app_stream()
@@ -272,7 +269,7 @@ impl RingSession {
         let serial = client.serial().await.unwrap_or_else(|_| "unknown".into());
         let info = client.firmware().await.ok();
         // Only a read, for the app to say when they're off. A ring that doesn't answer still syncs.
-        let measurements = measurements::read(&client).await.ok();
+        let measurements = measurements::ask(&client).await;
 
         // Mutex<Store> keeps the future Send across awaits (rusqlite's Connection is
         // !Sync) while still writing incrementally.

@@ -3,7 +3,7 @@ package emirkuljanin.one.ring.core.testing
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
-import emirkuljanin.one.ring.core.SwitchOnResult
+import emirkuljanin.one.ring.core.SwitchReport
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
@@ -62,14 +62,14 @@ class FakeRingCore(
     var mintCalls = 0
         private set
 
-    /** Every `enableMeasurements` call. The key is recorded only as "was it non-empty". */
-    val enableCalls = mutableListOf<ConnectedRing>()
-    var lastEnableHadKey: Boolean? = null
+    /** Every `setMeasurements` call as (ring, on). The key is recorded only as "was it non-empty". */
+    val switchCalls = mutableListOf<Pair<ConnectedRing, Boolean>>()
+    var lastSwitchHadKey: Boolean? = null
         private set
 
-    /** What [enableMeasurements] answers: return, wait or throw. */
-    var onEnable: suspend () -> SwitchOnResult = {
-        SwitchOnResult(Measurements(heartRateOn = true, spo2On = true), changed = true)
+    /** What [setMeasurements] answers: return, wait or throw. */
+    var onSwitch: suspend (Boolean) -> SwitchReport = { on ->
+        SwitchReport(Measurements(heartRateOn = on, spo2On = on), changed = true)
     }
 
     /** When set, [sync] suspends until it's completed (to test joining a running sync). */
@@ -127,10 +127,10 @@ class FakeRingCore(
         return syncResult
     }
 
-    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): SwitchOnResult {
-        enableCalls += ring
-        lastEnableHadKey = keyHex.isNotEmpty()
-        return onEnable()
+    override suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport {
+        switchCalls += ring to on
+        lastSwitchHadKey = keyHex.isNotEmpty()
+        return onSwitch(on)
     }
 
     companion object {

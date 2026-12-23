@@ -12,6 +12,10 @@ internal const val LOST_BOND = "The phone lost its bond with the ring: pair it a
 
 internal const val NO_RING_KEY = "No key for this ring: import it if you saved it, or open Pair ring"
 
+/** This phone has a key, but the ring holds another one, or none after a reset. */
+internal const val KEY_REJECTED =
+    "The ring doesn't accept this phone's key: import the one it has now, or pair it again if it was reset"
+
 private const val TURN_ON_BLUETOOTH = "Turn on Bluetooth"
 private const val TURN_ON_LOCATION = "Turn on Location: Android 11 and older need it for Bluetooth"
 private const val BLUETOOTH_NOT_READY = "Bluetooth isn't ready: try again in a moment"
@@ -37,6 +41,8 @@ internal fun connectProblem(error: RingError, refusedBond: String = REFUSED_BOND
 
     error is RingError.Transport ->
         if (error.kind == RingError.Transport.Kind.BondRequired) refusedBond else error.advice()
+
+    error is RingError.KeyRejected -> KEY_REJECTED
 
     error is RingError.NotBuiltYet -> "Coming in a later phase: ${error.capability.lowercase()}"
 

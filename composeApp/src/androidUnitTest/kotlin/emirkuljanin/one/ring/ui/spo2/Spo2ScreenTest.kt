@@ -65,6 +65,13 @@ class Spo2ScreenTest {
     }
 
     @Test
+    fun switchedOffPointsToTheDeviceTab() {
+        show(Spo2PreviewData.switchedOff, dark = true)
+        compose.onNodeWithText(SWITCHED_OFF).assertIsDisplayed()
+        capture()
+    }
+
+    @Test
     fun neverMeasuredHasNoEmptyCharts() {
         show(Spo2PreviewData.neverMeasured)
         compose.onNodeWithText(NOT_MEASURED_LATELY).assertIsDisplayed()

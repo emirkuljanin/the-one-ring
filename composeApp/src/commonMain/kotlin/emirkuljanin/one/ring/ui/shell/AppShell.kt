@@ -169,7 +169,12 @@ fun AppShell(container: AppContainer) {
                 val demoMode by container.demoMode.collectAsStateWithLifecycle()
                 Spo2Screen(
                     viewModel {
-                        Spo2ViewModel(container.summaryRepository, container.timeZone, today = container::today)
+                        Spo2ViewModel(
+                            container.summaryRepository,
+                            container.settings.pairedRing.settings,
+                            container.timeZone,
+                            today = container::today,
+                        )
                     },
                     isDemo = demoMode == true,
                 )
@@ -200,7 +205,7 @@ fun AppShell(container: AppContainer) {
                     },
                     viewModel {
                         MeasurementsViewModel(
-                            container.measurementEnabler,
+                            container.measurementSwitcher,
                             container.blePermissions,
                             container.demoMode,
                             container.settings.pairedRing.settings,

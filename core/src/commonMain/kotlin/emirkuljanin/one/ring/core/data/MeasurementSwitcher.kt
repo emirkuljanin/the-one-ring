@@ -14,38 +14,38 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /**
- * Device → "Enable measurements" (docs/product.md): switches daytime heart rate and SpO2 on, which are off after a
+ * Device → "Measurements" (docs/product.md): switches daytime heart rate and SpO2 on or off. They are off after a
  * self-pairing. **Tier 2**: call it only after the user confirmed, never by itself. Running it on the real ring is a
  * hard stop (ring-safety skill). Every run ends in a result, never an exception (except cancellation).
  */
-interface MeasurementEnabler {
-    suspend fun enable(): EnableResult
+interface MeasurementSwitcher {
+    suspend fun switchTo(on: Boolean): SwitchResult
 }
 
-sealed interface EnableResult {
-    /** What the ring says it measures now. It can still refuse one: check `allOn`. */
-    data class Done(val measurements: Measurements) : EnableResult
+sealed interface SwitchResult {
+    /** What the ring says it measures now. It can still refuse one: check `allOn` or `allOff`. */
+    data class Done(val measurements: Measurements) : SwitchResult
 
     /** Nothing was sent, or the link broke off: the next sync tells what the ring measures. Trying again is safe. */
-    data class Failed(val error: RingError) : EnableResult
+    data class Failed(val error: RingError) : SwitchResult
 
     /** This phone has no key for the ring, or can't read it. Nothing was sent. */
-    data object NoKey : EnableResult
+    data object NoKey : SwitchResult
 
     /** Another task holds the ring link. */
-    data object Busy : EnableResult
+    data object Busy : SwitchResult
 
     /** Demo data, or no ring is linked. The screen doesn't offer it then. */
-    data object NotAvailable : EnableResult
+    data object NotAvailable : SwitchResult
 }
 
 /**
- * [MeasurementEnabler] over the **real** core.
+ * [MeasurementSwitcher] over the **real** core.
  *
  * @param scope app-scoped: once confirmed, it finishes even if the user leaves the screen.
  */
 @OptIn(ExperimentalTime::class)
-class DefaultMeasurementEnabler(
+class DefaultMeasurementSwitcher(
     private val realCore: RingCore,
     private val connector: RingConnector,
     private val keyVault: KeyVault,
@@ -53,15 +53,15 @@ class DefaultMeasurementEnabler(
     private val isDemo: suspend () -> Boolean,
     private val clock: Clock,
     private val scope: CoroutineScope,
-) : MeasurementEnabler {
-    override suspend fun enable(): EnableResult = scope.async {
-        guarded(EnableResult::Failed) {
+) : MeasurementSwitcher {
+    override suspend fun switchTo(on: Boolean): SwitchResult = scope.async {
+        guarded(SwitchResult::Failed) {
             val ring = if (isDemo()) null else pairedRingStore.read().ring
-            if (ring == null) EnableResult.NotAvailable else enable(ring)
+            if (ring == null) SwitchResult.NotAvailable else switch(ring, on)
         }
     }.await()
 
-    private suspend fun enable(ring: PairedRing): EnableResult {
+    private suspend fun switch(ring: PairedRing, on: Boolean): SwitchResult {
         // Only ever a local variable (ring-safety skill).
         val key = try {
             keyVault.load(ring.serial)
@@ -69,17 +69,16 @@ class DefaultMeasurementEnabler(
             null
         } catch (_: RingError.Interrupted) { // means a dropped link everywhere else
             throw RingError.Internal("the phone's key storage didn't respond")
-        } ?: return EnableResult.NoKey
+        } ?: return SwitchResult.NoKey
         return connector.withRing(RingTarget.Remembered(ring.peripheralId)) { link ->
             // First, and not quietly: a link that drops halfway may have changed the ring, so no run without a record.
-            pairedRingStore.saveEnableAttempt(ring.serial, clock.now())
-            val result = realCore.enableMeasurements(link, key)
+            pairedRingStore.saveSwitchAttempt(ring.serial, on, clock.now())
+            val report = realCore.setMeasurements(link, key, on)
             // If this fails, the next sync asks the ring again.
             quietly {
-                val enabledAt = clock.now().takeIf { result.changed }
-                pairedRingStore.saveMeasurements(ring.serial, result.measurements, enabledAt)
+                pairedRingStore.saveMeasurements(ring.serial, report.measurements, confirmsSwitch = report.changed)
             }
-            EnableResult.Done(result.measurements)
-        } ?: EnableResult.Busy
+            SwitchResult.Done(report.measurements)
+        } ?: SwitchResult.Busy
     }
 }

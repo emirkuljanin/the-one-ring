@@ -100,19 +100,28 @@ class SettingsStoresTest {
         assertNull(store.read().measurements)
 
         store.saveMeasurements("FAKE99999999", on)
-        store.saveEnableAttempt("FAKE99999999", Instant.fromEpochSeconds(1))
+        store.saveSwitchAttempt("FAKE99999999", on = true, Instant.fromEpochSeconds(1))
         assertEquals(RingSettings(ring, keyNeedsBackup = true), store.read(), "that was another ring")
 
-        val enabledAt = Instant.fromEpochSeconds(1_800_000_000)
-        val attemptAt = Instant.fromEpochSeconds(1_799_999_990)
-        store.saveEnableAttempt(ring.serial, attemptAt)
-        store.saveMeasurements(ring.serial, on, enabledAt)
-        assertEquals(RingSettings(ring, null, true, on, enabledAt, attemptAt), store.read())
+        store.saveMeasurements(ring.serial, null)
+        assertEquals(RingSettings(ring, null, true, measurementsAsked = true), store.read(), "it didn't say")
+
+        val attempt = MeasurementSwitch(on = true, at = Instant.fromEpochSeconds(1_800_000_000))
+        val enabled = attempt.copy(confirmed = true)
+        store.saveSwitchAttempt(ring.serial, attempt.on, attempt.at)
+        assertEquals(attempt, store.read().lastSwitch)
+        store.saveMeasurements(ring.serial, on, confirmsSwitch = true)
+        assertEquals(RingSettings(ring, null, true, on, true, enabled), store.read())
 
         val off = Measurements(heartRateOn = false, spo2On = true)
         store.saveMeasurements(ring.serial, off)
         assertEquals(off, store.read().measurements)
-        assertEquals(enabledAt, store.read().measurementsEnabledAt, "only asking keeps the record")
+        assertEquals(enabled, store.read().lastSwitch, "only asking keeps the record")
+        store.saveMeasurements(ring.serial, null)
+        assertEquals(off, store.read().measurements, "an earlier answer stays")
+
+        store.saveSwitchAttempt(ring.serial, on = false, attempt.at)
+        assertEquals(attempt.copy(on = false), store.read().lastSwitch, "a new attempt isn't confirmed yet")
 
         store.save(ring, keyNeedsBackup = false)
         assertEquals(RingSettings(ring), store.read(), "a new pairing knows nothing yet")

@@ -29,10 +29,37 @@ class SafetyTest {
         "rdata_configure",
     )
     private val tier2Marker = "ring-safety: tier2-approved"
-    private val enableMeasurementsFiles =
-        setOf("RingCore", "RustRingCore", "DemoRingCore", "SwitchingRingCore", "MeasurementEnabler")
-    private val measurementEnablerFiles =
-        setOf("RingCore", "MeasurementEnabler", "MeasurementsViewModel", "AppContainer")
+
+    /**
+     * Where each step to the tier 2 switch may be named, as code, method reference or property. Each step hides the
+     * one before: core call -> MeasurementSwitcher -> the ViewModel -> the card's confirm dialog.
+     */
+    private val switchSteps: Map<Regex, Set<String>> = mapOf(
+        Regex("""\bsetMeasurements\b""") to setOf(
+            "$CORE/RingCore.kt",
+            "$CORE/ffi/RustRingCore.kt",
+            "$CORE/demo/DemoRingCore.kt",
+            "$CORE/demo/SwitchingRingCore.kt",
+            "$CORE/data/MeasurementSwitcher.kt",
+        ),
+        Regex("""\b\w*[mM]easurementSwitcher\b""") to setOf(
+            "$CORE/RingCore.kt",
+            "$CORE/data/MeasurementSwitcher.kt",
+            "$UI/AppContainer.kt",
+            "$UI/shell/AppShell.kt",
+            "$UI/measurements/MeasurementsViewModel.kt",
+        ),
+        Regex("""\bswitchMeasurements\b""") to setOf(
+            "$UI/measurements/MeasurementsViewModel.kt",
+            "$UI/device/DeviceScreen.kt",
+        ),
+        Regex("""\bonSwitchMeasurements\b""") to setOf("$UI/device/DeviceScreen.kt"),
+    )
+    private val cardCallbacks = listOf(
+        "onSwitchMeasurements = measurementsViewModel::switchMeasurements",
+        "MeasurementsCard(measurements, actions.onSwitchMeasurements)",
+        "val onSwitchMeasurements: (on: Boolean) -> Unit",
+    )
     private val destructiveKotlin = Regex("""\b(factoryReset|factory_reset|rdataClear|flightMode)\b""")
     private val pairWithNull = Regex("""\.pair\([^)]*\bnull\b""")
     private val bannedNames = Regex("""(?i)\b(readiness|sleep score|activity score)\b""")
@@ -69,18 +96,21 @@ class SafetyTest {
 
     /** Tier 2 runs only after the user confirmed, so nothing that syncs or starts by itself may reach it. */
     @Test
-    fun `only the confirmed path switches measurements on`() {
-        val violations = Repo.production.flatMap { file ->
-            buildList {
-                if ("enableMeasurements(" in file.text && file.name !in enableMeasurementsFiles) {
-                    add("${file.relativePath} calls RingCore.enableMeasurements: only DefaultMeasurementEnabler may")
-                }
-                if ("MeasurementEnabler" in file.text && file.name !in measurementEnablerFiles) {
-                    add("${file.relativePath} uses MeasurementEnabler: only MeasurementsViewModel may, after a yes")
-                }
-            }
+    fun `only the confirmed path switches measurements on or off`() {
+        val named = switchSteps.flatMap { (name, files) ->
+            Repo.production
+                .filter { it.relativePath !in files }
+                .mapNotNull { file -> name.find(file.text)?.let { "${file.relativePath} uses ${it.value}" } }
         }
-        assertNoViolations("tier 2 never runs unattended", "docs/ring-safety.md; ring-safety skill", violations)
+        val screen = Repo.file("$UI/device/DeviceScreen.kt").readLines()
+        val elsewhere = screen
+            .filter { "witchMeasurements" in it && cardCallbacks.none { allowed -> allowed in it } }
+            .map { "DeviceScreen.kt may only hand the switch to MeasurementsCard, not: ${it.trim()}" }
+        assertNoViolations(
+            "tier 2 never runs unattended: only the card's confirm dialog may start it",
+            "docs/ring-safety.md; ring-safety skill",
+            named + elsewhere,
+        )
     }
 
     @Test
@@ -126,5 +156,10 @@ class SafetyTest {
             .filterNot { (_, value) -> value.lowercase() in allowedKeys }
             .map { (path, value) -> "$path contains a 32-hex value ${value.take(4)}...: real keys never go in code" }
         assertNoViolations("no real auth keys in the repo", "secrets-and-privacy skill -> Repo hygiene", violations)
+    }
+
+    private companion object {
+        const val CORE = "core/src/commonMain/kotlin/emirkuljanin/one/ring/core"
+        const val UI = "composeApp/src/commonMain/kotlin/emirkuljanin/one/ring/ui"
     }
 }

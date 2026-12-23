@@ -1,15 +1,25 @@
-//! Which measurements the ring runs by itself, and switching them on.
+//! Which measurements the ring runs by itself, and switching them on and off.
 //!
 //! Daytime heart rate and SpO2 are off after a self-pairing (docs/adr/0004). The official app normally
 //! turns them on, so without it something else has to.
 
+use std::time::Duration;
+
 use oura_link::transport::Transport;
 use oura_link::OuraClient;
 use oura_protocol::protocol::{feature, feature_mode};
+use tokio::time::timeout;
 
-use crate::error::SyncError;
+use crate::error::{auth_failure, SyncError};
 use crate::key::parse_key;
 use crate::session::RingSession;
+
+/// How long a sync waits for the two answers. Every frame restarts the wait for one reply, so without
+/// this a ring that keeps sending something else could hold up the sync.
+const ASK_LIMIT: Duration = Duration::from_secs(5);
+
+/// The same for a whole switch: normally about ten short exchanges.
+const SWITCH_LIMIT: Duration = Duration::from_secs(30);
 
 /// What the ring says it measures by itself, in the background.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
@@ -18,48 +28,78 @@ pub struct Measurements {
     pub spo2_on: bool,
 }
 
-/// How switching them on ended.
+/// How switching them ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
-pub struct SwitchOnReport {
+pub struct SwitchReport {
     /// What the ring said afterwards.
     pub measurements: Measurements,
-    /// This run switched at least one of them on. False when they were on already, or the ring refused.
+    /// This run switched at least one of them. False when they were like that already, or the ring refused.
     pub changed: bool,
 }
 
 #[uniffi::export(async_runtime = "tokio")]
 impl RingSession {
-    /// Switches daytime heart rate and SpO2 to automatic, and returns what the ring says afterwards.
+    /// Switches daytime heart rate and SpO2 to automatic (`on`) or off, and returns what the ring says
+    /// afterwards.
     ///
     /// **Tier 2** (docs/ring-safety.md): it changes what the ring measures. The app calls it only after the
     /// user confirmed, never by itself, and running it on the real ring needs the owner's OK each time.
     ///
     /// Ring commands sent: authenticate (tier 1), feature status (tier 0), and set feature mode (tier 2)
-    /// only for a measurement that isn't on yet. Nothing is changed when the status can't be read.
-    pub async fn enable_measurements(&self, key_hex: String) -> Result<SwitchOnReport, SyncError> {
+    /// only for a measurement that isn't in that mode yet. Nothing is changed when the status can't be read.
+    pub async fn set_measurements(
+        &self,
+        key_hex: String,
+        on: bool,
+    ) -> Result<SwitchReport, SyncError> {
         self.unless_stopped(async {
             let key = parse_key(&key_hex)
                 .ok_or_else(|| SyncError::Failed("auth key must be 32 hex chars".into()))?;
             let client = self.client();
-            client
-                .authenticate(&key)
+            let work = async {
+                client.authenticate(&key).await.map_err(auth_failure)?;
+                switch(&client, on).await
+            };
+            timeout(SWITCH_LIMIT, work)
                 .await
-                .map_err(|e| SyncError::Failed(e.to_string()))?;
-            switch_on(&client).await
+                .unwrap_or_else(|_| Err(SyncError::Failed("the ring didn't answer in time".into())))
         })
         .await
     }
 }
 
-/// Tier 0, but it needs an authenticated session.
-pub(crate) async fn read<T: Transport>(client: &OuraClient<T>) -> Result<Measurements, SyncError> {
-    Ok(Measurements {
-        heart_rate_on: is_automatic(client, feature::DAYTIME_HR).await?,
-        spo2_on: is_automatic(client, feature::SPO2).await?,
-    })
+/// For a sync, which goes on without an answer. Tier 0, but it needs an authenticated session.
+pub(crate) async fn ask<T: Transport>(client: &OuraClient<T>) -> Option<Measurements> {
+    let modes = timeout(ASK_LIMIT, Modes::read(client)).await.ok()?.ok()?;
+    Some(modes.into())
 }
 
-async fn is_automatic<T: Transport>(client: &OuraClient<T>, id: u8) -> Result<bool, SyncError> {
+/// The ring's own setting for each of them (`feature_mode`).
+#[derive(Clone, Copy)]
+struct Modes {
+    heart_rate: u8,
+    spo2: u8,
+}
+
+impl Modes {
+    async fn read<T: Transport>(client: &OuraClient<T>) -> Result<Self, SyncError> {
+        Ok(Self {
+            heart_rate: mode(client, feature::DAYTIME_HR).await?,
+            spo2: mode(client, feature::SPO2).await?,
+        })
+    }
+}
+
+impl From<Modes> for Measurements {
+    fn from(modes: Modes) -> Self {
+        Self {
+            heart_rate_on: modes.heart_rate == feature_mode::AUTOMATIC,
+            spo2_on: modes.spo2 == feature_mode::AUTOMATIC,
+        }
+    }
+}
+
+async fn mode<T: Transport>(client: &OuraClient<T>, id: u8) -> Result<u8, SyncError> {
     let status = client
         .feature_status(id)
         .await
@@ -71,33 +111,37 @@ async fn is_automatic<T: Transport>(client: &OuraClient<T>, id: u8) -> Result<bo
             status.feature
         )));
     }
-    Ok(status.mode == feature_mode::AUTOMATIC)
+    Ok(status.mode)
 }
 
-async fn switch_on<T: Transport>(client: &OuraClient<T>) -> Result<SwitchOnReport, SyncError> {
-    let before = read(client).await?;
-    if before.heart_rate_on && before.spo2_on {
-        return Ok(SwitchOnReport {
-            measurements: before,
+async fn switch<T: Transport>(client: &OuraClient<T>, on: bool) -> Result<SwitchReport, SyncError> {
+    let target = if on {
+        feature_mode::AUTOMATIC
+    } else {
+        feature_mode::OFF
+    };
+    let before = Modes::read(client).await?;
+    if before.heart_rate == target && before.spo2 == target {
+        return Ok(SwitchReport {
+            measurements: before.into(),
             changed: false,
         });
     }
-    let on = feature_mode::AUTOMATIC;
     let measurements = [
-        (feature::DAYTIME_HR, before.heart_rate_on),
-        (feature::SPO2, before.spo2_on),
+        (feature::DAYTIME_HR, before.heart_rate),
+        (feature::SPO2, before.spo2),
     ];
-    for (id, already_on) in measurements {
-        if !already_on {
+    for (id, mode) in measurements {
+        if mode != target {
             // A refusal is no reason to skip the other one: what counts is what the ring says below.
-            let _ = client.set_feature_mode(id, on).await; // ring-safety: tier2-approved 2026-12-23
+            let _ = client.set_feature_mode(id, target).await; // ring-safety: tier2-approved 2026-12-23
         }
     }
-    let after = read(client).await?;
-    Ok(SwitchOnReport {
-        measurements: after,
-        changed: (after.heart_rate_on && !before.heart_rate_on)
-            || (after.spo2_on && !before.spo2_on),
+    let after = Modes::read(client).await?;
+    Ok(SwitchReport {
+        measurements: after.into(),
+        changed: (after.heart_rate == target && before.heart_rate != target)
+            || (after.spo2 == target && before.spo2 != target),
     })
 }
 
@@ -105,6 +149,8 @@ async fn switch_on<T: Transport>(client: &OuraClient<T>) -> Result<SwitchOnRepor
 mod tests {
     use std::collections::HashMap;
     use std::sync::{Arc, Mutex, OnceLock, Weak};
+
+    use tokio::time::sleep;
 
     use super::*;
     use crate::session::{BleWriter, SyncProgressListener};
@@ -120,6 +166,8 @@ mod tests {
         refuses: Vec<u8>,
         rejects_key: bool,
         answers_for: Option<u8>,
+        /// Asked for a status, it only sends something else, every second until the next command.
+        chatters: bool,
         written: Mutex<Vec<Vec<u8>>>,
         session: OnceLock<Weak<RingSession>>,
     }
@@ -130,8 +178,16 @@ mod tests {
         fn write(&self, data: Vec<u8>) {
             let ring = &self.0;
             ring.written.lock().unwrap().push(data.clone());
-            if let Some(reply) = ring.reply(&data) {
-                let session = ring.session.get().and_then(Weak::upgrade).unwrap();
+            let session = ring.session.get().and_then(Weak::upgrade).unwrap();
+            if ring.chatters && data[..] == [0x2f, 0x02, 0x20, data[data.len() - 1]] {
+                let ring = ring.clone();
+                tokio::spawn(async move {
+                    while ring.written.lock().unwrap().last() == Some(&data) {
+                        session.push_frame(vec![0x42, 0x00]);
+                        sleep(Duration::from_secs(1)).await;
+                    }
+                });
+            } else if let Some(reply) = ring.reply(&data) {
                 session.push_frame(reply);
             }
         }
@@ -172,9 +228,23 @@ mod tests {
         /// The tier 2 commands it got.
         fn changes(&self) -> Vec<Vec<u8>> {
             let written = self.written.lock().unwrap();
-            let changes = written.iter().filter(|w| w.get(2) == Some(&0x22));
+            let changes = written.iter().filter(|w| switches(w));
             changes.cloned().collect()
         }
+    }
+
+    /// Both bytes count: in other commands the third one can be anything. In the time sync it's the clock.
+    fn switches(command: &[u8]) -> bool {
+        matches!(command, [0x2f, _, 0x22, ..])
+    }
+
+    #[test]
+    fn a_time_sync_never_counts_as_a_switch() {
+        for second in 0..256 {
+            let time = oura_protocol::protocol::req_sync_time(1_766_000_000 + second, 0);
+            assert!(!switches(&time), "{time:02x?}");
+        }
+        assert!(switches(&[0x2f, 0x03, 0x22, HR, 1]));
     }
 
     fn session(ring: Ring) -> (Arc<RingSession>, Arc<Ring>) {
@@ -189,13 +259,17 @@ mod tests {
         fn on_progress(&self, _: String, _: u64, _: u32) {}
     }
 
-    async fn enable(ring: Ring) -> (Result<SwitchOnReport, SyncError>, Arc<Ring>) {
+    async fn set(on: bool, ring: Ring) -> (Result<SwitchReport, SyncError>, Arc<Ring>) {
         let (session, ring) = session(ring);
-        (session.enable_measurements(KEY.into()).await, ring)
+        (session.set_measurements(KEY.into(), on).await, ring)
     }
 
-    fn report(heart_rate_on: bool, spo2_on: bool, changed: bool) -> SwitchOnReport {
-        SwitchOnReport {
+    async fn enable(ring: Ring) -> (Result<SwitchReport, SyncError>, Arc<Ring>) {
+        set(true, ring).await
+    }
+
+    fn report(heart_rate_on: bool, spo2_on: bool, changed: bool) -> SwitchReport {
+        SwitchReport {
             measurements: Measurements {
                 heart_rate_on,
                 spo2_on,
@@ -223,6 +297,37 @@ mod tests {
         let (result, ring) = enable(Ring::new(Some(1), Some(1))).await;
         assert_eq!(result.unwrap(), report(true, true, false));
         assert!(ring.changes().is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn switches_both_off_and_reads_them_back() {
+        let (result, ring) = set(false, Ring::new(Some(1), Some(1))).await;
+        assert_eq!(result.unwrap(), report(false, false, true));
+        assert_eq!(
+            ring.changes(),
+            [[0x2f, 0x03, 0x22, HR, 0], [0x2f, 0x03, 0x22, SPO2, 0]]
+        );
+
+        let (result, ring) = set(false, Ring::new(Some(0), Some(1))).await;
+        assert_eq!(result.unwrap(), report(false, false, true));
+        assert_eq!(ring.changes(), [[0x2f, 0x03, 0x22, SPO2, 0]]);
+
+        let (result, ring) = set(false, Ring::new(Some(0), Some(0))).await;
+        assert_eq!(result.unwrap(), report(false, false, false));
+        assert!(ring.changes().is_empty());
+
+        let mut ring = Ring::new(Some(1), Some(1));
+        ring.refuses = vec![HR, SPO2];
+        let (result, _) = set(false, ring).await;
+        assert_eq!(result.unwrap(), report(true, true, false));
+    }
+
+    /// Neither on nor off: a ring left in "live" mode still measures.
+    #[tokio::test(start_paused = true)]
+    async fn off_also_ends_the_other_modes() {
+        let (result, ring) = set(false, Ring::new(Some(3), Some(0))).await;
+        assert_eq!(result.unwrap(), report(false, false, true));
+        assert_eq!(ring.changes(), [[0x2f, 0x03, 0x22, HR, 0]]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -256,10 +361,7 @@ mod tests {
         let mut ring = Ring::new(Some(0), Some(0));
         ring.rejects_key = true;
         let (result, ring) = enable(ring).await;
-        let Err(SyncError::Failed(reason)) = result else {
-            panic!("the ring rejected the key");
-        };
-        assert!(!reason.contains(KEY), "{reason}");
+        assert!(matches!(result, Err(SyncError::KeyRejected)));
         let written = ring.written.lock().unwrap();
         assert!(written.iter().all(|w| matches!(w[2], 0x2b | 0x2d)));
     }
@@ -281,11 +383,34 @@ mod tests {
         let _ = std::fs::remove_file(db);
     }
 
+    /// It never says which measurements are on, and never stops talking.
+    #[tokio::test(start_paused = true)]
+    async fn a_ring_that_only_chatters_holds_nothing_up() {
+        let chatters = || {
+            let mut ring = Ring::new(Some(0), Some(0));
+            ring.chatters = true;
+            ring
+        };
+        let minute = Duration::from_secs(60);
+
+        let (result, ring) = timeout(minute, enable(chatters())).await.unwrap();
+        assert!(matches!(result, Err(SyncError::Failed(_))));
+        assert!(ring.changes().is_empty());
+
+        let db = std::env::temp_dir().join(format!("ring-bridge-chat-{}.db", std::process::id()));
+        let path = db.to_string_lossy().into_owned();
+        let (session, _) = session(chatters());
+        let sync = session.sync(path, KEY.into(), Box::new(IgnoreProgress));
+        let report = timeout(minute, sync).await.unwrap().unwrap();
+        assert_eq!(report.measurements, None);
+        let _ = std::fs::remove_file(db);
+    }
+
     #[tokio::test(start_paused = true)]
     async fn a_cancelled_session_sends_nothing() {
         let (session, ring) = session(Ring::new(Some(0), Some(0)));
         session.cancel("test".into());
-        let result = session.enable_measurements(KEY.into()).await;
+        let result = session.set_measurements(KEY.into(), true).await;
         assert!(matches!(result, Err(SyncError::Interrupted { reason }) if reason == "test"));
         assert!(ring.written.lock().unwrap().is_empty());
     }

@@ -20,6 +20,26 @@ pub enum SyncError {
     },
     #[error("sync interrupted: {reason}")]
     Interrupted { reason: String },
+    /// The ring answered, and this key isn't the one it holds. Trying again can't help.
+    #[error("the ring rejected the key")]
+    KeyRejected,
+}
+
+/// Why `authenticate` failed. oura-link has no error of its own for a rejected key, only a text (its
+/// revision is pinned, and a test goes through the real client).
+pub(crate) fn auth_failure(error: oura_link::Error) -> SyncError {
+    match error {
+        oura_link::Error::Auth(text)
+            if text.starts_with("ring rejected auth") && !text.contains("(Unknown") =>
+        {
+            SyncError::KeyRejected
+        }
+        // These texts can hold the bytes exchanged, so they stay behind.
+        oura_link::Error::Auth(_) => {
+            SyncError::Failed("the ring didn't finish the key check".into())
+        }
+        other => SyncError::Failed(other.to_string()),
+    }
 }
 
 pub(crate) fn storage_failure(

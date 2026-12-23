@@ -39,6 +39,9 @@ sealed class RingError(message: String) : Exception(message) {
     /** No ring is paired yet, or there's no key for the paired ring. */
     data object NotPaired : RingError("no ring is paired")
 
+    /** The ring answered, but this phone's key isn't the one it holds (`SyncException.KeyRejected`). */
+    data object KeyRejected : RingError("the ring rejected the key")
+
     /** Bluetooth/permission/link problems, mapped from the transport's error. */
     class Transport(
         val kind: Kind,

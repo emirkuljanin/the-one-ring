@@ -2,12 +2,14 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
-import emirkuljanin.one.ring.core.SwitchOnResult
+import emirkuljanin.one.ring.core.SwitchReport
+import emirkuljanin.one.ring.core.ble.ConnectedRing
 import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingLinkGate
 import emirkuljanin.one.ring.core.ble.RingTarget
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.security.KeyVault
+import emirkuljanin.one.ring.core.settings.MeasurementSwitch
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
@@ -24,14 +26,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 @OptIn(ExperimentalTime::class)
-class MeasurementEnablerTest {
+class MeasurementSwitcherTest {
     private val now = Instant.parse("2026-12-23T12:00:00Z")
     private val core = FakeRingCore()
     private val ring = FakeConnectedRing()
@@ -41,12 +42,15 @@ class MeasurementEnablerTest {
     private val store = FakePairedRingStore(paired)
     private val vault = FakeKeyVault(mapOf(core.serial to FakeRingCore.SYNTHETIC_KEY))
     private val on = Measurements(heartRateOn = true, spo2On = true)
+    private val off = Measurements(heartRateOn = false, spo2On = false)
+    private val attempt = MeasurementSwitch(on = true, at = now)
+    private val confirmed = MeasurementSwitch(on = true, at = now, confirmed = true)
 
-    private fun TestScope.enabler(
+    private fun TestScope.switcher(
         keyVault: KeyVault = vault,
         pairedRingStore: PairedRingStore = store,
         demo: Boolean = false,
-    ) = DefaultMeasurementEnabler(
+    ) = DefaultMeasurementSwitcher(
         realCore = core,
         connector = RingConnector(transport, gate),
         keyVault = keyVault,
@@ -60,50 +64,59 @@ class MeasurementEnablerTest {
 
     private fun assertNothingWasSent() {
         assertTrue(transport.connectTargets.isEmpty())
-        assertTrue(core.enableCalls.isEmpty())
-        assertNull(store.settings.value.measurementsEnabledAt)
-        assertNull(store.settings.value.enableAttemptAt)
+        assertTrue(core.switchCalls.isEmpty())
+        assertNull(store.settings.value.lastSwitch)
     }
 
     @Test
     fun switchesOnTheLinkedRingAndRecordsWhen() = runTest {
-        assertEquals(EnableResult.Done(on), enabler().enable())
+        assertEquals(SwitchResult.Done(on), switcher().switchTo(on = true))
 
-        assertSame(ring, core.enableCalls.single())
-        assertEquals(true, core.lastEnableHadKey)
+        assertEquals(listOf<Pair<ConnectedRing, Boolean>>(ring to true), core.switchCalls)
+        assertEquals(true, core.lastSwitchHadKey)
         assertEquals(listOf<RingTarget>(RingTarget.Remembered(paired.peripheralId)), transport.connectTargets)
         assertTrue(ring.closed)
         assertEquals(on, store.read().measurements)
-        assertEquals(now, store.read().measurementsEnabledAt)
+        assertEquals(confirmed, store.read().lastSwitch)
+    }
+
+    @Test
+    fun switchesOffAndRecordsThatToo() = runTest {
+        switcher().switchTo(on = true)
+
+        assertEquals(SwitchResult.Done(off), switcher().switchTo(on = false))
+
+        assertEquals(listOf(true, false), core.switchCalls.map { it.second })
+        assertEquals(off, store.read().measurements)
+        assertEquals(confirmed.copy(on = false), store.read().lastSwitch)
     }
 
     @Test
     fun whatTheRingRefusedIsStoredAsOff() = runTest {
         val partly = Measurements(heartRateOn = true, spo2On = false)
-        core.onEnable = { SwitchOnResult(partly, changed = true) }
+        core.onSwitch = { SwitchReport(partly, changed = true) }
 
-        assertEquals(EnableResult.Done(partly), enabler().enable())
+        assertEquals(SwitchResult.Done(partly), switcher().switchTo(on = true))
         assertEquals(partly, store.read().measurements)
-        assertEquals(now, store.read().measurementsEnabledAt)
+        assertEquals(confirmed, store.read().lastSwitch)
     }
 
     /** They were on already (the other phone did it), or the ring refused: this phone mustn't claim it. */
     @Test
     fun aRunThatChangedNothingIsOnlyAnAttempt() = runTest {
-        for (measurements in listOf(on, Measurements(heartRateOn = false, spo2On = false))) {
-            core.onEnable = { SwitchOnResult(measurements, changed = false) }
+        for (measurements in listOf(on, off)) {
+            core.onSwitch = { SwitchReport(measurements, changed = false) }
 
-            assertEquals(EnableResult.Done(measurements), enabler().enable())
+            assertEquals(SwitchResult.Done(measurements), switcher().switchTo(on = true))
             assertEquals(measurements, store.read().measurements)
-            assertNull(store.read().measurementsEnabledAt)
-            assertEquals(now, store.read().enableAttemptAt)
+            assertEquals(attempt, store.read().lastSwitch)
         }
     }
 
     @Test
     fun demoModeAndAPhoneWithoutARingSendNothing() = runTest {
-        assertEquals(EnableResult.NotAvailable, enabler(demo = true).enable())
-        assertEquals(EnableResult.NotAvailable, enabler(pairedRingStore = FakePairedRingStore()).enable())
+        assertEquals(SwitchResult.NotAvailable, switcher(demo = true).switchTo(on = true))
+        assertEquals(SwitchResult.NotAvailable, switcher(pairedRingStore = FakePairedRingStore()).switchTo(on = true))
         assertNothingWasSent()
     }
 
@@ -113,8 +126,8 @@ class MeasurementEnablerTest {
             override suspend fun load(serial: String): String? = throw RingError.Failed("unreadable")
         }
 
-        assertEquals(EnableResult.NoKey, enabler(keyVault = FakeKeyVault()).enable())
-        assertEquals(EnableResult.NoKey, enabler(keyVault = unreadable).enable())
+        assertEquals(SwitchResult.NoKey, switcher(keyVault = FakeKeyVault()).switchTo(on = true))
+        assertEquals(SwitchResult.NoKey, switcher(keyVault = unreadable).switchTo(on = true))
         assertNothingWasSent()
     }
 
@@ -125,7 +138,9 @@ class MeasurementEnablerTest {
             override suspend fun load(serial: String): String? = throw RingError.Interrupted("keystore")
         }
 
-        assertIs<RingError.Internal>(assertIs<EnableResult.Failed>(enabler(keyVault = silent).enable()).error)
+        assertIs<RingError.Internal>(
+            assertIs<SwitchResult.Failed>(switcher(keyVault = silent).switchTo(on = true)).error,
+        )
         assertNothingWasSent()
     }
 
@@ -135,8 +150,8 @@ class MeasurementEnablerTest {
         backgroundScope.launch { RingConnector(transport, gate).withRing(RingTarget.Nearby) { done.await() } }
         runCurrent()
 
-        assertEquals(EnableResult.Busy, enabler().enable())
-        assertTrue(core.enableCalls.isEmpty())
+        assertEquals(SwitchResult.Busy, switcher().switchTo(on = true))
+        assertTrue(core.switchCalls.isEmpty())
         done.complete(Unit)
     }
 
@@ -144,37 +159,36 @@ class MeasurementEnablerTest {
     fun aRingThatIsNotFoundLeavesNoRecord() = runTest {
         transport.connectError = TransportError.NotFound()
 
-        assertIs<RingError.Transport>(assertIs<EnableResult.Failed>(enabler().enable()).error)
-        assertTrue(core.enableCalls.isEmpty())
-        assertNull(store.read().enableAttemptAt)
+        assertIs<RingError.Transport>(assertIs<SwitchResult.Failed>(switcher().switchTo(on = true)).error)
+        assertTrue(core.switchCalls.isEmpty())
+        assertNull(store.read().lastSwitch)
     }
 
     /** The command may have reached the ring, so the attempt is on record before it's sent. */
     @Test
     fun aDroppedLinkLeavesTheAttemptOnRecord() = runTest {
-        core.onEnable = {
-            assertEquals(now, store.read().enableAttemptAt)
+        core.onSwitch = {
+            assertEquals(attempt, store.read().lastSwitch)
             throw RingError.Interrupted("link dropped")
         }
 
-        assertIs<RingError.Interrupted>(assertIs<EnableResult.Failed>(enabler().enable()).error)
+        assertIs<RingError.Interrupted>(assertIs<SwitchResult.Failed>(switcher().switchTo(on = true)).error)
         assertTrue(ring.closed)
-        assertEquals(now, store.read().enableAttemptAt)
+        assertEquals(attempt, store.read().lastSwitch)
         assertNull(store.read().measurements)
-        assertNull(store.read().measurementsEnabledAt)
     }
 
     @Test
     fun withoutARecordNothingIsSent() = runTest {
         val full = object : PairedRingStore by store {
-            override suspend fun saveEnableAttempt(serial: String, at: Instant): Unit =
+            override suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant): Unit =
                 throw RingError.Internal("disk full")
         }
 
         assertIs<RingError.Internal>(
-            assertIs<EnableResult.Failed>(enabler(pairedRingStore = full).enable()).error,
+            assertIs<SwitchResult.Failed>(switcher(pairedRingStore = full).switchTo(on = true)).error,
         )
-        assertTrue(core.enableCalls.isEmpty())
+        assertTrue(core.switchCalls.isEmpty())
         assertTrue(ring.closed)
     }
 
@@ -183,26 +197,26 @@ class MeasurementEnablerTest {
         val full = object : PairedRingStore by store {
             override suspend fun saveMeasurements(
                 serial: String,
-                measurements: Measurements,
-                enabledAt: Instant?,
+                measurements: Measurements?,
+                confirmsSwitch: Boolean,
             ): Unit = throw RingError.Internal("disk full")
         }
 
-        assertEquals(EnableResult.Done(on), enabler(pairedRingStore = full).enable())
+        assertEquals(SwitchResult.Done(on), switcher(pairedRingStore = full).switchTo(on = true))
     }
 
     @Test
     fun itFinishesWhenTheScreenIsLeft() = runTest {
-        val answer = CompletableDeferred<SwitchOnResult>()
-        core.onEnable = { answer.await() }
-        val screen = launch { enabler().enable() }
+        val answer = CompletableDeferred<SwitchReport>()
+        core.onSwitch = { answer.await() }
+        val screen = launch { switcher().switchTo(on = true) }
         runCurrent()
 
         screen.cancel()
-        answer.complete(SwitchOnResult(on, changed = true))
+        answer.complete(SwitchReport(on, changed = true))
         runCurrent()
 
         assertEquals(on, store.read().measurements)
-        assertEquals(now, store.read().measurementsEnabledAt)
+        assertEquals(confirmed, store.read().lastSwitch)
     }
 }

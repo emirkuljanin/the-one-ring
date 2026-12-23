@@ -77,7 +77,7 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 5. Sync: stages auth → setup → time → sync, event count rises, the second sync is incremental.
 6. Kill the app mid-sync, then sync again: it resumes, with no duplicate events.
 7. Summary screens render. Empty panels are explained (measurement off, not enough nights).
-8. After the first sync, Device says "Measurements off". "Enable" (tier 2) needs the owner's yes on that day (`ring-safety` skill). Afterwards it says "Measurements on", and still does after the next sync.
+8. After the first sync, Device says "Measurements off". "Enable" (tier 2) needs the owner's yes on that day (`ring-safety` skill). Afterwards it says "Measurements on", and still does after the next sync. "Turn off" needs its own yes, and is worth trying once: no one is known to have done it on a Ring 5.
 9. Logs contain no key, no full peripheral ID and no payload dumps (release build).
 
 ## iPhone key protection checklist

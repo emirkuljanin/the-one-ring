@@ -26,11 +26,18 @@ internal object Spo2PreviewData {
         measurementOn = false,
     )
 
+    /** The same nights, and the ring says that it's off. */
+    val switchedOff: Spo2UiState = state(
+        (44 downTo 12).map { night(it) } + (11 downTo 0).map { night(it, average = null) },
+        measurementOn = false,
+        ringMeasures = false,
+    )
+
     /** Never measured. */
     val neverMeasured: Spo2UiState = state(listOf(night(0, average = null)), measurementOn = false)
 
-    private fun state(nights: List<Night>, measurementOn: Boolean = true) =
-        Summary(nights, null, measurementOn).toSpo2Content(today, TimeZone.UTC)
+    private fun state(nights: List<Night>, measurementOn: Boolean = true, ringMeasures: Boolean? = null) =
+        Summary(nights, null, measurementOn).toSpo2Content(today, TimeZone.UTC, ringMeasures)
 
     /** 45 nights without two of them, nine and ten nights ago. */
     fun nights(): List<Night> = (44 downTo 0).filter { it !in 9..10 }.map { night(it) }

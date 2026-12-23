@@ -4,8 +4,8 @@ import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.ConnectionTestResult
 import emirkuljanin.one.ring.core.data.ConnectionTester
-import emirkuljanin.one.ring.core.data.EnableResult
-import emirkuljanin.one.ring.core.data.MeasurementEnabler
+import emirkuljanin.one.ring.core.data.MeasurementSwitcher
+import emirkuljanin.one.ring.core.data.SwitchResult
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncState
@@ -13,6 +13,7 @@ import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.KeyVault
+import emirkuljanin.one.ring.core.settings.MeasurementSwitch
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.settings.RingSettings
@@ -62,8 +63,8 @@ class FakePairedRingStore(
                 ring = ring,
                 keyNeedsBackup = keyNeedsBackup,
                 measurements = null,
-                measurementsEnabledAt = null,
-                enableAttemptAt = null,
+                measurementsAsked = false,
+                lastSwitch = null,
             )
         }
     }
@@ -76,14 +77,18 @@ class FakePairedRingStore(
         settings.update { it.copy(demoOverride = on) }
     }
 
-    override suspend fun saveEnableAttempt(serial: String, at: Instant) {
-        settings.update { if (it.ring?.serial == serial) it.copy(enableAttemptAt = at) else it }
+    override suspend fun saveSwitchAttempt(serial: String, on: Boolean, at: Instant) {
+        settings.update { if (it.ring?.serial == serial) it.copy(lastSwitch = MeasurementSwitch(on, at)) else it }
     }
 
-    override suspend fun saveMeasurements(serial: String, measurements: Measurements, enabledAt: Instant?) {
+    override suspend fun saveMeasurements(serial: String, measurements: Measurements?, confirmsSwitch: Boolean) {
         settings.update {
             if (it.ring?.serial != serial) return@update it
-            it.copy(measurements = measurements, measurementsEnabledAt = enabledAt ?: it.measurementsEnabledAt)
+            it.copy(
+                measurements = measurements ?: it.measurements,
+                measurementsAsked = true,
+                lastSwitch = if (confirmsSwitch) it.lastSwitch?.copy(confirmed = true) else it.lastSwitch,
+            )
         }
     }
 }
@@ -163,15 +168,16 @@ class FakeConnectionTester(var result: ConnectionTestResult = ConnectionTestResu
     }
 }
 
-/** [MeasurementEnabler] that answers with [onEnable] and counts the runs. */
-class FakeMeasurementEnabler(
-    var onEnable: suspend () -> EnableResult = { EnableResult.Done(Measurements(heartRateOn = true, spo2On = true)) },
-) : MeasurementEnabler {
-    var runs = 0
-        private set
+/** [MeasurementSwitcher] that answers with [onSwitch] and records what it was told. */
+class FakeMeasurementSwitcher(
+    var onSwitch: suspend (Boolean) -> SwitchResult = { on ->
+        SwitchResult.Done(Measurements(heartRateOn = on, spo2On = on))
+    },
+) : MeasurementSwitcher {
+    val runs = mutableListOf<Boolean>()
 
-    override suspend fun enable(): EnableResult {
-        runs++
-        return onEnable()
+    override suspend fun switchTo(on: Boolean): SwitchResult {
+        runs += on
+        return onSwitch(on)
     }
 }

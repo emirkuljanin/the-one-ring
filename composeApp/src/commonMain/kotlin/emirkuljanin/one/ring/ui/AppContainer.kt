@@ -9,12 +9,12 @@ import emirkuljanin.one.ring.core.data.DataExporter
 import emirkuljanin.one.ring.core.data.DefaultConnectionTester
 import emirkuljanin.one.ring.core.data.DefaultDataExporter
 import emirkuljanin.one.ring.core.data.DefaultHeartRateRepository
-import emirkuljanin.one.ring.core.data.DefaultMeasurementEnabler
+import emirkuljanin.one.ring.core.data.DefaultMeasurementSwitcher
 import emirkuljanin.one.ring.core.data.DefaultPairingRepository
 import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
 import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
 import emirkuljanin.one.ring.core.data.HeartRateRepository
-import emirkuljanin.one.ring.core.data.MeasurementEnabler
+import emirkuljanin.one.ring.core.data.MeasurementSwitcher
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SyncCoordinator
@@ -147,8 +147,8 @@ class AppContainer(
         pairedRingStore = settings.pairedRing,
     )
 
-    /** Device → "Enable measurements" (tier 2). Always the real core: it does nothing in demo mode. */
-    val measurementEnabler: MeasurementEnabler = DefaultMeasurementEnabler(
+    /** Device → "Measurements": enable and turn off (tier 2). Always the real core: it does nothing in demo mode. */
+    val measurementSwitcher: MeasurementSwitcher = DefaultMeasurementSwitcher(
         realCore = realRingCore,
         connector = ringConnector,
         keyVault = keyVault,

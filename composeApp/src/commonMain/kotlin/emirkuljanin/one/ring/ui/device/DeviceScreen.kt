@@ -57,7 +57,7 @@ class DeviceActions(
     val onReloadRing: () -> Unit = {},
     val onDemoChange: (Boolean) -> Unit = {},
     val onExport: () -> Unit = {},
-    val onEnableMeasurements: () -> Unit = {},
+    val onSwitchMeasurements: (on: Boolean) -> Unit = {},
 )
 
 /** Stateful entry: collects the ViewModels' states and forwards events. */
@@ -80,7 +80,7 @@ fun DeviceScreen(
             onReloadRing = ringStatusViewModel::retry,
             onDemoChange = viewModel::setDemo,
             onExport = exportViewModel::export,
-            onEnableMeasurements = measurementsViewModel::enable,
+            onSwitchMeasurements = measurementsViewModel::switchMeasurements,
         ),
         navigation = navigation,
         ringStatus = ringStatus,
@@ -115,7 +115,7 @@ fun DeviceContent(
             ScreenTitle("Device", state.isDemo)
             RingStatusCard(ringStatus, actions.onReloadRing)
             SyncSection(state.sync, actions.onSyncNow)
-            MeasurementsCard(measurements, actions.onEnableMeasurements)
+            MeasurementsCard(measurements, actions.onSwitchMeasurements)
             LinkCard("Pair ring", state.ring.pairingDetail(), navigation.onPair)
             RingKeySection(state.ring, navigation)
             LinkCard("Your details", "Weight, birth year and sex, for your calories", navigation.onDetails)

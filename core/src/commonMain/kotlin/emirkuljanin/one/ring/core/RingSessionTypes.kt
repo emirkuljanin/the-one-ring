@@ -35,14 +35,15 @@ data class Measurements(
     val spo2On: Boolean,
 ) {
     val allOn: Boolean get() = heartRateOn && spo2On
+    val allOff: Boolean get() = !heartRateOn && !spo2On
 }
 
 /**
- * How switching them on ended.
+ * How switching them on or off ended.
  * @param measurements what the ring said afterwards
- * @param changed this run switched at least one on. False when they were on already, or the ring refused.
+ * @param changed this run switched at least one. False when they were like that already, or the ring refused.
  */
-data class SwitchOnResult(
+data class SwitchReport(
     val measurements: Measurements,
     val changed: Boolean,
 )

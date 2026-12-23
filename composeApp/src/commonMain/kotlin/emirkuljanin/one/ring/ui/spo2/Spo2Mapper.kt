@@ -18,12 +18,22 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 internal const val NOT_MEASURED_LATELY = "Your ring hasn't measured SpO2 lately. It may be switched off."
+internal const val SWITCHED_OFF = "SpO2 is switched off on your ring. You can enable it on the Device tab."
+internal const val FIRST_VALUES_SOON = "Your ring is set to measure SpO2: the first values come after the next night."
 
 /** The curve's axis always covers these, so a quiet night looks quiet and nights are comparable. */
 private val usualRange = listOf(90f, 100f)
 
-/** [this] must have a main sleep. */
-internal fun Summary.toSpo2Content(today: LocalDate, timeZone: TimeZone): Spo2UiState.Content {
+/**
+ * [this] must have a main sleep.
+ * @param ringMeasures the ring's own setting, or null when it hasn't said. The summary only knows whether there were
+ *   values lately.
+ */
+internal fun Summary.toSpo2Content(
+    today: LocalDate,
+    timeZone: TimeZone,
+    ringMeasures: Boolean? = null,
+): Spo2UiState.Content {
     val newest = mainSleeps.last()
     val latest = spo2Comparison()
     val curve = newest.curve(timeZone)
@@ -34,7 +44,8 @@ internal fun Summary.toSpo2Content(today: LocalDate, timeZone: TimeZone): Spo2Ui
         curve = curve,
         curveNote = when {
             curve != null -> null
-            spo2MeasurementOn == false -> NOT_MEASURED_LATELY
+            ringMeasures == false -> SWITCHED_OFF
+            spo2MeasurementOn == false -> if (ringMeasures == true) FIRST_VALUES_SOON else NOT_MEASURED_LATELY
             else -> "No SpO2 curve for this night"
         },
         trend = metricTrend(mainSleeps, NightMetric.Spo2, today),

@@ -3,7 +3,7 @@ package emirkuljanin.one.ring.core.demo
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
-import emirkuljanin.one.ring.core.SwitchOnResult
+import emirkuljanin.one.ring.core.SwitchReport
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
@@ -25,7 +25,7 @@ import kotlin.time.ExperimentalTime
  *   emulator, in previews and in the iOS CI screenshot, without a ring.
  * - [sync] ignores the link: it walks the stages `auth → setup → time → sync` with short
  *   delays and returns a synthetic result.
- * - [pair], [enableMeasurements] and [backupDatabase] aren't available in demo mode.
+ * - [pair], [setMeasurements] and [backupDatabase] aren't available in demo mode.
  * - [coreVersion], [mintKeyHex] and [isValidKeyHex] still ask the real core, so Device →
  *   Diagnostics keeps proving the Rust bridge works.
  */
@@ -87,7 +87,7 @@ class DemoRingCore(
         )
     }
 
-    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): SwitchOnResult =
+    override suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport =
         throw RingError.Failed("Turn off demo data first")
 
     companion object {

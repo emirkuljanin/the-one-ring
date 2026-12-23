@@ -114,12 +114,34 @@ class SyncCoordinatorTest {
         core.syncResult = core.syncResult.copy(measurements = off)
         coordinator(backgroundScope).syncNow(SyncTrigger.Background)
         assertEquals(off, pairedStore.read().measurements)
-        assertNull(pairedStore.read().measurementsEnabledAt)
-        assertTrue(core.enableCalls.isEmpty())
+        assertNull(pairedStore.read().lastSwitch)
+        assertTrue(core.switchCalls.isEmpty())
 
         core.syncResult = core.syncResult.copy(measurements = null)
         coordinator(backgroundScope).syncNow(SyncTrigger.Manual)
         assertEquals(off, pairedStore.read().measurements, "a ring that didn't say changes nothing")
+    }
+
+    @Test
+    fun aRingThatNeverSaidIsRememberedAsAsked() = runTest {
+        pairWithKey()
+        assertFalse(pairedStore.read().measurementsAsked)
+
+        coordinator(backgroundScope).syncNow(SyncTrigger.Manual)
+
+        assertNull(pairedStore.read().measurements)
+        assertTrue(pairedStore.read().measurementsAsked)
+    }
+
+    /** Another try with the same key can't work, so the background run waits for the user. */
+    @Test
+    fun aRejectedKeyIsNotRetried() = runTest {
+        pairWithKey()
+        core.syncError = RingError.KeyRejected
+
+        val outcome = coordinator(backgroundScope).syncNow(SyncTrigger.Background)
+
+        assertEquals(SyncOutcome.Failed(RingError.KeyRejected, retryable = false), outcome)
     }
 
     @Test
@@ -129,8 +151,8 @@ class SyncCoordinatorTest {
         val full = object : PairedRingStore by pairedStore {
             override suspend fun saveMeasurements(
                 serial: String,
-                measurements: Measurements,
-                enabledAt: Instant?,
+                measurements: Measurements?,
+                confirmsSwitch: Boolean,
             ): Unit = throw RingError.Internal("disk full")
         }
 

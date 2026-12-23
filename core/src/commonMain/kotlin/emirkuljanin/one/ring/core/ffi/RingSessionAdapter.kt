@@ -84,4 +84,6 @@ internal fun SyncException.toRingError(): RingError = when (this) {
     )
 
     is SyncException.Interrupted -> RingError.Interrupted(reason)
+
+    is SyncException.KeyRejected -> RingError.KeyRejected
 }

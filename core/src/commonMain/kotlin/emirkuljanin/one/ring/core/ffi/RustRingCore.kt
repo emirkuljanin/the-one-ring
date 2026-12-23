@@ -4,7 +4,7 @@ import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
-import emirkuljanin.one.ring.core.SwitchOnResult
+import emirkuljanin.one.ring.core.SwitchReport
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
@@ -105,10 +105,10 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
         }
     }
 
-    override suspend fun enableMeasurements(ring: ConnectedRing, keyHex: String): SwitchOnResult =
+    override suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport =
         withContext(dispatcher) {
-            val report = runRingSession(ring) { it.enableMeasurements(keyHex) }
-            SwitchOnResult(report.measurements.toCore(), report.changed)
+            val report = runRingSession(ring) { it.setMeasurements(keyHex, on) }
+            SwitchReport(report.measurements.toCore(), report.changed)
         }
 
     private fun FfiMeasurements.toCore() = Measurements(heartRateOn = heartRateOn, spo2On = spo2On)
