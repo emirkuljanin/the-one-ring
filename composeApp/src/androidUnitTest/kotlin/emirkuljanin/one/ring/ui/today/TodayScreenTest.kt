@@ -59,6 +59,15 @@ class TodayScreenTest {
     }
 
     @Test
+    fun motionShowsBelowTheActivityOfToday() {
+        show(TodayPreviewData.content)
+        compose.onNodeWithText("The Activity tab says what moved it").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Motion").assertIsDisplayed()
+        compose.onNodeWithText("Yesterday").assertIsDisplayed()
+        compose.onNodeWithText("81").assertIsDisplayed()
+    }
+
+    @Test
     fun rechargeWithFewNightsAndWithoutAScore() {
         compose.setContent {
             OneRingTheme(darkTheme = true) {

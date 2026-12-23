@@ -14,6 +14,7 @@ import emirkuljanin.one.ring.core.domain.scoring.lastFullDay
 import emirkuljanin.one.ring.core.domain.scoring.recharge
 import emirkuljanin.one.ring.core.domain.trends.NightMetric
 import emirkuljanin.one.ring.core.domain.trends.newestNight
+import emirkuljanin.one.ring.ui.activity.ACTIVITY_DAYS
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.components.ScoreCard
 import emirkuljanin.one.ring.ui.components.compare
@@ -140,10 +141,11 @@ private fun Summary.activityCard(today: LocalDate): ActivityCard {
     )
 }
 
-/** Today isn't over, so this is about an earlier day. */
-private fun Summary.motionCard(today: LocalDate): ScoreCard? = lastFullDay(activityDays)?.let { day ->
+/** Today isn't over, so this is about an earlier day: one that the Activity tab still shows. */
+private fun Summary.motionCard(today: LocalDate): ScoreCard? {
+    val day = lastFullDay(activityDays)?.takeIf { it > today.minus(DatePeriod(days = ACTIVITY_DAYS)) } ?: return null
     val date = if (day == today.minus(DatePeriod(days = 1))) "Yesterday" else day.shortLabel()
-    motionCard(activityDays, day, date).short(tab = "Activity")
+    return motionCard(activityDays, day, date).short(tab = "Activity")
 }
 
 internal fun Night.toCard(today: LocalDate) = LastNightCard(

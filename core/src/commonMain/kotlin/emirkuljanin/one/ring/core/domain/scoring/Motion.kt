@@ -21,7 +21,13 @@ fun motion(days: List<ActivityDay>, date: LocalDate): ScoreResult {
         moreIsBetter(ScoreInput.Steps, STEPS_WEIGHT, DayMetric.Steps),
         moreIsBetter(ScoreInput.ActiveHours, HOURS_WEIGHT, DayMetric.ActiveHours),
     )
-    return if (isOver(days, date)) combine(parts) else withoutScore(parts, NoScore.DayNotOver)
+    val result = combine(parts)
+    // Too few days comes first: then there is no score when the day is over either.
+    return if (isOver(days, date) || result.noScore is NoScore.TooFewEarlier) {
+        result
+    } else {
+        withoutScore(parts, NoScore.DayNotOver)
+    }
 }
 
 /** The newest day that can have a score. */

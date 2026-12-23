@@ -98,6 +98,12 @@ class MotionTest {
     }
 
     @Test
+    fun todayDoesNotPromiseAScoreWithTooFewDays() {
+        assertEquals(NoScore.TooFewEarlier(4), motion(history(4) + day(today), today).noScore)
+        assertEquals(NoScore.DayNotOver, motion(history(5) + day(today), today).noScore)
+    }
+
+    @Test
     fun laterDaysDoNotCountAsUsual() {
         val days = history(14) + day(yesterday) + day(today, kcal = 4_000, steps = 40_000, activeHours = 20)
         assertEquals(motion(days, yesterday), motion(days.dropLast(1) + day(today), yesterday))
@@ -131,5 +137,10 @@ class MotionTest {
     fun anActiveHourAveragesHalfAMet() {
         assertEquals(5, day(today).activeHours)
         assertNull(day(today, activeHours = null).activeHours)
+
+        // Adds up to 2.00, but its average comes out just below 0.5.
+        val hour = listOf(0.7, 0.6, 0.4, 0.3).average()
+        assertTrue(hour < 0.5)
+        assertEquals(1, day(today).copy(intensityByHour = listOf(hour, 0.4975)).activeHours)
     }
 }

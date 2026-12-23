@@ -268,6 +268,9 @@ class TodayViewModelTest {
         // Nothing was synced today, so yesterday may have parts missing.
         assertEquals("Wed 16 Dec", motion(days(3, 2, 1))?.date)
         assertEquals("75", motion(days(7, 6, 5, 4, 3, 2, 1, 0), nights = emptyList())?.score)
+        // The Activity tab goes back to the 5th, and this card points there.
+        assertEquals("Sat 5 Dec", motion(days(14, 13, 0))?.date)
+        assertNull(motion(days(15, 14, 0)))
     }
 
     @Test

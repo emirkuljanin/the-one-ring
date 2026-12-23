@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import emirkuljanin.one.ring.core.domain.model.ACTIVE_HOUR_MET
 import emirkuljanin.one.ring.ui.charts.BarsChart
 import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.ChartTitle
@@ -82,7 +83,7 @@ private fun DayCard(day: DayDetails) = ChartCard {
     day.byHour?.let {
         ChartTitle(
             "Movement by the hour",
-            "Average effort above rest, in MET. Walking is about 2. From 0.5 it's an active hour",
+            "Average effort above rest, in MET. Walking is about 2. From $ACTIVE_HOUR_MET it's an active hour",
         )
         BarsChart(it, listOf(SeriesColor))
     }

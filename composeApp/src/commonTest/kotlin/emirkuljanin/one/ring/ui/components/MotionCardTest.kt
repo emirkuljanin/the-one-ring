@@ -51,9 +51,16 @@ class MotionCardTest {
         val olderDay = motionCard(days, day(6).date, date = null)
         assertEquals("Not enough days before it (3/5)", olderDay.explanation)
         assertEquals("Too little was measured that day", motionCard(days, day(20).date, date = null).explanation)
-        assertEquals(
-            "Comes once the day is over and your ring has synced",
-            motionCard(days, FIXTURE_TODAY, date = null).explanation,
-        )
+    }
+
+    @Test
+    fun aDayThatMayBeIncompleteSaysWhatItNeeds() {
+        val needsMore = "Needs data from a later day, to be sure this one is complete"
+        assertEquals(needsMore, motionCard(history(8) + day(0), FIXTURE_TODAY, date = null).explanation)
+        // Not worn since: the ring did sync, and still nothing shows that the 17th is complete.
+        assertEquals(needsMore, motionCard(history(8) + day(1), day(1).date, date = null).explanation)
+        // Nor is a score promised while there are too few days.
+        assertEquals("Not enough days yet (2/5)", motionCard(history(2) + day(0), FIXTURE_TODAY, null).explanation)
+        assertEquals("Not enough days yet (0/5)", motionCard(listOf(day(0)), FIXTURE_TODAY, null).explanation)
     }
 }

@@ -2,8 +2,6 @@ package emirkuljanin.one.ring.ui.shell
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -11,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -102,18 +99,7 @@ private val tabs = listOf(
     ),
 )
 
-/** On one line at every text size: a name that is too wide gets smaller, because a broken word is hard to read. */
-@Composable
-private fun TabLabel(name: String) = Text(
-    name,
-    maxLines = 1,
-    softWrap = false,
-    autoSize = TextAutoSize.StepBased(
-        minFontSize = 6.sp,
-        maxFontSize = LocalTextStyle.current.fontSize,
-        stepSize = 0.5.sp,
-    ),
-)
+private val tabNames = tabs.map { it.label }
 
 /** The bottom-nav app shell. Tabs that aren't built yet show a "Coming soon" placeholder. */
 @Composable
@@ -136,7 +122,7 @@ fun AppShell(container: AppContainer) {
                             }
                         },
                         icon = { Text(tab.glyph) },
-                        label = { TabLabel(tab.label) },
+                        label = { TabLabel(tab.label, tabNames) },
                     )
                 }
             }

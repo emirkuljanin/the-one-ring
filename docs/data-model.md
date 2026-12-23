@@ -36,7 +36,7 @@ Field names below were checked against that rev. **When you use a field not list
 | `nights` | array of Night (below), oldest → newest | Sleep, Heart, SpO2, Today |
 | `device` | Device object (below) | Device screen, battery |
 | `activity_daily` | object keyed by **calendar** date (local midnight to midnight, not a wake date) → `{ steps, active_kcal, total_kcal, distance_m }` | Activity, Today. **All estimates** from movement intensity (MET per minute): 105 steps a minute from 2.5 MET, 150 from 7 MET, rounded to 100; distance = steps × 0.762 m; active kcal = MET above rest × weight. `total_kcal` adds the resting calories of a whole day, also for today. Weight, age and sex come from `person`. Without it, upstream uses a 30-year-old man of 75 kg: say so next to the calories |
-| `activity_profile` | object keyed by calendar date → 96 numbers | Activity: average MET above rest per quarter-hour. **0 also means "no data"** (ring not worn, or later than now) |
+| `activity_profile` | object keyed by calendar date → 96 numbers | Activity: average MET above rest per quarter-hour. Activity and Today: the active hours in Motion (`docs/scores.md`). **0 also means "no data"** (ring not worn, or later than now) |
 | `activity` | array of sessions | Always empty here: classifying them needs a model we don't ship |
 | `sleep_debt` | `{ need_h, valid_days, window_days, … }` | `need_h` = personal sleep need in hours, the default target for asleep-time sub-scores (docs/scores.md) |
 | `vitals` | `{ hrv: Trend, rhr: Trend, hr: { latest, date, hm, at_unix } }` | Latest HR. **`vitals.*.series` has no dates**, so build trends from `nights[]` instead |

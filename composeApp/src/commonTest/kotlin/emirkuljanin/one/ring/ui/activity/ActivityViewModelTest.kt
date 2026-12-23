@@ -105,7 +105,7 @@ class ActivityViewModelTest {
         val vm = observed(FakeSummaryRepository(ready(ActivityPreviewData.days())))
         advanceUntilIdle()
         assertEquals(
-            ScoreCard("Motion", null, "—", "Comes once the day is over and your ring has synced"),
+            ScoreCard("Motion", null, "—", "Needs data from a later day, to be sure this one is complete"),
             vm.content().motion,
         )
 

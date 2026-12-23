@@ -23,7 +23,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 /** Six names share the width of the phone, so they are the first thing that large text breaks. */
 @OptIn(ExperimentalTestApi::class)
@@ -34,20 +33,23 @@ class BottomBarTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun tabNamesStayWholeWithTheLargestText() {
+    fun tabNamesStayWholeAndEqualWithTheLargestText() {
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 App(UiTestSupport.demoContainer())
             }
         }
         compose.waitUntilAtLeastOneExists(hasText("Last night"), timeoutMillis = 10_000)
-        listOf("Today", "Sleep", "Heart", "SpO2", "Activity", "Device").forEach { name ->
+        val sizes = listOf("Today", "Sleep", "Heart", "SpO2", "Activity", "Device").map { name ->
             val layouts = mutableListOf<TextLayoutResult>()
             compose.onNode(hasText(name) and hasAnyAncestor(isSelectable()), useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertEquals(1, layouts.single().lineCount, name)
-            assertFalse(layouts.single().hasVisualOverflow, "$name is cut off")
+            val layout = layouts.single()
+            // A name that is too wide ends early: the overflow flags and the line count don't show that.
+            assertEquals(name.length, layout.getLineEnd(0), "$name is cut off")
+            layout.layoutInput.style.fontSize
         }
+        assertEquals(1, sizes.distinct().size, "sizes: $sizes")
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 }

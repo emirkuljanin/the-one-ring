@@ -29,7 +29,7 @@ internal enum class ScoreSpan(
 /**
  * @param question what the score answers, as in "How recovered you are".
  * @param date which night or day this is, or `null` where the screen already says so.
- * @param isNewest an older night doesn't get more nights to compare with.
+ * @param isNewest an older night or day doesn't get more of them to compare with.
  */
 internal fun ScoreResult.toCard(
     title: String,
@@ -65,7 +65,15 @@ internal fun restCard(
 
 /** Our Motion score for [day]. The earlier ones of [days] say what's usual. [date] is as in [toCard]. */
 internal fun motionCard(days: List<ActivityDay>, day: LocalDate, date: String?): ScoreCard = motion(days, day)
-    .toCard("Motion", "How active you were", date, isNewest = day == lastFullDay(days), ScoreSpan.Day)
+    .toCard(
+        "Motion",
+        "How active you were",
+        date,
+        isNewest = lastFullDay(days).let {
+            it == null || day >= it
+        },
+        ScoreSpan.Day,
+    )
 
 /** For a screen that leaves "What moved it" to the [tab] about it. When nothing did, there is nothing to point to. */
 internal fun ScoreCard.short(tab: String): ScoreCard =
@@ -85,7 +93,7 @@ private fun NoScore?.message(isNewest: Boolean, span: ScoreSpan): String = when 
     is NoScore.TooFewEarlier ->
         "Not enough ${span.plural} ${if (isNewest) "yet" else "before it"} ($count/$MIN_EARLIER)"
 
-    NoScore.DayNotOver -> "Comes once the day is over and your ring has synced"
+    NoScore.DayNotOver -> "Needs data from a later day, to be sure this one is complete"
 
     NoScore.TooLittleMeasured, null -> "Too little was measured ${span.thatOne}"
 }

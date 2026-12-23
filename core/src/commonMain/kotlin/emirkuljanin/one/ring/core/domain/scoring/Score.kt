@@ -29,7 +29,7 @@ sealed interface NoScore {
 
     data object TooLittleMeasured : NoScore
 
-    /** Half a day can't be compared with whole ones. */
+    /** Half a day can't be compared with whole ones, and only data from a later day shows that this one is whole. */
     data object DayNotOver : NoScore
 }
 
@@ -66,7 +66,7 @@ enum class ScoreInput {
     ActiveHours,
 }
 
-/** How an input turns into 0 to 100 (docs/scores.md → Score defaults). [usual] is its result on a usual night. */
+/** How an input turns into 0 to 100 (docs/scores.md → Score defaults). [usual] is its result when all is as usual. */
 internal enum class SubScore(val usual: Double) {
     HigherIsBetter(usual = 75.0),
     LowerIsBetter(usual = 75.0),

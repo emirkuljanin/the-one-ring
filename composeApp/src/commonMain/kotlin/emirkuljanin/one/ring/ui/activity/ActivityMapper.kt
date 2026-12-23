@@ -18,7 +18,8 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 
-private const val TREND_DAYS = 14
+/** How far back the Activity tab goes, today included. */
+internal const val ACTIVITY_DAYS = 14
 private const val LABEL_HOURS = 6
 
 /** The hourly axis reaches at least this, so a quiet day looks quiet. */
@@ -42,7 +43,7 @@ internal const val FOR_THE_DEFAULT_PERSON =
 /** Any of the last 14 days can be shown, also one without data. A [picked] date outside them falls back to today. */
 internal fun activityContent(summary: Summary, picked: LocalDate?, today: LocalDate): ActivityUiState.Content {
     val byDate = summary.activityDays.associateBy { it.date }
-    val window = (TREND_DAYS - 1 downTo 0).map { today.minus(DatePeriod(days = it)) }
+    val window = (ACTIVITY_DAYS - 1 downTo 0).map { today.minus(DatePeriod(days = it)) }
     val newestFirst = window.reversed()
     val index = newestFirst.indexOf(picked).coerceAtLeast(0)
     return ActivityUiState.Content(
@@ -94,7 +95,7 @@ private fun hourLabel(hour: Int) = "${hour.toString().padStart(2, '0')}:00"
 private fun stepsTrend(window: List<LocalDate>, steps: List<Int?>, selected: LocalDate): StepsTrend {
     val known = steps.filterNotNull()
     val axis = ValueAxis.around(listOf(0f, (known.maxOrNull() ?: 0).coerceAtLeast(MIN_AXIS_STEPS).toFloat()))
-    val emptyNote = "No steps in the last $TREND_DAYS days".takeIf { known.isEmpty() }
+    val emptyNote = "No steps in the last $ACTIVITY_DAYS days".takeIf { known.isEmpty() }
     return StepsTrend(
         dates = window,
         bars = BarsModel(
@@ -103,7 +104,7 @@ private fun stepsTrend(window: List<LocalDate>, steps: List<Int?>, selected: Loc
             gridlines = axis.gridlines,
             selected = window.indexOf(selected),
             description = emptyNote ?: (
-                "Steps in the last $TREND_DAYS days: ${known.size} with data, " +
+                "Steps in the last $ACTIVITY_DAYS days: ${known.size} with data, " +
                     "from ${countLabel(known.min())} to ${countLabel(known.max())}"
                 ),
         ),

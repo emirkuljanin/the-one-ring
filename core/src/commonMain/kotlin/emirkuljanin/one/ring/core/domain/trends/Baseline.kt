@@ -64,14 +64,14 @@ internal fun trendPoint(
     valid: List<Pair<LocalDate, Double>>,
     minHalfWidth: Double,
 ): TrendPoint {
-    val oldest = date.minus(DatePeriod(days = FALLBACK_NIGHTS))
+    val oldest = date.minus(DatePeriod(days = FALLBACK_DAYS))
     val prior = valid.filter { (day, _) -> day < date && day >= oldest }
     return TrendPoint(date, value, baselineFrom(prior, date, minHalfWidth), prior.size)
 }
 
 private fun baselineFrom(prior: List<Pair<LocalDate, Double>>, date: LocalDate, minHalfWidth: Double): Baseline? {
-    val recent = prior.count { (day, _) -> day >= date.minus(DatePeriod(days = BASELINE_NIGHTS)) }
-    val used = (if (recent >= MIN_EARLIER) prior.takeLast(BASELINE_NIGHTS) else prior).map { it.second }
+    val recent = prior.count { (day, _) -> day >= date.minus(DatePeriod(days = BASELINE_DAYS)) }
+    val used = (if (recent >= MIN_EARLIER) prior.takeLast(BASELINE_DAYS) else prior).map { it.second }
     if (used.size < MIN_EARLIER) return null
     val median = median(used)
     return Baseline(median, maxOf(MAD_TO_SIGMA * median(used.map { abs(it - median) }), minHalfWidth))
@@ -85,8 +85,8 @@ internal fun median(values: List<Double>): Double {
 
 /** Fewer earlier nights or days than this give no baseline. */
 const val MIN_EARLIER: Int = 5
-private const val BASELINE_NIGHTS = 14
-private const val FALLBACK_NIGHTS = 60
+private const val BASELINE_DAYS = 14
+private const val FALLBACK_DAYS = 60
 
 /** Makes the median absolute deviation comparable to a standard deviation. */
 private const val MAD_TO_SIGMA = 1.4826
