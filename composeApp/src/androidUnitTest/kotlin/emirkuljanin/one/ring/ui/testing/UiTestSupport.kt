@@ -34,7 +34,8 @@ object UiTestSupport {
 
     /**
      * Allows tiny anti-aliasing differences between Windows and Linux renders. A real layout
-     * change is far above 0.5 %.
+     * change is far above 0.5 %, but a reworded sentence can stay below it: record the goldens again after every
+     * text change.
      */
     val roborazziOptions = RoborazziOptions(
         compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f),

@@ -31,7 +31,7 @@ description: Test strategy for The One Ring, covering the test pyramid (Rust uni
 - Use `createComposeRule()`, and set content with `TestPage { <Feature>Content(<PreviewData>) }` (`dark = true` and `fontScale` for the other goldens): it has the real page background. Assert behaviour (`onNodeWithText`, `performClick`), then `onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)`.
 - Whole-app tests use `App(UiTestSupport.demoContainer())`: demo mode pinned to `FIXTURE_TODAY`. Use `waitUntilAtLeastOneExists`, because the repository loads off the main thread.
 - Every new screen gets screenshots of its Content, Empty and Error states. Goldens are committed in `composeApp/src/androidUnitTest/screenshots/`:
-  - record with `:composeApp:recordRoborazziDebug`
+  - record with `:composeApp:recordRoborazziDebug`, also after **every text change**: the 0.5 % tolerance can miss a reworded sentence, so a green verify doesn't prove the goldens show the current texts
   - verify with `:composeApp:verifyRoborazziDebug` (that's what CI runs)
   - look at every changed PNG before committing it
 - Only synthetic preview or demo data goes into goldens.
