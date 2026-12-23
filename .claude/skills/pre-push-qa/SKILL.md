@@ -29,6 +29,14 @@ git diff --stat origin/main..HEAD
 ```
 If the result is `none`, there's nothing to push. If it's `docs`, use the docs path below.
 
+### Docs check (every push, small fixes too)
+The public repo shows these files, so they must match what is being pushed. Read them against the diff, and commit what needs changing before step 2:
+- `README.md`: features, status, roadmap ticks, instructions, and the screenshots in `docs/images/` (retake them in demo mode when a screen they show has changed)
+- `docs/`: `status.md`, plus the files that AGENTS.md → "Definition of done" lists for this kind of change
+- `AGENTS.md` and the skills, when a rule, command or path changed
+
+Search the docs for old names and texts too (`git grep`). If nothing needs changing, say so in the report.
+
 ## 2. Automated checks (stop and fix on the first failure, then rerun)
 Code path (PowerShell, from the repo root):
 ```powershell
@@ -86,6 +94,7 @@ Write the report to the session scratchpad as `qa-report.md`:
 ```
 # QA report <short sha>  (<range>, <code|docs>)
 Checks: <each check: pass/fail → fixed>
+Docs: <what was updated, or "checked, nothing to change">
 Findings: <table of every finding: id, severity, status = fixed | deferred | dropped (reason) | issue #n>
 Owner decisions: <what the owner chose, if mode ask>
 QA RESULT: PASS
