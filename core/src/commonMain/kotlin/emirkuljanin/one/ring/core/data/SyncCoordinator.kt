@@ -48,13 +48,13 @@ interface SyncCoordinator {
     val state: StateFlow<SyncState>
 
     /**
-     * Runs one sync, or **joins** the one already running (a manual pull during a sync).
+     * Runs one sync, or **joins** the one already running (a manual pull during a sync, or opening the app).
      * `Skipped(Busy)` comes back for a background trigger during a sync, and for any trigger while
      * another task (the connection test, pairing) holds the ring link.
      *
-     * Cancelling a **manual** caller (leaving the screen) leaves the sync running. Cancelling a
-     * **background** caller (its time is up, or the system stopped it) stops the sync too, unless a
-     * manual pull joined it: without its worker, nothing keeps the phone awake for it.
+     * Cancelling a caller from the app (leaving the screen) leaves the sync running. Cancelling a
+     * **background** caller (its time is up, or the system stopped it) stops the sync too, unless
+     * the app joined it: without its worker, nothing keeps the phone awake for it.
      */
     suspend fun syncNow(trigger: SyncTrigger): SyncOutcome
 }
@@ -65,7 +65,8 @@ interface SyncCoordinator {
  *   transport, the key and the paired check. Background sync is skipped.
  * - Otherwise: paired ring → key from [KeyVault] (local variable only) → connect → sync.
  * - Runs live in the app-scoped [scope], so leaving a screen doesn't cancel a sync.
- * - A background run only uses an existing bond, so it never brings up a pairing dialog.
+ * - A run that nobody asked for (background, or opening the app) only uses an existing bond, so it never
+ *   brings up a pairing dialog.
  *
  * @param afterSync called after a successful sync, e.g. to refresh the summary.
  * @param connector the transport behind the app-wide link gate (one link to the ring at a time).
@@ -90,7 +91,7 @@ class DefaultSyncCoordinator(
     private val lock = Mutex()
     private var running: Run? = null
 
-    /** One sync, and whether a manual pull joined it. Read and written under [lock]. */
+    /** One sync, and whether the app (a manual pull, or opening it) joined it. Read and written under [lock]. */
     private class Run(val result: Deferred<SyncOutcome>) {
         var joined = false
     }
@@ -102,10 +103,11 @@ class DefaultSyncCoordinator(
         scope.launch {
             demoMode.filterNotNull().collectLatest { demo ->
                 if (source != null && demo != source) {
-                    _state.update { it.copy(lastOutcome = null, lastSyncAt = null) }
+                    _state.update { it.copy(lastOutcome = null, lastSyncAt = null, lastSyncLoaded = false) }
                 }
                 source = demo
                 quietly { loadLastSyncAt() }
+                _state.update { it.copy(lastSyncLoaded = true) }
             }
         }
     }
@@ -199,7 +201,7 @@ class DefaultSyncCoordinator(
 
     /** The record is for Diagnostics only: failing to write it must not fail the sync. */
     private suspend fun record(trigger: SyncTrigger, outcome: SyncOutcome) =
-        quietly { statusStore.record(SyncRecord(clock.now(), trigger.name, outcome.describe())) }
+        quietly { statusStore.record(SyncRecord(clock.now(), trigger.label, outcome.describe())) }
 
     /** Demo mode: no link, no key, no paired check. Background runs are skipped. */
     private suspend fun demoSync(trigger: SyncTrigger): SyncOutcome {
@@ -215,8 +217,8 @@ class DefaultSyncCoordinator(
         // The gate inside withRing still decides; this only avoids the flicker in the common case.
         if (connector.isBusy) return SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
         begin()
-        // Nobody is there to answer a pairing dialog in the background.
-        return syncWithKey(paired, bondedOnly = trigger == SyncTrigger.Background)
+        // Only someone who asked for the sync expects a pairing dialog.
+        return syncWithKey(paired, bondedOnly = trigger != SyncTrigger.Manual)
     }
 
     private suspend fun syncWithKey(paired: PairedRing, bondedOnly: Boolean): SyncOutcome {

@@ -15,6 +15,7 @@ import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
 import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
 import emirkuljanin.one.ring.core.data.HeartRateRepository
 import emirkuljanin.one.ring.core.data.MeasurementSwitcher
+import emirkuljanin.one.ring.core.data.OpenSync
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SyncCoordinator
@@ -139,6 +140,9 @@ class AppContainer(
         scope = appScope,
         afterSync = { summaryRepository.refresh() },
     )
+
+    /** Syncs by itself when the app is opened. `AppShell` tells it when. */
+    val openSync = OpenSync(syncCoordinator, demoMode, settings.pairedRing.settings, clock, appScope)
 
     /** Diagnostics → "Test connection": tier 0 over the real core and link, even in demo mode. */
     val connectionTester: ConnectionTester = DefaultConnectionTester(

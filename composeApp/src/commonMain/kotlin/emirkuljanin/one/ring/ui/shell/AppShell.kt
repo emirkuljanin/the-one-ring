@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -22,6 +23,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import emirkuljanin.one.ring.core.data.OpenSync
 import emirkuljanin.one.ring.ui.AppContainer
 import emirkuljanin.one.ring.ui.activity.ActivityScreen
 import emirkuljanin.one.ring.ui.activity.ActivityViewModel
@@ -103,12 +105,16 @@ private val tabs = listOf(
 
 private val tabNames = tabs.map { it.label }
 
+/** Screens that need the link to the ring themselves. A trip to the password manager must not cost them the link. */
+private val screensUsingTheRing = listOf(PairingRoute, KeyBackupRoute, KeyImportRoute)
+
 /** The bottom-nav app shell: the six tabs, and the screens opened from Device. */
 @Composable
 fun AppShell(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current = backStackEntry?.destination
+    SyncWhenOpened(container.openSync, navController)
 
     Scaffold(
         bottomBar = {
@@ -236,6 +242,17 @@ fun AppShell(container: AppContainer) {
             }
             keyAndPairingScreens(container, navController)
         }
+    }
+}
+
+/** Runs at every start: the app was opened, or came back to the front. [OpenSync] decides whether a sync is due. */
+@Composable
+private fun SyncWhenOpened(openSync: OpenSync, navController: NavController) {
+    LifecycleStartEffect(openSync, navController) {
+        // Null at a fresh start, before the first screen is there.
+        val shown = navController.currentDestination
+        if (shown == null || screensUsingTheRing.none { shown.hasRoute(it::class) }) openSync.onAppOpened()
+        onStopOrDispose { }
     }
 }
 

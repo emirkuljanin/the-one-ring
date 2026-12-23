@@ -22,7 +22,7 @@ An approval covers that one action on that one occasion.
   - `sync`: auth, time sync, sleep-analysis trigger, history drain
   - reads such as `battery`, `firmware` and `feature_status`
   
-  These need auth, so they run only inside a `RingSession` call that authenticates first. Manual, pull-to-refresh and **unattended background** sync are all fine.
+  These need auth, so they run only inside a `RingSession` call that authenticates first. Manual, pull-to-refresh, app-opened and **unattended background** sync are all fine.
 - **OS bonding** during the approved pairing flow, and reconnecting to an already bonded ring.
 - Reading the database (no ring I/O at all).
 

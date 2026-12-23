@@ -129,7 +129,7 @@ impl RingSession {
     /// events into the DB at `db_path`. `key_hex` is the 32-char auth key.
     ///
     /// Ring commands sent (docs/ring-safety.md, tier 1): authenticate, app-stream
-    /// setup, time sync, sleep-analysis trigger, history drain + ACK. Also tier 0 reads:
+    /// setup, time sync, sleep-analysis trigger, history drain (no ACK). Also tier 0 reads:
     /// serial, firmware and the status of two measurements.
     ///
     /// The drain checkpoints its cursor after every batch, so a failed call can be
@@ -361,8 +361,8 @@ fn rebase_cursor(store: &Mutex<Store>, serial: &str, cursor: u32) -> Result<(), 
 }
 
 /// Drain one incremental range, committing each batch before checkpointing it.
-/// Returning `false` from a callback makes oura-link withhold the ring ACK, so a
-/// database failure can never advance the cursor past data that was not persisted.
+/// Returning `false` from a callback stops the drain, so a database failure can never
+/// advance the cursor past data that was not persisted. The ring gets no ACK either way.
 async fn drain_into_store(
     ctx: &DrainCtx<'_>,
     cursor: u32,

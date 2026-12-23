@@ -146,6 +146,11 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
     - Not retryable: no key or an unreadable key (the fix is importing it, or replacing it in "Pair ring"), Bluetooth or Location off, bonding required, a feature not built yet, and internal errors: a panic inside the Rust core or any unexpected error (`RingError.Internal`).
     - A missing permission is its own outcome, `PermissionMissing`.
   - Every run ends in a `SyncOutcome`, never a crash. An unexpected error shows only its type, never its message, which might hold a path.
+- **Sync on opening the app** (both phones, `OpenSync`; the owner asked for it on 2026-12-23): starting the app, or bringing it back to the front, runs a sync by itself.
+  - **When it's due:** the last sync that worked, whoever asked for it, is 15 minutes old or more (or unknown, or ahead of the phone's clock). After its own try it waits at least 1 minute, so turning the phone doesn't start another.
+  - **Never** with demo data, without a paired ring, or on the pairing, key backup and key import screens, which need the ring for themselves (a trip to the password manager also counts as coming back).
+  - It joins a running sync. It shows like any other: the spinner on Today and Device, and the result on Device. Diagnostics calls it "App opened".
+  - Like background sync, it never brings up the phone's pairing dialog.
 - **Background sync (Android):**
   - WorkManager unique periodic work `ring-sync`, roughly every **4 h** with a 1 h flex, battery-not-low, exponential backoff from 10 min (10, 20, 40), so the ring has time to come back into range. The first run is about 3 h after the install.
   - Up to 3 retries for retryable outcomes, then it waits for the next period.
@@ -154,8 +159,8 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
   - It's skipped when demo mode is on or no ring is paired. If permission is missing, the outcome is `PermissionMissing` and there's no retry.
   - The outcome and time go to `SyncStatusStore` (DataStore), shown in Device → Diagnostics as "Last sync run" (manual runs too).
   - **Scheduling:** enqueue it in `OneRingApplication.onCreate` with `ExistingPeriodicWorkPolicy.UPDATE`. Always schedule; the run itself skips when demo mode is on or nothing is paired.
-  - **`SyncOutcome`** (`core/data`): `Success(inserted, eventsSynced)`, `Skipped(reason: Demo | NotPaired | Busy)`, `PermissionMissing`, `Failed(error: RingError, retryable: Boolean)`. Manual and background sync share it.
-  - **`SyncState`** (`core/data`, the `StateFlow` that `SyncCoordinator` exposes): `isSyncing: Boolean`, `stage: SyncStage?` (`Connecting | Preparing | SettingClock | Downloading | Recovering`), `eventsSynced: Int`, `lastOutcome: SyncOutcome?`, `lastSyncAt: Instant?`. On start, `lastSyncAt` comes from `quick_summary_json.device.last_sync_unix`, and a finished sync updates it in memory. A pull while a sync runs **joins** the running sync and doesn't start a second one.
+  - **`SyncOutcome`** (`core/data`): `Success(inserted, eventsSynced)`, `Skipped(reason: Demo | NotPaired | Busy)`, `PermissionMissing`, `Failed(error: RingError, retryable: Boolean)`. Every kind of sync shares it.
+  - **`SyncState`** (`core/data`, the `StateFlow` that `SyncCoordinator` exposes): `isSyncing: Boolean`, `stage: SyncStage?` (`Connecting | Preparing | SettingClock | Downloading | Recovering`), `eventsSynced: Int`, `lastOutcome: SyncOutcome?`, `lastSyncAt: Instant?`, `lastSyncLoaded: Boolean`. On start, `lastSyncAt` comes from `quick_summary_json.device.last_sync_unix`, and a finished sync updates it in memory. A pull while a sync runs **joins** the running sync and doesn't start a second one.
   - **Demo:** in demo mode `SyncCoordinator` skips the transport, KeyVault and the paired check, and calls `DemoRingCore.sync` with a `DemoConnectedRing`.
   - iOS waits for phase 4 (`BGAppRefreshTask`, best effort).
 - **Data export:** "Export data" on the Device screen.

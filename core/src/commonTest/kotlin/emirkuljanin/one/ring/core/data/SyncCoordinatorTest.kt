@@ -459,18 +459,35 @@ class SyncCoordinatorTest {
     }
 
     @Test
-    fun onlyABackgroundSyncInsistsOnAnExistingBond() = runTest {
+    fun onlyASyncThatSomeoneAskedForMayBringUpThePairingDialog() = runTest {
         pairWithKey()
         val sync = coordinator(backgroundScope)
 
         sync.syncNow(SyncTrigger.Background)
+        sync.syncNow(SyncTrigger.AppOpened)
         sync.syncNow(SyncTrigger.Manual)
 
         val id = paired.peripheralId
-        assertEquals(
-            listOf<RingTarget>(RingTarget.Remembered(id, bondedOnly = true), RingTarget.Remembered(id)),
-            transport.connectTargets,
-        )
+        val bondedOnly = RingTarget.Remembered(id, bondedOnly = true)
+        assertEquals(listOf<RingTarget>(bondedOnly, bondedOnly, RingTarget.Remembered(id)), transport.connectTargets)
+        assertEquals(listOf("Background", "App opened", "Manual"), status.records.map { it.trigger })
+    }
+
+    @Test
+    fun openingTheAppJoinsARunningSync() = runTest {
+        pairWithKey()
+        core.syncGate = CompletableDeferred()
+        val sync = coordinator(backgroundScope)
+        val worker = launch { sync.syncNow(SyncTrigger.Background) }
+        runCurrent()
+
+        val opened = async { sync.syncNow(SyncTrigger.AppOpened) }
+        runCurrent()
+        worker.cancelAndJoin()
+        core.syncGate?.complete(Unit)
+
+        assertIs<SyncOutcome.Success>(opened.await())
+        assertEquals(1, core.syncCalls.size)
     }
 
     @Test
@@ -599,14 +616,20 @@ class SyncCoordinatorTest {
     fun withoutADatabaseThereIsNoLastSyncTime() = runTest {
         core.quickSummary = """{"device":{"last_sync_unix":1799990000}}"""
 
-        assertNull(startedCoordinator(dbExists = false).state.value.lastSyncAt)
+        val state = startedCoordinator(dbExists = false).state.value
+
+        assertNull(state.lastSyncAt)
+        assertTrue(state.lastSyncLoaded, "there is nothing more to wait for")
     }
 
     @Test
     fun aMalformedQuickSummaryIsIgnored() = runTest {
         core.quickSummary = """{"error":"no such table"}"""
 
-        assertNull(startedCoordinator(dbExists = true).state.value.lastSyncAt)
+        val state = startedCoordinator(dbExists = true).state.value
+
+        assertNull(state.lastSyncAt)
+        assertTrue(state.lastSyncLoaded)
     }
 
     private fun TestScope.startedCoordinator(dbExists: Boolean): DefaultSyncCoordinator =

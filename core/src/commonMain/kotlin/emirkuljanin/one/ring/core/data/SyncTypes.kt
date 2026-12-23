@@ -4,8 +4,17 @@ import emirkuljanin.one.ring.core.RingError
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** Who asked for a sync. Manual covers the button and pull-to-refresh. */
-enum class SyncTrigger { Manual, Background }
+/** Who asked for a sync. [label] is what the record in `SyncStatusStore` says. */
+enum class SyncTrigger(val label: String) {
+    /** The button and pull-to-refresh. */
+    Manual("Manual"),
+
+    /** The app was opened ([OpenSync]). */
+    AppOpened("App opened"),
+
+    /** Android's background worker. */
+    Background("Background"),
+}
 
 /** The stages the UI shows (docs/product.md → Sync). Other progress strings are ignored. */
 enum class SyncStage(val label: String) {
@@ -56,6 +65,8 @@ data class SyncState(
     val eventsSynced: Int = 0,
     val lastOutcome: SyncOutcome? = null,
     val lastSyncAt: Instant? = null,
+    /** False until the time of the last sync was looked up: until then, a missing [lastSyncAt] says nothing. */
+    val lastSyncLoaded: Boolean = false,
 )
 
 /** A short, key-free description for `SyncStatusStore` and Diagnostics. */
