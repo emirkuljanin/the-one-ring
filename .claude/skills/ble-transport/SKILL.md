@@ -114,6 +114,11 @@ Pixel 7 Pro (API 36.1), Ring 5 still paired with the official app, "Test connect
 - The owner tapped Cancel. The link ended with **status 147** (`GATT_CONNECTION_TIMEOUT`) about 8 s after the subscribe started, as a disconnect and not a failed CCCD write. So a refused bond can surface as `RingError.Interrupted`, not only as `BondRequired`: the pairing flow must handle both.
 - No crash, no reconnect loop, and no bond left on the phone.
 
+The owner's iPhone (sideloaded release build of `addac60`), same ring, still set up with the official app, "Test connection" on 2026-12-23:
+- **"Connected to ring …"**: scan, connect, subscribe, the write and the reply with the serial all worked through CoreBluetooth and the Rust core. The test always uses the real core, also in demo mode.
+- Not noted: whether iOS asked to pair, and whether the official app had already bonded the ring on this iPhone.
+- Still unproven on iOS: auth, sync, long transfers and reconnects.
+
 ## Testing
 - `commonTest` covers the shared link pieces; `iosTest` covers what the simulator can (byte conversion, no permission prompt).
 - Host tests use `FakeRingTransport` (`:core-testing`), which replays scripted frames.

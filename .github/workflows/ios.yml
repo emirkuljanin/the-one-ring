@@ -28,7 +28,7 @@ on:
   workflow_dispatch:
     inputs:
       ipa:
-        description: Build the unsigned .ipa for the iPhone (adds about 20 minutes)
+        description: Build the unsigned .ipa for the iPhone (adds about 25 minutes)
         type: boolean
         default: true
 

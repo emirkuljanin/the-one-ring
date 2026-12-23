@@ -38,8 +38,8 @@ Check this before building a prerequisite, and update it with every feature. The
 
 ## Not yet
 - `Log` (unknown sync progress tags are dropped until it exists)
-- the iOS transport on a real iPhone: CI compiles it and tests the shared parts, but the simulator has no Bluetooth
-- the iOS key protection on a real iPhone: CI only compiles `IosSecureScreen`. The app-switcher cover, the recording cover and the expiring copy need a check by hand (`testing` skill)
+- the iOS transport beyond "Test connection". On the owner's iPhone (2026-12-23) that test found the real ring, connected and read its serial, so scan, connect, subscribe, a write and a reply work. Pairing, sync and a long transfer stay untested until pairing day
+- the iOS key protection on a real iPhone: the owner saw the app-switcher cover on "Import ring key" (2026-12-23). The recording cover, pasting and filling, and the expiring copy still need a check by hand (`testing` skill)
 - the Android transport past the bond. "Test connection" on the Pixel (2026-12-22) proved scan, connect, MTU, discovery and the bond request on the real ring. Notify channels, `read_serial` and frames stay untested on hardware until pairing day
 
 The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).

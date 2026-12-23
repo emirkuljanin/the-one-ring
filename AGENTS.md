@@ -161,6 +161,7 @@ gitleaks git --staged                         # before every commit
   - The ring is **still paired with the official Oura app**: not reset, no self-pairing key.
   - The Pixel 7 Pro (API 36.1) is the test phone, plugged in over USB when the owner is testing; check `adb devices` first. The app is installed on it. Running "Test connection" (tier 0) on it is allowed.
   - Check the Pixel's date before any sync, because a sync sets the ring's clock from the phone (on 2026-12-22 it was months behind). Before pairing, automatic date and time must be on: from then on, background sync sets the ring's clock every few hours with nobody watching.
+  - The app runs on the owner's iPhone (sideloaded, 2026-12-23), and "Test connection" there read the ring's serial. A free Apple ID's install expires after 7 days (`docs/ios.md`).
   - The Pixel is not bonded to the ring: the owner cancelled the pairing dialog during "Test connection".
   - On-device sync tests are impossible until pairing day. Never suggest resetting the ring before then.
 - **Pairing day is deferred** (ADR 0004, decision d). The ring stays on the official Oura app until both the Android and the iOS pairing flows exist. Build and verify everything against demo mode and fakes. On pairing day the owner resets the ring, both phones bond, one pairs, and the other imports the key.
