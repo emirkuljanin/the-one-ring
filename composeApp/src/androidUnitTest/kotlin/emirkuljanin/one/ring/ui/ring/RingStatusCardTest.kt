@@ -4,21 +4,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
-import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -40,13 +36,9 @@ class RingStatusCardTest {
         fontScale: Float = 1f,
         onRetry: () -> Unit = {},
     ) = compose.setContent {
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            OneRingTheme(darkTheme = dark) {
-                Surface {
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-                        states.forEach { RingStatusCard(it, onRetry) }
-                    }
-                }
+        TestPage(dark = dark, fontScale = fontScale) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+                states.forEach { RingStatusCard(it, onRetry) }
             }
         }
     }

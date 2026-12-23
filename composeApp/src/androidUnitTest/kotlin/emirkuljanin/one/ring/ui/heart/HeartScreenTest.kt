@@ -1,8 +1,5 @@
 package emirkuljanin.one.ring.ui.heart
 
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,10 +8,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
+import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
-import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,10 +28,8 @@ class HeartScreenTest {
 
     private fun show(state: HeartUiState, dark: Boolean = false, fontScale: Float = 1f, onRetry: () -> Unit = {}) =
         compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                OneRingTheme(darkTheme = dark) {
-                    Surface { HeartContent(state, isDemo = true, onRetry = onRetry) }
-                }
+            TestPage(dark = dark, fontScale = fontScale) {
+                HeartContent(state, isDemo = true, onRetry = onRetry)
             }
         }
 

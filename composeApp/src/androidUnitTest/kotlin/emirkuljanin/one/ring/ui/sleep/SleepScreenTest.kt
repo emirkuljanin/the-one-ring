@@ -1,8 +1,5 @@
 package emirkuljanin.one.ring.ui.sleep
 
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -16,10 +13,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
+import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
-import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -40,10 +36,8 @@ class SleepScreenTest {
 
     private fun show(state: SleepUiState, dark: Boolean = false, fontScale: Float = 1f, onRetry: () -> Unit = {}) =
         compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                OneRingTheme(darkTheme = dark) {
-                    Surface { SleepContent(state, isDemo = true, onSelect = { selected += it }, onRetry = onRetry) }
-                }
+            TestPage(dark = dark, fontScale = fontScale) {
+                SleepContent(state, isDemo = true, onSelect = { selected += it }, onRetry = onRetry)
             }
         }
 

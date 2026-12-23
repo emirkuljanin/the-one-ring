@@ -123,11 +123,13 @@ class ConventionsTest {
 
     @Test
     fun `colours are defined only in the theme`() {
+        val names = "Black|DarkGray|Gray|LightGray|White|Red|Green|Blue|Yellow|Cyan|Magenta"
+        val written = Regex("""\bColor(\(\s*(\w+\s*=\s*)?[\d.]+\w*|\.(Companion\.)?(hsl|hsv|oklab|$names)\b)""")
         val violations = Repo.production
-            .filter { it.unixPath.contains("/composeApp/") && !it.unixPath.contains("/ui/theme/") }
-            .flatMap { file ->
-                Regex("""\bColor\(\s*0x\w+""").findAll(file.text).map { "${file.relativePath}: ${it.value})" }.toList()
-            }
+            .filterNot { it.unixPath.contains("/ui/theme/") }
+            .flatMap { file -> written.findAll(file.text).map { "${file.relativePath}: ${it.value}" } }
+            // Only a stencil: Icon draws it in the theme's colour.
+            .filterNot { it.endsWith("/ui/shell/TabIcons.kt: Color.Black") }
         assertNoViolations("take colours from the theme", "compose-ui skill -> Theme", violations)
     }
 
@@ -141,13 +143,7 @@ class ConventionsTest {
             val colors = Repo.file("androidApp/src/main/res/$folder/colors.xml").readText()
             Regex("""name="window_background">#(\w{6})<""").find(colors)?.groupValues?.get(1)
         }
-        val violations = if (inTheme ==
-            inWindow
-        ) {
-            emptyList()
-        } else {
-            listOf("Palette.kt has $inTheme, colors.xml $inWindow")
-        }
+        val violations = listOf("Palette.kt has $inTheme, colors.xml $inWindow").filter { inTheme != inWindow }
         assertNoViolations("opening the app doesn't flash", "compose-ui skill -> Theme", violations)
     }
 }

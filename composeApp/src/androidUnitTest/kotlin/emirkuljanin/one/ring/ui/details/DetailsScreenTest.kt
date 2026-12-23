@@ -1,8 +1,5 @@
 package emirkuljanin.one.ring.ui.details
 
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -15,11 +12,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.core.domain.model.Sex
+import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
-import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -45,9 +41,7 @@ class DetailsScreenTest {
     )
 
     private fun show(state: DetailsUiState, dark: Boolean = false, fontScale: Float = 1f) = compose.setContent {
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            OneRingTheme(darkTheme = dark) { Surface { DetailsContent(state, actions) } }
-        }
+        TestPage(dark = dark, fontScale = fontScale) { DetailsContent(state, actions) }
     }
 
     private fun capture() = compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)

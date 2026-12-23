@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,8 +52,6 @@ internal fun DayPickerRow(picker: DayPicker, noun: String, onSelect: (LocalDate)
         Box {
             TextButton(
                 onClick = { open = true },
-                // The gold accent is too faint for text on a light background.
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.semantics { onClick(label = "Choose a $noun", action = null) },
             ) {
                 Text(picker.selected.label, style = MaterialTheme.typography.titleMedium)
@@ -77,7 +75,11 @@ internal fun DayPickerRow(picker: DayPicker, noun: String, onSelect: (LocalDate)
 
 @Composable
 private fun Step(glyph: String, description: String, target: DayOption?, onSelect: (LocalDate) -> Unit) {
-    IconButton(onClick = { target?.let { onSelect(it.date) } }, enabled = target != null) {
+    IconButton(
+        onClick = { target?.let { onSelect(it.date) } },
+        enabled = target != null,
+        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+    ) {
         Text(
             glyph,
             Modifier.clearAndSetSemantics { contentDescription = description },

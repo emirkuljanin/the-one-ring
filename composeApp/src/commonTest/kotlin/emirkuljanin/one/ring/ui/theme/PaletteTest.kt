@@ -3,8 +3,10 @@ package emirkuljanin.one.ring.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.contentColorFor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import emirkuljanin.one.ring.core.domain.model.SleepStage
+import emirkuljanin.one.ring.ui.charts.BAND_ALPHA
 import kotlin.math.cbrt
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -82,7 +84,21 @@ class PaletteTest {
                 assertContrast(MARK, mark, it, "$mode $name")
             }
         }
-        assertContrast(TEXT, schemes.getValue(mode).onSurface, colors.selection, "$mode label of the picked day")
+    }
+
+    /** The frame and the label of the picked day. The fill alone is too pale to show the pick. */
+    @Test
+    fun thePickedDayStandsOut() = charts.forEach { (mode, colors) ->
+        with(schemes.getValue(mode)) {
+            listOf(surface, colors.selection).forEach { assertContrast(TEXT, primary, it, "$mode picked day") }
+        }
+    }
+
+    /** The band itself is deliberately faint. */
+    @Test
+    fun theLineIsVisibleOnItsUsualRange() = charts.forEach { (mode, colors) ->
+        val band = colors.series.copy(alpha = BAND_ALPHA).compositeOver(schemes.getValue(mode).surface)
+        assertContrast(MARK, colors.series, band, "$mode line on its band")
     }
 
     @Test

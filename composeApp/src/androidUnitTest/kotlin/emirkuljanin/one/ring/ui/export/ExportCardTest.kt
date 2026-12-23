@@ -2,7 +2,6 @@ package emirkuljanin.one.ring.ui.export
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
@@ -36,11 +36,9 @@ class ExportCardTest {
     private val nothingYet = ExportUiState(hint = "Sync first: there's nothing to export yet")
 
     private fun showAll(dark: Boolean, onExport: () -> Unit = {}) = compose.setContent {
-        OneRingTheme(darkTheme = dark) {
-            Surface {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    listOf(saved, failed, nothingYet).forEach { ExportCard(it, onExport) }
-                }
+        TestPage(dark = dark) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(saved, failed, nothingYet).forEach { ExportCard(it, onExport) }
             }
         }
     }

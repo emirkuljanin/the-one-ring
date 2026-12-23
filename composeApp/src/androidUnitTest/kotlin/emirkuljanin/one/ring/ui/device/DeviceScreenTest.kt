@@ -13,8 +13,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.ring.RingStatusPreviewData
+import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
-import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -33,11 +33,11 @@ class DeviceScreenTest {
     private fun show(card: SyncCard, onSyncNow: () -> Unit = {}) =
         show(DeviceUiState(isDemo = false, sync = card), DeviceActions(onSyncNow = onSyncNow))
 
-    private fun show(state: DeviceUiState, actions: DeviceActions) {
+    private fun show(state: DeviceUiState, actions: DeviceActions, dark: Boolean = false) {
         // The spinners are indeterminate animations: freeze the clock so the golden is stable.
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            OneRingTheme(darkTheme = false) {
+            TestPage(dark = dark) {
                 DeviceContent(state, actions, ringStatus = RingStatusPreviewData.content)
             }
         }
@@ -77,7 +77,7 @@ class DeviceScreenTest {
             DeviceUiState(isDemo = false, sync = syncing, ring = RingCard(serialTail = "…1234", needsBackup = true)),
         )
         compose.setContent {
-            OneRingTheme(darkTheme = false) {
+            TestPage {
                 DeviceContent(
                     state,
                     DeviceActions(onDemoChange = { switched += it }),
@@ -135,6 +135,21 @@ class DeviceScreenTest {
 
         compose.onNodeWithText("Synced 240 events").assertIsDisplayed()
         compose.onNodeWithText("The ring is busy with another task: try again in a moment").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+    }
+
+    @Test
+    fun darkKeepsWarningsAndButtonsReadable() {
+        val failed = SyncCard(
+            isSyncing = false,
+            progress = null,
+            lastSync = "Never",
+            result = "Bluetooth permission is needed to sync",
+            resultIsError = true,
+        )
+        val ring = RingCard(serialTail = "…1234", needsBackup = true)
+        show(DeviceUiState(isDemo = false, sync = failed, ring = ring), DeviceActions(), dark = true)
+        compose.onNodeWithText("Your new key isn't backed up yet").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 

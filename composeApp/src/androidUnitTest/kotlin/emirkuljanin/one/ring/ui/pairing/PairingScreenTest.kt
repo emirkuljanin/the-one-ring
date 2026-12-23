@@ -11,8 +11,8 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeSecureScreen
 import emirkuljanin.one.ring.ui.key.KeyBackupCard
+import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
-import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,11 +30,14 @@ class PairingScreenTest {
     @get:Rule val compose = createComposeRule()
     private val secureScreen = FakeSecureScreen()
 
-    private fun show(state: PairingUiState, actions: PairingActions = PairingActions()) = compose.setContent {
-        OneRingTheme(darkTheme = false) {
-            PairingContent(state, actions) { KeyBackupCard({ FakeRingCore.SYNTHETIC_KEY }, secureScreen, onSaved = {}) }
+    private fun show(state: PairingUiState, actions: PairingActions = PairingActions(), dark: Boolean = false) =
+        compose.setContent {
+            TestPage(dark = dark) {
+                PairingContent(state, actions) {
+                    KeyBackupCard({ FakeRingCore.SYNTHETIC_KEY }, secureScreen, onSaved = {})
+                }
+            }
         }
-    }
 
     private fun capture() = compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
 
@@ -53,11 +56,12 @@ class PairingScreenTest {
     }
 
     @Test
-    fun aProblemShowsUnderTheFinishedChecklist() {
-        show(PairingUiState.Checklist(PairingCheck.entries.toSet(), problem = "Turn on Bluetooth"))
+    fun aProblemShowsUnderTheFinishedChecklistInTheDarkToo() {
+        show(PairingUiState.Checklist(PairingCheck.entries.toSet(), problem = "Turn on Bluetooth"), dark = true)
 
         compose.onNodeWithText("Turn on Bluetooth").assertIsDisplayed()
         compose.onNodeWithText("Find my ring").assertIsEnabled()
+        capture()
     }
 
     @Test

@@ -13,8 +13,8 @@ import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeSecureScreen
+import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
-import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,7 +39,7 @@ class KeyScreensTest {
         val secureScreen = FakeSecureScreen()
         var state by mutableStateOf<KeyBackupUiState>(KeyBackupUiState.Ask())
         compose.setContent {
-            OneRingTheme(darkTheme = false) {
+            TestPage {
                 KeyBackupContent(state, onShow = { state = KeyBackupUiState.Showing }, onDone = {}) {
                     KeyBackupCard({ FakeRingCore.SYNTHETIC_KEY }, secureScreen) { state = KeyBackupUiState.Saved }
                 }
@@ -57,11 +57,20 @@ class KeyScreensTest {
         compose.runOnIdle { assertFalse(secureScreen.isSecure) }
     }
 
+    @Test
+    fun darkKeepsTheKeyReadable() {
+        compose.setContent {
+            TestPage(dark = true) { KeyBackupCard({ FakeRingCore.SYNTHETIC_KEY }, FakeSecureScreen(), onSaved = {}) }
+        }
+        compose.onNodeWithText("0123", substring = true).assertExists()
+        capture()
+    }
+
     /** Nobody can confirm a backup of a key they don't see. */
     @Test
     fun aHiddenKeyCannotBeConfirmedAsSaved() {
         compose.setContent {
-            OneRingTheme(darkTheme = false) { KeyBackupCard({ null }, FakeSecureScreen(), onSaved = {}) }
+            TestPage { KeyBackupCard({ null }, FakeSecureScreen(), onSaved = {}) }
         }
 
         compose.onNodeWithText("The key is hidden").assertExists()
@@ -73,7 +82,7 @@ class KeyScreensTest {
     fun theCardWarnsAboutScreenshotsOnlyWhereTheyArePossible() {
         var secureScreen by mutableStateOf(FakeSecureScreen(blocksScreenshots = false))
         compose.setContent {
-            OneRingTheme(darkTheme = false) {
+            TestPage {
                 KeyBackupCard({ FakeRingCore.SYNTHETIC_KEY }, secureScreen, onSaved = {})
             }
         }
@@ -119,7 +128,7 @@ class KeyScreensTest {
         val imports = mutableListOf<Pair<Boolean, Boolean>>()
         var state by mutableStateOf<KeyImportUiState>(KeyImportUiState.Form())
         compose.setContent {
-            OneRingTheme(darkTheme = false) {
+            TestPage {
                 KeyImportContent(
                     state,
                     blocksScreenshots = true,

@@ -42,6 +42,9 @@ data class Bar(
 /** Outline width of a partial bar, and of its legend mark. */
 internal val PARTIAL_STROKE = 1.5.dp
 
+/** Frame of the picked day. */
+private val PICKED_STROKE = 1.5.dp
+
 data class BarsModel(
     val bars: List<Bar>,
     /** The value at the top of the axis. */
@@ -64,7 +67,8 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit = {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val selectionColor = LocalChartColors.current.selection
     val textStyle = chartTextStyle()
-    val selectedStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
+    val pickedColor = MaterialTheme.colorScheme.primary
+    val selectedStyle = textStyle.copy(color = pickedColor)
     val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)
     val labels = ChartLabels(measurer, textStyle)
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -86,12 +90,7 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit = {
         val barWidth = barWidth(plot.slot)
 
         model.selected?.let {
-            drawRoundRect(
-                selectionColor,
-                Offset(plot.left + it * plot.slot, 0f),
-                Size(plot.slot, size.height),
-                CornerRadius(4.dp.toPx()),
-            )
+            drawPickedColumn(plot.left + it * plot.slot, plot.slot, selectionColor, pickedColor)
         }
         drawGrid(model.gridlines, labels, gridColor, plot)
         val widestLabel = model.bars.maxOf { labels.measure(it.label).size.width }
@@ -105,6 +104,15 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit = {
             }
         }
     }
+}
+
+/** The fill is pale so that every mark stays visible on it. The gold frame is what shows the pick. */
+private fun DrawScope.drawPickedColumn(left: Float, width: Float, fill: Color, frame: Color) {
+    val corner = CornerRadius(4.dp.toPx())
+    val line = PICKED_STROKE.toPx()
+    drawRoundRect(fill, Offset(left, 0f), Size(width, size.height), corner)
+    val inside = Size(width - line, size.height - line)
+    drawRoundRect(frame, Offset(left + line / 2, line / 2), inside, corner, Stroke(line))
 }
 
 /** Square at the baseline, rounded at the top end, with a small gap between the parts. */

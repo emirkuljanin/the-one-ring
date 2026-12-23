@@ -3,7 +3,6 @@ package emirkuljanin.one.ring.ui.today
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,8 +17,8 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.components.Score
+import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
-import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +35,7 @@ class TodayScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private fun show(state: TodayUiState, onRetry: () -> Unit = {}) = compose.setContent {
-        OneRingTheme(darkTheme = false) { TodayContent(state = state, isDemo = true, onRetry = onRetry) }
+        TestPage { TodayContent(state = state, isDemo = true, onRetry = onRetry) }
     }
 
     @Test
@@ -70,12 +69,10 @@ class TodayScreenTest {
     @Test
     fun rechargeWithFewNightsAndWithoutAScore() {
         compose.setContent {
-            OneRingTheme(darkTheme = true) {
-                Surface {
-                    Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-                        Score(TodayPreviewData.firstScore)
-                        Score(TodayPreviewData.noScore)
-                    }
+            TestPage(dark = true) {
+                Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
+                    Score(TodayPreviewData.firstScore)
+                    Score(TodayPreviewData.noScore)
                 }
             }
         }

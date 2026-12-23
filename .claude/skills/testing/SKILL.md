@@ -28,7 +28,7 @@ description: Test strategy for The One Ring, covering the test pyramid (Rust uni
 
 ## UI and screenshot tests (Robolectric + Roborazzi, ADR 0008)
 - They live in `composeApp/src/androidUnitTest/`. Annotate them with `@RunWith(RobolectricTestRunner::class)`, `@GraphicsMode(NATIVE)` and `@Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = <Pixel 7 Pro>)` (copy `ui/today/TodayScreenTest`).
-- Use `createComposeRule()`, and set content with `OneRingTheme(darkTheme = false) { <Feature>Content(<PreviewData>) }`. Assert behaviour (`onNodeWithText`, `performClick`), then `onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)`.
+- Use `createComposeRule()`, and set content with `TestPage { <Feature>Content(<PreviewData>) }` (`dark = true` and `fontScale` for the other goldens): it has the real page background. Assert behaviour (`onNodeWithText`, `performClick`), then `onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)`.
 - Whole-app tests use `App(UiTestSupport.demoContainer())`: demo mode pinned to `FIXTURE_TODAY`. Use `waitUntilAtLeastOneExists`, because the repository loads off the main thread.
 - Every new screen gets screenshots of its Content, Empty and Error states. Goldens are committed in `composeApp/src/androidUnitTest/screenshots/`:
   - record with `:composeApp:recordRoborazziDebug`

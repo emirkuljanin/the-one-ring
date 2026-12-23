@@ -3,5 +3,7 @@
     <!-- Only the window before Compose draws, so that opening the app doesn't flash. The app's look is OneRingTheme. -->
     <style name="Theme.OneRing" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@color/window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>
