@@ -10,6 +10,7 @@ import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.redactSerial
 import emirkuljanin.one.ring.core.settings.MeasurementSwitch
+import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.ui.bluetooth.LINK_DROPPED
 import emirkuljanin.one.ring.ui.bluetooth.LOST_BOND
@@ -58,7 +59,7 @@ class MeasurementsViewModel(
         val isDone = settings.measurements?.let { if (run.on == true) it.allOn else it.allOff } == true
         MeasurementsUiState.Shown(
             ring = redactSerial(ring.serial),
-            status = settings.status(),
+            status = settings.status(ring),
             isSwitching = run.isSwitching,
             problem = run.problem.takeUnless { isDone },
         )
@@ -78,11 +79,15 @@ class MeasurementsViewModel(
         }
     }
 
-    private fun RingSettings.status(): MeasurementsUiState.Status {
+    private fun RingSettings.status(ring: PairedRing): MeasurementsUiState.Status {
         val measurements = measurements
         return when {
-            measurements != null ->
-                MeasurementsUiState.Status.Known(measurements.on(), measurements.off(), lastSwitch?.label())
+            measurements != null -> MeasurementsUiState.Status.Known(
+                on = measurements.on(),
+                off = measurements.off(),
+                lastSwitch = lastSwitch?.label(),
+                showsResetHint = measurements.allOff && lastSwitch.let { it == null || it.at < ring.pairedAt },
+            )
 
             measurementsAsked -> MeasurementsUiState.Status.NoAnswer
 

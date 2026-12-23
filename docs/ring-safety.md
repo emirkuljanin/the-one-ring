@@ -36,7 +36,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   3. `set_feature_mode(…, automatic)` or `(…, off)` (2), only for a measurement that isn't in that mode yet. Automatic is the mode the official app uses. Off was seen working for daytime heart rate on a Ring 3 (open_oura). We know of no record of it for SpO2, or for either on a Ring 5.
   4. `feature_status` again (0): this answer is the result, whatever step 3 said
 
-  In the app it runs only from Device → "Measurements" → "Enable" or "Turn off", each behind a confirm dialog, never by itself. Every run is recorded on the phone before anything is sent (`RingSettings.lastSwitch`: on or off, and when), and a run without a record isn't sent. Importing the ring's key again keeps the record; linking another ring starts without one. When the ring says that the run switched something, the record is marked as confirmed.
+  In the app it runs only from Device → "Measurements" → "Enable" or "Turn off", each behind a confirm dialog, never by itself. Every run is recorded on the phone before anything is sent (`RingSettings.lastSwitch`: on or off, and when), and a run without a record isn't sent. Importing the ring's key again, or pairing the same ring again, keeps the record; linking another ring starts without one. When the ring says that the run switched something, the record is marked as confirmed.
 
 ## Auth key rules
 - `pair()` returns the only copy. Persist it to `KeyVault` before doing anything else, then show the one-time backup screen.

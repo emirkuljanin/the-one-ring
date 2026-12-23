@@ -31,7 +31,7 @@ class MeasurementsCardTest {
     @get:Rule val compose = createComposeRule()
 
     private val both = "daytime heart rate and SpO2"
-    private val off = Shown("…1234", Status.Known(on = null, off = both))
+    private val off = Shown("…1234", Status.Known(on = null, off = both, showsResetHint = true))
     private val on = off.copy(status = Status.Known(on = both, off = null))
     private val partly = off.copy(status = Status.Known(on = "daytime heart rate", off = "SpO2"))
     private val switched = mutableListOf<Boolean>()
@@ -110,9 +110,14 @@ class MeasurementsCardTest {
     @Test
     fun turnOffAsksFirstAndCancelChangesNothing() = asksFirst(partly, "Turn off", expected = false, dark = true)
 
+    /** A ring that was paired again: the record of the last switch is from before its reset. */
     @Test
-    fun offersOnlyWhatWouldChangeSomething() {
-        show(off)
+    fun allOffSaysWhyAndOffersOnlyEnabling() {
+        val lastSwitch = "Last enabled from this phone on Wed 23 Dec"
+        show(off.copy(status = Status.Known(null, both, lastSwitch, showsResetHint = true)))
+        compose.onNodeWithText(
+            "Not measuring by itself: $both. A ring starts like this after a reset. $lastSwitch.",
+        ).assertIsDisplayed()
         compose.onNodeWithText("Enable").assertIsDisplayed()
         compose.onNodeWithText("Turn off").assertDoesNotExist()
     }

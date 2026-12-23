@@ -32,6 +32,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -40,7 +41,8 @@ class MeasurementsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val serial = "FAKE00001234"
     private val switchedAt = Instant.parse("2026-12-22T23:30:00Z")
-    private val store = FakePairedRingStore(PairedRing(serial, "00:11:22:33:44:55", switchedAt))
+    private val ring = PairedRing(serial, "00:11:22:33:44:55", switchedAt)
+    private val store = FakePairedRingStore(ring)
     private val permissions = FakeBlePermissions()
     private val switcher = FakeMeasurementSwitcher()
     private val demoMode = MutableStateFlow<Boolean?>(false)
@@ -94,7 +96,7 @@ class MeasurementsViewModelTest {
     fun namesWhatIsOnAndOff() = runTest(dispatcher) {
         val vm = observed()
         val expected = mapOf(
-            off to Status.Known(on = null, off = "daytime heart rate and SpO2"),
+            off to Status.Known(on = null, off = "daytime heart rate and SpO2", showsResetHint = true),
             Measurements(heartRateOn = true, spo2On = false) to Status.Known("daytime heart rate", "SpO2"),
             Measurements(heartRateOn = false, spo2On = true) to Status.Known("SpO2", "daytime heart rate"),
             on to Status.Known(on = "daytime heart rate and SpO2", off = null),
@@ -158,7 +160,28 @@ class MeasurementsViewModelTest {
         assertEquals("Last turned off from this phone on Wed 23 Dec", vm.lastSwitch())
     }
 
-    private fun MeasurementsViewModel.lastSwitch(): String? = ((state.value as Shown).status as Status.Known).lastSwitch
+    /** The record of the last switch survives a new pairing, but it no longer explains why both are off. */
+    @Test
+    fun theResetHintComesBackWhenTheRingIsPairedAgain() = runTest(dispatcher) {
+        store.saveSwitchAttempt(serial, on = true, switchedAt)
+        store.saveMeasurements(serial, off)
+        val vm = observed()
+        assertFalse(vm.known().showsResetHint, "switched since the pairing")
+
+        store.save(ring.copy(pairedAt = switchedAt + 1.days), keyNeedsBackup = true)
+        store.saveMeasurements(serial, off)
+        advanceUntilIdle()
+        assertTrue(vm.known().showsResetHint)
+        assertEquals("Last tried to enable them from this phone on Wed 23 Dec", vm.lastSwitch())
+
+        store.saveMeasurements(serial, Measurements(heartRateOn = true, spo2On = false))
+        advanceUntilIdle()
+        assertFalse(vm.known().showsResetHint, "one is on")
+    }
+
+    private fun MeasurementsViewModel.known() = (state.value as Shown).status as Status.Known
+
+    private fun MeasurementsViewModel.lastSwitch(): String? = known().lastSwitch
 
     @Test
     fun aDeniedPermissionNeverTouchesTheRing() = runTest(dispatcher) {

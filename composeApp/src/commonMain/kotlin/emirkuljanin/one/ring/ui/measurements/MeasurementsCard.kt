@@ -107,7 +107,7 @@ private fun MeasurementsUiState.Status.detail(): String = when (this) {
     is MeasurementsUiState.Status.Known -> listOfNotNull(
         on?.let { "Your ring measures $it by itself." },
         off?.let { "Not measuring by itself: $it." },
-        "A ring starts like this after a reset.".takeIf { on == null && lastSwitch == null },
+        "A ring starts like this after a reset.".takeIf { showsResetHint },
         lastSwitch?.let { "$it." },
     ).joinToString(" ")
 }

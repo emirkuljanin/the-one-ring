@@ -25,11 +25,13 @@ sealed interface MeasurementsUiState {
          * @param on what it measures: "daytime heart rate and SpO2", one of the two, or null
          * @param off what it doesn't
          * @param lastSwitch "Last enabled from this phone on Tue 22 Dec", or null when this phone never tried
+         * @param showsResetHint both are off, and this phone hasn't switched them since the ring was paired
          */
         data class Known(
             val on: String?,
             val off: String?,
             val lastSwitch: String? = null,
+            val showsResetHint: Boolean = false,
         ) : Status
     }
 }
