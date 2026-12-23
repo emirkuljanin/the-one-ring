@@ -47,7 +47,7 @@ A push waits for the run before it, so a Mac that is already working isn't throw
 - The simulator has **no Bluetooth**. CoreBluetooth only runs on the real iPhone, so test it with a sideloaded build:
   1. Put the ring on its charger next to the iPhone. A ring that's connected to the official Oura app doesn't show up in a scan: close that app if it's on this iPhone, or turn Bluetooth off on the other phone that runs it.
   2. Device → Diagnostics → "Test connection". Allow Bluetooth when iOS asks (it asks only once; later it's Settings → The One Ring).
-  3. If iOS asks to **pair** with the ring, tap Cancel. "The link dropped" or "paired elsewhere" is the expected answer until pairing day.
+  3. On an iPhone that is paired with the ring, it says "Connected to ring …" without a pairing request. If iOS does ask to **pair**, tap Cancel and look into it first.
   4. "Connected to ring …" is also a normal answer if the official app paired the ring on **this** iPhone: iOS keeps the bond for the whole phone, so our app may be able to reuse it. The test only reads the serial, so nothing changes on the ring.
 - On a Mac (optional):
   ```

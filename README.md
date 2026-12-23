@@ -13,7 +13,7 @@ A personal **Kotlin Multiplatform** app (Android + iOS) for the Oura Ring 5. It 
 </p>
 <p align="center"><em>All pictures show the app's built-in demo mode. The data is made up.</em></p>
 
-> **Status:** every tab is built and runs on Android. For iOS, CI builds the same app, runs the shared tests and checks that it starts on a simulator. The app hasn't synced with a real ring yet: my ring stays on the official app until pairing is ready on both of my phones. See the [roadmap](#roadmap).
+> **Status:** every tab is built and runs on Android. For iOS, CI builds the same app, runs the shared tests and checks that it starts on a simulator. My ring is paired with the app on both of my phones, and the first syncs worked. The first real nights are still to come. See the [roadmap](#roadmap).
 
 > Not affiliated with, endorsed by or connected to Oura Health Oy. "Oura" is their trademark and is used here only to describe compatible hardware. This is a personal project, not a medical device, and nothing it shows is medical advice.
 
@@ -82,9 +82,9 @@ iOS builds need macOS and Xcode. CI builds the iOS app on every push that can ch
 
 ## Roadmap
 1. ✅ **Foundation:** Kotlin calls the Rust core on Android and iOS.
-2. **Ring connection:** Bluetooth, pairing, sync, Android background sync and switching the heart rate and SpO2 measurements on and off are built, and tested with fakes. On the real ring, only connecting has been tried: the iPhone read the ring's serial, and Android got as far as Bluetooth pairing. Still to come: doing all of it with the real ring.
+2. **Ring connection:** Bluetooth, pairing, sync, Android background sync and switching the heart rate and SpO2 measurements on and off are built. A real Ring 5 is paired with an iPhone and a Pixel at the same time, and both have synced with it. Still to come: seeing background sync and full nights work with the real ring.
 3. ✅ **Screens:** Today, Sleep, Heart, SpO2, Activity and Device are built, plus data export, in light and dark.
-4. **iOS:** CI builds the whole app, runs the shared tests and checks that it starts on a simulator. It also runs on a real iPhone, where it connects to the ring. The Keychain and export still have to be tried there.
+4. **iOS:** CI builds the whole app, runs the shared tests and checks that it starts on a simulator. It also runs on a real iPhone, which is paired and syncs. Export still has to be tried there.
 5. **Scores and polish:** all three scores are in beta until they have seen a month of real data.
 6. **Later, maybe:** other ring features the app could switch on and off: steps counted by the ring, workout heart rate, live heart rate, and the raw optical signal ([details](docs/product.md#later-other-ring-features)).
 
