@@ -119,15 +119,18 @@ class FakeUserDetailsStore(
 }
 
 /** In-memory [SyncStatusStore] that keeps every record. */
+@OptIn(ExperimentalTime::class)
 class FakeSyncStatusStore : SyncStatusStore {
     val records = mutableListOf<SyncRecord>()
     private val lastFlow = MutableStateFlow<SyncRecord?>(null)
 
     override val last: Flow<SyncRecord?> = lastFlow
+    override val lastRingSyncAt = MutableStateFlow<Instant?>(null)
 
     override suspend fun record(record: SyncRecord) {
         records += record
         lastFlow.value = record
+        if (record.ringSynced) lastRingSyncAt.value = record.at
     }
 }
 

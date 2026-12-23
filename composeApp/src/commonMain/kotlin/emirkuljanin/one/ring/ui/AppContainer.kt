@@ -142,7 +142,14 @@ class AppContainer(
     )
 
     /** Syncs by itself when the app is opened. `AppShell` tells it when. */
-    val openSync = OpenSync(syncCoordinator, demoMode, settings.pairedRing.settings, clock, appScope)
+    val openSync = OpenSync(
+        syncCoordinator = syncCoordinator,
+        demoMode = demoMode,
+        ringSettings = settings.pairedRing.settings,
+        lastRingSyncAt = settings.syncStatus.lastRingSyncAt,
+        clock = clock,
+        scope = appScope,
+    )
 
     /** Diagnostics → "Test connection": tier 0 over the real core and link, even in demo mode. */
     val connectionTester: ConnectionTester = DefaultConnectionTester(

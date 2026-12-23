@@ -8,7 +8,7 @@ To change a default, the owner edits this file. An agent may add new defaults he
 
 **Ask the owner first (hard stops), and only for these:**
 1. Sending a **tier 2 or tier 3** command to the ring, or exporting a new one (`docs/ring-safety.md`).
-2. The **first real `pair()`** on the ring. Pairing day waits until both the Android and the iOS pairing flows are built (ADR 0004), and runs only with the owner present.
+2. Any **real `pair()`** on the ring. The first one was on 2026-12-23, with the owner present (ADR 0004).
 3. Deleting or overwriting the owner's data on a device (DB restore or wipe, key deletion).
 4. Changing a **non-negotiable** in `AGENTS.md`, or superseding an accepted ADR. That includes relaxing or deleting an architecture rule in `:architecture-tests` (ADR 0007).
 5. Installing a new tool on the machine, or bumping a pinned toolchain version.
@@ -147,7 +147,7 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
     - A missing permission is its own outcome, `PermissionMissing`.
   - Every run ends in a `SyncOutcome`, never a crash. An unexpected error shows only its type, never its message, which might hold a path.
 - **Sync on opening the app** (both phones, `OpenSync`; the owner asked for it on 2026-12-23): starting the app, or bringing it back to the front, runs a sync by itself.
-  - **When it's due:** the last sync that worked, whoever asked for it, is 15 minutes old or more (or unknown, or ahead of the phone's clock). After its own try it waits at least 1 minute, so turning the phone doesn't start another.
+  - **When it's due:** the last sync with the ring that ran to the end, whoever asked for it, is 15 minutes old or more (or unknown, or ahead of the phone's clock). It goes by `SyncStatusStore.lastRingSyncAt`, not by the database's `last_sync_unix`, which also moves in a sync that broke off. After its own try it waits at least 1 minute, so turning the phone doesn't start another.
   - **Never** with demo data, without a paired ring, or on the pairing, key backup and key import screens, which need the ring for themselves (a trip to the password manager also counts as coming back).
   - It joins a running sync. It shows like any other: the spinner on Today and Device, and the result on Device. Diagnostics calls it "App opened".
   - Like background sync, it never brings up the phone's pairing dialog.
@@ -160,7 +160,7 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
   - The outcome and time go to `SyncStatusStore` (DataStore), shown in Device → Diagnostics as "Last sync run" (manual runs too).
   - **Scheduling:** enqueue it in `OneRingApplication.onCreate` with `ExistingPeriodicWorkPolicy.UPDATE`. Always schedule; the run itself skips when demo mode is on or nothing is paired.
   - **`SyncOutcome`** (`core/data`): `Success(inserted, eventsSynced)`, `Skipped(reason: Demo | NotPaired | Busy)`, `PermissionMissing`, `Failed(error: RingError, retryable: Boolean)`. Every kind of sync shares it.
-  - **`SyncState`** (`core/data`, the `StateFlow` that `SyncCoordinator` exposes): `isSyncing: Boolean`, `stage: SyncStage?` (`Connecting | Preparing | SettingClock | Downloading | Recovering`), `eventsSynced: Int`, `lastOutcome: SyncOutcome?`, `lastSyncAt: Instant?`, `lastSyncLoaded: Boolean`. On start, `lastSyncAt` comes from `quick_summary_json.device.last_sync_unix`, and a finished sync updates it in memory. A pull while a sync runs **joins** the running sync and doesn't start a second one.
+  - **`SyncState`** (`core/data`, the `StateFlow` that `SyncCoordinator` exposes): `isSyncing: Boolean`, `stage: SyncStage?` (`Connecting | Preparing | SettingClock | Downloading | Recovering`), `eventsSynced: Int`, `lastOutcome: SyncOutcome?`, `lastSyncAt: Instant?`. On start, `lastSyncAt` comes from `quick_summary_json.device.last_sync_unix`, and a finished sync updates it in memory. A pull while a sync runs **joins** the running sync and doesn't start a second one.
   - **Demo:** in demo mode `SyncCoordinator` skips the transport, KeyVault and the paired check, and calls `DemoRingCore.sync` with a `DemoConnectedRing`.
   - iOS waits for phase 4 (`BGAppRefreshTask`, best effort).
 - **Data export:** "Export data" on the Device screen.

@@ -19,6 +19,8 @@ import kotlin.time.Instant
  * Syncs by itself when the app is opened (docs/product.md → Sync), through the shared [SyncCoordinator].
  * It does nothing, and records nothing, with demo data, without a paired ring, or right after another sync.
  *
+ * @param lastRingSyncAt `SyncStatusStore.lastRingSyncAt`. A sync that broke off doesn't count: opening the app
+ *   picks it up again.
  * @param scope app-scoped, so the sync outlives the screen, like every other one.
  */
 @OptIn(ExperimentalTime::class)
@@ -26,6 +28,7 @@ class OpenSync(
     private val syncCoordinator: SyncCoordinator,
     private val demoMode: StateFlow<Boolean?>,
     private val ringSettings: Flow<RingSettings>,
+    private val lastRingSyncAt: Flow<Instant?>,
     private val clock: Clock,
     private val scope: CoroutineScope,
 ) {
@@ -39,7 +42,7 @@ class OpenSync(
 
     private suspend fun isDue(): Boolean {
         if (demoMode.awaitKnown() || ringSettings.first().ring == null) return false
-        val lastSync = syncCoordinator.state.first { it.lastSyncLoaded }.lastSyncAt
+        val lastSync = lastRingSyncAt.first()
         return lock.withLock {
             val now = clock.now()
             val isDue = !now.isSoonAfter(lastSync, SYNC_AGAIN_AFTER) && !now.isSoonAfter(lastTry, TRY_AGAIN_AFTER)

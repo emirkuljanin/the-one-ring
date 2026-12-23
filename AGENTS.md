@@ -12,7 +12,7 @@ This file is the single source of truth for every AI coding agent (Claude Code, 
 - **Keep the checkpoint current** (`.claude/checkpoint.md`, local, gitignored): the task, its state, the next step, blockers and open questions, under 25 lines. **Overwrite it, never append**, when a task starts, at each milestone and before you stop. Claude Code loads it at every start and after every summary; other agents read it first. Check it against `git log` and `git status`, which win. Never put a key, a serial, a device ID or health data in it.
 - **Ask only at the hard stops** listed in `docs/product.md` → "When to ask":
   - tier 2 or 3 ring commands
-  - the first real pairing (pairing day waits until both Android and iOS pairing are built: ADR 0004)
+  - any real pairing (the first one was on 2026-12-23: ADR 0004)
   - deleting or overwriting device data
   - changing a non-negotiable or an accepted ADR
   - new tools or pinned version bumps

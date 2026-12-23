@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.ui.shell
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -14,6 +15,7 @@ import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
 import emirkuljanin.one.ring.ui.App
+import emirkuljanin.one.ring.ui.AppContainer
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -24,7 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -43,11 +45,11 @@ class SyncWhenOpenedTest {
         override fun now(): Instant = UiTestSupport.clock.now() + passed
     }
 
-    /** Every sync asks for the key once. There is none, so it ends there. */
-    private val syncs = AtomicInteger()
+    /** When each sync asked for the key. There is none, so it ends there. */
+    private val syncs = CopyOnWriteArrayList<Duration>()
     private val vault = object : KeyVault by FakeKeyVault() {
         override suspend fun load(serial: String): String? {
-            syncs.incrementAndGet()
+            syncs += passed
             return null
         }
     }
@@ -57,6 +59,22 @@ class SyncWhenOpenedTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         passed += 5.minutes
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+    }
+
+    /** Like turning the phone, or coming back after Android ended the app: the screen is restored. */
+    private fun restoreAfterFiveMinutes(container: AppContainer) {
+        passed += 5.minutes
+        compose.activityRule.scenario.recreate()
+        show(container)
+    }
+
+    /**
+     * Not the rule's own `setContent`: that one works only once, and a restored Activity needs it again.
+     * The sync starts once the first screen is laid out, which `waitUntil` alone doesn't bring about.
+     */
+    private fun show(container: AppContainer) {
+        compose.activityRule.scenario.onActivity { it.setContent { App(container) } }
         compose.waitForIdle()
     }
 
@@ -71,19 +89,22 @@ class SyncWhenOpenedTest {
             )
             checkNotNull(before.appScope.coroutineContext[Job]).cancelAndJoin()
         }
-        compose.setContent { App(UiTestSupport.demoContainer(paths, clock = clock, keyVault = vault)) }
-        compose.waitUntil(10_000) { syncs.get() == 1 }
+        val container = UiTestSupport.demoContainer(paths, clock = clock, keyVault = vault)
+        show(container)
+        compose.waitUntil(10_000) { syncs.size == 1 }
 
         compose.onNode(hasText("Device") and hasClickAction()).performClick()
         compose.onNodeWithText("Pair ring").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Find my ring"), timeoutMillis = 10_000)
         leaveAndReturn()
+        restoreAfterFiveMinutes(container)
+        compose.waitUntilAtLeastOneExists(hasText("Find my ring"), timeoutMillis = 10_000)
 
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitUntilAtLeastOneExists(hasText("Sync now"), timeoutMillis = 10_000)
         leaveAndReturn()
 
-        compose.waitUntil(10_000) { syncs.get() >= 2 }
-        assertEquals("the pairing screen needs the ring for itself", 2, syncs.get())
+        compose.waitUntil(10_000) { 15.minutes in syncs }
+        assertEquals("the pairing screen needs the ring for itself", listOf(Duration.ZERO, 15.minutes), syncs.toList())
     }
 }

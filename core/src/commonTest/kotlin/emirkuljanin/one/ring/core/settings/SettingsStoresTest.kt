@@ -181,6 +181,20 @@ class SettingsStoresTest {
     }
 
     @Test
+    fun theLastFinishedRingSyncOutlivesLaterFailures() = runTest {
+        val store = DataStoreSyncStatusStore(MemoryDataStore())
+        assertNull(store.lastRingSyncAt.first())
+
+        val finished = SyncRecord(Instant.fromEpochSeconds(1), "Manual", "Synced 12 events", ringSynced = true)
+        store.record(finished)
+        assertEquals(finished, store.last.first())
+        store.record(SyncRecord(Instant.fromEpochSeconds(2), "App opened", "Failed: synthetic"))
+
+        assertEquals(finished.at, store.lastRingSyncAt.first())
+        assertEquals(false, store.last.first()?.ringSynced)
+    }
+
+    @Test
     fun settingsThatCannotBeReadLookEmptyUntilTheyCan() = runTest {
         val disk = MemoryDataStore()
         val store = DataStorePairedRingStore(disk)

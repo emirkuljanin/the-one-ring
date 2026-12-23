@@ -1,5 +1,7 @@
 # Pairing day checklist
 
+> **Done on 2026-12-23. Don't repeat any of these steps**, least of all the reset: the ring now has our key. The list stays as a record. Only ["If something goes wrong"](#if-something-goes-wrong) still applies.
+
 One evening, in this order: reset the ring in the official app, let both phones bond with it, install the key from the iPhone, and import that key on the Pixel. The reasons are in [ADR 0004](adr/0004-ring-safety-pairing-and-key.md). Allow about an hour.
 
 **The point of no return is step 10.** Until then you can go back by setting the ring up in the official app again. After it, that app can't use or reset the ring. Oura documents no way to reset a ring without its app, and the dock trick known from the Ring 4 is untested on a Ring 5. The way back would be a reset command in our own app, which doesn't exist and needs its own decision.
@@ -48,7 +50,7 @@ The ring only accepts new phones freely until it has a key, so both must be done
   - "The ring doesn't accept this phone's key": close the app on the iPhone and sync once more. Then compare the saved key with the iPhone's (Device → Ring key → "Back up") and import it again. Don't pair and don't reset, whatever the message suggests.
 
 ## F. Switch the measurements on (needs its own yes)
-After a reset the ring doesn't measure daytime heart rate and SpO2 by itself, and "Enable" has never run on a real ring.
+After a reset the ring doesn't measure daytime heart rate and SpO2 by itself. The owner ran "Enable" on 2026-12-23.
 - [ ] **15.** Device shows "Measurements off" after a sync. Decide about "Enable" separately, on one phone only. Sync afterwards: it should say "Measurements on".
 - [ ] **16.** Wear the ring tonight and sync in the morning. The first night should show up under Sleep. The usual ranges and scores need more nights.
 

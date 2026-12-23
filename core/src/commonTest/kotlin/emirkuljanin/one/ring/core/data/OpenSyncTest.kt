@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -26,17 +27,14 @@ class OpenSyncTest {
     private val ring = PairedRing("FAKE00001234", "00:11:22:33:44:55", Instant.fromEpochSeconds(1_799_000_000))
     private val store = FakePairedRingStore(ring)
     private val demoMode = MutableStateFlow<Boolean?>(false)
-    private val sync = FakeSyncCoordinator(initial = SyncState(lastSyncLoaded = true))
+    private val lastRingSyncAt = MutableStateFlow<Instant?>(null)
+    private val sync = FakeSyncCoordinator()
 
-    private fun TestScope.openSync() = OpenSync(sync, demoMode, store.settings, clock, backgroundScope)
+    private fun TestScope.openSync() = OpenSync(sync, demoMode, store.settings, lastRingSyncAt, clock, backgroundScope)
 
     private fun TestScope.open(openSync: OpenSync) {
         openSync.onAppOpened()
         runCurrent()
-    }
-
-    private fun lastSyncAt(at: Instant?) {
-        sync.mutableState.value = sync.mutableState.value.copy(lastSyncAt = at)
     }
 
     @Test
@@ -49,7 +47,7 @@ class OpenSyncTest {
     @Test
     fun aRecentSyncIsGoodForAQuarterOfAnHour() = runTest {
         val openSync = openSync()
-        lastSyncAt(now)
+        lastRingSyncAt.value = now
         now += 15.minutes - 1.seconds
         open(openSync)
         assertTrue(sync.triggers.isEmpty())
@@ -62,7 +60,7 @@ class OpenSyncTest {
     /** The phone's clock was put back since: waiting for it to catch up could take months. */
     @Test
     fun aLastSyncAheadOfTheClockDoesNotStopIt() = runTest {
-        lastSyncAt(now + 1.minutes)
+        lastRingSyncAt.value = now + 1.minutes
 
         open(openSync())
 
@@ -96,18 +94,24 @@ class OpenSyncTest {
     }
 
     @Test
-    fun aFreshStartWaitsForTheSettingsAndTheLastSyncTime() = runTest {
+    fun aFreshStartWaitsForTheSettings() = runTest {
         demoMode.value = null
-        sync.mutableState.value = SyncState()
         open(openSync())
         assertTrue(sync.triggers.isEmpty())
 
         demoMode.value = false
         runCurrent()
-        assertTrue(sync.triggers.isEmpty(), "the last sync may have been a minute ago")
+        assertEquals(1, sync.triggers.size)
+    }
 
-        sync.mutableState.value = SyncState(lastSyncAt = now - 5.minutes, lastSyncLoaded = true)
-        runCurrent()
-        assertTrue(sync.triggers.isEmpty())
+    /** The database's time also moves in a sync that broke off, so Device may say "just now". */
+    @Test
+    fun aSyncThatBrokeOffDoesNotCount() = runTest {
+        sync.mutableState.value = SyncState(lastSyncAt = now - 1.minutes)
+        lastRingSyncAt.value = now - 8.hours
+
+        open(openSync())
+
+        assertEquals(1, sync.triggers.size)
     }
 }

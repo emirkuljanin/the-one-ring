@@ -173,6 +173,21 @@ class SyncCoordinatorTest {
         assertTrue(transport.connectTargets.isEmpty())
     }
 
+    /** What opening the app goes by: neither a sync that broke off nor a demo sync counts. */
+    @Test
+    fun onlyAFinishedSyncWithTheRealRingIsRememberedAsOne() = runTest {
+        pairWithKey()
+        coordinator(backgroundScope, demoMode = MutableStateFlow(true)).syncNow(SyncTrigger.Manual)
+        val sync = coordinator(backgroundScope)
+        core.syncError = RingError.Interrupted("synthetic")
+        sync.syncNow(SyncTrigger.Manual)
+        assertNull(status.lastRingSyncAt.value)
+
+        core.syncError = null
+        sync.syncNow(SyncTrigger.Background)
+        assertEquals(now, status.lastRingSyncAt.value)
+    }
+
     @Test
     fun switchingDemoOffForgetsTheDemoResult() = runTest {
         val demoMode = MutableStateFlow<Boolean?>(true)
@@ -616,20 +631,14 @@ class SyncCoordinatorTest {
     fun withoutADatabaseThereIsNoLastSyncTime() = runTest {
         core.quickSummary = """{"device":{"last_sync_unix":1799990000}}"""
 
-        val state = startedCoordinator(dbExists = false).state.value
-
-        assertNull(state.lastSyncAt)
-        assertTrue(state.lastSyncLoaded, "there is nothing more to wait for")
+        assertNull(startedCoordinator(dbExists = false).state.value.lastSyncAt)
     }
 
     @Test
     fun aMalformedQuickSummaryIsIgnored() = runTest {
         core.quickSummary = """{"error":"no such table"}"""
 
-        val state = startedCoordinator(dbExists = true).state.value
-
-        assertNull(state.lastSyncAt)
-        assertTrue(state.lastSyncLoaded)
+        assertNull(startedCoordinator(dbExists = true).state.value.lastSyncAt)
     }
 
     private fun TestScope.startedCoordinator(dbExists: Boolean): DefaultSyncCoordinator =

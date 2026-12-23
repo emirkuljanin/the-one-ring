@@ -103,11 +103,10 @@ class DefaultSyncCoordinator(
         scope.launch {
             demoMode.filterNotNull().collectLatest { demo ->
                 if (source != null && demo != source) {
-                    _state.update { it.copy(lastOutcome = null, lastSyncAt = null, lastSyncLoaded = false) }
+                    _state.update { it.copy(lastOutcome = null, lastSyncAt = null) }
                 }
                 source = demo
                 quietly { loadLastSyncAt() }
-                _state.update { it.copy(lastSyncLoaded = true) }
             }
         }
     }
@@ -193,15 +192,15 @@ class DefaultSyncCoordinator(
         val result = checkNotNull(outcome) // set: the try completed normally
         // Stopping the worker now can't undo the sync: record how it ended, and show the new data.
         withContext(NonCancellable) {
-            record(trigger, result)
+            record(trigger, result, ringSynced = !startedInDemo && result is SyncOutcome.Success)
             if (result is SyncOutcome.Success) quietly { afterSync() }
         }
         return result
     }
 
-    /** The record is for Diagnostics only: failing to write it must not fail the sync. */
-    private suspend fun record(trigger: SyncTrigger, outcome: SyncOutcome) =
-        quietly { statusStore.record(SyncRecord(clock.now(), trigger.label, outcome.describe())) }
+    /** For Diagnostics and [OpenSync]. Failing to write it must not fail the sync. */
+    private suspend fun record(trigger: SyncTrigger, outcome: SyncOutcome, ringSynced: Boolean = false) =
+        quietly { statusStore.record(SyncRecord(clock.now(), trigger.label, outcome.describe(), ringSynced)) }
 
     /** Demo mode: no link, no key, no paired check. Background runs are skipped. */
     private suspend fun demoSync(trigger: SyncTrigger): SyncOutcome {

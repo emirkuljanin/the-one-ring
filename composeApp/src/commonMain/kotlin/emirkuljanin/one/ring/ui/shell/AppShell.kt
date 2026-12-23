@@ -114,7 +114,6 @@ fun AppShell(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current = backStackEntry?.destination
-    SyncWhenOpened(container.openSync, navController)
 
     Scaffold(
         bottomBar = {
@@ -242,16 +241,20 @@ fun AppShell(container: AppContainer) {
             }
             keyAndPairingScreens(container, navController)
         }
+        SyncWhenOpened(container.openSync, navController)
     }
 }
 
-/** Runs at every start: the app was opened, or came back to the front. [OpenSync] decides whether a sync is due. */
+/**
+ * Runs at every start: the app was opened, or came back to the front. [OpenSync] decides whether a sync is due.
+ * Call it **after** the `NavHost`: only that restores the screen that was open, after the phone was turned or
+ * Android had ended the app.
+ */
 @Composable
 private fun SyncWhenOpened(openSync: OpenSync, navController: NavController) {
     LifecycleStartEffect(openSync, navController) {
-        // Null at a fresh start, before the first screen is there.
         val shown = navController.currentDestination
-        if (shown == null || screensUsingTheRing.none { shown.hasRoute(it::class) }) openSync.onAppOpened()
+        if (shown != null && screensUsingTheRing.none { shown.hasRoute(it::class) }) openSync.onAppOpened()
         onStopOrDispose { }
     }
 }

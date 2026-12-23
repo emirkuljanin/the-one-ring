@@ -14,7 +14,7 @@ The owner should be able to say "build me a sleep graph" and get a finished, ver
 4. Skim `docs/adr/README.md` for constraints.
 
 ## 1. Decide or ask
-- **Hard stop?** (`product.md` → "When to ask": tier 2/3 ring command, first real pairing or ADR 0004, deleting device data, changing a non-negotiable or ADR, new tool or toolchain bump, commit or push.)
+- **Hard stop?** (`product.md` → "When to ask": tier 2/3 ring command, any real pairing or ADR 0004, deleting device data, changing a non-negotiable or ADR, new tool or toolchain bump, commit or push.)
   - If yes, do everything up to that point, then ask **one** clear question with your recommendation.
   - If the hard stop is only a small part of the request, build the rest and ask about that part in your reply.
 - **Not a hard stop:** decide. Record each choice for the "Decisions I made" list in your reply, with the doc that justified it.
