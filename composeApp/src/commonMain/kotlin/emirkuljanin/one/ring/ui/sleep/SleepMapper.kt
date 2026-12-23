@@ -46,11 +46,13 @@ internal fun sleepContent(
     val mainSleeps = summary.mainSleeps
     val nights = mainSleeps.takeLast(PICKER_NIGHTS).reversed()
     val index = nights.indexOfFirst { it.wakeDate == picked }.coerceAtLeast(0)
+    val upToPicked = mainSleeps.dropLast(index)
     return SleepUiState.Content(
         picker = DayPicker(nights.map { DayOption(it.wakeDate, nightTitle(it.wakeDate, today)) }, index),
         night = nights[index].toDetails(timeZone),
-        rest = restCard(mainSleeps.dropLast(index), summary.sleepNeedHours, date = null, isNewest = index == 0),
+        rest = restCard(upToPicked, summary.sleepNeedHours, date = null, isNewest = index == 0),
         trend = sleepTrend(nightWindow(mainSleeps, today, TREND_NIGHTS), nights[index].wakeDate),
+        temperature = temperatureTrend(mainSleeps, upToPicked, today),
     )
 }
 

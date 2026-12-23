@@ -10,6 +10,8 @@ class ChartAxisTest {
         assertEquals(listOf(40, 60, 80, 100, 120), ValueAxis.around(listOf(46f, 118f)).gridlines)
         assertEquals(listOf(50, 51), ValueAxis.around(listOf(50f)).gridlines, "one value still has a height")
         assertEquals(listOf(99, 100), ValueAxis.around(listOf(100f), limit = 100f).gridlines, "nothing above the limit")
+        assertEquals(listOf(-5, 0, 5), ValueAxis.around(listOf(-5f, 5f)).gridlines, "through 0")
+        assertEquals(listOf(-10, -5, 0, 5), ValueAxis.around(listOf(-6f, 5f)).gridlines)
     }
 
     @Test

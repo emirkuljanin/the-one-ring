@@ -19,7 +19,7 @@ A personal **Kotlin Multiplatform** app (Android + iOS) for the Oura Ring 5. It 
 
 ## What it does
 - **Today:** last night, today's movement and the scores at a glance.
-- **Sleep:** the night's stages as a hypnogram, totals per stage, and the last 14 nights.
+- **Sleep:** the night's stages as a hypnogram, totals per stage, the last 14 nights, and how your skin temperature differs from *your own* usual.
 - **Heart:** resting heart rate and HRV over 30 nights against *your own* usual range, and today's heart rate by the hour.
 - **SpO2:** the overnight curve and the 30-night trend.
 - **Activity:** steps, distance, calories for your own weight, age and sex, and movement by the hour.

@@ -17,6 +17,7 @@ sealed interface SleepUiState {
         val night: NightDetails,
         val rest: ScoreCard,
         val trend: SleepTrend,
+        val temperature: TemperatureTrend,
     ) : SleepUiState
 }
 

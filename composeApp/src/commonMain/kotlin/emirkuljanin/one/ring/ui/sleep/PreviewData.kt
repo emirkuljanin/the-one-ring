@@ -72,6 +72,7 @@ internal object SleepPreviewData {
             restingHrBpm = 52.0,
             hrvRmssdMs = 48.0,
             spo2Percent = 96.0,
+            skinTemperatureC = 33.8 + daysAgo * 5 % 7 / 10.0 + if (daysAgo == 0) 0.4 else 0.0,
             hypnogram = Hypnogram(start, epochs),
             stageMinutes = minutes,
         )

@@ -24,9 +24,9 @@ import emirkuljanin.one.ring.ui.charts.ValueAxis
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
 import kotlinx.datetime.LocalDate
 
-private const val TREND_NIGHTS = 30
+internal const val TREND_NIGHTS = 30
 
-/** The newest night's value and the 30 nights up to today. */
+/** One night's value, the newest or the picked one, and the 30 nights up to today. */
 data class MetricTrend(
     val latest: UsualComparison,
     /** `null` when none of these nights has a value: [note] says so. */

@@ -64,6 +64,7 @@ fun SleepContent(
                 NightCard(state.night)
                 Score(state.rest)
                 TrendCard(state.trend, onSelect)
+                TemperatureCard(state.temperature)
             }
         }
     }

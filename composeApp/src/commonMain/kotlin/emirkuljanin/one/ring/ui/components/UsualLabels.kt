@@ -28,10 +28,27 @@ internal fun NightMetric.text(value: Double): String = when (this) {
     NightMetric.DeepSleep, NightMetric.RemSleep -> shortMinutesLabel(value)
 }
 
-private fun tenths(value: Double): String {
+private fun tenths(value: Double): String = unsignedTenths(value.toTenths())
+
+private fun unsignedTenths(tenths: Int) = "${tenths / TENTHS}.${tenths % TENTHS}"
+
+/** Rounded to whole tenths. Only the size is rounded, so +0.05 and −0.05 are equally far from 0. */
+internal fun Double.toTenths(): Int {
     // Over hundredths: half a tenth is often a hair less in floating point, and must still round up.
-    val tenths = ((value * HUNDREDTHS).roundToInt() + HALF_A_TENTH) / TENTHS
-    return "${tenths / TENTHS}.${tenths % TENTHS}"
+    val size = ((abs(this) * HUNDREDTHS).roundToInt() + HALF_A_TENTH) / TENTHS
+    return if (this < 0) -size else size
+}
+
+/** "+0.2", "0.0" or "−0.2" for 2, 0 or −2 tenths. */
+internal fun signedTenths(tenths: Int): String {
+    val sign = if (tenths > 0) {
+        "+"
+    } else if (tenths < 0) {
+        "−"
+    } else {
+        ""
+    }
+    return sign + unsignedTenths(abs(tenths))
 }
 
 internal fun TrendPoint.compare(metric: NightMetric): UsualComparison {

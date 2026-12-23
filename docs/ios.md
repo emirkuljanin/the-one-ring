@@ -16,7 +16,7 @@ Pushes don't compile the release build, so do that once before you rely on it (p
 Free route (a free Apple ID):
 1. Start an `ios` run by hand (see above), download its `ios-build` when it's green, and unzip it to get `TheOneRing-unsigned.ipa`.
 2. Use a sideloading tool on Windows, such as Sideloadly or AltStore. It signs the `.ipa` with **your** Apple ID and installs it over USB. You sign in to that tool yourself: agents never handle Apple ID credentials.
-3. On the iPhone: Settings → General → VPN & Device Management → trust your developer profile.
+3. On the iPhone: Settings → General → VPN & Device Management → trust your developer profile. iOS 16 and later also ask for **Developer Mode** (Settings → Privacy & Security → Developer Mode, then a restart). The switch only appears after the app is installed.
 4. With a free Apple ID, the app **expires after 7 days**. Re-install the newest `.ipa` to renew it.
 
 Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry gets annoying):

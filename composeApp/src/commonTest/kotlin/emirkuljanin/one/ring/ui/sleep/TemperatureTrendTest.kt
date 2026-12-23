@@ -1,0 +1,98 @@
+package emirkuljanin.one.ring.ui.sleep
+
+import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.ui.components.UsualComparison
+import emirkuljanin.one.ring.ui.components.signedTenths
+import emirkuljanin.one.ring.ui.components.toTenths
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.minus
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+class TemperatureTrendTest {
+    private val today = SleepPreviewData.today
+
+    /** One night per value, the last one ending today. */
+    private fun nights(vararg temperatures: Double?): List<Night> = temperatures.mapIndexed { i, temperature ->
+        SleepPreviewData.nights().last().copy(
+            wakeDate = today.minus(DatePeriod(days = temperatures.lastIndex - i)),
+            skinTemperatureC = temperature,
+        )
+    }
+
+    private fun trend(nights: List<Night>, dropped: Int = 0) = temperatureTrend(nights, nights.dropLast(dropped), today)
+
+    /** Ten nights at 34.0 °C, then [last]. */
+    private fun after(last: Double?) = trend(nights(*Array(10) { 34.0 }, last))
+
+    @Test
+    fun theHeadlineIsOnlyTheDifference() {
+        assertEquals("Last night", after(34.3).night)
+        assertEquals(UsualComparison("+0.3 °C", "vs usual"), after(34.3).trend.latest)
+        assertEquals(UsualComparison("−0.4 °C", "vs usual"), after(33.6).trend.latest)
+        assertEquals(UsualComparison("0.0 °C", "Same as usual"), after(34.0).trend.latest)
+        assertEquals(UsualComparison("0.0 °C", "Same as usual"), after(33.96).trend.latest, "no \"−0.0\"")
+        assertEquals(UsualComparison("—", "Not measured"), after(null).trend.latest)
+    }
+
+    @Test
+    fun theChartIsAroundZeroWithSignedLabels() {
+        val chart = assertNotNull(after(34.3).trend.chart)
+
+        assertEquals(30, chart.points.size)
+        assertEquals("18", chart.points.last().label)
+        // In tenths. The first five nights have too few before them.
+        assertEquals(listOf(0f, 0f, 0f, 0f, 0f, 3f), chart.points.mapNotNull { it.value })
+        assertEquals(-1f..1f, chart.points.last().band, "the smallest range is 0.1 °C both ways")
+        assertEquals(listOf("−0.5", "0.0", "+0.5"), chart.axis.gridlines.map(chart.axis.label))
+        assertEquals(
+            "Skin temperature in the last 30 nights: 6 compared with your usual, from 0.0 to +0.3 °C",
+            chart.description,
+        )
+    }
+
+    @Test
+    fun aWarmNightRaisesTheAxis() {
+        val axis = assertNotNull(after(35.4).trend.chart).axis
+        assertEquals(listOf("−0.5", "0.0", "+0.5", "+1.0", "+1.5"), axis.gridlines.map(axis.label))
+    }
+
+    @Test
+    fun aNightWithoutAValueIsAGapInsideTheRange() {
+        val last = assertNotNull(after(null).trend.chart).points.last()
+        assertNull(last.value)
+        assertEquals(-1f..1f, last.band)
+    }
+
+    @Test
+    fun theFirstNightsSayWhatIsMissing() {
+        val first = trend(nights(34.0, 34.1, 34.0)).trend
+        assertEquals(UsualComparison("—", "Not enough nights yet (2/5)"), first.latest)
+        assertNull(first.chart)
+        assertFalse(first.hasBand)
+        assertEquals("The chart starts after 5 nights with a value", first.note)
+
+        assertEquals("No values in the last 30 nights", trend(nights(null, null)).trend.note)
+    }
+
+    @Test
+    fun anOlderNightIsComparedWithTheOnesBeforeIt() {
+        val nights = nights(34.0, 34.0, 34.0, 34.0, 34.0, 34.2, 35.0)
+        val picked = trend(nights, dropped = 1)
+        assertEquals("Night to Thu 17 Dec", picked.night)
+        assertEquals(UsualComparison("+0.2 °C", "vs usual"), picked.trend.latest)
+        assertEquals(trend(nights).trend.chart?.points, picked.trend.chart?.points, "the chart doesn't move")
+
+        val early = trend(nights, dropped = 4).trend.latest
+        assertEquals(UsualComparison("—", "Not enough nights before it (2/5)"), early)
+    }
+
+    @Test
+    fun tenthsRoundTheSizeAndKeepTheSign() {
+        assertEquals(listOf(2, -2, 0, 0), listOf(34.15 - 34.0, 34.0 - 34.15, 0.04, -0.04).map { it.toTenths() })
+        assertEquals(listOf("+1.2", "0.0", "−0.3"), listOf(12, 0, -3).map(::signedTenths))
+    }
+}

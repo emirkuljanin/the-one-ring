@@ -38,7 +38,7 @@ fun RangeBarsChart(model: RangeBarsModel, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val seriesColor = LocalChartColors.current.series
     val markColor = MaterialTheme.colorScheme.surface
-    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle())
+    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle(), model.axis.label)
 
     Canvas(
         modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = model.description },
