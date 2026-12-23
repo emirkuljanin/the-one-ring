@@ -67,6 +67,12 @@ class SleepTrendCardTest {
     }
 
     @Test
+    fun aPickedNightBetweenTwoDatesHasItsOwnDateInTheLargestText() {
+        show(SleepPreviewData.olderPicked, fontScale = 2f)
+        capture()
+    }
+
+    @Test
     fun completeNightsNeedNoExtraLegendEntry() {
         show(SleepPreviewData.content)
         compose.onNodeWithText("Parts missing").assertDoesNotExist()

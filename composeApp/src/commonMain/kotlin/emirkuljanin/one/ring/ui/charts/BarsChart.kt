@@ -47,7 +47,7 @@ data class BarsModel(
     /** Values that get a gridline and a label. */
     val gridlines: List<Int>,
     val selected: Int?,
-    /** Bars that get a label. `null`: as many as fit, the newest day always. */
+    /** Bars that get a label. `null`: as many as fit, see [labelledDays]. */
     val labelled: Set<Int>? = null,
     /** One sentence for screen readers. */
     val description: String,
@@ -90,11 +90,11 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit = {
         picked?.let { drawPickedFrame(it, pickedColor) }
         val widestLabel = model.bars.maxOf { labels.measure(it.label).size.width }
         val every = labelStep(widestLabel + 4.dp.toPx(), plot.slot)
+        val labelled = model.labelled ?: labelledDays(model.bars.size, every, model.selected).toSet()
         model.bars.forEachIndexed { i, bar ->
             val centre = plot.x(i)
             drawStack(bar, colors, centre - barWidth / 2, barWidth, plot::y)
-            // Counted from the right, so the newest day always has its label.
-            if (model.labelled?.contains(i) ?: ((model.bars.lastIndex - i) % every == 0)) {
+            if (i in labelled) {
                 drawXLabel(measurer.measure(bar.label, if (i == model.selected) selectedStyle else textStyle), centre)
             }
         }
