@@ -2,13 +2,14 @@ package emirkuljanin.one.ring.ui.shell
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -77,24 +78,23 @@ import kotlinx.serialization.Serializable
 private data class Tab(
     val route: Any,
     val label: String,
-    val glyph: String,
+    val icon: ImageVector,
     /** Screens opened from this tab: it stays highlighted on them. */
     val children: List<Any> = emptyList(),
 ) {
     fun owns(destination: NavDestination): Boolean = (children + route).any { destination.hasRoute(it::class) }
 }
 
-// Text glyphs stand in for icons until the design tokens and icon set land in phase 3.
 private val tabs = listOf(
-    Tab(TodayRoute, "Today", "◎"),
-    Tab(SleepRoute, "Sleep", "☾"),
-    Tab(HeartRoute, "Heart", "♥\uFE0E"), // \uFE0E = text style, not the red emoji
-    Tab(Spo2Route, "SpO2", "O₂"),
-    Tab(ActivityRoute, "Activity", "↗"),
+    Tab(TodayRoute, "Today", TabIcons.Today),
+    Tab(SleepRoute, "Sleep", TabIcons.Sleep),
+    Tab(HeartRoute, "Heart", TabIcons.Heart),
+    Tab(Spo2Route, "SpO2", TabIcons.Spo2),
+    Tab(ActivityRoute, "Activity", TabIcons.Activity),
     Tab(
         DeviceRoute,
         "Device",
-        "⚙\uFE0E",
+        TabIcons.Device,
         children = listOf(DiagnosticsRoute, PairingRoute, KeyBackupRoute, KeyImportRoute, DetailsRoute),
     ),
 )
@@ -121,7 +121,7 @@ fun AppShell(container: AppContainer) {
                                 restoreState = true
                             }
                         },
-                        icon = { Text(tab.glyph) },
+                        icon = { Icon(tab.icon, contentDescription = null) }, // the label names it
                         label = { TabLabel(tab.label, tabNames) },
                     )
                 }
