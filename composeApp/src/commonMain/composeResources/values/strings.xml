@@ -75,7 +75,7 @@
     <string name="trend_usual_range">Your usual range</string>
     <string name="metric_resting_hr">Resting heart rate</string>
     <string name="metric_hrv">Heart rate variability</string>
-    <string name="metric_spo2">SpO2</string>
+    <string name="metric_spo2">Blood oxygen</string>
     <string name="metric_skin_temperature">Skin temperature</string>
     <string name="metric_breathing_rate">Breathing rate</string>
     <string name="metric_efficiency">Sleep efficiency</string>
@@ -116,7 +116,7 @@
     <string name="tab_today">Today</string>
     <string name="tab_sleep">Sleep</string>
     <string name="tab_heart">Heart</string>
-    <string name="tab_spo2">SpO2</string>
+    <string name="tab_spo2">Oxygen</string>
     <string name="tab_activity">Activity</string>
     <string name="tab_device">Device</string>
 
@@ -164,14 +164,14 @@
     <string name="heart_today_failed">Couldn't read today's heart rate</string>
     <string name="heart_today_description">Heart rate today by the hour: %1$s with data, from %2$s to %3$s bpm</string>
 
-    <!-- SpO2 -->
-    <string name="spo2_night_subtitle">Blood oxygen while you slept, in %</string>
+    <!-- Blood oxygen (SpO2 in the code and docs) -->
+    <string name="spo2_night_subtitle">Measured while you slept, in&#160;%. Also called SpO2.</string>
     <string name="spo2_average">Average · %1$s</string>
-    <string name="spo2_no_curve">No SpO2 curve for this night</string>
-    <string name="spo2_not_measured_lately">Your ring hasn't measured SpO2 lately. It may be switched off.</string>
-    <string name="spo2_switched_off">Your ring doesn't measure SpO2 by itself. You can enable it on the Device tab.</string>
-    <string name="spo2_no_values_lately">Your ring is set to measure SpO2, but it hasn't sent any values lately. After enabling it, that can take a night.</string>
-    <string name="spo2_curve_description">SpO2 from %1$s to %2$s: between %3$s and %4$s</string>
+    <string name="spo2_no_curve">No blood oxygen curve for this night</string>
+    <string name="spo2_not_measured_lately">Your ring hasn't measured blood oxygen lately. The measurement may be switched off.</string>
+    <string name="spo2_switched_off">Your ring doesn't measure blood oxygen by itself. You can enable it on the Device tab.</string>
+    <string name="spo2_no_values_lately">Your ring is set to measure blood oxygen, but it hasn't sent any values lately. After enabling it, that can take a night.</string>
+    <string name="spo2_curve_description">Blood oxygen from %1$s to %2$s: between %3$s and %4$s</string>
     <string name="spo2_trend_title">Last %1$s nights</string>
     <string name="spo2_trend_subtitle">Average of each night, in %</string>
 
@@ -266,15 +266,15 @@
     <string name="ring_battery_description">Battery from %1$s to %2$s: between %3$s and %4$s</string>
 
     <!-- Device: measurements -->
-    <string name="measured_both">daytime heart rate and SpO2</string>
+    <string name="measured_both">daytime heart rate and blood oxygen</string>
     <string name="measured_heart_rate">daytime heart rate</string>
-    <string name="measured_spo2">SpO2</string>
+    <string name="measured_spo2">blood oxygen</string>
     <string name="measurements_title">Measurements</string>
     <string name="measurements_title_on">Measurements on</string>
     <string name="measurements_title_off">Measurements off</string>
     <string name="measurements_title_partly">Measurements partly on</string>
-    <string name="measurements_not_asked">Sync to see whether your ring measures daytime heart rate and SpO2</string>
-    <string name="measurements_no_answer">Your ring didn't say whether it measures daytime heart rate and SpO2. Put it on its charger and sync again.</string>
+    <string name="measurements_not_asked">Sync to see whether your ring measures daytime heart rate and blood oxygen</string>
+    <string name="measurements_no_answer">Your ring didn't say whether it measures daytime heart rate and blood oxygen. Put it on its charger and sync again.</string>
     <string name="measurements_on">Your ring measures %1$s by itself.</string>
     <string name="measurements_off">Not measuring by itself: %1$s.</string>
     <string name="measurements_reset_hint">A ring starts like this after a reset.</string>
@@ -287,10 +287,10 @@
     <string name="measurements_turn_off">Turn off</string>
     <string name="measurements_ask_enable">Enable measurements?</string>
     <string name="measurements_ask_turn_off">Turn off measurements?</string>
-    <string name="measurements_enable_detail">This changes a setting on ring %1$s: it will measure daytime heart rate and SpO2 by itself, which uses more of its battery. You can turn them off again here.</string>
-    <string name="measurements_turn_off_detail">This changes a setting on ring %1$s: it will stop measuring daytime heart rate and SpO2 by itself. What is already on this phone stays, and you can enable them again here.</string>
-    <string name="measurements_not_enabled">The ring didn't switch on %1$s: put it on its charger and try again</string>
-    <string name="measurements_not_turned_off">The ring didn't switch off %1$s: put it on its charger and try again</string>
+    <string name="measurements_enable_detail">This changes a setting on ring %1$s: it will measure daytime heart rate and blood oxygen by itself, which uses more of its battery. You can turn them off again here.</string>
+    <string name="measurements_turn_off_detail">This changes a setting on ring %1$s: it will stop measuring daytime heart rate and blood oxygen by itself. What is already on this phone stays, and you can enable them again here.</string>
+    <string name="measurements_not_enabled">The ring didn't start measuring %1$s: put it on its charger and try again</string>
+    <string name="measurements_not_turned_off">The ring didn't stop measuring %1$s: put it on its charger and try again</string>
     <string name="measurements_no_ring">No ring is linked to this phone</string>
     <string name="cancel">Cancel</string>
     <string name="try_again">Try again</string>

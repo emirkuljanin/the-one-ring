@@ -98,10 +98,10 @@ class MeasurementsViewModelTest {
     fun namesWhatIsOnAndOff() = runTest(dispatcher) {
         val vm = observed()
         val expected = mapOf(
-            off to Triple(null, "daytime heart rate and SpO2", true),
-            Measurements(heartRateOn = true, spo2On = false) to Triple("daytime heart rate", "SpO2", false),
-            Measurements(heartRateOn = false, spo2On = true) to Triple("SpO2", "daytime heart rate", false),
-            on to Triple("daytime heart rate and SpO2", null, false),
+            off to Triple(null, "daytime heart rate and blood oxygen", true),
+            Measurements(heartRateOn = true, spo2On = false) to Triple("daytime heart rate", "blood oxygen", false),
+            Measurements(heartRateOn = false, spo2On = true) to Triple("blood oxygen", "daytime heart rate", false),
+            on to Triple("daytime heart rate and blood oxygen", null, false),
         )
         for ((measurements, texts) in expected) {
             store.saveMeasurements(serial, measurements)
@@ -206,11 +206,11 @@ class MeasurementsViewModelTest {
         val refused = Measurements(heartRateOn = true, spo2On = false)
 
         assertEquals(
-            "The ring didn't switch on SpO2: put it on its charger and try again",
+            "The ring didn't start measuring blood oxygen: put it on its charger and try again",
             problemAfter(SwitchResult.Done(refused))?.english(),
         )
         assertEquals(
-            "The ring didn't switch off daytime heart rate: put it on its charger and try again",
+            "The ring didn't stop measuring daytime heart rate: put it on its charger and try again",
             problemAfter(SwitchResult.Done(refused), on = false)?.english(),
         )
         assertEquals(KEY_REJECTED, problemAfter(SwitchResult.Failed(RingError.KeyRejected)))

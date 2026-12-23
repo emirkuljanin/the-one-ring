@@ -24,7 +24,7 @@ sealed interface MeasurementsUiState {
 
         /**
          * What the ring last said. At least one of [on] and [off] is set.
-         * @param on what it measures: "daytime heart rate and SpO2", one of the two, or null
+         * @param on what it measures: "daytime heart rate and blood oxygen", one of the two, or null
          * @param off what it doesn't
          * @param lastSwitch "Last enabled from this phone on Tue 22 Dec", or null when this phone never tried
          * @param showsResetHint both are off, and this phone hasn't switched them since the ring was paired

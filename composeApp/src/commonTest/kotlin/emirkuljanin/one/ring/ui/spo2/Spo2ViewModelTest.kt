@@ -142,7 +142,7 @@ class Spo2ViewModelTest {
         assertEquals(0f, curve.stretches.first().first().at)
         assertEquals(1f, curve.stretches.last().last().at)
         assertEquals(listOf(90, 95, 100), curve.axis.gridlines, "a quiet night looks quiet")
-        assertEquals("SpO2 from 23:16 to 06:52: between 96 % and 96 %", curve.description.english())
+        assertEquals("Blood oxygen from 23:16 to 06:52: between 96 % and 96 %", curve.description.english())
         assertEquals(listOf("00:00", "02:00", "04:00", "06:00"), curve.ticks.map { it.label })
     }
 
@@ -169,7 +169,7 @@ class Spo2ViewModelTest {
         val nights = Spo2PreviewData.nights().dropLast(1) + Spo2PreviewData.night(0, average = null)
         val demo = SummaryState.Ready(Summary(nights, null, true), fromDemo = true)
         val state = demo.toSpo2UiState(Spo2PreviewData.today, TimeZone.UTC, ringMeasures = false)
-        assertEquals("No SpO2 curve for this night", assertIs<Spo2UiState.Content>(state).curveNote?.english())
+        assertEquals("No blood oxygen curve for this night", assertIs<Spo2UiState.Content>(state).curveNote?.english())
 
         val measured = ready(Spo2PreviewData.nights())
             .toSpo2UiState(Spo2PreviewData.today, TimeZone.UTC, ringMeasures = false)
@@ -191,7 +191,7 @@ class Spo2ViewModelTest {
         for (on in listOf(true, null)) {
             val missing = content(nights, on)
             assertEquals("Not measured", missing.comparison.english())
-            assertEquals("No SpO2 curve for this night", missing.curveNote?.english())
+            assertEquals("No blood oxygen curve for this night", missing.curveNote?.english())
         }
     }
 }

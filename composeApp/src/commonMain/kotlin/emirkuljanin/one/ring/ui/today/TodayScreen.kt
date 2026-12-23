@@ -32,9 +32,9 @@ import emirkuljanin.one.ring.ui.resources.activity_active
 import emirkuljanin.one.ring.ui.resources.input_hrv
 import emirkuljanin.one.ring.ui.resources.input_resting_hr
 import emirkuljanin.one.ring.ui.resources.input_steps
+import emirkuljanin.one.ring.ui.resources.metric_spo2
 import emirkuljanin.one.ring.ui.resources.retry
 import emirkuljanin.one.ring.ui.resources.tab_activity
-import emirkuljanin.one.ring.ui.resources.tab_spo2
 import emirkuljanin.one.ring.ui.resources.tab_today
 import emirkuljanin.one.ring.ui.resources.today_heart_vs_usual
 import emirkuljanin.one.ring.ui.resources.today_night_description
@@ -104,7 +104,7 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
                     Compared(stringResource(Res.string.input_resting_hr), state.heart.restingHr)
                     Compared(stringResource(Res.string.input_hrv), state.heart.hrv)
                 }
-                ValuesCard(stringResource(Res.string.tab_spo2), state.spo2.night) {
+                ValuesCard(stringResource(Res.string.metric_spo2), state.spo2.night) {
                     Compared(stringResource(Res.string.today_spo2_average), state.spo2.average)
                 }
                 Activity(state.activity)

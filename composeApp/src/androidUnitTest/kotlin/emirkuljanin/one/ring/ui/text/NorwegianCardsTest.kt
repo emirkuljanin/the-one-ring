@@ -94,8 +94,8 @@ class NorwegianCardsTest {
 
     @Test
     fun englishInsideANorwegianSentenceIsFound() {
-        assertTrue(isEnglish("Måler ikke av seg selv: daytime heart rate and SpO2."))
-        assertFalse(isEnglish("Måler ikke av seg selv: puls på dagtid og SpO2."))
+        assertTrue(isEnglish("Måler ikke av seg selv: daytime heart rate and blood oxygen."))
+        assertFalse(isEnglish("Måler ikke av seg selv: puls på dagtid og oksygen i blodet."))
     }
 
     @Test

@@ -31,10 +31,12 @@ import org.robolectric.annotation.GraphicsMode
 class MeasurementsCardTest {
     @get:Rule val compose = createComposeRule()
 
-    private val both = "daytime heart rate and SpO2"
+    private val both = "daytime heart rate and blood oxygen"
     private val off = Shown("…1234", Status.Known(on = null, off = both.asUiText(), showsResetHint = true))
     private val on = off.copy(status = Status.Known(on = both.asUiText(), off = null))
-    private val partly = off.copy(status = Status.Known(on = "daytime heart rate".asUiText(), off = "SpO2".asUiText()))
+    private val partly = off.copy(
+        status = Status.Known(on = "daytime heart rate".asUiText(), off = "blood oxygen".asUiText()),
+    )
     private val switched = mutableListOf<Boolean>()
 
     private fun show(vararg states: MeasurementsUiState, dark: Boolean = false) {
@@ -71,7 +73,8 @@ class MeasurementsCardTest {
                 isSwitching = true,
             ),
             partly.copy(
-                problem = "The ring didn't switch on SpO2: put it on its charger and try again".asUiText(),
+                problem = "The ring didn't start measuring blood oxygen: put it on its charger and try again"
+                    .asUiText(),
             ),
             on.copy(
                 status = Status.Known(both.asUiText(), null, "Last enabled from this phone on Wed 23 Dec.".asUiText()),

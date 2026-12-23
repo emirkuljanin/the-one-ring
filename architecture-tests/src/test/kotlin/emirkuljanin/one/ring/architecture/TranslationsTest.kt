@@ -20,7 +20,7 @@ class TranslationsTest {
 
     /** Names, units and abbreviations that aren't translated. Any other text equal to the English one was forgotten. */
     private val sameInEveryLanguage = setOf(
-        "app_name", "input_hrv", "measured_spo2", "metric_spo2", "score_beta", "stage_rem", "tab_spo2",
+        "app_name", "input_hrv", "score_beta", "stage_rem",
         "pairing_link_problem", // only a placeholder and a full stop
         "size_kb", "size_mb", "unit_celsius", "unit_kcal", "unit_km", "unit_minutes", "unit_ms", "unit_percent",
     )

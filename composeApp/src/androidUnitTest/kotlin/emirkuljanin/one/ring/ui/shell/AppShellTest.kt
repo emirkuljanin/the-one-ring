@@ -137,8 +137,11 @@ class AppShellTest {
     @Test
     fun theSpo2TabShowsTheCurve() {
         compose.setContent { App(UiTestSupport.demoContainer()) }
-        compose.onNode(hasText("SpO2") and hasClickAction()).performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("SpO2 from", substring = true), timeoutMillis = 10_000)
+        compose.onNode(hasText("Oxygen") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(
+            hasContentDescription("Blood oxygen from", substring = true),
+            timeoutMillis = 10_000,
+        )
         compose.onNodeWithText("Demo data").assertIsDisplayed()
     }
 

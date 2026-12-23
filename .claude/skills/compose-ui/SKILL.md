@@ -8,7 +8,7 @@ description: Building screens in The One Ring with Compose Multiplatform 1.11, c
 **What to show** comes from `docs/product.md` → Screen specs. Don't ask the owner about layout or metrics; follow the spec and list your choices in the reply.
 
 ## App shell (built by the first feature that adds a second screen)
-- `ui/shell/AppShell.kt`: Material3 `Scaffold` plus a `NavigationBar` with **Today · Sleep · Heart · SpO2 · Activity · Device**. It uses `org.jetbrains.androidx.navigation:navigation-compose` (catalog alias `androidx-navigation-compose`, 2.9.2) with type-safe `@Serializable` routes.
+- `ui/shell/AppShell.kt`: Material3 `Scaffold` plus a `NavigationBar` with **Today · Sleep · Heart · Oxygen · Activity · Device**. It uses `org.jetbrains.androidx.navigation:navigation-compose` (catalog alias `androidx-navigation-compose`, 2.9.2) with type-safe `@Serializable` routes.
 - `CoreStatusScreen` becomes Device → Diagnostics.
 - `App(container)` hosts `AppShell`.
 
@@ -25,7 +25,7 @@ ui/<feature>/
 - Formatting (units, dates, "—" for null, the serial redacted to its last 4) happens in the ViewModel or a mapper.
 - **Empty reasons are specific:**
   - "Not paired yet: pair your ring on the Device tab"
-  - "Your ring hasn't measured SpO2 lately. It may be switched off."
+  - "Your ring hasn't measured blood oxygen lately. The measurement may be switched off."
   - "Not enough nights yet (3/5)"
   - "No data for this night"
 

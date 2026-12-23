@@ -64,7 +64,7 @@ class NorwegianTest {
 
     @Test
     fun spo2() {
-        open("SpO2", until = "SpO2 fra")
+        open("Oksygen", until = "Oksygen i blodet fra")
         check()
     }
 

@@ -23,11 +23,11 @@ import emirkuljanin.one.ring.ui.components.METRIC_TREND_NIGHTS
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import emirkuljanin.one.ring.ui.components.TrendChart
 import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.metric_spo2
 import emirkuljanin.one.ring.ui.resources.retry
 import emirkuljanin.one.ring.ui.resources.spo2_night_subtitle
 import emirkuljanin.one.ring.ui.resources.spo2_trend_subtitle
 import emirkuljanin.one.ring.ui.resources.spo2_trend_title
-import emirkuljanin.one.ring.ui.resources.tab_spo2
 import emirkuljanin.one.ring.ui.text.asString
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,7 +45,7 @@ fun Spo2Content(state: Spo2UiState, isDemo: Boolean, onRetry: () -> Unit, modifi
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTitle(stringResource(Res.string.tab_spo2), isDemo)
+        ScreenTitle(stringResource(Res.string.metric_spo2), isDemo)
         when (state) {
             Spo2UiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 

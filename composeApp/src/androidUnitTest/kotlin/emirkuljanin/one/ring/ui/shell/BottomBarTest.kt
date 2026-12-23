@@ -40,7 +40,7 @@ class BottomBarTest {
             }
         }
         compose.waitUntilAtLeastOneExists(hasText("Last night"), timeoutMillis = 10_000)
-        val sizes = listOf("Today", "Sleep", "Heart", "SpO2", "Activity", "Device").map { name ->
+        val sizes = listOf("Today", "Sleep", "Heart", "Oxygen", "Activity", "Device").map { name ->
             val layouts = mutableListOf<TextLayoutResult>()
             compose.onNode(hasText(name) and hasAnyAncestor(isSelectable()), useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }

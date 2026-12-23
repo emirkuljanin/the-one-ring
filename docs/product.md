@@ -59,7 +59,7 @@ Features often depend on work that isn't built yet. [`status.md`](status.md) lis
 - Demo mode is used for emulator checks, previews and README screenshots.
 
 ## App shell
-- Bottom navigation (JetBrains `navigation-compose`, in the catalog) with the destinations **Today · Sleep · Heart · SpO2 · Activity · Device**.
+- Bottom navigation (JetBrains `navigation-compose`, in the catalog) with the destinations **Today · Sleep · Heart · Oxygen · Activity · Device**.
 - The first feature that adds a second screen creates this shell.
 - The phase 1 `CoreStatusScreen` moves to Device → "Diagnostics". The Device tab has a Diagnostics row at the bottom.
 - Pull-to-refresh (which runs a sync) is on **Today** and **Device**. Other screens refresh from the same shared sync state.
@@ -71,7 +71,7 @@ Features often depend on work that isn't built yet. [`status.md`](status.md) lis
 | **Today** | Last night's sleep summary card, a resting-HR and HRV vs baseline card, last night's SpO2, today's steps and active kcal, our scores (once they exist), last sync time | — |
 | **Sleep** | Last night's **hypnogram** (stages over time), totals (asleep, in bed, efficiency, deep/REM/light %), bedtime and wake time. Then our Rest score for that night. Below that, a **14-night** bar chart of asleep time, stacked by stage, and the 30-night skin temperature trend. A night picker covers the previous nights | "sleep graph" = the hypnogram, plus the 14-night chart below it. "temperature trend" = the skin temperature card |
 | **Heart** | Resting HR (lowest overnight HR) and HRV (overnight RMSSD): 30-night line, 14-night median baseline band, last value vs baseline. Today's hourly HR bars from `hourly_hr_json` | "HR trend" = 30-night resting-HR line with the baseline band |
-| **SpO2** | Last night's average SpO2 and overnight curve, plus a 30-night trend with a baseline band. If SpO2 measurement is off, an explainer instead of an empty chart: it goes by the ring's own answer when there is one | "SpO2 graph" = the overnight curve |
+| **Blood oxygen** (tab "Oxygen") | Last night's average SpO2 and overnight curve, plus a 30-night trend with a baseline band. If SpO2 measurement is off, an explainer instead of an empty chart: it goes by the ring's own answer when there is one | "SpO2 graph" = the overnight curve. The app says "Blood oxygen" (nb: "Oksygen i blodet"), and "Oxygen" ("Oksygen") on the tab, where space is tight. This screen says once that it's also called SpO2. Code and docs keep SpO2 |
 | **Activity** | Today's steps, active and total kcal, distance; a 14-day steps bar chart; the activity profile as movement by the hour. Then our Motion score for that day. Any of the 14 days can be picked. The screen says that everything is estimated, and for whom the calories are | "steps graph" = the 14-day bars |
 | **Device** | Ring serial (redacted to its last 4), firmware, **battery** (last value recorded at sync, its age and the history chart), last sync, event counts, sync button and progress, the Demo data toggle, data export, key backup/import, your details, Diagnostics | "battery" = the last synced reading |
 
@@ -204,9 +204,8 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 - **Ask the owner** before changing a pinned toolchain version, or installing anything on the machine (an SDK system image or emulator AVD counts) (hard stop 5).
 
 ## Later: easier for new users
-The owner asked for these on 2026-12-23, together with translations, which are built ("Language" above). The rest isn't.
+The owner asked for these on 2026-12-23. Translations ("Language" above) and a clearer name for SpO2 ("Screen specs" above) are built. This isn't yet:
 
-- **A clearer name for SpO2:** something a new user understands without looking it up. Proposed: "Blood oxygen" (Norwegian: "Oksygen i blodet"), and "Oxygen" on the tab, where space is tight. The screen still mentions SpO2 once, for people who know the term. The owner picks the final names.
 - **A general setup guide:** for someone with **one** phone, Android or iPhone, from installing the app to the first night. Today's [pairing day checklist](pairing-day.md) is the record of one evening with two phones, not a guide. The second phone becomes an optional extra. The app's pairing checklist changes with it ("Pairing flow" above): its item about both phones bonding now can't be ticked truthfully with one. The guide keeps every ring safety and key backup warning.
 
 ## Later: other ring features

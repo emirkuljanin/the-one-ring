@@ -2,7 +2,7 @@ package emirkuljanin.one.ring.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,10 +15,13 @@ import emirkuljanin.one.ring.ui.text.UiText
 import emirkuljanin.one.ring.ui.text.asString
 import org.jetbrains.compose.resources.stringResource
 
-/** A tab's title. Made-up nights are always marked, so they never pass for real ones. */
+/**
+ * A tab's title. Made-up nights are always marked, so they never pass for real ones. The mark moves below a long title
+ * when large text leaves no room beside it.
+ */
 @Composable
 internal fun ScreenTitle(title: String, isDemo: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.headlineMedium)
         if (isDemo) AssistChip(onClick = {}, label = { Text(stringResource(Res.string.demo_data)) })
     }

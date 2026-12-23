@@ -8,7 +8,7 @@ A personal **Kotlin Multiplatform** app (Android + iOS) for the Oura Ring 5. It 
   <img src="docs/images/today.png" width="19%" alt="Today: last night's sleep and the Rest and Recharge scores">
   <img src="docs/images/sleep.png" width="19%" alt="Sleep in dark mode: the night's stages as a chart, with totals">
   <img src="docs/images/heart.png" width="19%" alt="Heart: resting heart rate and HRV over 30 nights, against your usual range">
-  <img src="docs/images/spo2.png" width="19%" alt="SpO2: blood oxygen last night and over 30 nights">
+  <img src="docs/images/spo2.png" width="19%" alt="Blood oxygen: last night and over 30 nights">
   <img src="docs/images/activity.png" width="19%" alt="Activity: steps, calories and movement by the hour, and the Motion score">
 </p>
 <p align="center"><em>All pictures show the app's built-in demo mode. The data is made up.</em></p>
@@ -21,7 +21,7 @@ A personal **Kotlin Multiplatform** app (Android + iOS) for the Oura Ring 5. It 
 - **Today:** last night, today's movement and the scores at a glance.
 - **Sleep:** the night's stages as a hypnogram, totals per stage, the last 14 nights, and how your skin temperature differs from *your own* usual.
 - **Heart:** resting heart rate and HRV over 30 nights against *your own* usual range, and today's heart rate by the hour.
-- **SpO2:** the overnight curve and the 30-night trend.
+- **Blood oxygen (SpO2):** the overnight curve and the 30-night trend.
 - **Activity:** steps, distance, calories for your own weight, age and sex, and movement by the hour.
 - **Three scores (beta):** Rest (sleep), Recharge (recovery) and Motion (activity). Each one says what moved it and by how many points. The formulas are in [docs/scores.md](docs/scores.md).
 - **Device:** the ring's battery level and its last two weeks, pairing, key backup and import, sync, data export and a demo mode that needs no ring.
@@ -83,12 +83,12 @@ iOS builds need macOS and Xcode. CI builds the iOS app on every push that can ch
 ## Roadmap
 1. ✅ **Foundation:** Kotlin calls the Rust core on Android and iOS.
 2. ✅ **Ring connection:** Bluetooth, pairing, sync by hand and when the app is opened, Android background sync, and switching the heart rate and SpO2 measurements on and off. A real Ring 5 is paired with an iPhone and a Pixel at the same time, and both have synced with it. Not yet seen with the real ring: a full night, and the syncs that start by themselves.
-3. ✅ **Screens:** Today, Sleep, Heart, SpO2, Activity and Device are built, plus data export, in light and dark.
+3. ✅ **Screens:** Today, Sleep, Heart, Blood oxygen, Activity and Device are built, plus data export, in light and dark.
 4. ✅ **iOS:** CI builds the whole app, runs the shared tests and checks that it starts on a simulator. It also runs on a real iPhone, which is paired and syncs. Not yet tried there: data export, and part of the key protection (the cover during a screen recording, pasting and filling in the key, and the copied key expiring).
 5. **Scores and polish:** all three scores are in beta until they have seen a month of real data.
 6. **Easier for new users** ([details](docs/product.md#later-easier-for-new-users)):
    - ✅ Translations: English (default) and Norwegian (bokmål), with every text in translation files ([ADR 0010](docs/adr/0010-translations.md)).
-   - A name for SpO2 that needs no explaining, such as "Blood oxygen".
+   - ✅ A name for SpO2 that needs no explaining: "Blood oxygen".
    - A simpler setup guide for people with one phone, Android or iPhone.
 7. **Later, maybe:** other ring features the app could switch on and off: steps counted by the ring, workout heart rate, live heart rate, and the raw optical signal ([details](docs/product.md#later-other-ring-features)).
 

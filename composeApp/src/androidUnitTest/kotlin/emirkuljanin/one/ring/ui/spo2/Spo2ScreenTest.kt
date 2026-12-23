@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** UI behaviour and screenshots of the SpO2 screen, from [Spo2PreviewData]. */
+/** UI behaviour and screenshots of the blood oxygen screen, from [Spo2PreviewData]. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = UiTestSupport.PIXEL_7_PRO)
@@ -39,8 +39,10 @@ class Spo2ScreenTest {
     fun contentShowsTheCurveAndTheTrend() {
         show(Spo2PreviewData.content)
         compose.onNodeWithText("Demo data").assertIsDisplayed()
-        compose.onNodeWithContentDescription("SpO2 from 23:16 to 06:52", substring = true).assertIsDisplayed()
-        compose.onNodeWithContentDescription("SpO2 in the last 30 nights", substring = true)
+        // Once, for people who know the term.
+        compose.onNodeWithText("SpO2", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Blood oxygen from 23:16 to 06:52", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Blood oxygen in the last 30 nights", substring = true)
             .performScrollTo().assertIsDisplayed()
         capture()
     }
@@ -61,7 +63,7 @@ class Spo2ScreenTest {
     fun notMeasuredLatelyExplainsItselfAndKeepsOlderNights() {
         show(Spo2PreviewData.off)
         compose.onNodeWithText(NOT_MEASURED_LATELY.english()).assertIsDisplayed()
-        compose.onNodeWithContentDescription("SpO2 in the last 30 nights", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Blood oxygen in the last 30 nights", substring = true).assertIsDisplayed()
         capture()
     }
 

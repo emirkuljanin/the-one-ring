@@ -20,7 +20,7 @@ Every text was written in the Kotlin code, in English: in composables, in mapper
 - A new text needs a key in both files, and an import of that key.
 - Whole sentences are translated, never parts glued together, because word order differs. `joined()` is only for lists.
 - There are no plural forms: a number stands after its noun ("Events synced: 1"), or is one that isn't 1 in practice ("6,900 steps"). A language that needs `<plurals>` needs `TranslationsTest` to check them first.
-- Names: The One Ring and SpO2 are the same in both languages. Our scores are translated: Recharge is "Restitusjon", Rest is "Hvile" and Motion is "Bevegelse".
+- Names: The One Ring is the same in both languages. SpO2 is "Blood oxygen" and "Oksygen i blodet". Our scores are translated: Recharge is "Restitusjon", Rest is "Hvile" and Motion is "Bevegelse".
 - On Android, Compose only looks at the phone's first language. A phone set to nynorsk gets English, also with bokmål as its second language, unless bokmål is picked for this app. The iPhone's behaviour hasn't been checked.
 - Tests read the English texts through `english()` (`commonTest/…/ui/text/English.kt`), so an assertion still says what a user reads.
 - `"The One Ring key"` in `AndroidSecureScreen` stays in the code: it's the label by which the app recognises its own clipboard entry.

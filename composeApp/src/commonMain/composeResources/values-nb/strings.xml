@@ -76,7 +76,7 @@
     <string name="trend_usual_range">Ditt vanlige område</string>
     <string name="metric_resting_hr">Hvilepuls</string>
     <string name="metric_hrv">Pulsvariasjon</string>
-    <string name="metric_spo2">SpO2</string>
+    <string name="metric_spo2">Oksygen i blodet</string>
     <string name="metric_skin_temperature">Hudtemperatur</string>
     <string name="metric_breathing_rate">Pustefrekvens</string>
     <string name="metric_efficiency">Søvneffektivitet</string>
@@ -117,7 +117,7 @@
     <string name="tab_today">I dag</string>
     <string name="tab_sleep">Søvn</string>
     <string name="tab_heart">Hjerte</string>
-    <string name="tab_spo2">SpO2</string>
+    <string name="tab_spo2">Oksygen</string>
     <string name="tab_activity">Aktivitet</string>
     <string name="tab_device">Enhet</string>
 
@@ -165,14 +165,14 @@
     <string name="heart_today_failed">Kunne ikke lese dagens puls</string>
     <string name="heart_today_description">Pulsen i dag, time for time: %1$s med data, fra %2$s til %3$s slag/min</string>
 
-    <!-- SpO2 -->
-    <string name="spo2_night_subtitle">Oksygen i blodet mens du sov, i %</string>
+    <!-- Blood oxygen (SpO2 in the code and docs) -->
+    <string name="spo2_night_subtitle">Målt mens du sov, i&#160;%. Kalles også SpO2.</string>
     <string name="spo2_average">Gjennomsnitt · %1$s</string>
-    <string name="spo2_no_curve">Ingen SpO2-kurve for denne natten</string>
-    <string name="spo2_not_measured_lately">Ringen har ikke målt SpO2 i det siste. Målingen kan være slått av.</string>
-    <string name="spo2_switched_off">Ringen måler ikke SpO2 av seg selv. Du kan slå det på i Enhet-fanen.</string>
-    <string name="spo2_no_values_lately">Ringen er satt til å måle SpO2, men har ikke sendt noen verdier i det siste. Etter at du har slått det på, kan det ta en natt.</string>
-    <string name="spo2_curve_description">SpO2 fra %1$s til %2$s: mellom %3$s og %4$s</string>
+    <string name="spo2_no_curve">Ingen oksygenkurve for denne natten</string>
+    <string name="spo2_not_measured_lately">Ringen har ikke målt oksygen i blodet i det siste. Målingen kan være slått av.</string>
+    <string name="spo2_switched_off">Ringen måler ikke oksygen i blodet av seg selv. Du kan slå det på i Enhet-fanen.</string>
+    <string name="spo2_no_values_lately">Ringen er satt til å måle oksygen i blodet, men har ikke sendt noen verdier i det siste. Etter at du har slått det på, kan det ta en natt.</string>
+    <string name="spo2_curve_description">Oksygen i blodet fra %1$s til %2$s: mellom %3$s og %4$s</string>
     <string name="spo2_trend_title">Siste %1$s netter</string>
     <string name="spo2_trend_subtitle">Gjennomsnittet for hver natt, i %</string>
 
@@ -267,15 +267,15 @@
     <string name="ring_battery_description">Batteri fra %1$s til %2$s: mellom %3$s og %4$s</string>
 
     <!-- Device: measurements -->
-    <string name="measured_both">puls på dagtid og SpO2</string>
+    <string name="measured_both">puls på dagtid og oksygen i blodet</string>
     <string name="measured_heart_rate">puls på dagtid</string>
-    <string name="measured_spo2">SpO2</string>
+    <string name="measured_spo2">oksygen i blodet</string>
     <string name="measurements_title">Målinger</string>
     <string name="measurements_title_on">Målinger på</string>
     <string name="measurements_title_off">Målinger av</string>
     <string name="measurements_title_partly">Målinger delvis på</string>
-    <string name="measurements_not_asked">Synkroniser for å se om ringen måler puls på dagtid og SpO2</string>
-    <string name="measurements_no_answer">Ringen svarte ikke på om den måler puls på dagtid og SpO2. Legg den på laderen og synkroniser igjen.</string>
+    <string name="measurements_not_asked">Synkroniser for å se om ringen måler puls på dagtid og oksygen i blodet</string>
+    <string name="measurements_no_answer">Ringen svarte ikke på om den måler puls på dagtid og oksygen i blodet. Legg den på laderen og synkroniser igjen.</string>
     <string name="measurements_on">Ringen måler %1$s av seg selv.</string>
     <string name="measurements_off">Måler ikke av seg selv: %1$s.</string>
     <string name="measurements_reset_hint">Slik er en ring etter en tilbakestilling.</string>
@@ -288,10 +288,10 @@
     <string name="measurements_turn_off">Slå av</string>
     <string name="measurements_ask_enable">Slå på målinger?</string>
     <string name="measurements_ask_turn_off">Slå av målinger?</string>
-    <string name="measurements_enable_detail">Dette endrer en innstilling på ringen %1$s: den måler puls på dagtid og SpO2 av seg selv, og bruker da mer batteri. Du kan slå det av igjen her.</string>
-    <string name="measurements_turn_off_detail">Dette endrer en innstilling på ringen %1$s: den slutter å måle puls på dagtid og SpO2 av seg selv. Det som allerede er på denne telefonen, blir værende, og du kan slå det på igjen her.</string>
-    <string name="measurements_not_enabled">Ringen slo ikke på %1$s: legg den på laderen og prøv igjen</string>
-    <string name="measurements_not_turned_off">Ringen slo ikke av %1$s: legg den på laderen og prøv igjen</string>
+    <string name="measurements_enable_detail">Dette endrer en innstilling på ringen %1$s: den måler puls på dagtid og oksygen i blodet av seg selv, og bruker da mer batteri. Du kan slå det av igjen her.</string>
+    <string name="measurements_turn_off_detail">Dette endrer en innstilling på ringen %1$s: den slutter å måle puls på dagtid og oksygen i blodet av seg selv. Det som allerede er på denne telefonen, blir værende, og du kan slå det på igjen her.</string>
+    <string name="measurements_not_enabled">Ringen begynte ikke å måle %1$s: legg den på laderen og prøv igjen</string>
+    <string name="measurements_not_turned_off">Ringen sluttet ikke å måle %1$s: legg den på laderen og prøv igjen</string>
     <string name="measurements_no_ring">Ingen ring er koblet til denne telefonen</string>
     <string name="cancel">Avbryt</string>
     <string name="try_again">Prøv igjen</string>
