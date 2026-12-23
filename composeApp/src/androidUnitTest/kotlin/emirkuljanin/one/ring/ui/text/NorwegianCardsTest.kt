@@ -27,6 +27,8 @@ import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,6 +90,12 @@ class NorwegianCardsTest {
         compose.onNodeWithText("slettes den for godt", substring = true).assertExists()
         compose.onNodeWithText("sikkerhetskopier den først", substring = true).assertExists()
         check()
+    }
+
+    @Test
+    fun englishInsideANorwegianSentenceIsFound() {
+        assertTrue(isEnglish("Måler ikke av seg selv: daytime heart rate and SpO2."))
+        assertFalse(isEnglish("Måler ikke av seg selv: puls på dagtid og SpO2."))
     }
 
     @Test

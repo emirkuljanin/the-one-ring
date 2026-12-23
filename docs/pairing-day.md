@@ -21,7 +21,7 @@ One evening, in this order: reset the ring in the official app, let both phones 
 The ring only accepts new phones freely until it has a key, so both must be done here.
 - [ ] **7. iPhone:** The One Ring → Device → "Pair ring". If it shows demo data, tap "Turn off demo data". Tick the four points and tap "Find my ring". Allow Bluetooth if iOS asks for it, and tap **Pair** when the pairing request appears. It now asks "Install a new key on ring …?" **Stop there and leave it open.** If the page is gone later, repeat this step: nothing has changed on the ring.
 - [ ] **8. Pixel:** the same steps. Allow the nearby devices permission if Android asks for it, and tap **Pair** right away when the pairing request appears. It shows the same question with the same last 4 characters. **Don't install a key here.** Leave it open.
-  - "The ring didn't let this phone in": forget the ring in that phone's Bluetooth settings, check that it's on its charger, wait 15 seconds and try again.
+  - **Only before step 10**, if it says "The ring didn't let this phone in": forget the ring in that phone's Bluetooth settings, check that it's on its charger, wait 15 seconds and try again. **After step 10, never do this:** the ring may not let that phone back in.
   - The Pixel can't find the ring: turn Bluetooth off on the iPhone meanwhile, and on again before step 9.
 - [ ] **9. Check both bonds. This is the gate:** the install question alone doesn't prove that a phone is bonded, and an unbonded phone is locked out once the ring has a key. Go on only if all three are true **on each phone**:
   1. It showed a pairing request in step 7 or 8, and you tapped Pair.

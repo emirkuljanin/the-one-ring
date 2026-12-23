@@ -22,6 +22,13 @@ private val englishSentences = TranslationFile.english
     .filter { parts -> parts.any { word.containsMatchIn(it) } }
     .map { parts -> Regex(parts.joinToString(".+") { Regex.escape(it) }) }
 
+/** Long enough not to turn up inside a Norwegian sentence by chance. */
+private val longEnglishTexts = englishTexts.filter { it.length >= 12 }
+
+/** Finds whole English texts, and longer ones inside a Norwegian sentence. Short ones inside a sentence go unseen. */
+internal fun isEnglish(text: String): Boolean =
+    text in englishTexts || longEnglishTexts.any { it in text } || englishSentences.any { it.matches(text) }
+
 /** What is seen and what a screen reader says. */
 internal fun SemanticsNodeInteractionsProvider.shownTexts(): List<String> = onAllNodes(isRoot().not())
     .fetchSemanticsNodes()
@@ -36,6 +43,5 @@ internal fun SemanticsNodeInteractionsProvider.shownTexts(): List<String> = onAl
 
 /** For a screen in Norwegian. */
 internal fun SemanticsNodeInteractionsProvider.assertNothingIsEnglish() {
-    val english = shownTexts().filter { text -> text in englishTexts || englishSentences.any { it.matches(text) } }
-    assertEquals("still in English", emptyList<String>(), english)
+    assertEquals("still in English", emptyList<String>(), shownTexts().filter(::isEnglish))
 }

@@ -63,7 +63,7 @@ class SafetyTest {
     private val destructiveKotlin = Regex("""\b(factoryReset|factory_reset|rdataClear|flightMode)\b""")
     private val pairWithNull = Regex("""\.pair\([^)]*\bnull\b""")
     private val bannedNames = Regex(
-        """(?iu)\b(readiness|sleep score|activity score|beredskap\w*|søvnpoeng\w*)\b""",
+        """(?iu)\b(readiness|sleep score|activity score|beredskap\w*|søvnpoeng\w*|aktivitetspoeng\w*)\b""",
     )
     private val hexKey = Regex("""\b[0-9a-fA-F]{32}\b""")
     private val allowedKeys = setOf("0123456789abcdef0123456789abcdef", "00000000000000000000000000000000")
