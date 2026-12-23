@@ -202,6 +202,13 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 - **Applying a plugin that is already in the catalog** to another module (for example `kotlin-serialization` in `:composeApp`) is not "adding a Gradle plugin". No ADR is needed.
 - **Ask the owner** before changing a pinned toolchain version, or installing anything on the machine (an SDK system image or emulator AVD counts) (hard stop 5).
 
+## Later: easier for new users
+The owner asked for these on 2026-12-23. None is built.
+
+- **Translations:** English (default) and Norwegian bokmål (`nb`) to start with. No text stays hardcoded: every one a user can see or hear (screen readers too) moves into translation files. That includes the texts that ViewModels and `:core` put together, such as error messages and the reasons behind a score, and the ones outside shared code (Android's and iOS's permission texts). Dates and numbers follow the language too.
+- **A clearer name for SpO2:** something a new user understands without looking it up. Proposed: "Blood oxygen" (Norwegian: "Oksygen i blodet"), and "Oxygen" on the tab, where space is tight. The screen still mentions SpO2 once, for people who know the term. The owner picks the final names.
+- **A general setup guide:** for someone with **one** phone, Android or iPhone, from installing the app to the first night. Today's [pairing day checklist](pairing-day.md) is the record of one evening with two phones, not a guide. The second phone becomes an optional extra. The guide keeps every ring safety and key backup warning.
+
 ## Later: other ring features
 The ring can do more that could be switched on and off like the measurements (the owner asked to keep these on the roadmap, 2026-12-23). None is built. Each is tier 2, so adding one and running it both need the owner's yes.
 
