@@ -8,6 +8,8 @@ import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FakeHeartRateRepository
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.ui.components.UsualComparison
+import emirkuljanin.one.ring.ui.components.english
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -63,13 +65,13 @@ class HeartViewModelTest {
     fun showsTheNightsThenTheHours() = runTest(dispatcher) {
         val vm =
             HeartViewModel(FakeSummaryRepository(ready(HeartPreviewData.nights())), hours, { isDemo }, ticks) { today }
-        assertEquals("Loading…", vm.content().today.note, "the nights are there before anything collects")
+        assertEquals("Loading…", vm.content().today.note?.english(), "the nights are there before anything collects")
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         advanceUntilIdle()
 
         val chart = assertNotNull(vm.content().today.chart)
-        assertEquals("Heart rate today by the hour: 14 with data, from 46 to 101 bpm", chart.description)
+        assertEquals("Heart rate today by the hour: 14 with data, from 46 to 101 bpm", chart.description.english())
         assertEquals(24, chart.bars.size)
         assertEquals(listOf(11) + (15..23), chart.bars.indices.filter { chart.bars[it] == null })
         assertEquals(listOf(today), hours.dates)
@@ -79,13 +81,13 @@ class HeartViewModelTest {
     fun midnightMovesTheWindowAndAsksForTheNewDay() = runTest(dispatcher) {
         val vm = viewModel(FakeSummaryRepository(ready(HeartPreviewData.nights())))
         advanceUntilIdle()
-        assertEquals("Last night", vm.content().night)
+        assertEquals("Last night", vm.content().night.english())
 
         today = LocalDate(2026, 12, 19)
         ticks.emit(Unit)
         advanceUntilIdle()
 
-        assertEquals("Night to Fri 18 Dec", vm.content().night)
+        assertEquals("Night to Fri 18 Dec", vm.content().night.english())
         assertEquals("19", vm.content().restingHr.chart?.points?.last()?.label)
         assertEquals(LocalDate(2026, 12, 19), hours.dates.last())
     }
@@ -100,7 +102,7 @@ class HeartViewModelTest {
         advanceUntilIdle()
 
         assertEquals(2, hours.dates.size)
-        assertEquals("Last night", vm.content().night)
+        assertEquals("Last night", vm.content().night.english())
     }
 
     @Test
@@ -112,8 +114,8 @@ class HeartViewModelTest {
 
         vm.retry()
         advanceUntilIdle()
-        assertEquals("Last night", vm.content().night)
-        assertEquals("Loading…", vm.content().today.note)
+        assertEquals("Last night", vm.content().night.english())
+        assertEquals("Loading…", vm.content().today.note?.english())
 
         gate.complete(Unit)
         advanceUntilIdle()
@@ -166,7 +168,7 @@ class HeartViewModelTest {
 
         visit()
         advanceUntilIdle()
-        assertEquals("Last night", vm.content().night)
+        assertEquals("Last night", vm.content().night.english())
         assertEquals(chart, vm.content().today.chart)
 
         gate.complete(Unit)
@@ -204,7 +206,7 @@ class HeartViewModelTest {
         vm.retry()
         advanceUntilIdle()
 
-        assertEquals("Loading…", vm.content().today.note)
+        assertEquals("Loading…", vm.content().today.note?.english())
         hours.gate?.complete(Unit)
     }
 
@@ -214,7 +216,7 @@ class HeartViewModelTest {
         val vm = viewModel(FakeSummaryRepository(ready(HeartPreviewData.nights(), fromDemo = false)))
         advanceUntilIdle()
 
-        assertEquals("Loading…", vm.content().today.note)
+        assertEquals("Loading…", vm.content().today.note?.english())
         assertEquals(emptyList(), hours.dates)
     }
 
@@ -228,7 +230,7 @@ class HeartViewModelTest {
         gate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals("Loading…", vm.content().today.note)
+        assertEquals("Loading…", vm.content().today.note?.english())
     }
 
     @Test
@@ -237,7 +239,7 @@ class HeartViewModelTest {
         val vm = viewModel(FakeSummaryRepository(ready(HeartPreviewData.nights())))
         advanceUntilIdle()
 
-        assertEquals("Couldn't read today's heart rate", vm.content().today.note)
+        assertEquals("Couldn't read today's heart rate", vm.content().today.note?.english())
         assertNotNull(vm.content().restingHr.chart)
     }
 
@@ -246,12 +248,18 @@ class HeartViewModelTest {
         val repo = FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired))
         val vm = viewModel(repo)
         advanceUntilIdle()
-        assertEquals(HeartUiState.Empty("Not paired yet: pair your ring on the Device tab"), vm.state.value)
+        assertEquals(
+            "Not paired yet: pair your ring on the Device tab",
+            assertIs<HeartUiState.Empty>(vm.state.value).message.english(),
+        )
 
         repo.nextRefresh = SummaryState.Failed(RingError.Query("boom"))
         vm.retry()
         advanceUntilIdle()
-        assertEquals(HeartUiState.Error("boom"), vm.state.value)
+        assertEquals(
+            "Your data couldn't be read. Details: boom",
+            assertIs<HeartUiState.Error>(vm.state.value).message.english(),
+        )
         assertEquals(emptyList(), hours.dates)
     }
 
@@ -261,10 +269,10 @@ class HeartViewModelTest {
         val before = (1..20).map { HeartPreviewData.night(it, restingHr = 50.0, hrv = 60.0) }.reversed()
         val content = content(before + HeartPreviewData.night(0, restingHr = 53.0, hrv = 52.0))
 
-        assertEquals(UsualComparison("53 bpm", "+3 bpm vs usual"), content.restingHr.latest)
-        assertEquals(UsualComparison("52 ms", "−8 ms vs usual"), content.hrv.latest)
+        assertEquals("53 bpm" to "+3 bpm vs usual", content.restingHr.latest.english())
+        assertEquals("52 ms" to "−8 ms vs usual", content.hrv.latest.english())
         assertEquals(49f..51f, content.restingHr.chart?.points?.last()?.band)
-        assertEquals("Same as usual", content(before).restingHr.latest.comparison)
+        assertEquals("Same as usual", content(before).restingHr.latest.comparison.english())
     }
 
     @Test
@@ -274,15 +282,15 @@ class HeartViewModelTest {
         fun tonight(bpm: Double) =
             content(before + HeartPreviewData.night(0, restingHr = bpm)).restingHr.latest.comparison
 
-        assertEquals("+1 bpm vs usual", tonight(51.0))
-        assertEquals("−1 bpm vs usual", tonight(50.0))
+        assertEquals("+1 bpm vs usual", tonight(51.0).english())
+        assertEquals("−1 bpm vs usual", tonight(50.0).english())
     }
 
     @Test
     fun fewNightsHaveALineButNoRange() {
         val content = content(HeartPreviewData.nights().takeLast(4))
 
-        assertEquals("Not enough nights yet (3/5)", content.restingHr.latest.comparison)
+        assertEquals("Not enough nights yet (3/5)", content.restingHr.latest.comparison.english())
         assertEquals(false, content.restingHr.hasBand)
         assertNotNull(content.restingHr.chart)
     }
@@ -291,9 +299,9 @@ class HeartViewModelTest {
     fun unmeasuredValuesSaySo() {
         val content = content(listOf(HeartPreviewData.night(0, restingHr = null, hrv = 45.0)))
 
-        assertEquals(UsualComparison("—", "Not measured"), content.restingHr.latest)
+        assertEquals("—" to "Not measured", content.restingHr.latest.english())
         assertNull(content.restingHr.chart)
-        assertEquals("No values in the last 30 nights", content.restingHr.note)
+        assertEquals("No values in the last 30 nights", content.restingHr.note?.english())
         assertNull(content.hrv.note)
         assertNotNull(content.hrv.chart)
     }

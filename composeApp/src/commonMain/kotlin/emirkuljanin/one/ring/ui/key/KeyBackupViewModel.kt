@@ -7,6 +7,12 @@ import emirkuljanin.one.ring.core.data.KeyBackupResult
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyOffer
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.key_none
+import emirkuljanin.one.ring.ui.resources.key_storage_silent
+import emirkuljanin.one.ring.ui.resources.key_unreadable
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +38,7 @@ class KeyBackupViewModel(
                     KeyBackupUiState.Showing
                 }
 
-                KeyBackupResult.NoKey, null -> KeyBackupUiState.Ask(problem = "This phone has no ring key yet")
+                KeyBackupResult.NoKey, null -> KeyBackupUiState.Ask(problem = uiText(Res.string.key_none))
 
                 is KeyBackupResult.Failed -> KeyBackupUiState.Ask(problem = keyReadProblem(result.error))
             }
@@ -54,10 +60,10 @@ class KeyBackupViewModel(
     }
 }
 
-internal const val STORAGE_SILENT = "This phone's storage didn't respond: try again"
+internal val STORAGE_SILENT = uiText(Res.string.key_storage_silent)
 
 /** Why the saved key can't be shown. */
-private fun keyReadProblem(error: RingError): String = when (error) {
+private fun keyReadProblem(error: RingError): UiText = when (error) {
     is RingError.Internal -> STORAGE_SILENT
-    else -> "This phone can't read the key any more: import it if you saved it"
+    else -> uiText(Res.string.key_unreadable)
 }

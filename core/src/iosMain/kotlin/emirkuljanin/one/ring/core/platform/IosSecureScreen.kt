@@ -17,13 +17,15 @@ class IosSecureScreen : SecureScreen {
     private val cover = ScreenCover { covered -> if (covered) showCover() else hideCover() }
     private var isObserving = false
     private var coverWindow: UIWindow? = null
+    private var coverText = ""
 
     /** `changeCount` right after our copy. Any later copy, by any app, raises it. */
     private var copiedAt: Long? = null
 
     override val blocksScreenshots = false
 
-    override fun protect() {
+    override fun protect(coverText: String) {
+        this.coverText = coverText
         observe()
         cover.protect()
     }
@@ -67,7 +69,7 @@ class IosSecureScreen : SecureScreen {
         val scenes = UIApplication.sharedApplication.connectedScenes
         val scene = scenes.firstNotNullOfOrNull { it as? UIWindowScene } ?: return
         val message = UILabel().apply {
-            text = COVER_TEXT
+            text = coverText
             textColor = UIColor.whiteColor
             backgroundColor = UIColor.blackColor
             textAlignment = NSTextAlignmentCenter
@@ -107,8 +109,6 @@ class IosSecureScreen : SecureScreen {
     }
 
     private companion object {
-        const val COVER_TEXT = "Hidden to protect your ring's key.\n" +
-            "If you're recording or sharing the screen, stop that to see it."
         const val PLAIN_TEXT = "public.utf8-plain-text"
         const val COPY_LIFETIME_S = 600.0
     }

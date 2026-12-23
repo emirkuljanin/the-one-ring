@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.core.platform.SaveResult
 import emirkuljanin.one.ring.core.platform.fileExists
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeFileExporter
@@ -54,7 +55,7 @@ class DataExporterTest {
 
     @Test
     fun savesADatedCopyAndDeletesItAfterwards() = runTest {
-        files.onSave = { fileExists(it) }
+        files.onSave = { if (fileExists(it)) SaveResult.Saved else SaveResult.NotWritten }
 
         assertEquals(ExportOutcome.Saved(2_340_000), exporter.export())
         assertEquals(listOf(Path(root, "ring.db").toString() to copy), core.backupCalls)
@@ -64,12 +65,16 @@ class DataExporterTest {
 
     @Test
     fun cancelledAndFailedExportsLeaveNoCopyEither() = runTest {
-        files.onSave = { false }
+        files.onSave = { SaveResult.Cancelled }
         assertEquals(ExportOutcome.Cancelled, exporter.export())
         assertFalse(fileExists(copy))
 
-        files.onSave = { throw RingError.Failed("the file couldn't be written") }
-        assertEquals(ExportOutcome.Failed("the file couldn't be written"), exporter.export())
+        files.onSave = { SaveResult.NotWritten }
+        assertEquals(ExportOutcome.Failed(ExportOutcome.Failed.Reason.NotWritten), exporter.export())
+        assertFalse(fileExists(copy))
+
+        files.onSave = { SaveResult.NoPicker }
+        assertEquals(ExportOutcome.Failed(ExportOutcome.Failed.Reason.NoPicker), exporter.export())
         assertFalse(fileExists(copy))
     }
 
@@ -80,7 +85,10 @@ class DataExporterTest {
             throw RingError.Failed("writing the backup: disk full")
         }
 
-        assertEquals(ExportOutcome.Failed("writing the backup: disk full"), exporter.export())
+        assertEquals(
+            ExportOutcome.Failed(ExportOutcome.Failed.Reason.NoCopy, "writing the backup: disk full"),
+            exporter.export(),
+        )
         assertEquals(emptyList(), files.paths)
         assertFalse(fileExists(copy))
     }

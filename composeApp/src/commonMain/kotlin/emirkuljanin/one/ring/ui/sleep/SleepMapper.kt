@@ -22,6 +22,20 @@ import emirkuljanin.one.ring.ui.components.minutesLabel
 import emirkuljanin.one.ring.ui.components.nightTitle
 import emirkuljanin.one.ring.ui.components.percentLabel
 import emirkuljanin.one.ring.ui.components.restCard
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.sleep_hypnogram_description
+import emirkuljanin.one.ring.ui.resources.sleep_no_hypnogram
+import emirkuljanin.one.ring.ui.resources.sleep_no_stages
+import emirkuljanin.one.ring.ui.resources.sleep_parts_unknown
+import emirkuljanin.one.ring.ui.resources.sleep_trend_both
+import emirkuljanin.one.ring.ui.resources.sleep_trend_complete
+import emirkuljanin.one.ring.ui.resources.sleep_trend_description
+import emirkuljanin.one.ring.ui.resources.sleep_trend_empty
+import emirkuljanin.one.ring.ui.resources.sleep_trend_partial
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asUiText
+import emirkuljanin.one.ring.ui.text.joined
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.math.ceil
@@ -31,7 +45,7 @@ internal val asleepStages = listOf(SleepStage.Deep, SleepStage.Light, SleepStage
 
 private const val PICKER_NIGHTS = 60
 private const val TREND_NIGHTS = 14
-private const val NO_RECENT_STAGES = "No nights with sleep stages in the last $TREND_NIGHTS"
+private val NO_RECENT_STAGES = uiText(Res.string.sleep_trend_empty, TREND_NIGHTS)
 private const val MINUTES_PER_HOUR = 60f
 private const val GRID_EVERY_HOURS = 4
 private const val MIN_AXIS_HOURS = 8f
@@ -62,16 +76,16 @@ private fun Night.toDetails(timeZone: TimeZone): NightDetails {
         asleep = minutesLabel(asleepMin),
         inBed = minutesLabel(inBedMin),
         efficiency = percentLabel(efficiencyPct),
-        bedtime = startUnixS?.let { clockLabel(it, timeZone) } ?: DASH,
-        wakeTime = endUnixS?.let { clockLabel(it, timeZone) } ?: DASH,
+        bedtime = startUnixS?.let { clockLabel(it, timeZone).asUiText() } ?: DASH,
+        wakeTime = endUnixS?.let { clockLabel(it, timeZone).asUiText() } ?: DASH,
         hypnogram = hypnogram?.toModel(minutes, timeZone),
         stages = minutes?.let { m ->
             SleepStage.entries.map { StageTotal(it, minutesLabel(m[it]), percentLabel(m.sharePct(it))) }
         }.orEmpty(),
         note = when {
-            minutes == null -> "No sleep stages for this night"
-            hypnogram == null -> "No stages over time for this night"
-            !minutes.isComplete -> "Parts of this night have no sleep stage"
+            minutes == null -> uiText(Res.string.sleep_no_stages)
+            hypnogram == null -> uiText(Res.string.sleep_no_hypnogram)
+            !minutes.isComplete -> uiText(Res.string.sleep_parts_unknown)
             else -> null
         },
     )
@@ -79,13 +93,18 @@ private fun Night.toDetails(timeZone: TimeZone): NightDetails {
 
 private fun Hypnogram.toModel(minutes: StageMinutes?, timeZone: TimeZone): HypnogramModel {
     val end = startUnixS + durationS
-    val totals = minutes?.let { m -> SleepStage.entries.joinToString { "${it.label} ${minutesLabel(m[it])}" } }
+    val totals = SleepStage.entries.map { listOf(uiText(it.label), minutesLabel(minutes?.get(it))).joined(" ") }
     return HypnogramModel(
         segments = runs().map {
             HypnogramSegment(it.stage, it.fromS.fractionOf(durationS), it.toS.fractionOf(durationS))
         },
         ticks = hourTicks(startUnixS, end, timeZone),
-        description = "Sleep stages from ${clockLabel(startUnixS, timeZone)} to ${clockLabel(end, timeZone)}: $totals",
+        description = uiText(
+            Res.string.sleep_hypnogram_description,
+            clockLabel(startUnixS, timeZone),
+            clockLabel(end, timeZone),
+            totals.joined(),
+        ),
     )
 }
 
@@ -112,14 +131,16 @@ private fun sleepTrend(window: List<NightSlot>, selected: LocalDate): SleepTrend
     )
 }
 
-private fun trendDescription(nights: List<StageMinutes>): String {
+private fun trendDescription(nights: List<StageMinutes>): UiText {
     if (nights.isEmpty()) return NO_RECENT_STAGES
     val (complete, partial) = nights.partition { it.isComplete }
     val asleep = complete.map { it.asleep }
     val parts = listOfNotNull(
-        asleep.takeIf { it.isNotEmpty() }
-            ?.let { "${it.size} with data, from ${minutesLabel(it.min())} to ${minutesLabel(it.max())}" },
-        partial.takeIf { it.isNotEmpty() }?.let { "${it.size} with parts missing" },
+        asleep.takeIf { it.isNotEmpty() }?.let {
+            uiText(Res.string.sleep_trend_complete, it.size, minutesLabel(it.min()), minutesLabel(it.max()))
+        },
+        partial.takeIf { it.isNotEmpty() }?.let { uiText(Res.string.sleep_trend_partial, it.size) },
     )
-    return "Time asleep in the last $TREND_NIGHTS nights: " + parts.joinToString(", and ")
+    val counts = parts.singleOrNull() ?: uiText(Res.string.sleep_trend_both, parts.first(), parts.last())
+    return uiText(Res.string.sleep_trend_description, TREND_NIGHTS, counts)
 }

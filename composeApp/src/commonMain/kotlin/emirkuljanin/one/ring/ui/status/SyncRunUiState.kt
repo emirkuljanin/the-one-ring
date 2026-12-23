@@ -1,5 +1,7 @@
 package emirkuljanin.one.ring.ui.status
 
+import emirkuljanin.one.ring.ui.text.UiText
+
 /** Diagnostics → "Last sync run": the newest record in `SyncStatusStore`, background runs included. */
 sealed interface SyncRunUiState {
     data object Loading : SyncRunUiState
@@ -9,7 +11,7 @@ sealed interface SyncRunUiState {
 
     /** [title] is who asked and when ("Background · 14:05 · 3 h ago"), [outcome] how it ended. */
     data class Content(
-        val title: String,
-        val outcome: String,
+        val title: UiText,
+        val outcome: UiText,
     ) : SyncRunUiState
 }

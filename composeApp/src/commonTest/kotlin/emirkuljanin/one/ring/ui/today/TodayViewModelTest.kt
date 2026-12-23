@@ -16,6 +16,11 @@ import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.components.ScoreCard
 import emirkuljanin.one.ring.ui.components.UsualComparison
+import emirkuljanin.one.ring.ui.components.english
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.today_activity_estimated
+import emirkuljanin.one.ring.ui.text.english
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -78,25 +83,27 @@ class TodayViewModelTest {
         advanceUntilIdle()
 
         val card = assertIs<TodayUiState.Content>(vm.state.value).lastNight
-        assertEquals("Last night", card.title)
-        assertEquals("7 h 12 min", card.asleep)
-        assertEquals("7 h 48 min", card.inBed)
-        assertEquals("92 %", card.efficiency)
+        assertEquals("Last night", card.title.english())
+        assertEquals("7 h 12 min", card.asleep.english())
+        assertEquals("7 h 48 min", card.inBed.english())
+        assertEquals("92 %", card.efficiency.english())
         assertEquals(
-            HeartCard(
+            Triple(
                 "Last night",
-                UsualComparison("52 bpm", "Not enough nights yet (0/5)"),
-                UsualComparison("48 ms", "Not enough nights yet (0/5)"),
+                "52 bpm" to "Not enough nights yet (0/5)",
+                "48 ms" to "Not enough nights yet (0/5)",
             ),
-            assertIs<TodayUiState.Content>(vm.state.value).heart,
+            assertIs<TodayUiState.Content>(vm.state.value).heart.let {
+                Triple(it.night.english(), it.restingHr.english(), it.hrv.english())
+            },
         )
         assertEquals(
-            Spo2Card("Last night", UsualComparison("96 %", "Not enough nights yet (0/5)")),
-            assertIs<TodayUiState.Content>(vm.state.value).spo2,
+            "Last night" to ("96 %" to "Not enough nights yet (0/5)"),
+            assertIs<TodayUiState.Content>(vm.state.value).spo2.let { it.night.english() to it.average.english() },
         )
         assertEquals(
-            ActivityCard("Nothing yet: sync your ring", "—", "—", note = null),
-            assertIs<TodayUiState.Content>(vm.state.value).activity,
+            listOf("Nothing yet: sync your ring", "—", "—", null),
+            assertIs<TodayUiState.Content>(vm.state.value).activity.english(),
         )
         assertEquals(0, repo.refreshCalls, "AppContainer does the first load, once")
     }
@@ -115,9 +122,9 @@ class TodayViewModelTest {
         advanceUntilIdle()
 
         val content = assertIs<TodayUiState.Content>(vm.state.value)
-        assertEquals("Night to Fri 18 Dec", content.lastNight.title)
-        assertEquals("Night to Fri 18 Dec", content.heart.night)
-        assertEquals("Night to Fri 18 Dec", content.spo2.night)
+        assertEquals("Night to Fri 18 Dec", content.lastNight.title.english())
+        assertEquals("Night to Fri 18 Dec", content.heart.night.english())
+        assertEquals("Night to Fri 18 Dec", content.spo2.night.english())
     }
 
     @Test
@@ -140,13 +147,13 @@ class TodayViewModelTest {
         observe(vm)
         advanceUntilIdle()
 
-        assertEquals("Night to Fri 18 Dec", assertIs<TodayUiState.Content>(vm.state.value).lastNight.title)
+        assertEquals("Night to Fri 18 Dec", assertIs<TodayUiState.Content>(vm.state.value).lastNight.title.english())
     }
 
     @Test
     fun labelsAnOlderNightWithItsDate() {
         val older = night(LocalDate(2026, 12, 14))
-        assertEquals("Night to Mon 14 Dec", older.toCard(FIXTURE_TODAY).title)
+        assertEquals("Night to Mon 14 Dec", older.toCard(FIXTURE_TODAY).title.english())
     }
 
     @Test
@@ -160,7 +167,10 @@ class TodayViewModelTest {
                 FIXTURE_TODAY
             }
         advanceUntilIdle()
-        assertEquals(TodayUiState.Empty("Not paired yet: pair your ring on the Device tab"), vm.state.value)
+        assertEquals(
+            "Not paired yet: pair your ring on the Device tab",
+            assertIs<TodayUiState.Empty>(vm.state.value).message.english(),
+        )
     }
 
     @Test
@@ -168,7 +178,10 @@ class TodayViewModelTest {
         val repo = FakeSummaryRepository(SummaryState.Failed(RingError.Query("boom")))
         val vm = viewModel(repo, FakeSyncCoordinator(), flowOf(Unit)) { FIXTURE_TODAY }
         advanceUntilIdle()
-        assertEquals(TodayUiState.Error("boom"), vm.state.value)
+        assertEquals(
+            "Your data couldn't be read. Details: boom",
+            assertIs<TodayUiState.Error>(vm.state.value).message.english(),
+        )
 
         repo.nextRefresh =
             SummaryState.Ready(
@@ -236,11 +249,14 @@ class TodayViewModelTest {
         )
             .toTodayUiState(FIXTURE_TODAY)
 
-        val card = ActivityCard("So far today", "12,300", "410 kcal", "Estimated, with calories for a man of 75 kg")
-        assertEquals(card, assertIs<TodayUiState.Content>(state(listOf(night(FIXTURE_TODAY)))).activity)
+        val card = assertIs<TodayUiState.Content>(state(listOf(night(FIXTURE_TODAY)))).activity
+        assertEquals(
+            listOf("So far today", "12,300", "410 kcal", "Estimated, with calories for a man of 75 kg"),
+            card.english(),
+        )
         assertEquals(TodayUiState.Empty(NO_NIGHTS_YET, card), state(emptyList()), "no Motion before a day is over")
 
-        val estimated = TodayUiState.Empty(NO_NIGHTS_YET, card.copy(note = "Estimated"))
+        val estimated = TodayUiState.Empty(NO_NIGHTS_YET, card.copy(note = uiText(Res.string.today_activity_estimated)))
         assertEquals(estimated, state(emptyList(), CaloriesFor.User))
         assertEquals(estimated, state(emptyList(), CaloriesFor.Unknown))
     }
@@ -262,14 +278,14 @@ class TodayViewModelTest {
 
         assertNull(motion(days(0)))
         assertEquals(
-            ScoreCard("Motion", "Yesterday", "—", "Not enough days yet (2/5)"),
-            motion(days(3, 2, 1, 0)),
+            listOf("Motion", "Yesterday", "—", "Not enough days yet (2/5)"),
+            motion(days(3, 2, 1, 0))?.english(),
         )
         // Nothing was synced today, so yesterday may have parts missing.
-        assertEquals("Wed 16 Dec", motion(days(3, 2, 1))?.date)
-        assertEquals("75", motion(days(7, 6, 5, 4, 3, 2, 1, 0), nights = emptyList())?.score)
+        assertEquals("Wed 16 Dec", motion(days(3, 2, 1))?.date?.english())
+        assertEquals("75", motion(days(7, 6, 5, 4, 3, 2, 1, 0), nights = emptyList())?.score?.english())
         // The Activity tab goes back to the 5th, and this card points there.
-        assertEquals("Sat 5 Dec", motion(days(14, 13, 0))?.date)
+        assertEquals("Sat 5 Dec", motion(days(14, 13, 0))?.date?.english())
         assertNull(motion(days(15, 14, 0)))
     }
 
@@ -280,7 +296,10 @@ class TodayViewModelTest {
             SummaryState.Ready(Summary(nights, null, measurementOn), fromDemo = false).toTodayUiState(FIXTURE_TODAY),
         ).spo2.average
 
-        assertEquals(UsualComparison("—", "Not measured lately"), card(false))
-        assertEquals(UsualComparison("—", "Not measured"), card(null))
+        assertEquals("—" to "Not measured lately", card(false).english())
+        assertEquals("—" to "Not measured", card(null).english())
     }
+
+    private fun ActivityCard.english(): List<String?> =
+        listOf(subtitle.english(), steps.english(), activeKcal.english(), note?.english())
 }

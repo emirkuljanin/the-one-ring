@@ -12,6 +12,14 @@ import emirkuljanin.one.ring.ui.bluetooth.LOST_BOND
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.bluetooth.advice
 import emirkuljanin.one.ring.ui.bluetooth.problem
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.error_not_built
+import emirkuljanin.one.ring.ui.resources.test_connected
+import emirkuljanin.one.ring.ui.resources.test_dropped
+import emirkuljanin.one.ring.ui.resources.test_failed
+import emirkuljanin.one.ring.ui.resources.test_granted
+import emirkuljanin.one.ring.ui.resources.test_wants_bond
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,13 +49,13 @@ class ConnectionTestViewModel(
 }
 
 internal fun PermissionResult.toUiState(): ConnectionTestUiState.Done = when (val problem = problem()) {
-    null -> ConnectionTestUiState.Done("Bluetooth permission granted", isError = false)
+    null -> ConnectionTestUiState.Done(uiText(Res.string.test_granted), isError = false)
     else -> ConnectionTestUiState.Done(problem, isError = true)
 }
 
 internal fun ConnectionTestResult.toUiState(): ConnectionTestUiState.Done = when (this) {
     is ConnectionTestResult.Connected ->
-        ConnectionTestUiState.Done("Connected to ring $serialTail: the Bluetooth link and the Rust core work", false)
+        ConnectionTestUiState.Done(uiText(Res.string.test_connected, serialTail), false)
 
     ConnectionTestResult.Busy ->
         ConnectionTestUiState.Done(RING_BUSY, false)
@@ -65,12 +73,12 @@ private fun RingError.toUiState(toPairedRing: Boolean): ConnectionTestUiState.Do
     is RingError.Interrupted -> if (toPairedRing) {
         ConnectionTestUiState.Done(LINK_DROPPED, true)
     } else {
-        ConnectionTestUiState.Done("The link dropped: expected while the ring is paired elsewhere", false)
+        ConnectionTestUiState.Done(uiText(Res.string.test_dropped), false)
     }
 
-    is RingError.NotBuiltYet -> ConnectionTestUiState.Done("Coming in a later phase: ${capability.lowercase()}", true)
+    is RingError.NotBuiltYet -> ConnectionTestUiState.Done(uiText(Res.string.error_not_built), true)
 
-    else -> ConnectionTestUiState.Done("Test failed: $message", true)
+    else -> ConnectionTestUiState.Done(uiText(Res.string.test_failed, message.orEmpty()), true)
 }
 
 private fun RingError.Transport.linkProblem(toPairedRing: Boolean): ConnectionTestUiState.Done = when {
@@ -79,7 +87,7 @@ private fun RingError.Transport.linkProblem(toPairedRing: Boolean): ConnectionTe
     toPairedRing -> ConnectionTestUiState.Done(LOST_BOND, true)
 
     else -> ConnectionTestUiState.Done(
-        "The ring answered and asked for a bond: expected while it's paired elsewhere",
+        uiText(Res.string.test_wants_bond),
         false,
     )
 }

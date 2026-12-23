@@ -1,10 +1,15 @@
 package emirkuljanin.one.ring.ui.ring
 
+import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.domain.model.Battery
 import emirkuljanin.one.ring.core.domain.model.RingInfo
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.model.TimedValue
+import emirkuljanin.one.ring.ui.components.whileReading
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.ring_none_yet
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.ExperimentalTime
@@ -18,8 +23,10 @@ internal object RingStatusPreviewData {
     private const val STEPS = 14 * 48
     private val ring = RingInfo("…1234", "2.9.1", 48_200)
 
-    val empty: RingStatusUiState = RingStatusUiState.Empty("No ring yet: pair yours below")
-    val error: RingStatusUiState = RingStatusUiState.Error("couldn't decode the summary")
+    val empty: RingStatusUiState = RingStatusUiState.Empty(uiText(Res.string.ring_none_yet))
+    val error: RingStatusUiState = RingStatusUiState.Error(
+        RingError.Query("couldn't decode the summary").whileReading(),
+    )
     val content: RingStatusUiState = state(battery(now - 3.hours))
     val stale: RingStatusUiState = state(battery(now - 13.hours))
     val undated: RingStatusUiState = state(Battery(63, recordedAt = null, history = emptyList()))

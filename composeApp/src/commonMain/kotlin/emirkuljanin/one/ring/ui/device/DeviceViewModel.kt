@@ -15,6 +15,12 @@ import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.lastSyncLabel
 import emirkuljanin.one.ring.ui.components.whileOnScreen
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.device_demo_not_saved
+import emirkuljanin.one.ring.ui.resources.device_never_synced
+import emirkuljanin.one.ring.ui.resources.sync_progress
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,7 +53,7 @@ class DeviceViewModel(
 ) : ViewModel() {
     // A tap that started nothing (the link was busy) says so for a few seconds. It clears early
     // when another sync starts, so it never sits next to a newer result.
-    private val notice = MutableStateFlow<String?>(null)
+    private val notice = MutableStateFlow<UiText?>(null)
     private var noticeJob: Job? = null
 
     private val ringCard: Flow<RingCard> = pairedRingStore.settings.map { settings ->
@@ -85,12 +91,12 @@ class DeviceViewModel(
             try {
                 pairedRingStore.setDemoOverride(on)
             } catch (_: RingError) {
-                showNotice("Couldn't save the demo data setting: try again")
+                showNotice(uiText(Res.string.device_demo_not_saved))
             }
         }
     }
 
-    private fun showNotice(message: String) {
+    private fun showNotice(message: UiText) {
         clearNotice()
         notice.value = message
         noticeJob = viewModelScope.launch {
@@ -104,15 +110,18 @@ class DeviceViewModel(
         notice.value = null
     }
 
-    private fun toUiState(sync: SyncState, demo: Boolean, ring: RingCard, notice: String? = null) = DeviceUiState(
+    private fun toUiState(sync: SyncState, demo: Boolean, ring: RingCard, notice: UiText? = null) = DeviceUiState(
         isDemo = demo,
         ring = ring,
         sync = SyncCard(
             isSyncing = sync.isSyncing,
             progress = sync.stage?.let { stage ->
-                if (sync.eventsSynced > 0) "${stage.label} · ${sync.eventsSynced} events" else stage.label
+                val label = stage.label()
+                if (sync.eventsSynced > 0) uiText(Res.string.sync_progress, label, sync.eventsSynced) else label
             },
-            lastSync = sync.lastSyncAt?.let { lastSyncLabel(it, clock.now(), timeZone) } ?: "Never",
+            lastSync =
+            sync.lastSyncAt?.let { lastSyncLabel(it, clock.now(), timeZone) }
+                ?: uiText(Res.string.device_never_synced),
             result = sync.lastOutcome?.let(::outcomeMessage),
             resultIsError = sync.lastOutcome is SyncOutcome.Failed || sync.lastOutcome is SyncOutcome.PermissionMissing,
             notice = notice.takeUnless { sync.isSyncing },
@@ -121,23 +130,3 @@ class DeviceViewModel(
 }
 
 private val NOTICE_SHOWN_FOR = 4.seconds
-
-/** The last run's outcome in words (docs/product.md → Sync). Never includes the key. */
-internal fun outcomeMessage(outcome: SyncOutcome): String = when (outcome) {
-    is SyncOutcome.Success -> "Synced ${outcome.eventsSynced} events"
-
-    is SyncOutcome.Skipped -> when (outcome.reason) {
-        SyncOutcome.SkipReason.NotPaired -> "No ring paired yet"
-        SyncOutcome.SkipReason.Demo -> "Background sync is off with demo data"
-        SyncOutcome.SkipReason.Busy -> RING_BUSY
-    }
-
-    SyncOutcome.PermissionMissing -> "Bluetooth permission is needed to sync"
-
-    is SyncOutcome.Failed -> when (val error = outcome.error) {
-        is RingError.NotBuiltYet -> "Coming in a later phase: ${error.capability.lowercase()}"
-        is RingError.NotPaired -> NO_RING_KEY
-        is RingError.KeyRejected -> KEY_REJECTED
-        else -> "Sync failed: ${error.message}" + if (outcome.retryable) " (try again)" else ""
-    }
-}

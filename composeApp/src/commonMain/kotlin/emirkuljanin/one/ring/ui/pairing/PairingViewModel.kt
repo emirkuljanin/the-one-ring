@@ -18,6 +18,12 @@ import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyOffer
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.ui.bluetooth.problem
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.pairing_finding
+import emirkuljanin.one.ring.ui.resources.pairing_installing
+import emirkuljanin.one.ring.ui.resources.pairing_reading_key
+import emirkuljanin.one.ring.ui.resources.pairing_setting_not_saved
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -87,7 +93,7 @@ class PairingViewModel(
                 demoMode.first { it == false }
                 PairingUiState.Checklist()
             } catch (_: RingError) {
-                PairingUiState.DemoData("Couldn't save the setting: try again")
+                PairingUiState.DemoData(uiText(Res.string.pairing_setting_not_saved))
             }
         }
     }
@@ -102,7 +108,7 @@ class PairingViewModel(
         val checklist = _state.value as? PairingUiState.Checklist ?: return
         if (!checklist.canContinue) return
         ticked = checklist.ticked
-        _state.value = PairingUiState.Working("Looking for your ring. Accept the pairing request if the phone asks")
+        _state.value = PairingUiState.Working(uiText(Res.string.pairing_finding))
         viewModelScope.launch {
             _state.value = when (val problem = permissions.ensureGranted().problem()) {
                 null -> repository.findRing().also { ring = (it as? FindRingResult.Found)?.ring }.toState(checklist)
@@ -131,7 +137,7 @@ class PairingViewModel(
     fun retry() {
         val current = _state.value
         if (current is PairingUiState.KeyNotShown && current.canRetry) {
-            _state.value = PairingUiState.Working("Reading the key")
+            _state.value = PairingUiState.Working(uiText(Res.string.pairing_reading_key))
             viewModelScope.launch { _state.value = backup() ?: demoMode.firstStep() }
         } else if (current is PairingUiState.KeyNotShown || current is PairingUiState.Failed) {
             ring = null
@@ -152,7 +158,7 @@ class PairingViewModel(
     }
 
     private companion object {
-        const val INSTALLING = "Installing the key. Keep the ring on its charger"
+        val INSTALLING = uiText(Res.string.pairing_installing)
     }
 }
 

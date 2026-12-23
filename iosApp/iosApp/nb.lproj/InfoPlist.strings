@@ -1,0 +1,2 @@
+/* The texts iOS itself shows. English is in project.yml (ADR 0010). */
+"NSBluetoothAlwaysUsageDescription" = "The One Ring kobler til Oura-ringen din over Bluetooth for å synkronisere dataene dine rett til denne telefonen. Ingenting sendes til skyen.";

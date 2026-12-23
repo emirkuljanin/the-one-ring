@@ -27,6 +27,23 @@ import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.Score
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import emirkuljanin.one.ring.ui.components.UsualComparison
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.activity_active
+import emirkuljanin.one.ring.ui.resources.input_hrv
+import emirkuljanin.one.ring.ui.resources.input_resting_hr
+import emirkuljanin.one.ring.ui.resources.input_steps
+import emirkuljanin.one.ring.ui.resources.retry
+import emirkuljanin.one.ring.ui.resources.tab_activity
+import emirkuljanin.one.ring.ui.resources.tab_spo2
+import emirkuljanin.one.ring.ui.resources.tab_today
+import emirkuljanin.one.ring.ui.resources.today_heart_vs_usual
+import emirkuljanin.one.ring.ui.resources.today_night_description
+import emirkuljanin.one.ring.ui.resources.today_night_summary
+import emirkuljanin.one.ring.ui.resources.today_spo2_average
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
+import emirkuljanin.one.ring.ui.text.uiText
+import org.jetbrains.compose.resources.stringResource
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
 @Composable
@@ -64,30 +81,32 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTitle("Today", isDemo)
+        ScreenTitle(stringResource(Res.string.tab_today), isDemo)
         when (state) {
             TodayUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 
             is TodayUiState.Empty -> {
-                Text(state.message, style = MaterialTheme.typography.bodyLarge)
+                Text(state.message.asString(), style = MaterialTheme.typography.bodyLarge)
                 state.activity?.let { Activity(it) }
                 state.motion?.let { Score(it) }
             }
 
             is TodayUiState.Error -> {
-                Text(state.message, color = MaterialTheme.colorScheme.error)
-                Button(onClick = onRetry) { Text("Retry") }
+                Text(state.message.asString(), color = MaterialTheme.colorScheme.error)
+                Button(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
             }
 
             is TodayUiState.Content -> {
                 LastNight(state.lastNight)
                 Score(state.rest)
                 Score(state.recharge)
-                ValuesCard("Heart vs usual", state.heart.night) {
-                    Compared("Resting HR", state.heart.restingHr)
-                    Compared("HRV", state.heart.hrv)
+                ValuesCard(stringResource(Res.string.today_heart_vs_usual), state.heart.night) {
+                    Compared(stringResource(Res.string.input_resting_hr), state.heart.restingHr)
+                    Compared(stringResource(Res.string.input_hrv), state.heart.hrv)
                 }
-                ValuesCard("SpO2", state.spo2.night) { Compared("Average", state.spo2.average) }
+                ValuesCard(stringResource(Res.string.tab_spo2), state.spo2.night) {
+                    Compared(stringResource(Res.string.today_spo2_average), state.spo2.average)
+                }
                 Activity(state.activity)
                 state.motion?.let { Score(it) }
             }
@@ -97,17 +116,14 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
 
 @Composable
 private fun LastNight(card: LastNightCard) {
-    Card(
-        modifier = Modifier.fillMaxWidth().semantics {
-            contentDescription = "${card.title}: asleep ${card.asleep}, in bed ${card.inBed}, " +
-                "efficiency ${card.efficiency}"
-        },
-    ) {
+    val description =
+        uiText(Res.string.today_night_description, card.title, card.asleep, card.inBed, card.efficiency).asString()
+    Card(modifier = Modifier.fillMaxWidth().semantics { contentDescription = description }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(card.title, style = MaterialTheme.typography.titleMedium)
-            Text(card.asleep, style = MaterialTheme.typography.displaySmall)
+            Text(card.title.asString(), style = MaterialTheme.typography.titleMedium)
+            Text(card.asleep.asString(), style = MaterialTheme.typography.displaySmall)
             Text(
-                "asleep · ${card.inBed} in bed · ${card.efficiency} efficiency",
+                stringResource(Res.string.today_night_summary, card.inBed.asString(), card.efficiency.asString()),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -115,19 +131,20 @@ private fun LastNight(card: LastNightCard) {
 }
 
 @Composable
-private fun Activity(card: ActivityCard) = ValuesCard("Activity", card.subtitle, card.note) {
-    Metric("Steps", card.steps)
-    Metric("Active", card.activeKcal)
-}
+private fun Activity(card: ActivityCard) =
+    ValuesCard(stringResource(Res.string.tab_activity), card.subtitle, card.note) {
+        Metric(stringResource(Res.string.input_steps), card.steps)
+        Metric(stringResource(Res.string.activity_active), card.activeKcal)
+    }
 
 @Composable
-private fun ValuesCard(title: String, subtitle: String, note: String? = null, values: @Composable () -> Unit) {
+private fun ValuesCard(title: String, subtitle: UiText, note: UiText? = null, values: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium)
+            Text(subtitle.asString(), style = MaterialTheme.typography.bodyMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp)) { values() }
-            note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            note?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -135,5 +152,5 @@ private fun ValuesCard(title: String, subtitle: String, note: String? = null, va
 @Composable
 private fun Compared(label: String, value: UsualComparison) = Column(Modifier.semantics(mergeDescendants = true) {}) {
     Metric(label, value.value)
-    Text(value.comparison, style = MaterialTheme.typography.bodySmall)
+    Text(value.comparison.asString(), style = MaterialTheme.typography.bodySmall)
 }

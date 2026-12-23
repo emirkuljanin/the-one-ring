@@ -42,6 +42,13 @@ import emirkuljanin.one.ring.ui.key.KeyImportViewModel
 import emirkuljanin.one.ring.ui.measurements.MeasurementsViewModel
 import emirkuljanin.one.ring.ui.pairing.PairingScreen
 import emirkuljanin.one.ring.ui.pairing.PairingViewModel
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.tab_activity
+import emirkuljanin.one.ring.ui.resources.tab_device
+import emirkuljanin.one.ring.ui.resources.tab_heart
+import emirkuljanin.one.ring.ui.resources.tab_sleep
+import emirkuljanin.one.ring.ui.resources.tab_spo2
+import emirkuljanin.one.ring.ui.resources.tab_today
 import emirkuljanin.one.ring.ui.ring.RingStatusViewModel
 import emirkuljanin.one.ring.ui.sleep.SleepScreen
 import emirkuljanin.one.ring.ui.sleep.SleepViewModel
@@ -54,6 +61,8 @@ import emirkuljanin.one.ring.ui.status.SyncRunViewModel
 import emirkuljanin.one.ring.ui.today.TodayScreen
 import emirkuljanin.one.ring.ui.today.TodayViewModel
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 // Type-safe navigation routes (navigation-compose 2.9, KMP). Destinations follow
 // docs/product.md → App shell. Diagnostics lives under Device.
@@ -81,7 +90,7 @@ import kotlinx.serialization.Serializable
 
 private data class Tab(
     val route: Any,
-    val label: String,
+    val label: StringResource,
     val icon: ImageVector,
     /** Screens opened from this tab: it stays highlighted on them. */
     val children: List<Any> = emptyList(),
@@ -90,20 +99,18 @@ private data class Tab(
 }
 
 private val tabs = listOf(
-    Tab(TodayRoute, "Today", TabIcons.Today),
-    Tab(SleepRoute, "Sleep", TabIcons.Sleep),
-    Tab(HeartRoute, "Heart", TabIcons.Heart),
-    Tab(Spo2Route, "SpO2", TabIcons.Spo2),
-    Tab(ActivityRoute, "Activity", TabIcons.Activity),
+    Tab(TodayRoute, Res.string.tab_today, TabIcons.Today),
+    Tab(SleepRoute, Res.string.tab_sleep, TabIcons.Sleep),
+    Tab(HeartRoute, Res.string.tab_heart, TabIcons.Heart),
+    Tab(Spo2Route, Res.string.tab_spo2, TabIcons.Spo2),
+    Tab(ActivityRoute, Res.string.tab_activity, TabIcons.Activity),
     Tab(
         DeviceRoute,
-        "Device",
+        Res.string.tab_device,
         TabIcons.Device,
         children = listOf(DiagnosticsRoute, PairingRoute, KeyBackupRoute, KeyImportRoute, DetailsRoute),
     ),
 )
-
-private val tabNames = tabs.map { it.label }
 
 /** Screens that need the link to the ring themselves. A trip to the password manager must not cost them the link. */
 private val screensUsingTheRing = listOf(PairingRoute, KeyBackupRoute, KeyImportRoute)
@@ -114,11 +121,12 @@ fun AppShell(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current = backStackEntry?.destination
+    val tabNames = tabs.map { stringResource(it.label) }
 
     Scaffold(
         bottomBar = {
             NavigationBar {
-                tabs.forEach { tab ->
+                tabs.forEachIndexed { index, tab ->
                     NavigationBarItem(
                         selected = current?.hierarchy?.any(tab::owns) == true,
                         onClick = {
@@ -129,7 +137,7 @@ fun AppShell(container: AppContainer) {
                             }
                         },
                         icon = { Icon(tab.icon, contentDescription = null) }, // the label names it
-                        label = { TabLabel(tab.label, tabNames) },
+                        label = { TabLabel(tabNames[index], tabNames) },
                     )
                 }
             }

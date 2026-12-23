@@ -7,7 +7,9 @@ import emirkuljanin.one.ring.core.domain.model.ActivityDay
 import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.ui.components.ScoreCard
+import emirkuljanin.one.ring.ui.components.english
 import emirkuljanin.one.ring.ui.components.motionCard
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -57,10 +59,10 @@ class ActivityViewModelTest {
             today
         }.content()
 
-        assertEquals("Today", content.picker.selected.label)
+        assertEquals("Today", content.picker.selected.label.english())
         assertEquals(
-            listOf("5,200", "420 kcal", "2,170 kcal", "4.0 km", FOR_THE_DEFAULT_PERSON),
-            with(content.day) { listOf(steps, activeKcal, totalKcal, distance, note) },
+            listOf("5,200", "420 kcal", "2,170 kcal", "4.0 km", FOR_THE_DEFAULT_PERSON.english()),
+            with(content.day) { listOf(steps, activeKcal, totalKcal, distance, note).map { it.english() } },
         )
     }
 
@@ -82,22 +84,22 @@ class ActivityViewModelTest {
         val vm = observed(FakeSummaryRepository(ready(ActivityPreviewData.days())))
         vm.select(LocalDate(2026, 12, 17))
         advanceUntilIdle()
-        assertEquals("Thu 17 Dec", vm.content().picker.selected.label)
-        assertEquals("6,900", vm.content().day.steps)
+        assertEquals("Thu 17 Dec", vm.content().picker.selected.label.english())
+        assertEquals("6,900", vm.content().day.steps.english())
         assertEquals(12, vm.content().trend.bars.selected)
 
         vm.select(LocalDate(2026, 12, 13))
         advanceUntilIdle()
-        assertEquals("—", vm.content().day.steps)
-        assertEquals("No activity for this day", vm.content().day.note)
+        assertEquals("—", vm.content().day.steps.english())
+        assertEquals("No activity for this day", vm.content().day.note.english())
         assertNull(vm.content().day.byHour)
 
         vm.select(today)
         today = LocalDate(2026, 12, 19)
         ticks.emit(Unit)
         advanceUntilIdle()
-        assertEquals("Today", vm.content().picker.selected.label, "today moves on at midnight")
-        assertEquals("No activity for today yet: sync your ring", vm.content().day.note)
+        assertEquals("Today", vm.content().picker.selected.label.english(), "today moves on at midnight")
+        assertEquals("No activity for today yet: sync your ring", vm.content().day.note.english())
     }
 
     @Test
@@ -105,8 +107,8 @@ class ActivityViewModelTest {
         val vm = observed(FakeSummaryRepository(ready(ActivityPreviewData.days())))
         advanceUntilIdle()
         assertEquals(
-            ScoreCard("Motion", null, "—", "Needs data from a later day, to be sure this one is complete"),
-            vm.content().motion,
+            listOf("Motion", null, "—", "Needs data from a later day, to be sure this one is complete"),
+            vm.content().motion.english(),
         )
 
         vm.select(LocalDate(2026, 12, 17))
@@ -115,7 +117,7 @@ class ActivityViewModelTest {
 
         vm.select(LocalDate(2026, 12, 13)) // the day without data
         advanceUntilIdle()
-        assertEquals("Too little was measured that day", vm.content().motion.explanation)
+        assertEquals("Too little was measured that day", vm.content().motion.explanation.english())
     }
 
     @Test
@@ -123,12 +125,12 @@ class ActivityViewModelTest {
         val vm = observed(FakeSummaryRepository(ready(ActivityPreviewData.days())))
         vm.select(LocalDate(2026, 12, 5))
         advanceUntilIdle()
-        assertEquals("Sat 5 Dec", vm.content().picker.selected.label)
+        assertEquals("Sat 5 Dec", vm.content().picker.selected.label.english())
 
         today = LocalDate(2026, 12, 19)
         ticks.emit(Unit)
         advanceUntilIdle()
-        assertEquals("Today", vm.content().picker.selected.label)
+        assertEquals("Today", vm.content().picker.selected.label.english())
     }
 
     @Test
@@ -136,17 +138,26 @@ class ActivityViewModelTest {
         val repo = FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotPaired))
         val vm = observed(repo)
         advanceUntilIdle()
-        assertEquals(ActivityUiState.Empty("Not paired yet: pair your ring on the Device tab"), vm.state.value)
+        assertEquals(
+            "Not paired yet: pair your ring on the Device tab",
+            assertIs<ActivityUiState.Empty>(vm.state.value).message.english(),
+        )
 
         repo.nextRefresh = SummaryState.Failed(RingError.Query("boom"))
         vm.retry()
         advanceUntilIdle()
-        assertEquals(ActivityUiState.Error("boom"), vm.state.value)
+        assertEquals(
+            "Your data couldn't be read. Details: boom",
+            assertIs<ActivityUiState.Error>(vm.state.value).message.english(),
+        )
 
         repo.nextRefresh = ready(emptyList())
         vm.retry()
         advanceUntilIdle()
-        assertEquals(ActivityUiState.Empty("No activity yet: wear your ring, then sync"), vm.state.value)
+        assertEquals(
+            "No activity yet: wear your ring, then sync",
+            assertIs<ActivityUiState.Empty>(vm.state.value).message.english(),
+        )
     }
 
     @Test
@@ -156,15 +167,15 @@ class ActivityViewModelTest {
         assertEquals(LocalDate(2026, 12, 5), trend.dates.first())
         assertEquals(emptyList(), trend.bars.bars[8].values, "a gap, not a zero")
         assertEquals(listOf(0, 5_000, 10_000, 15_000), trend.bars.gridlines)
-        assertEquals("Steps in the last 14 days: 13 with data, from 5,200 to 11,100", trend.bars.description)
+        assertEquals("Steps in the last 14 days: 13 with data, from 5,200 to 11,100", trend.bars.description.english())
     }
 
     @Test
     fun onlyOldDaysLeaveANoteInsteadOfAChart() {
         val content = content(listOf(ActivityPreviewData.day(30)))
 
-        assertEquals("No steps in the last 14 days", content.trend.emptyNote)
-        assertEquals("—", content.day.steps)
+        assertEquals("No steps in the last 14 days", content.trend.emptyNote?.english())
+        assertEquals("—", content.day.steps.english())
     }
 
     @Test
@@ -182,7 +193,7 @@ class ActivityViewModelTest {
         assertEquals(24, hours.bars.size)
         assertEquals(setOf(0, 6, 12, 18), hours.labelled)
         assertEquals(4f, hours.max)
-        assertEquals("Movement by the hour: 16 hours with movement, the most from 18:00", hours.description)
+        assertEquals("Movement by the hour: 16 hours with movement, the most from 18:00", hours.description.english())
 
         val still = ActivityPreviewData.day(0).copy(intensityByHour = List(24) { 0.0 })
         assertNull(content(listOf(still)).day.byHour, "no empty chart")

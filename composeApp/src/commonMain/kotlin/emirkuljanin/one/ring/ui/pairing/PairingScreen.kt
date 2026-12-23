@@ -33,6 +33,37 @@ import emirkuljanin.one.ring.ui.components.ProblemText
 import emirkuljanin.one.ring.ui.components.SecondaryButton
 import emirkuljanin.one.ring.ui.components.WorkingRow
 import emirkuljanin.one.ring.ui.key.KeyBackupCard
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.cancel
+import emirkuljanin.one.ring.ui.resources.device_pair
+import emirkuljanin.one.ring.ui.resources.key_replace
+import emirkuljanin.one.ring.ui.resources.later
+import emirkuljanin.one.ring.ui.resources.pairing_back_up_now
+import emirkuljanin.one.ring.ui.resources.pairing_checklist
+import emirkuljanin.one.ring.ui.resources.pairing_confirm_again
+import emirkuljanin.one.ring.ui.resources.pairing_confirm_detail
+import emirkuljanin.one.ring.ui.resources.pairing_confirm_new
+import emirkuljanin.one.ring.ui.resources.pairing_confirm_replace
+import emirkuljanin.one.ring.ui.resources.pairing_demo
+import emirkuljanin.one.ring.ui.resources.pairing_done
+import emirkuljanin.one.ring.ui.resources.pairing_find
+import emirkuljanin.one.ring.ui.resources.pairing_import
+import emirkuljanin.one.ring.ui.resources.pairing_install
+import emirkuljanin.one.ring.ui.resources.pairing_key_not_checked
+import emirkuljanin.one.ring.ui.resources.pairing_maybe_accepted
+import emirkuljanin.one.ring.ui.resources.pairing_other_phone
+import emirkuljanin.one.ring.ui.resources.pairing_pair_a_ring
+import emirkuljanin.one.ring.ui.resources.pairing_replace_install
+import emirkuljanin.one.ring.ui.resources.pairing_replace_warning
+import emirkuljanin.one.ring.ui.resources.pairing_try_sync
+import emirkuljanin.one.ring.ui.resources.pairing_turn_off_demo
+import emirkuljanin.one.ring.ui.resources.pairing_unreadable_import
+import emirkuljanin.one.ring.ui.resources.pairing_unreadable_replace
+import emirkuljanin.one.ring.ui.resources.pairing_unreadable_title
+import emirkuljanin.one.ring.ui.resources.sync_now
+import emirkuljanin.one.ring.ui.resources.try_again
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.stringResource
 
 /** What the pairing steps can do. */
 class PairingActions(
@@ -81,47 +112,51 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Pair ring", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(Res.string.device_pair), style = MaterialTheme.typography.headlineMedium)
         when (state) {
             PairingUiState.Starting -> Unit
 
             is PairingUiState.DemoData -> {
-                BodyText("Turn off demo data to pair: pairing needs your real ring.")
-                state.problem?.let { ProblemText(it) }
-                Button(onClick = actions.onTurnOffDemo) { Text("Turn off demo data") }
+                BodyText(stringResource(Res.string.pairing_demo))
+                state.problem?.let { ProblemText(it.asString()) }
+                Button(onClick = actions.onTurnOffDemo) { Text(stringResource(Res.string.pairing_turn_off_demo)) }
             }
 
             is PairingUiState.Checklist -> ChecklistStep(state, actions)
 
-            is PairingUiState.Working -> WorkingRow(state.message)
+            is PairingUiState.Working -> WorkingRow(state.message.asString())
 
             is PairingUiState.KeyUnreadable -> KeyUnreadableStep(state, actions)
 
             is PairingUiState.Confirm -> ConfirmStep(state, actions)
 
             is PairingUiState.Failed -> {
-                ProblemText(state.message)
+                ProblemText(state.message.asString())
                 if (state.canTrySync) {
-                    BodyText("The ring may have accepted the key already. A sync shows whether it did.")
+                    BodyText(stringResource(Res.string.pairing_maybe_accepted))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = actions.onRetry) { Text("Try again") }
-                    if (state.canTrySync) SecondaryButton(onClick = actions.onSyncNow) { Text("Try a sync") }
+                    Button(onClick = actions.onRetry) { Text(stringResource(Res.string.try_again)) }
+                    if (state.canTrySync) {
+                        SecondaryButton(onClick = actions.onSyncNow) {
+                            Text(stringResource(Res.string.pairing_try_sync))
+                        }
+                    }
                 }
             }
 
             PairingUiState.BackUpKey -> {
-                BodyText("One more step: back up your ring's key. It's only on this phone until you do.")
+                BodyText(stringResource(Res.string.pairing_back_up_now))
                 keyCard()
             }
 
             is PairingUiState.KeyNotShown -> KeyNotShownStep(state, actions)
 
             PairingUiState.Done -> {
-                BodyText("The key is backed up. Sync to check that your ring works with this phone.")
+                BodyText(stringResource(Res.string.pairing_done))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = actions.onSyncNow) { Text("Sync now") }
-                    SecondaryButton(onClick = actions.onClose) { Text("Later") }
+                    Button(onClick = actions.onSyncNow) { Text(stringResource(Res.string.sync_now)) }
+                    SecondaryButton(onClick = actions.onClose) { Text(stringResource(Res.string.later)) }
                 }
             }
         }
@@ -130,7 +165,7 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
 
 @Composable
 private fun ChecklistStep(state: PairingUiState.Checklist, actions: PairingActions) {
-    BodyText("Pairing gives your ring a new key, so only this app can use it. Tick all of these first:")
+    BodyText(stringResource(Res.string.pairing_checklist))
     PairingCheck.entries.forEach { check ->
         val on = check in state.ticked
         Row(
@@ -140,72 +175,65 @@ private fun ChecklistStep(state: PairingUiState.Checklist, actions: PairingActio
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Checkbox(checked = on, onCheckedChange = null)
-            Text(check.label, style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(check.label), style = MaterialTheme.typography.bodyLarge)
         }
     }
-    state.problem?.let { ProblemText(it) }
-    Button(onClick = actions.onFindRing, enabled = state.canContinue) { Text("Find my ring") }
+    state.problem?.let { ProblemText(it.asString()) }
+    Button(onClick = actions.onFindRing, enabled = state.canContinue) { Text(stringResource(Res.string.pairing_find)) }
 }
 
 @Composable
 private fun KeyUnreadableStep(state: PairingUiState.KeyUnreadable, actions: PairingActions) {
     Text(
-        "This phone can't read its key for ring ${state.serialTail} any more",
+        stringResource(Res.string.pairing_unreadable_title, state.serialTail),
         style = MaterialTheme.typography.titleMedium,
     )
-    BodyText(
-        "If you saved the key, or your other phone still has it, import it here. If the ring was just " +
-            "factory-reset, open Pair ring again after that: it puts the key back on the ring.",
-    )
-    Button(onClick = actions.onImportKey) { Text("Import a key") }
-    BodyText(
-        "No copy left? Then replace it with a new key. The ring only accepts one after a factory reset, and the " +
-            "official app can't reset a ring that uses this app's key.",
-    )
-    SecondaryButton(onClick = actions.onReplaceKey) { Text("Replace the key") }
-    SecondaryButton(onClick = actions.onClose) { Text("Cancel") }
+    BodyText(stringResource(Res.string.pairing_unreadable_import))
+    Button(onClick = actions.onImportKey) { Text(stringResource(Res.string.pairing_import)) }
+    BodyText(stringResource(Res.string.pairing_unreadable_replace))
+    SecondaryButton(onClick = actions.onReplaceKey) { Text(stringResource(Res.string.key_replace)) }
+    SecondaryButton(onClick = actions.onClose) { Text(stringResource(Res.string.cancel)) }
 }
 
 @Composable
 private fun ConfirmStep(state: PairingUiState.Confirm, actions: PairingActions) {
     val replaces = state.storedKey == StoredKey.Unreadable
     Text(
-        when (state.storedKey) {
-            StoredKey.None -> "Install a new key on ring ${state.serialTail}?"
-            StoredKey.Present -> "Install this phone's saved key on ring ${state.serialTail} again?"
-            StoredKey.Unreadable -> "Replace the key for ring ${state.serialTail} with a new one?"
-        },
+        stringResource(
+            when (state.storedKey) {
+                StoredKey.None -> Res.string.pairing_confirm_new
+                StoredKey.Present -> Res.string.pairing_confirm_again
+                StoredKey.Unreadable -> Res.string.pairing_confirm_replace
+            },
+            state.serialTail,
+        ),
         style = MaterialTheme.typography.titleMedium,
     )
     if (replaces) {
-        ProblemText(
-            "This deletes the old key from this phone for good. Once the ring has the new key, every copy of the " +
-                "old one stops working, also on your other phone.",
-        )
+        ProblemText(stringResource(Res.string.pairing_replace_warning))
     }
-    BodyText(
-        "The key is saved on this phone first. After this, the official Oura app can't use the ring " +
-            "unless it's factory-reset again.",
-    )
-    Button(onClick = actions.onInstallKey) { Text(if (replaces) "Replace and install" else "Install the key") }
+    BodyText(stringResource(Res.string.pairing_confirm_detail))
+    Button(onClick = actions.onInstallKey) {
+        Text(stringResource(if (replaces) Res.string.pairing_replace_install else Res.string.pairing_install))
+    }
     if (!replaces) {
-        BodyText("Already paired the ring with your other phone? Don't install a key: import that one here.")
-        SecondaryButton(onClick = actions.onImportKey) { Text("Import a key") }
+        BodyText(stringResource(Res.string.pairing_other_phone))
+        SecondaryButton(onClick = actions.onImportKey) { Text(stringResource(Res.string.pairing_import)) }
     }
-    SecondaryButton(onClick = actions.onClose) { Text("Cancel") }
+    SecondaryButton(onClick = actions.onClose) { Text(stringResource(Res.string.cancel)) }
 }
 
 @Composable
 private fun KeyNotShownStep(state: PairingUiState.KeyNotShown, actions: PairingActions) {
-    if (state.canRetry) BodyText("The app couldn't check your ring's key.")
-    ProblemText(state.problem)
+    if (state.canRetry) BodyText(stringResource(Res.string.pairing_key_not_checked))
+    ProblemText(state.problem.asString())
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (state.canRetry) {
-            Button(onClick = actions.onRetry) { Text("Try again") }
-            SecondaryButton(onClick = actions.onClose) { Text("Later") }
+            Button(onClick = actions.onRetry) { Text(stringResource(Res.string.try_again)) }
+            SecondaryButton(onClick = actions.onClose) { Text(stringResource(Res.string.later)) }
         } else {
-            Button(onClick = actions.onImportKey) { Text("Import a key") }
-            SecondaryButton(onClick = actions.onRetry) { Text("Pair a ring") }
+            Button(onClick = actions.onImportKey) { Text(stringResource(Res.string.pairing_import)) }
+            SecondaryButton(onClick = actions.onRetry) { Text(stringResource(Res.string.pairing_pair_a_ring)) }
         }
     }
 }

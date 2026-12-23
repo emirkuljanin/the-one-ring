@@ -1,8 +1,12 @@
 package emirkuljanin.one.ring.ui.spo2
 
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.model.TimedValue
+import emirkuljanin.one.ring.ui.components.message
+import emirkuljanin.one.ring.ui.components.whileReading
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -16,8 +20,8 @@ internal object Spo2PreviewData {
     private const val IN_BED_S = 27_360L // 7 h 36 min, so the night starts at 23:16
     private const val STEP_S = 114L // 240 samples
 
-    val empty: Spo2UiState = Spo2UiState.Empty("Not paired yet: pair your ring on the Device tab")
-    val error: Spo2UiState = Spo2UiState.Error("couldn't decode the summary")
+    val empty: Spo2UiState = Spo2UiState.Empty(NoDataReason.NotPaired.message())
+    val error: Spo2UiState = Spo2UiState.Error(RingError.Query("couldn't decode the summary").whileReading())
     val content: Spo2UiState = state(nights())
 
     /** Without values for twelve nights: the core says "off" after ten days. */

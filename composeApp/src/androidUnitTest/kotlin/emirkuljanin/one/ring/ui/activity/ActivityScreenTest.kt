@@ -104,7 +104,7 @@ class ActivityScreenTest {
     fun errorShowsTheReasonAndRetryCallsBack() {
         var retries = 0
         show(ActivityPreviewData.error) { retries++ }
-        compose.onNodeWithText("couldn't decode the summary").assertIsDisplayed()
+        compose.onNodeWithText("Your data couldn't be read. Details: couldn't decode the summary").assertIsDisplayed()
         compose.onNodeWithText("Retry").performClick()
         assertEquals(1, retries)
         capture()

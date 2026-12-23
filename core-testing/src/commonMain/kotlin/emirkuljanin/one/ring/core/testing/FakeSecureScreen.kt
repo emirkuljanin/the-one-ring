@@ -14,7 +14,7 @@ class FakeSecureScreen(
     var clearedCopies = 0
         private set
 
-    override fun protect() {
+    override fun protect(coverText: String) {
         holders++
     }
 

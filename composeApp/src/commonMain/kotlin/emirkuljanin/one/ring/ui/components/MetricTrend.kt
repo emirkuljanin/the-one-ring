@@ -21,8 +21,25 @@ import emirkuljanin.one.ring.ui.charts.BandPoint
 import emirkuljanin.one.ring.ui.charts.LineModel
 import emirkuljanin.one.ring.ui.charts.LineWithBandChart
 import emirkuljanin.one.ring.ui.charts.ValueAxis
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.metric_breathing_rate
+import emirkuljanin.one.ring.ui.resources.metric_deep_sleep
+import emirkuljanin.one.ring.ui.resources.metric_efficiency
+import emirkuljanin.one.ring.ui.resources.metric_hrv
+import emirkuljanin.one.ring.ui.resources.metric_rem_sleep
+import emirkuljanin.one.ring.ui.resources.metric_resting_hr
+import emirkuljanin.one.ring.ui.resources.metric_skin_temperature
+import emirkuljanin.one.ring.ui.resources.metric_spo2
+import emirkuljanin.one.ring.ui.resources.trend_description
+import emirkuljanin.one.ring.ui.resources.trend_each_night
+import emirkuljanin.one.ring.ui.resources.trend_no_values
+import emirkuljanin.one.ring.ui.resources.trend_usual_range
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
+import emirkuljanin.one.ring.ui.text.uiText
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 internal const val METRIC_TREND_NIGHTS = 30
 
@@ -31,7 +48,7 @@ data class MetricTrend(
     val latest: UsualComparison,
     /** `null` when there's nothing to draw: [note] says why. */
     val chart: LineModel?,
-    val note: String?,
+    val note: UiText?,
     val hasBand: Boolean,
 )
 
@@ -50,7 +67,7 @@ internal fun metricTrend(mainSleeps: List<Night>, metric: NightMetric, today: Lo
     return MetricTrend(
         latest = newestNight(mainSleeps, metric).compare(metric),
         chart = chart,
-        note = if (chart == null) "No values in the last $METRIC_TREND_NIGHTS nights" else null,
+        note = if (chart == null) uiText(Res.string.trend_no_values, METRIC_TREND_NIGHTS) else null,
         hasBand = points.any { it.band != null },
     )
 }
@@ -59,30 +76,36 @@ private fun TrendPoint.band(metric: NightMetric) = baseline?.let {
     (it.median - it.halfWidth).toFloat()..(it.median + it.halfWidth).coerceAtMost(metric.max).toFloat()
 }
 
-private fun description(values: List<Double>, metric: NightMetric): String {
+private fun description(values: List<Double>, metric: NightMetric): UiText {
     val name = when (metric) {
-        NightMetric.RestingHr -> "Resting heart rate"
-        NightMetric.Hrv -> "Heart rate variability"
-        NightMetric.Spo2 -> "SpO2"
-        NightMetric.SkinTemperature -> "Skin temperature"
-        NightMetric.BreathingRate -> "Breathing rate"
-        NightMetric.Efficiency -> "Sleep efficiency"
-        NightMetric.DeepSleep -> "Deep sleep"
-        NightMetric.RemSleep -> "REM sleep"
+        NightMetric.RestingHr -> Res.string.metric_resting_hr
+        NightMetric.Hrv -> Res.string.metric_hrv
+        NightMetric.Spo2 -> Res.string.metric_spo2
+        NightMetric.SkinTemperature -> Res.string.metric_skin_temperature
+        NightMetric.BreathingRate -> Res.string.metric_breathing_rate
+        NightMetric.Efficiency -> Res.string.metric_efficiency
+        NightMetric.DeepSleep -> Res.string.metric_deep_sleep
+        NightMetric.RemSleep -> Res.string.metric_rem_sleep
     }
-    return "$name in the last $METRIC_TREND_NIGHTS nights: ${values.size} with data, " +
-        "from ${metric.label(values.min())} to ${metric.label(values.max())}"
+    return uiText(
+        Res.string.trend_description,
+        uiText(name),
+        METRIC_TREND_NIGHTS,
+        values.size,
+        metric.label(values.min()),
+        metric.label(values.max()),
+    )
 }
 
 /** The chart with its legend, or the note that replaces it. */
 @Composable
 internal fun TrendChart(trend: MetricTrend) {
-    trend.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    trend.note?.let { Text(it.asString(), style = MaterialTheme.typography.bodyMedium) }
     trend.chart?.let {
         LineWithBandChart(it)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            LegendItem("Each night") { Mark(alpha = 1f) }
-            if (trend.hasBand) LegendItem("Your usual range") { Mark(BAND_ALPHA) }
+            LegendItem(stringResource(Res.string.trend_each_night)) { Mark(alpha = 1f) }
+            if (trend.hasBand) LegendItem(stringResource(Res.string.trend_usual_range)) { Mark(BAND_ALPHA) }
         }
     }
 }

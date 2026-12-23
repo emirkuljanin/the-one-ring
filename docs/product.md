@@ -167,7 +167,7 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
   - `backup_database` writes `AppPaths.cacheDir/export/one-ring-YYYY-MM-DD.db`, then the `FileExporter` seam lets the user save it (Android SAF `CreateDocument("application/vnd.sqlite3")`; iOS document picker, which takes the suggested name from the file). The copy is deleted in `finally`, and one left by a killed app at the next start.
   - It is a plain, unencrypted `.db`, compatible with open_health tools. It **never** includes the key, and the screen says so.
   - It's disabled when there's no `ring.db` yet or it's still empty ("Sync first"), and in demo mode.
-  - **`ExportOutcome`**: `Saved(bytes: Long)` ("Saved (2.3 MB)"), `Cancelled` (silent), `Failed(message)` ("Export failed: …" and "Try again"). A copy that failed halfway is deleted, because half a database looks like a real export.
+  - **`ExportOutcome`**: `Saved(bytes: Long)` ("Saved (2.3 MB)"), `Cancelled` (silent), `Failed(reason, detail)` (what went wrong, and "Try again"). A copy that failed halfway is deleted, because half a database looks like a real export.
   - The user's own details (weight, birth year, sex) aren't in the file: they're settings.
   - File checks and deletes in commonMain use **kotlinx-io** (`SystemFileSystem`), which is allowed by the Libraries policy.
   - Import and restore are not built by default (that is hard stop 3).
@@ -177,7 +177,8 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 - **Notifications:** none by default.
 - **Colours:** gold is for what can be tapped or is selected, blue is for data, and everything else is a warm neutral. Light and dark follow the phone. Text has a contrast of at least 4.5:1, controls and chart marks at least 3:1, and the sleep stages stay apart for colour-blind eyes (`PaletteTest` calculates these). Deliberately fainter: gridlines, card borders and the "usual range" band, whose line keeps 3:1 on it. A chart's picked day has a gold frame and label on a pale neutral.
 - **App icon:** a gold finger ring seen from above, with its sensors on the inside, on the dark background in light mode too. It must not look like Oura's logo, so never a plain circle seen from the front.
-- **Units:** metric, 24-hour clock. Follow the device locale for number formats.
+- **Language:** English (default) and Norwegian bokmål, chosen by the phone (ADR 0010). Every text a user can see or hear is in the translation files, in both languages. Norwegian follows Norwegian writing rules: "6,2", "ons. 23. des.", "87 %".
+- **Units:** metric, 24-hour clock. Number and date formats follow the language of the texts.
 
 ## Scores
 - Our scores, with our own names:
@@ -203,9 +204,8 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 - **Ask the owner** before changing a pinned toolchain version, or installing anything on the machine (an SDK system image or emulator AVD counts) (hard stop 5).
 
 ## Later: easier for new users
-The owner asked for these on 2026-12-23. None is built.
+The owner asked for these on 2026-12-23, together with translations, which are built ("Language" above). The rest isn't.
 
-- **Translations:** English (default) and Norwegian bokmål (`nb`) to start with. No text stays hardcoded: every one a user can see or hear (screen readers too) moves into translation files. That includes the texts that ViewModels and `:core` put together, such as error messages and the reasons behind a score, and the ones outside shared code (Android's and iOS's permission texts). Dates and numbers follow the language too.
 - **A clearer name for SpO2:** something a new user understands without looking it up. Proposed: "Blood oxygen" (Norwegian: "Oksygen i blodet"), and "Oxygen" on the tab, where space is tight. The screen still mentions SpO2 once, for people who know the term. The owner picks the final names.
 - **A general setup guide:** for someone with **one** phone, Android or iPhone, from installing the app to the first night. Today's [pairing day checklist](pairing-day.md) is the record of one evening with two phones, not a guide. The second phone becomes an optional extra. The app's pairing checklist changes with it ("Pairing flow" above): its item about both phones bonding now can't be ticked truthfully with one. The guide keeps every ring safety and key backup warning.
 

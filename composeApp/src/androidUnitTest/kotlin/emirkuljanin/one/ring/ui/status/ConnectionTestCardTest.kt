@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import emirkuljanin.one.ring.ui.text.asUiText
 import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -60,7 +61,12 @@ class ConnectionTestCardTest {
 
     @Test
     fun anErrorShowsWhatToDo() {
-        show(ConnectionTestUiState.Done("No ring found: put it on its charger next to the phone", isError = true))
+        show(
+            ConnectionTestUiState.Done(
+                "No ring found: put it on its charger next to the phone".asUiText(),
+                isError = true,
+            ),
+        )
 
         compose.onNodeWithText("No ring found: put it on its charger next to the phone").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
@@ -69,7 +75,7 @@ class ConnectionTestCardTest {
     @Test
     fun anExpectedAnswerIsShownCalmly() {
         val message = "The ring answered and asked for a bond: expected while it's paired elsewhere"
-        show(ConnectionTestUiState.Done(message, isError = false))
+        show(ConnectionTestUiState.Done(message.asUiText(), isError = false))
 
         compose.onNodeWithText(message).assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)

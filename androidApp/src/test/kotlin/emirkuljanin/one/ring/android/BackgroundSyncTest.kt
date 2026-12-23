@@ -7,6 +7,7 @@ import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.settings.SyncRunResult
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeRingCore
@@ -57,9 +58,10 @@ class BackgroundSyncTest {
         scope = scope,
     )
 
-    private fun assertSkipped(result: Result, record: String) {
+    private fun assertSkipped(result: Result, reason: SyncRunResult.Kind) {
         assertEquals(Result.success(), result)
-        assertEquals("Background" to record, status.records.single().let { it.trigger to it.outcome })
+        val saved = status.records.single()
+        assertEquals(SyncTrigger.Background to SyncRunResult(reason), saved.trigger to saved.result)
         assertTrue("the ring is left alone", transport.connectTargets.isEmpty())
         assertTrue(core.syncCalls.isEmpty())
     }
@@ -77,14 +79,14 @@ class BackgroundSyncTest {
     fun demoModeSkipsTheRunAndRecordsIt() = runTest {
         val sync = coordinator(backgroundScope, demoMode = MutableStateFlow(true))
 
-        assertSkipped(backgroundSync(sync, runAttemptCount = 0), "Skipped: demo data")
+        assertSkipped(backgroundSync(sync, runAttemptCount = 0), SyncRunResult.Kind.SkippedDemo)
     }
 
     @Test
     fun withoutAPairedRingTheRunIsSkippedAndRecorded() = runTest {
         val sync = coordinator(backgroundScope, ring = null)
 
-        assertSkipped(backgroundSync(sync, runAttemptCount = 0), "Skipped: no ring paired")
+        assertSkipped(backgroundSync(sync, runAttemptCount = 0), SyncRunResult.Kind.SkippedNotPaired)
     }
 
     @Test
@@ -96,7 +98,7 @@ class BackgroundSyncTest {
 
         demoMode.value = true
 
-        assertSkipped(run.await(), "Skipped: demo data")
+        assertSkipped(run.await(), SyncRunResult.Kind.SkippedDemo)
     }
 
     @Test
@@ -109,8 +111,11 @@ class BackgroundSyncTest {
         assertEquals(RUN_TIMEOUT.inWholeMilliseconds, currentTime)
         assertTrue("the link is closed before the worker ends", transport.ring.closed)
         assertEquals(
-            "Failed: interrupted: the background sync was stopped before it finished",
-            status.records.single().outcome,
+            SyncRunResult(
+                SyncRunResult.Kind.Failed,
+                detail = "interrupted: the background sync was stopped before it finished",
+            ),
+            status.records.single().result,
         )
     }
 

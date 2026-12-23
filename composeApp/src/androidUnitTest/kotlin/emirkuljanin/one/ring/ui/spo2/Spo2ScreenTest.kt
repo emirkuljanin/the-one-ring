@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import emirkuljanin.one.ring.ui.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -59,7 +60,7 @@ class Spo2ScreenTest {
     @Test
     fun notMeasuredLatelyExplainsItselfAndKeepsOlderNights() {
         show(Spo2PreviewData.off)
-        compose.onNodeWithText(NOT_MEASURED_LATELY).assertIsDisplayed()
+        compose.onNodeWithText(NOT_MEASURED_LATELY.english()).assertIsDisplayed()
         compose.onNodeWithContentDescription("SpO2 in the last 30 nights", substring = true).assertIsDisplayed()
         capture()
     }
@@ -67,14 +68,14 @@ class Spo2ScreenTest {
     @Test
     fun switchedOffPointsToTheDeviceTab() {
         show(Spo2PreviewData.switchedOff, dark = true)
-        compose.onNodeWithText(SWITCHED_OFF).assertIsDisplayed()
+        compose.onNodeWithText(SWITCHED_OFF.english()).assertIsDisplayed()
         capture()
     }
 
     @Test
     fun neverMeasuredHasNoEmptyCharts() {
         show(Spo2PreviewData.neverMeasured)
-        compose.onNodeWithText(NOT_MEASURED_LATELY).assertIsDisplayed()
+        compose.onNodeWithText(NOT_MEASURED_LATELY.english()).assertIsDisplayed()
         compose.onNodeWithText("No values in the last 30 nights").assertIsDisplayed()
     }
 

@@ -25,7 +25,8 @@ class AndroidSecureScreen(private val context: Context) : SecureScreen {
         apply()
     }
 
-    override fun protect() {
+    /** Android hides the window by itself, so there is no cover to put a text on. */
+    override fun protect(coverText: String) {
         holders++
         apply()
     }

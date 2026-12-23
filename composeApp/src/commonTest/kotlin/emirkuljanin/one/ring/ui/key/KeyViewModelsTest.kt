@@ -10,6 +10,7 @@ import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
 import emirkuljanin.one.ring.core.testing.FakePairingRepository
 import emirkuljanin.one.ring.core.testing.FakeRingCore
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -84,12 +85,17 @@ class KeyViewModelsTest {
         repository.backup = KeyBackupResult.NoKey
         vm.show()
         advanceUntilIdle()
-        assertEquals("This phone has no ring key yet", assertIs<KeyBackupUiState.Ask>(vm.state.value).problem)
+        assertEquals(
+            "This phone has no ring key yet",
+            assertIs<KeyBackupUiState.Ask>(vm.state.value).problem?.english(),
+        )
 
         repository.backup = KeyBackupResult.Failed(RingError.Failed("tampered"))
         vm.show()
         advanceUntilIdle()
-        assertTrue("import it if you saved it" in assertIs<KeyBackupUiState.Ask>(vm.state.value).problem.orEmpty())
+        assertTrue(
+            "import it if you saved it" in assertIs<KeyBackupUiState.Ask>(vm.state.value).problem?.english().orEmpty(),
+        )
     }
 
     @Test
@@ -128,7 +134,7 @@ class KeyViewModelsTest {
         vm.import("oops")
         advanceUntilIdle()
 
-        assertTrue("32 characters" in assertIs<KeyImportUiState.Form>(vm.state.value).problem.orEmpty())
+        assertTrue("32 characters" in assertIs<KeyImportUiState.Form>(vm.state.value).problem?.english().orEmpty())
         assertEquals(0, permissions.requests + repository.findCalls)
     }
 
@@ -145,7 +151,7 @@ class KeyViewModelsTest {
             repository.found = FindRingResult.Failed(error)
             vm.import(key)
             advanceUntilIdle()
-            val problem = assertIs<KeyImportUiState.Form>(vm.state.value).problem.orEmpty()
+            val problem = assertIs<KeyImportUiState.Form>(vm.state.value).problem?.english().orEmpty()
             assertTrue(problem.isNotEmpty())
             assertFalse("reset" in problem, problem)
         }
@@ -157,7 +163,7 @@ class KeyViewModelsTest {
         suspend fun problem(): String? {
             vm.import(key)
             advanceUntilIdle()
-            return assertIs<KeyImportUiState.Form>(vm.state.value).problem
+            return assertIs<KeyImportUiState.Form>(vm.state.value).problem?.english()
         }
 
         permissions.result = PermissionResult.BluetoothOff

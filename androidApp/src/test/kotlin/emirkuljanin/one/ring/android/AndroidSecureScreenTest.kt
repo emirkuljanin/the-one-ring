@@ -29,8 +29,8 @@ class AndroidSecureScreenTest {
         screen.attach(first)
         assertFalse(first.isSecure)
 
-        screen.protect()
-        screen.protect()
+        screen.protect("")
+        screen.protect("")
         assertTrue(first.isSecure)
 
         val recreated = Robolectric.buildActivity(Activity::class.java).create().get()

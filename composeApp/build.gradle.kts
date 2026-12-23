@@ -37,6 +37,7 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.material3)
+            implementation(libs.compose.components.resources) // the translation files
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.androidx.lifecycle.runtime.compose)
@@ -75,6 +76,13 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true // Robolectric needs merged resources for Compose
     }
+}
+
+// Every text a user can see is in src/commonMain/composeResources/values*/strings.xml (ADR 0010).
+// Gradle generates `Res.string.<name>` from the English file.
+compose.resources {
+    packageOfResClass = "emirkuljanin.one.ring.ui.resources"
+    generateResClass = always
 }
 
 // Golden images live next to the tests and are committed. They come from synthetic preview data only.

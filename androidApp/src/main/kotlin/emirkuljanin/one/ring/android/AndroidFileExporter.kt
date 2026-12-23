@@ -11,8 +11,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.platform.FileExporter
+import emirkuljanin.one.ring.core.platform.SaveResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -61,11 +61,14 @@ class AndroidFileExporter(
         )
     }
 
-    override suspend fun save(path: String): Boolean {
+    override suspend fun save(path: String): SaveResult {
         val source = File(path)
-        val target = askForPlace(source.name) ?: return false
-        withContext(io) { copy(source, target) }
-        return true
+        val target = try {
+            askForPlace(source.name) ?: return SaveResult.Cancelled
+        } catch (_: ActivityNotFoundException) {
+            return SaveResult.NoPicker
+        }
+        return withContext(io) { if (copy(source, target)) SaveResult.Saved else SaveResult.NotWritten }
     }
 
     private suspend fun askForPlace(name: String): Uri? = withContext(Dispatchers.Main) {
@@ -74,23 +77,22 @@ class AndroidFileExporter(
         try {
             launcher?.launch(name) ?: return@withContext null
             answer.await()
-        } catch (_: ActivityNotFoundException) {
-            throw RingError.Failed("this phone has no app to pick a place with")
         } finally {
             pending = null
         }
     }
 
     @Suppress("TooGenericExceptionCaught") // the target belongs to another app, which can throw anything
-    private fun copy(source: File, target: Uri) {
+    private fun copy(source: File, target: Uri): Boolean {
         var isStarted = false
-        try {
+        return try {
             // The source first: opening the target already empties it.
             source.inputStream().use { input -> write(input, target) { isStarted = true } }
+            true
         } catch (_: Exception) {
             // Half a database looks like a real export. A file that was never opened may be an older, good one.
             if (isStarted || isEmpty(target)) delete(target)
-            throw RingError.Failed("the file couldn't be written. Check the free space or pick another place")
+            false
         }
     }
 

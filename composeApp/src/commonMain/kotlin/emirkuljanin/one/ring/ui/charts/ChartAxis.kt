@@ -13,6 +13,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -22,7 +24,7 @@ import kotlin.math.floor
  */
 data class ValueAxis(
     val gridlines: List<Int>,
-    val label: (Int) -> String = ::groupedDigits,
+    val label: (Int) -> UiText = ::groupedDigits,
 ) {
     val min: Float get() = gridlines.first().toFloat()
     val max: Float get() = gridlines.last().toFloat()
@@ -66,15 +68,20 @@ internal const val LABEL_CACHE = 40
 internal fun labelStep(labelWidth: Float, slotWidth: Float): Int =
     if (slotWidth <= 0f) 1 else ceil(labelWidth / slotWidth).toInt().coerceAtLeast(1)
 
-/** The small text around a chart. [axisLabel] writes the values of the gridlines. */
+/** The values of the gridlines as text. They are written before drawing: only a composable knows the language. */
+@Composable
+internal fun gridlineTexts(gridlines: List<Int>, label: (Int) -> UiText = ::groupedDigits): Map<Int, String> =
+    gridlines.associateWith { label(it).asString() }
+
+/** The small text around a chart. [gridlines] comes from [gridlineTexts]. */
 internal class ChartLabels(
     private val measurer: TextMeasurer,
     private val style: TextStyle,
-    private val axisLabel: (Int) -> String = ::groupedDigits,
+    private val gridlines: Map<Int, String> = emptyMap(),
 ) {
     fun measure(text: String): TextLayoutResult = measurer.measure(text, style)
 
-    fun measure(gridline: Int): TextLayoutResult = measure(axisLabel(gridline))
+    fun measure(gridline: Int): TextLayoutResult = measure(gridlines.getValue(gridline))
 }
 
 /** Where the days or hours of a chart go: right of the axis labels and above the slot labels. */
@@ -127,37 +134,4 @@ internal fun DrawScope.drawGrid(gridlines: List<Int>, labels: ChartLabels, color
 internal fun DrawScope.drawXLabel(label: TextLayoutResult, centre: Float) {
     val x = (centre - label.size.width / 2).coerceAtMost(size.width - label.size.width)
     drawText(label, topLeft = Offset(x, size.height - label.size.height))
-}
-
-/** A label under a time axis, at a fraction (0–1) of the plot's width. */
-data class AxisTick(
-    val label: String,
-    val at: Float,
-)
-
-/**
- * Which labels to draw, as indices into [at] (positions as fractions of [plotWidth]): those that aren't cut off at
- * an edge, or every n-th of them when they don't all fit with a [gap] in between.
- */
-internal fun visibleTicks(at: List<Float>, labelWidths: List<Int>, plotWidth: Float, gap: Float): List<Int> {
-    val whole = at.indices.filter { index ->
-        val centre = at[index] * plotWidth
-        val half = labelWidths[index] * HALF
-        centre - half >= 0f && centre + half <= plotWidth
-    }
-    val widest = whole.maxOfOrNull { labelWidths[it] } ?: return emptyList()
-    val spacing = at.zipWithNext { a, b -> (b - a) * plotWidth }.minOrNull() ?: plotWidth
-    val step = labelStep(widest + gap, spacing)
-    return whole.filterIndexed { index, _ -> index % step == 0 }
-}
-
-/** The labels under a time axis, evenly thinned out when they don't all fit. */
-internal fun DrawScope.drawTimeTicks(ticks: List<AxisTick>, labels: ChartLabels, left: Float) {
-    val width = size.width - left
-    val texts = ticks.map { labels.measure(it.label) }
-    visibleTicks(ticks.map { it.at }, texts.map { it.size.width }, width, 8.dp.toPx()).forEach { index ->
-        val text = texts[index]
-        val x = left + ticks[index].at * width - text.size.width / 2
-        drawText(text, topLeft = Offset(x, size.height - text.size.height))
-    }
 }

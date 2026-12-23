@@ -12,8 +12,10 @@ interface SecureScreen {
      * Hides the screen from recordings and the app switcher until [release], and from screenshots
      * where [blocksScreenshots]. Calls are counted: two protected screens overlap while one fades
      * into the other. Main thread.
+     *
+     * @param coverText what a phone that covers the screen itself (iOS) says instead, in the user's language
      */
-    fun protect()
+    fun protect(coverText: String)
 
     fun release()
 
@@ -31,7 +33,7 @@ interface SecureScreen {
 class UnavailableSecureScreen : SecureScreen {
     override val blocksScreenshots = false
 
-    override fun protect() = Unit
+    override fun protect(coverText: String) = Unit
 
     override fun release() = Unit
 

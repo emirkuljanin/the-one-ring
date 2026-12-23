@@ -6,6 +6,14 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.settings.UserDetails
 import emirkuljanin.one.ring.core.settings.UserDetailsStore
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.details_not_read
+import emirkuljanin.one.ring.ui.resources.details_not_removed
+import emirkuljanin.one.ring.ui.resources.details_not_saved
+import emirkuljanin.one.ring.ui.resources.details_weight_range
+import emirkuljanin.one.ring.ui.resources.details_year_range
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,7 +38,7 @@ class DetailsViewModel(
             _state.value = try {
                 store.read().toForm()
             } catch (_: RingError) {
-                DetailsUiState.Form(problem = "Couldn't read your saved details. Saving replaces them")
+                DetailsUiState.Form(problem = uiText(Res.string.details_not_read))
             }
         }
     }
@@ -50,20 +58,22 @@ class DetailsViewModel(
         val birthYear = form.birthYear.trim().toIntOrNull()?.takeIf { it in years }
         if (weightKg == null || birthYear == null) {
             _state.value = form.copy(
-                weightProblem = "Between $MIN_WEIGHT_KG and $MAX_WEIGHT_KG kg".takeIf { weightKg == null },
-                birthYearProblem = "Between ${years.first} and ${years.last}".takeIf { birthYear == null },
+                weightProblem = uiText(Res.string.details_weight_range, MIN_WEIGHT_KG, MAX_WEIGHT_KG)
+                    .takeIf { weightKg == null },
+                birthYearProblem = uiText(Res.string.details_year_range, years.first, years.last)
+                    .takeIf { birthYear == null },
             )
             return
         }
-        write(form, "Couldn't save your details: try again") { store.save(UserDetails(sex, birthYear, weightKg)) }
+        write(form, uiText(Res.string.details_not_saved)) { store.save(UserDetails(sex, birthYear, weightKg)) }
     }
 
     fun remove() {
         val form = _state.value as? DetailsUiState.Form ?: return
-        if (!form.isSaving) write(form, "Couldn't remove your details: try again") { store.clear() }
+        if (!form.isSaving) write(form, uiText(Res.string.details_not_removed)) { store.clear() }
     }
 
-    private fun write(form: DetailsUiState.Form, failure: String, block: suspend () -> Unit) {
+    private fun write(form: DetailsUiState.Form, failure: UiText, block: suspend () -> Unit) {
         _state.value = form.copy(isSaving = true, problem = null)
         viewModelScope.launch {
             _state.value = try {

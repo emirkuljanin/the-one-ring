@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 internal fun TabLabel(name: String, allNames: List<String>) = BoxWithConstraints(Modifier.padding(horizontal = 4.dp)) {
     val measurer = rememberTextMeasurer()
     val style = LocalTextStyle.current
-    val size = remember(measurer, style, constraints.maxWidth) {
+    val size = remember(measurer, allNames, style, constraints.maxWidth) {
         measurer.sizeThatFits(allNames, style, constraints.maxWidth)
     }
     Text(name, fontSize = size, maxLines = 1, softWrap = false)

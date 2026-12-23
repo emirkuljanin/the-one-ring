@@ -36,7 +36,7 @@ core/               KMP library + Gobley.
                     domain/ (models, trends, scoring), demo/, platform/
 core-testing/       Fakes and synthetic data for tests. Test-only dependency.
 architecture-tests/ Konsist + text rules that enforce this file. They run on every Android build (ADR 0007)
-composeApp/         Compose UI, ViewModels, theme, navigation, AppContainer. iOS framework "ComposeApp"
+composeApp/         Compose UI, ViewModels, theme, navigation, AppContainer, translations (composeResources/). iOS framework "ComposeApp"
 androidApp/         Application (owns AppContainer), MainActivity, manifest, Activity-bound seams, workers
 iosApp/             SwiftUI host + XcodeGen spec (project.yml). Built on GitHub Actions; see docs/ios.md
 docs/               product.md (what to build), status.md (what exists), architecture.md, adr/, data-model.md (JSON field map),
@@ -69,7 +69,7 @@ Generated bindings live in `emirkuljanin.one.ring.core.ffi.bindings`. The app ID
 - Gobley 0.3.7 · UniFFI =0.29.4 · Rust 1.99.1 (`rust/rust-toolchain.toml`) · NDK 28.2.13676358
 - compile/target SDK 36, minSdk 26 (API 26–30 use the legacy BLE permission path; see the ble-transport skill)
 - JDK 21 for Gradle, downloaded through `gradle/gradle-daemon-jvm.properties`
-- Libraries available in the catalog: coroutines, serialization, kotlinx-datetime, navigation-compose, DataStore Preferences, lifecycle, kotlinx-io, WorkManager (Android only)
+- Libraries available in the catalog: coroutines, serialization, kotlinx-datetime, navigation-compose, Compose resources, DataStore Preferences, lifecycle, kotlinx-io, WorkManager (Android only)
 - Test and analysis tools in the catalog (ADR 0008): junit4, Robolectric, Roborazzi, compose ui-test, androidx ui-test-manifest; plugins detekt, Spotless (ktlint), Roborazzi
 
 ## Environment
@@ -95,6 +95,7 @@ gitleaks git --staged                         # before every commit
   - ViewModel + UiState pairs, DTO shape, a fake for every `:core` interface, `actual` file naming, no `expect class`
   - logging through `core/log`
   - ring command tiers in Rust, store-first pairing, key redaction, no Oura score names, no real keys
+  - no texts in shared UI code, and every language complete (ADR 0010)
   - colours only in `ui/theme`, and the Android launch window in the theme's background
   - one app icon drawing for Android and iOS, in the theme's colours
   - toolchain pins, DTOs documented, ADR index complete
@@ -114,6 +115,7 @@ gitleaks git --staged                         # before every commit
   - `ring-safety.md` for ring commands
   - `product.md` for new defaults
   - `status.md` for what now exists
+  - both translation files for every new text (ADR 0010)
   - an ADR for structural decisions
   - the README roadmap
 - [ ] Privacy: no key, no real data, gitleaks clean

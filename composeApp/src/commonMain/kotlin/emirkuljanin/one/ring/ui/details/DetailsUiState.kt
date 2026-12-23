@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.ui.details
 
 import emirkuljanin.one.ring.core.domain.model.Sex
+import emirkuljanin.one.ring.ui.text.UiText
 
 /** Device → "Your details": who the calories are for. */
 sealed interface DetailsUiState {
@@ -15,9 +16,9 @@ sealed interface DetailsUiState {
         val weight: String = "",
         val birthYear: String = "",
         val sex: Sex? = null,
-        val weightProblem: String? = null,
-        val birthYearProblem: String? = null,
-        val problem: String? = null,
+        val weightProblem: UiText? = null,
+        val birthYearProblem: UiText? = null,
+        val problem: UiText? = null,
         val isStored: Boolean = false,
         val isSaving: Boolean = false,
     ) : DetailsUiState {

@@ -27,6 +27,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.ui.components.ProblemText
 import emirkuljanin.one.ring.ui.components.WorkingRow
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.done
+import emirkuljanin.one.ring.ui.resources.key_import_button
+import emirkuljanin.one.ring.ui.resources.key_import_detail
+import emirkuljanin.one.ring.ui.resources.key_import_replaces
+import emirkuljanin.one.ring.ui.resources.key_import_title
+import emirkuljanin.one.ring.ui.resources.key_imported
+import emirkuljanin.one.ring.ui.resources.key_replace
+import emirkuljanin.one.ring.ui.resources.ring_key
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.stringResource
 
 /** Stateful entry of Device → "Import ring key". */
 @Composable
@@ -49,18 +60,17 @@ fun KeyImportContent(
         modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Import ring key", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(Res.string.key_import_title), style = MaterialTheme.typography.headlineMedium)
         when (state) {
             is KeyImportUiState.Form -> {
                 Text(
-                    "For a ring that already has a key: on your second phone, or after reinstalling the app. " +
-                        "This changes nothing on the ring.",
+                    stringResource(Res.string.key_import_detail),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedTextField(
                     value = typedKey,
                     onValueChange = { typedKey = it },
-                    label = { Text("Ring key") },
+                    label = { Text(stringResource(Res.string.ring_key)) },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                     // The password type keeps the keyboard from learning or suggesting the key.
@@ -72,27 +82,25 @@ fun KeyImportContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (!blocksScreenshots) ScreenshotWarning()
-                state.problem?.let { ProblemText(it) }
+                state.problem?.let { ProblemText(it.asString()) }
                 if (state.askReplace) {
-                    ProblemText(
-                        "This phone already has another key for this ring, or one it can't read. Replacing " +
-                            "deletes it for good. It may be the one your ring uses, so if it can still be " +
-                            "shown, back it up first.",
-                    )
-                    Button(onClick = { onImport(typedKey, true) }) { Text("Replace the key") }
+                    ProblemText(stringResource(Res.string.key_import_replaces))
+                    Button(onClick = { onImport(typedKey, true) }) { Text(stringResource(Res.string.key_replace)) }
                 } else {
-                    Button(onClick = { onImport(typedKey, false) }, enabled = typedKey.isNotBlank()) { Text("Import") }
+                    Button(onClick = { onImport(typedKey, false) }, enabled = typedKey.isNotBlank()) {
+                        Text(stringResource(Res.string.key_import_button))
+                    }
                 }
             }
 
-            is KeyImportUiState.Working -> WorkingRow(state.message)
+            is KeyImportUiState.Working -> WorkingRow(state.message.asString())
 
             is KeyImportUiState.Done -> {
                 Text(
-                    "The key for ring ${state.serialTail} is saved on this phone. Sync to check that it works.",
+                    stringResource(Res.string.key_imported, state.serialTail),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Button(onClick = onDone) { Text("Done") }
+                Button(onClick = onDone) { Text(stringResource(Res.string.done)) }
             }
         }
     }

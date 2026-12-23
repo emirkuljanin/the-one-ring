@@ -2,8 +2,10 @@ package emirkuljanin.one.ring.ui.sleep
 
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.ui.components.UsualComparison
+import emirkuljanin.one.ring.ui.components.english
 import emirkuljanin.one.ring.ui.components.signedTenths
 import emirkuljanin.one.ring.ui.components.toTenths
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
 import kotlin.test.Test
@@ -31,12 +33,12 @@ class TemperatureTrendTest {
 
     @Test
     fun theHeadlineIsOnlyTheDifference() {
-        assertEquals("Last night", after(34.3).night)
-        assertEquals(UsualComparison("+0.3 °C", "vs usual"), after(34.3).trend.latest)
-        assertEquals(UsualComparison("−0.4 °C", "vs usual"), after(33.6).trend.latest)
-        assertEquals(UsualComparison("0.0 °C", "Same as usual"), after(34.0).trend.latest)
-        assertEquals(UsualComparison("0.0 °C", "Same as usual"), after(33.96).trend.latest, "no \"−0.0\"")
-        assertEquals(UsualComparison("—", "Not measured"), after(null).trend.latest)
+        assertEquals("Last night", after(34.3).night.english())
+        assertEquals("+0.3 °C" to "vs usual", after(34.3).trend.latest.english())
+        assertEquals("−0.4 °C" to "vs usual", after(33.6).trend.latest.english())
+        assertEquals("0.0 °C" to "Same as usual", after(34.0).trend.latest.english())
+        assertEquals("0.0 °C" to "Same as usual", after(33.96).trend.latest.english(), "no \"−0.0\"")
+        assertEquals("—" to "Not measured", after(null).trend.latest.english())
     }
 
     @Test
@@ -49,17 +51,17 @@ class TemperatureTrendTest {
         // In tenths. The first five nights have too few before them.
         assertEquals(listOf(0f, 0f, 0f, 0f, 0f, 3f), chart.points.mapNotNull { it.value })
         assertEquals(-1f..1f, chart.points.last().band, "the smallest range is 0.1 °C both ways")
-        assertEquals(listOf("−0.5", "0.0", "+0.5"), chart.axis.gridlines.map(chart.axis.label))
+        assertEquals(listOf("−0.5", "0.0", "+0.5"), chart.axis.gridlines.map { chart.axis.label(it).english() })
         assertEquals(
             "Skin temperature in the last 30 nights: 6 compared with your usual, from 0.0 to +0.3 °C",
-            chart.description,
+            chart.description.english(),
         )
     }
 
     @Test
     fun aWarmNightRaisesTheAxis() {
         val axis = assertNotNull(after(35.4).trend.chart).axis
-        assertEquals(listOf("−0.5", "0.0", "+0.5", "+1.0", "+1.5"), axis.gridlines.map(axis.label))
+        assertEquals(listOf("−0.5", "0.0", "+0.5", "+1.0", "+1.5"), axis.gridlines.map { axis.label(it).english() })
     }
 
     @Test
@@ -72,14 +74,14 @@ class TemperatureTrendTest {
     @Test
     fun theFirstNightsSayWhatIsMissing() {
         val first = trend(nights(34.0, 34.1, 34.0)).trend
-        assertEquals(UsualComparison("—", "Not enough nights yet (2/5)"), first.latest)
+        assertEquals("—" to "Not enough nights yet (2/5)", first.latest.english())
         assertNull(first.chart)
         assertFalse(first.hasBand)
-        assertEquals("The chart starts with your 6th measured night", first.note)
+        assertEquals("The chart starts with your 6th measured night", first.note?.english())
         val sixthMissing = trend(nights(34.0, 34.1, 34.0, 34.2, 34.1, null)).trend
-        assertEquals("The chart starts with your 6th measured night", sixthMissing.note)
+        assertEquals("The chart starts with your 6th measured night", sixthMissing.note?.english())
 
-        assertEquals("No values in the last 30 nights", trend(nights(null, null)).trend.note)
+        assertEquals("No values in the last 30 nights", trend(nights(null, null)).trend.note?.english())
     }
 
     @Test
@@ -92,7 +94,7 @@ class TemperatureTrendTest {
         val last = assertNotNull(trend.chart).points.last()
         assertEquals(-3.5f, assertNotNull(last.value), absoluteTolerance = 0.001f)
         assertTrue(last.value!! in last.band!!)
-        assertEquals("−0.4 °C", trend.latest.value, "only the text is rounded")
+        assertEquals("−0.4 °C", trend.latest.value.english(), "only the text is rounded")
     }
 
     @Test
@@ -105,18 +107,18 @@ class TemperatureTrendTest {
     fun anOlderNightIsComparedWithTheOnesBeforeIt() {
         val nights = nights(34.0, 34.0, 34.0, 34.0, 34.0, 34.2, 35.0)
         val picked = trend(nights, dropped = 1)
-        assertEquals("Night to Thu 17 Dec", picked.night)
-        assertEquals(UsualComparison("+0.2 °C", "vs usual"), picked.trend.latest)
+        assertEquals("Night to Thu 17 Dec", picked.night.english())
+        assertEquals("+0.2 °C" to "vs usual", picked.trend.latest.english())
         assertEquals(trend(nights).trend.chart?.points, picked.trend.chart?.points, "the chart doesn't move")
         assertEquals(28, picked.trend.chart?.selected)
 
         val early = trend(nights, dropped = 4).trend.latest
-        assertEquals(UsualComparison("—", "Not enough nights before it (2/5)"), early)
+        assertEquals("—" to "Not enough nights before it (2/5)", early.english())
     }
 
     @Test
     fun tenthsRoundTheSizeAndKeepTheSign() {
         assertEquals(listOf(2, -2, 0, 0), listOf(34.15 - 34.0, 34.0 - 34.15, 0.04, -0.04).map { it.toTenths() })
-        assertEquals(listOf("+1.2", "0.0", "−0.3"), listOf(12, 0, -3).map(::signedTenths))
+        assertEquals(listOf("+1.2", "0.0", "−0.3"), listOf(12, 0, -3).map { signedTenths(it).english() })
     }
 }

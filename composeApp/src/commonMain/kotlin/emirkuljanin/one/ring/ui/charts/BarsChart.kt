@@ -25,6 +25,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
 
 /**
@@ -50,7 +52,7 @@ data class BarsModel(
     /** Bars that get a label. `null`: as many as fit, see [labelledDays]. */
     val labelled: Set<Int>? = null,
     /** One sentence for screen readers. */
-    val description: String,
+    val description: UiText,
 )
 
 /**
@@ -65,15 +67,17 @@ fun BarsChart(model: BarsModel, colors: List<Color>, onSelect: (Int) -> Unit = {
     val pickedColor = MaterialTheme.colorScheme.primary
     val selectedStyle = textStyle.copy(color = pickedColor)
     val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)
-    val labels = ChartLabels(measurer, textStyle)
+    val gridlines = gridlineTexts(model.gridlines)
+    val labels = ChartLabels(measurer, textStyle, gridlines)
+    val description = model.description.asString()
     val currentOnSelect by rememberUpdatedState(onSelect)
 
     Canvas(
         modifier
             .fillMaxWidth()
             .height(chartHeight())
-            .semantics { contentDescription = model.description }
-            .pointerInput(model, textStyle) {
+            .semantics { contentDescription = description }
+            .pointerInput(model, textStyle, gridlines) {
                 detectTapGestures { tap ->
                     val left = gutter(labels, model.gridlines)
                     val index = ((tap.x - left) / ((size.width - left) / model.bars.size)).toInt()

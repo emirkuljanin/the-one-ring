@@ -16,6 +16,7 @@ import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Shown
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Status
 import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import emirkuljanin.one.ring.ui.text.asUiText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,9 +32,9 @@ class MeasurementsCardTest {
     @get:Rule val compose = createComposeRule()
 
     private val both = "daytime heart rate and SpO2"
-    private val off = Shown("…1234", Status.Known(on = null, off = both, showsResetHint = true))
-    private val on = off.copy(status = Status.Known(on = both, off = null))
-    private val partly = off.copy(status = Status.Known(on = "daytime heart rate", off = "SpO2"))
+    private val off = Shown("…1234", Status.Known(on = null, off = both.asUiText(), showsResetHint = true))
+    private val on = off.copy(status = Status.Known(on = both.asUiText(), off = null))
+    private val partly = off.copy(status = Status.Known(on = "daytime heart rate".asUiText(), off = "SpO2".asUiText()))
     private val switched = mutableListOf<Boolean>()
 
     private fun show(vararg states: MeasurementsUiState, dark: Boolean = false) {
@@ -62,13 +63,19 @@ class MeasurementsCardTest {
             off.copy(status = Status.NoAnswer),
             off,
             off.copy(
-                status = Status.Known(null, both, "Last tried to turn them off from this phone on Wed 23 Dec"),
+                status = Status.Known(
+                    null,
+                    both.asUiText(),
+                    "Last tried to turn them off from this phone on Wed 23 Dec.".asUiText(),
+                ),
                 isSwitching = true,
             ),
             partly.copy(
-                problem = "The ring didn't switch on SpO2: put it on its charger and try again",
+                problem = "The ring didn't switch on SpO2: put it on its charger and try again".asUiText(),
             ),
-            on.copy(status = Status.Known(both, null, "Last enabled from this phone on Wed 23 Dec")),
+            on.copy(
+                status = Status.Known(both.asUiText(), null, "Last enabled from this phone on Wed 23 Dec.".asUiText()),
+            ),
             dark = dark,
         )
         compose.mainClock.advanceTimeBy(FRAME_MS)
@@ -113,10 +120,10 @@ class MeasurementsCardTest {
     /** A ring that was paired again: the record of the last switch is from before its reset. */
     @Test
     fun allOffSaysWhyAndOffersOnlyEnabling() {
-        val lastSwitch = "Last enabled from this phone on Wed 23 Dec"
-        show(off.copy(status = Status.Known(null, both, lastSwitch, showsResetHint = true)))
+        val lastSwitch = "Last enabled from this phone on Wed 23 Dec."
+        show(off.copy(status = Status.Known(null, both.asUiText(), lastSwitch.asUiText(), showsResetHint = true)))
         compose.onNodeWithText(
-            "Not measuring by itself: $both. A ring starts like this after a reset. $lastSwitch.",
+            "Not measuring by itself: $both. A ring starts like this after a reset. $lastSwitch",
         ).assertIsDisplayed()
         compose.onNodeWithText("Enable").assertIsDisplayed()
         compose.onNodeWithText("Turn off").assertDoesNotExist()

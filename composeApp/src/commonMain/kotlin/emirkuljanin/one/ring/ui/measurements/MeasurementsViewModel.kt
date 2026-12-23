@@ -20,6 +20,19 @@ import emirkuljanin.one.ring.ui.bluetooth.connectProblem
 import emirkuljanin.one.ring.ui.bluetooth.problem
 import emirkuljanin.one.ring.ui.components.shortLabel
 import emirkuljanin.one.ring.ui.components.whileOnScreen
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.measured_both
+import emirkuljanin.one.ring.ui.resources.measured_heart_rate
+import emirkuljanin.one.ring.ui.resources.measured_spo2
+import emirkuljanin.one.ring.ui.resources.measurements_last_enabled
+import emirkuljanin.one.ring.ui.resources.measurements_last_turned_off
+import emirkuljanin.one.ring.ui.resources.measurements_no_ring
+import emirkuljanin.one.ring.ui.resources.measurements_not_enabled
+import emirkuljanin.one.ring.ui.resources.measurements_not_turned_off
+import emirkuljanin.one.ring.ui.resources.measurements_tried_enabling
+import emirkuljanin.one.ring.ui.resources.measurements_tried_turning_off
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,7 +61,7 @@ class MeasurementsViewModel(
     private data class Run(
         val on: Boolean? = null,
         val isSwitching: Boolean = false,
-        val problem: String? = null,
+        val problem: UiText? = null,
     )
 
     private val run = MutableStateFlow(Run())
@@ -96,30 +109,32 @@ class MeasurementsViewModel(
     }
 
     /** Only what the ring confirmed is called done: the link may have dropped before its answer. */
-    private fun MeasurementSwitch.label(): String {
-        val what = when {
-            confirmed -> if (on) "enabled" else "turned off"
-            else -> if (on) "tried to enable them" else "tried to turn them off"
+    private fun MeasurementSwitch.label(): UiText {
+        val sentence = when {
+            confirmed -> if (on) Res.string.measurements_last_enabled else Res.string.measurements_last_turned_off
+            else -> if (on) Res.string.measurements_tried_enabling else Res.string.measurements_tried_turning_off
         }
-        return "Last $what from this phone on ${at.toLocalDateTime(timeZone).date.shortLabel()}"
+        return uiText(sentence, at.toLocalDateTime(timeZone).date.shortLabel())
     }
 }
 
-private fun Measurements.on(): String? = names(heartRateOn, spo2On)
+private fun Measurements.on(): UiText? = names(heartRateOn, spo2On)
 
-private fun Measurements.off(): String? = names(!heartRateOn, !spo2On)
+private fun Measurements.off(): UiText? = names(!heartRateOn, !spo2On)
 
-private fun names(heartRate: Boolean, spo2: Boolean): String? =
-    listOfNotNull("daytime heart rate".takeIf { heartRate }, "SpO2".takeIf { spo2 })
-        .joinToString(" and ")
-        .ifEmpty { null }
+private fun names(heartRate: Boolean, spo2: Boolean): UiText? = when {
+    heartRate && spo2 -> uiText(Res.string.measured_both)
+    heartRate -> uiText(Res.string.measured_heart_rate)
+    spo2 -> uiText(Res.string.measured_spo2)
+    else -> null
+}
 
 /** Fixed texts: a core message can contain the serial. */
-private fun SwitchResult.problem(on: Boolean): String? = when (this) {
+private fun SwitchResult.problem(on: Boolean): UiText? = when (this) {
     is SwitchResult.Done -> if (on) {
-        measurements.off()?.let { "The ring didn't switch on $it: put it on its charger and try again" }
+        measurements.off()?.let { uiText(Res.string.measurements_not_enabled, it) }
     } else {
-        measurements.on()?.let { "The ring didn't switch off $it: put it on its charger and try again" }
+        measurements.on()?.let { uiText(Res.string.measurements_not_turned_off, it) }
     }
 
     is SwitchResult.Failed ->
@@ -129,5 +144,5 @@ private fun SwitchResult.problem(on: Boolean): String? = when (this) {
 
     SwitchResult.Busy -> RING_BUSY
 
-    SwitchResult.NotAvailable -> "No ring is linked to this phone"
+    SwitchResult.NotAvailable -> uiText(Res.string.measurements_no_ring)
 }

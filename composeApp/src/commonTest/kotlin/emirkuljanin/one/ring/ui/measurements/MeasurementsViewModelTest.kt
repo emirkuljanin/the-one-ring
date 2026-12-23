@@ -12,6 +12,8 @@ import emirkuljanin.one.ring.ui.bluetooth.KEY_REJECTED
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Hidden
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Shown
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Status
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,7 +63,7 @@ class MeasurementsViewModelTest {
             advanceUntilIdle()
         }
 
-    private fun TestScope.problemAfter(result: SwitchResult, on: Boolean = true): String? {
+    private fun TestScope.problemAfter(result: SwitchResult, on: Boolean = true): UiText? {
         switcher.onSwitch = { result }
         val vm = observed()
         vm.switchMeasurements(on)
@@ -96,15 +98,15 @@ class MeasurementsViewModelTest {
     fun namesWhatIsOnAndOff() = runTest(dispatcher) {
         val vm = observed()
         val expected = mapOf(
-            off to Status.Known(on = null, off = "daytime heart rate and SpO2", showsResetHint = true),
-            Measurements(heartRateOn = true, spo2On = false) to Status.Known("daytime heart rate", "SpO2"),
-            Measurements(heartRateOn = false, spo2On = true) to Status.Known("SpO2", "daytime heart rate"),
-            on to Status.Known(on = "daytime heart rate and SpO2", off = null),
+            off to Triple(null, "daytime heart rate and SpO2", true),
+            Measurements(heartRateOn = true, spo2On = false) to Triple("daytime heart rate", "SpO2", false),
+            Measurements(heartRateOn = false, spo2On = true) to Triple("SpO2", "daytime heart rate", false),
+            on to Triple("daytime heart rate and SpO2", null, false),
         )
-        for ((measurements, status) in expected) {
+        for ((measurements, texts) in expected) {
             store.saveMeasurements(serial, measurements)
             advanceUntilIdle()
-            assertEquals(Shown("…1234", status), vm.state.value)
+            assertEquals(texts, vm.known().run { Triple(on?.english(), off?.english(), showsResetHint) })
         }
     }
 
@@ -129,7 +131,7 @@ class MeasurementsViewModelTest {
         answer.complete(Unit)
         advanceUntilIdle()
         assertEquals(listOf(true), switcher.runs)
-        assertEquals("Last enabled from this phone on Wed 23 Dec", vm.lastSwitch())
+        assertEquals("Last enabled from this phone on Wed 23 Dec.", vm.lastSwitch())
     }
 
     @Test
@@ -149,15 +151,15 @@ class MeasurementsViewModelTest {
         store.saveSwitchAttempt(serial, on = true, switchedAt)
         store.saveMeasurements(serial, on)
         val vm = observed()
-        assertEquals("Last tried to enable them from this phone on Wed 23 Dec", vm.lastSwitch())
+        assertEquals("Last tried to enable them from this phone on Wed 23 Dec.", vm.lastSwitch())
 
         store.saveSwitchAttempt(serial, on = false, switchedAt)
         advanceUntilIdle()
-        assertEquals("Last tried to turn them off from this phone on Wed 23 Dec", vm.lastSwitch())
+        assertEquals("Last tried to turn them off from this phone on Wed 23 Dec.", vm.lastSwitch())
 
         store.saveMeasurements(serial, off, confirmsSwitch = true)
         advanceUntilIdle()
-        assertEquals("Last turned off from this phone on Wed 23 Dec", vm.lastSwitch())
+        assertEquals("Last turned off from this phone on Wed 23 Dec.", vm.lastSwitch())
     }
 
     /** The record of the last switch survives a new pairing, but it no longer explains why both are off. */
@@ -172,7 +174,7 @@ class MeasurementsViewModelTest {
         store.saveMeasurements(serial, off)
         advanceUntilIdle()
         assertTrue(vm.known().showsResetHint)
-        assertEquals("Last tried to enable them from this phone on Wed 23 Dec", vm.lastSwitch())
+        assertEquals("Last tried to enable them from this phone on Wed 23 Dec.", vm.lastSwitch())
 
         store.saveMeasurements(serial, Measurements(heartRateOn = true, spo2On = false))
         advanceUntilIdle()
@@ -181,7 +183,7 @@ class MeasurementsViewModelTest {
 
     private fun MeasurementsViewModel.known() = (state.value as Shown).status as Status.Known
 
-    private fun MeasurementsViewModel.lastSwitch(): String? = known().lastSwitch
+    private fun MeasurementsViewModel.lastSwitch(): String? = known().lastSwitch?.english()
 
     @Test
     fun aDeniedPermissionNeverTouchesTheRing() = runTest(dispatcher) {
@@ -192,7 +194,7 @@ class MeasurementsViewModelTest {
         vm.switchMeasurements(on = true)
         advanceUntilIdle()
 
-        assertEquals("Turn on Bluetooth", (vm.state.value as Shown).problem)
+        assertEquals("Turn on Bluetooth", (vm.state.value as Shown).problem?.english())
         assertFalse((vm.state.value as Shown).isSwitching)
         assertTrue(switcher.runs.isEmpty())
     }
@@ -205,30 +207,33 @@ class MeasurementsViewModelTest {
 
         assertEquals(
             "The ring didn't switch on SpO2: put it on its charger and try again",
-            problemAfter(SwitchResult.Done(refused)),
+            problemAfter(SwitchResult.Done(refused))?.english(),
         )
         assertEquals(
             "The ring didn't switch off daytime heart rate: put it on its charger and try again",
-            problemAfter(SwitchResult.Done(refused), on = false),
+            problemAfter(SwitchResult.Done(refused), on = false)?.english(),
         )
         assertEquals(KEY_REJECTED, problemAfter(SwitchResult.Failed(RingError.KeyRejected)))
         assertEquals(
             "The link dropped: put the ring on its charger and try again",
-            problemAfter(SwitchResult.Failed(RingError.Interrupted("x"))),
+            problemAfter(SwitchResult.Failed(RingError.Interrupted("x")))?.english(),
         )
         assertEquals(
             "The phone lost its bond with the ring: pair it again",
-            problemAfter(SwitchResult.Failed(bond)),
+            problemAfter(SwitchResult.Failed(bond))?.english(),
         )
         assertEquals(
             "Couldn't read the ring: put it on its charger and try again",
-            problemAfter(SwitchResult.Failed(RingError.Failed("auth failed for $serial"))),
+            problemAfter(SwitchResult.Failed(RingError.Failed("auth failed for $serial")))?.english(),
         )
         assertEquals(
             "No key for this ring: import it if you saved it, or open Pair ring",
-            problemAfter(SwitchResult.NoKey),
+            problemAfter(SwitchResult.NoKey)?.english(),
         )
-        assertEquals("The ring is busy with another task: try again in a moment", problemAfter(SwitchResult.Busy))
+        assertEquals(
+            "The ring is busy with another task: try again in a moment",
+            problemAfter(SwitchResult.Busy)?.english(),
+        )
     }
 
     @Test

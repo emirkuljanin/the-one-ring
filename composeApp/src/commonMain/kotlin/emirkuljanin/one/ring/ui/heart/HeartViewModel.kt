@@ -10,6 +10,7 @@ import emirkuljanin.one.ring.ui.components.dayChanges
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.whileOnScreen
+import emirkuljanin.one.ring.ui.components.whileReading
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -78,7 +79,7 @@ internal fun SummaryState.toHeartUiState(today: LocalDate, hours: TodayByHour): 
 
     is SummaryState.NoData -> HeartUiState.Empty(reason.message())
 
-    is SummaryState.Failed -> HeartUiState.Error(error.message ?: "Something went wrong")
+    is SummaryState.Failed -> HeartUiState.Error(error.whileReading())
 
     is SummaryState.Ready ->
         if (summary.mainSleeps.isEmpty()) {

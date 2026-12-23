@@ -1,7 +1,11 @@
 package emirkuljanin.one.ring.ui.heart
 
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.domain.model.HourHeartRate
 import emirkuljanin.one.ring.core.domain.model.Night
+import emirkuljanin.one.ring.ui.components.message
+import emirkuljanin.one.ring.ui.components.whileReading
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -10,8 +14,8 @@ import kotlinx.datetime.minus
 internal object HeartPreviewData {
     val today = LocalDate(2026, 12, 18)
 
-    val empty: HeartUiState = HeartUiState.Empty("Not paired yet: pair your ring on the Device tab")
-    val error: HeartUiState = HeartUiState.Error("couldn't decode the summary")
+    val empty: HeartUiState = HeartUiState.Empty(NoDataReason.NotPaired.message())
+    val error: HeartUiState = HeartUiState.Error(RingError.Query("couldn't decode the summary").whileReading())
     val content: HeartUiState = heartContent(nights(), today, Result.success(hours()).toTodayByHour())
 
     /** Three nights: a line, but no usual range yet. Nothing measured today. */

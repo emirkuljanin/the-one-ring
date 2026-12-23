@@ -2,18 +2,19 @@ package emirkuljanin.one.ring.ui.today
 
 import emirkuljanin.one.ring.ui.components.ScoreCard
 import emirkuljanin.one.ring.ui.components.UsualComparison
+import emirkuljanin.one.ring.ui.text.UiText
 
-/** What the Today screen renders. All values are UI-ready strings (compose-ui skill). */
+/** What the Today screen renders. All values are UI-ready (compose-ui skill). */
 sealed interface TodayUiState {
     data object Loading : TodayUiState
 
     /** [activity] is there when the ring was worn, but not to sleep yet. [motion] is as in [Content]. */
     data class Empty(
-        val message: String,
+        val message: UiText,
         val activity: ActivityCard? = null,
         val motion: ScoreCard? = null,
     ) : TodayUiState
-    data class Error(val message: String) : TodayUiState
+    data class Error(val message: UiText) : TodayUiState
     data class Content(
         val lastNight: LastNightCard,
         /** Without what moved it: the Sleep tab has that. */
@@ -30,16 +31,16 @@ sealed interface TodayUiState {
 /** The "last night" summary card. Missing values are "—". */
 data class LastNightCard(
     /** "Last night", or "Night to Sun 14 Dec" when the newest night isn't today's wake date. */
-    val title: String,
-    val asleep: String,
-    val inBed: String,
-    val efficiency: String,
+    val title: UiText,
+    val asleep: UiText,
+    val inBed: UiText,
+    val efficiency: UiText,
 )
 
 /** The newest night's resting heart rate and HRV against what's usual for the user. */
 data class HeartCard(
     /** Which night this is, worded like [LastNightCard.title]. */
-    val night: String,
+    val night: UiText,
     val restingHr: UsualComparison,
     val hrv: UsualComparison,
 )
@@ -47,16 +48,16 @@ data class HeartCard(
 /** The newest night's average SpO2. */
 data class Spo2Card(
     /** Which night this is, worded like [LastNightCard.title]. */
-    val night: String,
+    val night: UiText,
     val average: UsualComparison,
 )
 
 /** Today's movement so far. Missing values are "—". */
 data class ActivityCard(
     /** "So far today", or what to do when there's nothing yet. */
-    val subtitle: String,
-    val steps: String,
-    val activeKcal: String,
+    val subtitle: UiText,
+    val steps: UiText,
+    val activeKcal: UiText,
     /** That the numbers are estimates, and for whom. Null without data. */
-    val note: String?,
+    val note: UiText?,
 )

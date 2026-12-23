@@ -29,6 +29,14 @@ ui/<feature>/
   - "Not enough nights yet (3/5)"
   - "No data for this night"
 
+## Texts (ADR 0010)
+- **No text in the code.** Add a key to `composeResources/values/strings.xml` **and** `values-nb/strings.xml`, for what a screen reader says too. A build rule fails on a literal, a missing key or different placeholders.
+- A mapper or ViewModel returns `uiText(Res.string.key, values…)`. A composable shows it with `asString()`, or uses `stringResource` directly. Both are composable, so call them before a `semantics { }` or Canvas block, not inside.
+- Translate whole sentences with placeholders (`%1$s`). `joined()` is only for lists.
+- Numbers, dates and units go through the helpers in `ui/components`, which take their format from the translation files.
+- An error starts with a translated sentence. A technical message comes after "Details:", in English.
+- `NorwegianTest` runs every tab in Norwegian: look at its screenshots after a text change, because Norwegian words are often longer.
+
 ## Sync UI
 - `SyncCoordinator` (app-scoped, in `:core`) owns syncing. ViewModels expose `container.syncCoordinator.state` and call `syncNow(Manual)`. They never run a sync in `viewModelScope` themselves.
 - Pull-to-refresh: Material3 `PullToRefreshBox` on **Today** and **Device**. `isRefreshing` comes from `SyncState`.

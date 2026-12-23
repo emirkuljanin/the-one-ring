@@ -1,5 +1,7 @@
 package emirkuljanin.one.ring.ui.device
 
+import emirkuljanin.one.ring.ui.text.UiText
+
 /** What the Device tab shows. Sections arrive with their features (docs/product.md → Device). */
 data class DeviceUiState(
     val isDemo: Boolean,
@@ -26,9 +28,9 @@ data class RingCard(
  */
 data class SyncCard(
     val isSyncing: Boolean,
-    val progress: String?,
-    val lastSync: String,
-    val result: String?,
+    val progress: UiText?,
+    val lastSync: UiText,
+    val result: UiText?,
     val resultIsError: Boolean,
-    val notice: String? = null,
+    val notice: UiText? = null,
 )

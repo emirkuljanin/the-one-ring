@@ -35,6 +35,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.ui.components.ProblemText
 import emirkuljanin.one.ring.ui.components.SecondaryButton
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.details_birth_year
+import emirkuljanin.one.ring.ui.resources.details_female
+import emirkuljanin.one.ring.ui.resources.details_intro
+import emirkuljanin.one.ring.ui.resources.details_male
+import emirkuljanin.one.ring.ui.resources.details_note
+import emirkuljanin.one.ring.ui.resources.details_remove
+import emirkuljanin.one.ring.ui.resources.details_save
+import emirkuljanin.one.ring.ui.resources.details_sex
+import emirkuljanin.one.ring.ui.resources.details_title
+import emirkuljanin.one.ring.ui.resources.details_unspecified
+import emirkuljanin.one.ring.ui.resources.details_weight
+import emirkuljanin.one.ring.ui.resources.number_decimal
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** What the form does. */
 class DetailsActions(
@@ -74,7 +91,7 @@ fun DetailsContent(state: DetailsUiState, actions: DetailsActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Your details", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(Res.string.details_title), style = MaterialTheme.typography.headlineMedium)
         when (state) {
             DetailsUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             is DetailsUiState.Form -> DetailsForm(state, actions)
@@ -86,26 +103,36 @@ fun DetailsContent(state: DetailsUiState, actions: DetailsActions) {
 @Composable
 private fun DetailsForm(form: DetailsUiState.Form, actions: DetailsActions) {
     Text(
-        "The calories in this app depend on your weight, age and sex. These details are only used in this " +
-            "app, and never sent to the ring.",
+        stringResource(Res.string.details_intro),
         style = MaterialTheme.typography.bodyMedium,
     )
     val weightKeys = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
     val yearKeys = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
     val focus = LocalFocusManager.current
-    NumberField("Weight in kg", form.weight, form.weightProblem, weightKeys, actions.onWeight)
-    NumberField("Birth year", form.birthYear, form.birthYearProblem, yearKeys, actions.onBirthYear)
+    // Both "72.5" and "72,5" can be typed. This shows the one of the language, also for a saved weight.
+    val separator = stringResource(Res.string.number_decimal, "", "")
+    val weight = form.weight.replace(".", separator)
+    NumberField(stringResource(Res.string.details_weight), weight, form.weightProblem, weightKeys, actions.onWeight)
+    NumberField(
+        stringResource(Res.string.details_birth_year),
+        form.birthYear,
+        form.birthYearProblem,
+        yearKeys,
+        actions.onBirthYear,
+    )
     SexChoice(form.sex) {
         focus.clearFocus() // done typing: show the rest of the form
         actions.onSex(it)
     }
-    form.problem?.let { ProblemText(it) }
-    Button(onClick = actions.onSave, enabled = form.canSave) { Text("Save") }
+    form.problem?.let { ProblemText(it.asString()) }
+    Button(onClick = actions.onSave, enabled = form.canSave) { Text(stringResource(Res.string.details_save)) }
     if (form.isStored) {
-        SecondaryButton(onClick = actions.onRemove, enabled = !form.isSaving) { Text("Remove my details") }
+        SecondaryButton(onClick = actions.onRemove, enabled = !form.isSaving) {
+            Text(stringResource(Res.string.details_remove))
+        }
     }
     Text(
-        "Calories stay an estimate. Your weight now is used for every day, also for past ones.",
+        stringResource(Res.string.details_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -115,7 +142,7 @@ private fun DetailsForm(form: DetailsUiState.Form, actions: DetailsActions) {
 private fun NumberField(
     label: String,
     value: String,
-    problem: String?,
+    problem: UiText?,
     keyboard: KeyboardOptions,
     onChange: (String) -> Unit,
 ) {
@@ -125,7 +152,7 @@ private fun NumberField(
         label = { Text(label) },
         singleLine = true,
         isError = problem != null,
-        supportingText = problem?.let { { Text(it) } },
+        supportingText = problem?.let { { Text(it.asString()) } },
         keyboardOptions = keyboard,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -134,7 +161,7 @@ private fun NumberField(
 @Composable
 private fun SexChoice(selected: Sex?, onPick: (Sex) -> Unit) {
     Column(Modifier.selectableGroup()) {
-        Text("Sex", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.details_sex), style = MaterialTheme.typography.titleSmall)
         Sex.entries.forEach { sex ->
             Row(
                 Modifier.fillMaxWidth()
@@ -144,15 +171,15 @@ private fun SexChoice(selected: Sex?, onPick: (Sex) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 RadioButton(selected = sex == selected, onClick = null)
-                Text(sex.label, style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(sex.label), style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
 }
 
-private val Sex.label: String
+private val Sex.label: StringResource
     get() = when (this) {
-        Sex.Female -> "Female"
-        Sex.Male -> "Male"
-        Sex.Unspecified -> "Prefer not to say (uses the average of both)"
+        Sex.Female -> Res.string.details_female
+        Sex.Male -> Res.string.details_male
+        Sex.Unspecified -> Res.string.details_unspecified
     }

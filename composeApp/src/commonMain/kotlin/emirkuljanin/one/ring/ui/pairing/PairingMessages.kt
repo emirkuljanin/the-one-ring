@@ -9,25 +9,31 @@ import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.bluetooth.advice
 import emirkuljanin.one.ring.ui.bluetooth.connectProblem
 import emirkuljanin.one.ring.ui.key.STORAGE_SILENT
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.pairing_key_gone
+import emirkuljanin.one.ring.ui.resources.pairing_key_is_saved
+import emirkuljanin.one.ring.ui.resources.pairing_key_lost
+import emirkuljanin.one.ring.ui.resources.pairing_key_unreadable
+import emirkuljanin.one.ring.ui.resources.pairing_link_dropped
+import emirkuljanin.one.ring.ui.resources.pairing_link_problem
+import emirkuljanin.one.ring.ui.resources.pairing_not_confirmed
+import emirkuljanin.one.ring.ui.resources.pairing_not_reset
+import emirkuljanin.one.ring.ui.resources.pairing_nothing_sent
+import emirkuljanin.one.ring.ui.resources.pairing_other_ring
+import emirkuljanin.one.ring.ui.resources.pairing_phone_problem
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.uiText
 
 // Fixed texts: messages from the core can contain the ring's full serial.
 
-private const val KEY_UNREADABLE =
-    "This phone can't read its key for this ring any more. Nothing was sent to the ring. Try again to import or " +
-        "replace the key."
+private val KEY_UNREADABLE = uiText(Res.string.pairing_key_unreadable)
 
-private const val KEY_LOST =
-    "This phone can't read your ring's key any more, and it was never backed up. If you did save it, or your " +
-        "other phone has it, import it. Without it, the ring needs a factory reset and a new key, and the official " +
-        "app can't reset a ring that uses this app's key."
+private val KEY_LOST = uiText(Res.string.pairing_key_lost)
 
-private const val KEY_GONE =
-    "This phone doesn't have your ring's key any more, and it was never backed up. If you did save it, import it."
+private val KEY_GONE = uiText(Res.string.pairing_key_gone)
 
 /** Only pairing may mention a reset: it's the one flow that needs a freshly reset ring. */
-internal const val NOT_RESET_YET =
-    "The ring didn't let this phone in. Accept the pairing request when the phone shows it. If it " +
-        "didn't show one, the ring isn't factory-reset yet."
+internal val NOT_RESET_YET = uiText(Res.string.pairing_not_reset)
 
 internal fun FindRingResult.toState(checklist: PairingUiState.Checklist): PairingUiState = when (this) {
     is FindRingResult.Found -> when (storedKey) {
@@ -48,7 +54,7 @@ internal fun InstallKeyResult.toProblem(): PairingUiState = when (this) {
         PairingUiState.Failed(installProblem(error, ringMayHaveKey), canTrySync = ringMayHaveKey)
 
     InstallKeyResult.DifferentRing ->
-        PairingUiState.Failed("A different ring answered this time. Nothing was sent to it.")
+        PairingUiState.Failed(uiText(Res.string.pairing_other_ring))
 
     InstallKeyResult.KeyUnreadable -> PairingUiState.Failed(KEY_UNREADABLE)
 
@@ -72,16 +78,12 @@ internal fun KeyBackupResult.toState(): PairingUiState = when (this) {
 }
 
 /** Why installing the key failed. [ringMayHaveKey]: it had already been sent. */
-internal fun installProblem(error: RingError, ringMayHaveKey: Boolean): String {
+internal fun installProblem(error: RingError, ringMayHaveKey: Boolean): UiText {
     val reason = when {
-        error is RingError.Interrupted -> "The link dropped."
-        error is RingError.Transport -> "${error.advice()}."
-        ringMayHaveKey -> "The ring didn't confirm the key. Is it factory-reset?"
-        else -> "Something went wrong on this phone."
+        error is RingError.Interrupted -> uiText(Res.string.pairing_link_dropped)
+        error is RingError.Transport -> uiText(Res.string.pairing_link_problem, error.advice())
+        ringMayHaveKey -> uiText(Res.string.pairing_not_confirmed)
+        else -> uiText(Res.string.pairing_phone_problem)
     }
-    return if (ringMayHaveKey) {
-        "$reason The key is saved on this phone, so trying again is safe."
-    } else {
-        "$reason Nothing was sent to the ring: try again."
-    }
+    return uiText(if (ringMayHaveKey) Res.string.pairing_key_is_saved else Res.string.pairing_nothing_sent, reason)
 }

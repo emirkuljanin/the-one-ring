@@ -8,6 +8,10 @@ import emirkuljanin.one.ring.ui.components.dayChanges
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.whileOnScreen
+import emirkuljanin.one.ring.ui.components.whileReading
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.activity_none_yet
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,11 +52,11 @@ internal fun SummaryState.toActivityUiState(picked: LocalDate?, today: LocalDate
 
     is SummaryState.NoData -> ActivityUiState.Empty(reason.message())
 
-    is SummaryState.Failed -> ActivityUiState.Error(error.message ?: "Something went wrong")
+    is SummaryState.Failed -> ActivityUiState.Error(error.whileReading())
 
     is SummaryState.Ready ->
         if (summary.activityDays.isEmpty()) {
-            ActivityUiState.Empty("No activity yet: wear your ring, then sync")
+            ActivityUiState.Empty(uiText(Res.string.activity_none_yet))
         } else {
             activityContent(summary, picked, today)
         }

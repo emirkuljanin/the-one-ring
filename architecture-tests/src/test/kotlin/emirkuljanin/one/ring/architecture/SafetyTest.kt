@@ -138,9 +138,15 @@ class SafetyTest {
 
     @Test
     fun `no Oura score names in the app`() {
-        val violations = Repo.production
+        val code = Repo.production
             .filter { it.unixPath.contains("/composeApp/") || it.unixPath.contains("/androidApp/") }
-            .flatMap { file -> bannedNames.findAll(file.text).map { "${file.relativePath}: \"${it.value}\"" }.toList() }
+            .map { it.relativePath to it.text }
+        val texts = Repo.file("composeApp/src/commonMain/composeResources").walkTopDown().filter {
+            it.extension == "xml"
+        }
+            .map { it.relativeTo(Repo.root).path to it.readText() }
+        val violations = (code + texts)
+            .flatMap { (path, text) -> bannedNames.findAll(text).map { "$path: \"${it.value}\"" }.toList() }
         assertNoViolations("our own names: Recharge, Rest, Motion", "docs/product.md -> Scores", violations)
     }
 

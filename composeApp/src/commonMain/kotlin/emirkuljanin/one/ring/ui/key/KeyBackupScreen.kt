@@ -29,6 +29,24 @@ import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.ui.components.ProblemText
 import emirkuljanin.one.ring.ui.components.SecondaryButton
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.done
+import emirkuljanin.one.ring.ui.resources.key_backup_ask
+import emirkuljanin.one.ring.ui.resources.key_backup_title
+import emirkuljanin.one.ring.ui.resources.key_card_detail
+import emirkuljanin.one.ring.ui.resources.key_card_title
+import emirkuljanin.one.ring.ui.resources.key_copied
+import emirkuljanin.one.ring.ui.resources.key_copy
+import emirkuljanin.one.ring.ui.resources.key_hidden
+import emirkuljanin.one.ring.ui.resources.key_hidden_again
+import emirkuljanin.one.ring.ui.resources.key_no_screenshot
+import emirkuljanin.one.ring.ui.resources.key_not_copied
+import emirkuljanin.one.ring.ui.resources.key_saved
+import emirkuljanin.one.ring.ui.resources.key_screen_covered
+import emirkuljanin.one.ring.ui.resources.key_show
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Stateful entry of Device → "Back up ring key". */
 @Composable
@@ -58,22 +76,22 @@ fun KeyBackupContent(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Back up ring key", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(Res.string.key_backup_title), style = MaterialTheme.typography.headlineMedium)
         when (state) {
             is KeyBackupUiState.Ask -> {
                 Text(
-                    "The key opens your ring's data. Show it only when nobody can see your screen.",
+                    stringResource(Res.string.key_backup_ask),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                state.problem?.let { ProblemText(it) }
-                Button(onClick = onShow, enabled = !state.isLoading) { Text("Show the key") }
+                state.problem?.let { ProblemText(it.asString()) }
+                Button(onClick = onShow, enabled = !state.isLoading) { Text(stringResource(Res.string.key_show)) }
             }
 
             KeyBackupUiState.Showing -> keyCard()
 
             KeyBackupUiState.Saved -> {
-                Text("The key is hidden again.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onDone) { Text("Done") }
+                Text(stringResource(Res.string.key_hidden_again), style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = onDone) { Text(stringResource(Res.string.done)) }
             }
         }
     }
@@ -86,40 +104,37 @@ fun KeyBackupContent(
 @Composable
 fun KeyBackupCard(readKey: () -> String?, secureScreen: SecureScreen, onSaved: () -> Unit) {
     ProtectScreen(secureScreen)
-    var copyNotice by remember { mutableStateOf<String?>(null) }
+    var copyNotice by remember { mutableStateOf<StringResource?>(null) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Your ring's key", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.key_card_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Save it in your password manager now. It's the only way back to your ring if this app " +
-                    "is removed: the official app can't reset a ring that uses this key. Keep any older copy " +
-                    "of the key until a sync has worked.",
+                stringResource(Res.string.key_card_detail),
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (!secureScreen.blocksScreenshots) ScreenshotWarning()
             Text(
                 // Groups of four are easier to check by eye. Copy and import use the plain key.
-                readKey()?.let(::grouped) ?: "The key is hidden",
+                readKey()?.let(::grouped) ?: stringResource(Res.string.key_hidden),
                 style = MaterialTheme.typography.titleLarge,
                 fontFamily = FontFamily.Monospace,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SecondaryButton(onClick = {
                     val copied = readKey()?.let(secureScreen::copySecret) == true
-                    copyNotice =
-                        if (copied) "Copied: paste it into your password manager" else "Couldn't copy: type it over"
-                }) { Text("Copy") }
+                    copyNotice = if (copied) Res.string.key_copied else Res.string.key_not_copied
+                }) { Text(stringResource(Res.string.key_copy)) }
                 Button(
                     onClick = {
                         secureScreen.clearCopiedSecret()
                         onSaved()
                     },
                     enabled = readKey() != null,
-                ) { Text("I've saved it") }
+                ) { Text(stringResource(Res.string.key_saved)) }
             }
             copyNotice?.let {
                 Text(
-                    it,
+                    stringResource(it),
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -134,8 +149,9 @@ fun KeyBackupCard(readKey: () -> String?, secureScreen: SecureScreen, onSaved: (
  */
 @Composable
 internal fun ProtectScreen(secureScreen: SecureScreen) {
-    DisposableEffect(secureScreen) {
-        secureScreen.protect()
+    val coverText = stringResource(Res.string.key_screen_covered)
+    DisposableEffect(secureScreen, coverText) {
+        secureScreen.protect(coverText)
         onDispose { secureScreen.release() }
     }
 }
@@ -144,7 +160,7 @@ internal fun ProtectScreen(secureScreen: SecureScreen) {
 @Composable
 internal fun ScreenshotWarning() {
     Text(
-        "Don't take a screenshot here: it would put the key in your photos.",
+        stringResource(Res.string.key_no_screenshot),
         style = MaterialTheme.typography.bodyMedium,
     )
 }

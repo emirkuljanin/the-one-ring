@@ -11,6 +11,7 @@ import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.ui.charts.labelStep
 import emirkuljanin.one.ring.ui.components.restCard
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -81,22 +82,22 @@ class SleepViewModelTest {
         advanceUntilIdle()
 
         val content = vm.content()
-        assertEquals("Last night", content.picker.selected.label)
+        assertEquals("Last night", content.picker.selected.label.english())
         assertNull(content.picker.newer)
         val night = content.night
         // By hand: deep 65, light 245, REM 122 and awake 20 minutes make 452 in bed.
-        assertEquals("7 h 12 min", night.asleep)
-        assertEquals("7 h 32 min", night.inBed)
-        assertEquals("96 %", night.efficiency)
-        assertEquals("23:20" to "06:52", night.bedtime to night.wakeTime)
+        assertEquals("7 h 12 min", night.asleep.english())
+        assertEquals("7 h 32 min", night.inBed.english())
+        assertEquals("96 %", night.efficiency.english())
+        assertEquals("23:20" to "06:52", night.bedtime.english() to night.wakeTime.english())
         assertEquals(
             listOf(
-                StageTotal(SleepStage.Deep, "1 h 5 min", "14 %"),
-                StageTotal(SleepStage.Light, "4 h 5 min", "54 %"),
-                StageTotal(SleepStage.Rem, "2 h 2 min", "27 %"),
-                StageTotal(SleepStage.Awake, "0 h 20 min", "4 %"),
+                Triple(SleepStage.Deep, "1 h 5 min", "14 %"),
+                Triple(SleepStage.Light, "4 h 5 min", "54 %"),
+                Triple(SleepStage.Rem, "2 h 2 min", "27 %"),
+                Triple(SleepStage.Awake, "0 h 20 min", "4 %"),
             ),
-            night.stages,
+            night.stages.map { Triple(it.stage, it.duration.english(), it.share.english()) },
         )
         assertNull(night.note)
     }
@@ -112,7 +113,7 @@ class SleepViewModelTest {
         assertEquals(40f / 452f, chart.ticks.first().at, absoluteTolerance = 0.0001f)
         assertEquals(
             "Sleep stages from 23:20 to 06:52: Deep 1 h 5 min, Light 4 h 5 min, REM 2 h 2 min, Awake 0 h 20 min",
-            chart.description,
+            chart.description.english(),
         )
     }
 
@@ -120,7 +121,7 @@ class SleepViewModelTest {
     fun theAxisFollowsTheLocalClock() {
         val india = UtcOffset(hours = 5, minutes = 30).asTimeZone()
         val night = content(nights, india).night
-        assertEquals("04:50" to "12:22", night.bedtime to night.wakeTime)
+        assertEquals("04:50" to "12:22", night.bedtime.english() to night.wakeTime.english())
         assertEquals(listOf("06:00", "08:00", "10:00", "12:00"), night.hypnogram!!.ticks.map { it.label })
 
         // Clocks go back from 03:00 to 02:00 that night: 8 hours look like 7, and the second 02:00 has no label.
@@ -132,7 +133,7 @@ class SleepViewModelTest {
             hypnogram = Hypnogram(start, List(960) { SleepStage.Light }),
         )
         val shown = content(listOf(autumn), berlin).night
-        assertEquals("23:00" to "06:00", shown.bedtime to shown.wakeTime)
+        assertEquals("23:00" to "06:00", shown.bedtime.english() to shown.wakeTime.english())
         assertEquals(listOf("00:00", "02:00", "04:00", "06:00"), shown.hypnogram!!.ticks.map { it.label })
     }
 
@@ -149,7 +150,7 @@ class SleepViewModelTest {
         assertEquals(listOf(0, 4, 8), trend.bars.gridlines)
         assertEquals(
             "Time asleep in the last 14 nights: 13 with data, from 7 h 12 min to 7 h 49 min",
-            trend.bars.description,
+            trend.bars.description.english(),
         )
     }
 
@@ -157,13 +158,13 @@ class SleepViewModelTest {
     fun aPartlyStagedNightNeverPassesForAShortOne() {
         val content = assertIs<SleepUiState.Content>(SleepPreviewData.incomplete)
 
-        assertEquals("—" to "—", content.night.asleep to content.night.efficiency)
-        assertEquals("Parts of this night have no sleep stage", content.night.note)
+        assertEquals("—" to "—", content.night.asleep.english() to content.night.efficiency.english())
+        assertEquals("Parts of this night have no sleep stage", content.night.note?.english())
         val bars = content.trend.bars.bars
         assertEquals(listOf(13), bars.indices.filter { bars[it].partial })
         assertEquals(
             "Time asleep in the last 14 nights: 11 with data, from 7 h 14 min to 7 h 49 min, and 1 with parts missing",
-            content.trend.bars.description,
+            content.trend.bars.description.english(),
         )
     }
 
@@ -182,7 +183,7 @@ class SleepViewModelTest {
         advanceUntilIdle()
 
         val content = vm.content()
-        assertEquals("Night to Mon 14 Dec", content.picker.selected.label)
+        assertEquals("Night to Mon 14 Dec", content.picker.selected.label.english())
         assertEquals(daysAgo(3), content.picker.newer?.date)
         assertEquals(daysAgo(6), content.picker.older?.date, "the night without data is skipped")
         assertEquals(9, content.trend.bars.selected)
@@ -229,13 +230,13 @@ class SleepViewModelTest {
         val ticks = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
         val vm = viewModel(FakeSummaryRepository(ready(nights)), ticks) { now }
         advanceUntilIdle()
-        assertEquals("Last night", vm.content().picker.selected.label)
+        assertEquals("Last night", vm.content().picker.selected.label.english())
 
         now = LocalDate(2026, 12, 19)
         ticks.emit(Unit)
         advanceUntilIdle()
 
-        assertEquals("Night to Fri 18 Dec", vm.content().picker.selected.label)
+        assertEquals("Night to Fri 18 Dec", vm.content().picker.selected.label.english())
         assertEquals(now, vm.content().trend.dates.last())
         assertEquals(12, vm.content().trend.bars.selected)
     }
@@ -248,7 +249,7 @@ class SleepViewModelTest {
             awaitCancellation()
         }
         val vm = SleepViewModel(FakeSummaryRepository(ready(nights)), TimeZone.UTC, oneTickPerVisit) { now }
-        assertEquals("Last night", vm.content().picker.selected.label, "no Loading in the first frame")
+        assertEquals("Last night", vm.content().picker.selected.label.english(), "no Loading in the first frame")
         val visit = observe(vm)
         advanceUntilIdle()
         visit.cancel()
@@ -258,14 +259,14 @@ class SleepViewModelTest {
         observe(vm)
         advanceUntilIdle()
 
-        assertEquals("Night to Fri 18 Dec", vm.content().picker.selected.label)
+        assertEquals("Night to Fri 18 Dec", vm.content().picker.selected.label.english())
     }
 
     @Test
     fun onlyPartlyStagedNightsStillMakeSense() {
         val trend = content(listOf(SleepPreviewData.partlyStagedNight)).trend
 
-        assertEquals("Time asleep in the last 14 nights: 1 with parts missing", trend.bars.description)
+        assertEquals("Time asleep in the last 14 nights: 1 with parts missing", trend.bars.description.english())
         assertNull(trend.emptyNote)
     }
 
@@ -273,13 +274,13 @@ class SleepViewModelTest {
     fun missingStagesAreExplainedNotShownAsZero() {
         val noStages = nights.last().copy(hypnogram = null, stageMinutes = null, asleepMin = null)
         val night = content(listOf(noStages)).night
-        assertEquals("—", night.asleep)
+        assertEquals("—", night.asleep.english())
         assertNull(night.hypnogram)
         assertEquals(emptyList(), night.stages)
-        assertEquals("No sleep stages for this night", night.note)
+        assertEquals("No sleep stages for this night", night.note?.english())
 
         val sharesOnly = content(listOf(nights.last().copy(hypnogram = null))).night
-        assertEquals("No stages over time for this night", sharesOnly.note)
+        assertEquals("No stages over time for this night", sharesOnly.note?.english())
         assertEquals(4, sharesOnly.stages.size)
     }
 
@@ -287,9 +288,9 @@ class SleepViewModelTest {
     fun oldDataShowsItsNightAndAnEmptyTrend() {
         val old = nights.last().copy(wakeDate = daysAgo(30))
         val content = content(listOf(old))
-        assertEquals("Night to Wed 18 Nov", content.picker.selected.label)
-        assertEquals("No nights with sleep stages in the last 14", content.trend.bars.description)
-        assertEquals("No nights with sleep stages in the last 14", content.trend.emptyNote)
+        assertEquals("Night to Wed 18 Nov", content.picker.selected.label.english())
+        assertEquals("No nights with sleep stages in the last 14", content.trend.bars.description.english())
+        assertEquals("No nights with sleep stages in the last 14", content.trend.emptyNote?.english())
         assertNull(content(nights).trend.emptyNote)
         assertNull(content.trend.bars.selected)
     }
@@ -313,12 +314,15 @@ class SleepViewModelTest {
         val repo = FakeSummaryRepository(SummaryState.NoData(NoDataReason.NotSynced))
         val vm = viewModel(repo)
         advanceUntilIdle()
-        assertEquals(SleepUiState.Empty("No data yet: sync your ring"), vm.state.value)
+        assertEquals("No data yet: sync your ring", assertIs<SleepUiState.Empty>(vm.state.value).message.english())
 
         repo.nextRefresh = SummaryState.Failed(RingError.Query("boom"))
         vm.retry()
         advanceUntilIdle()
-        assertEquals(SleepUiState.Error("boom"), vm.state.value)
+        assertEquals(
+            "Your data couldn't be read. Details: boom",
+            assertIs<SleepUiState.Error>(vm.state.value).message.english(),
+        )
         assertEquals(1, repo.refreshCalls)
     }
 
@@ -346,7 +350,7 @@ class SleepViewModelTest {
         // The oldest night has none before it, and never will.
         viewModel.select(daysAgo(19))
         advanceUntilIdle()
-        assertEquals("Not enough nights before it (0/5)", content().rest.explanation)
+        assertEquals("Not enough nights before it (0/5)", content().rest.explanation.english())
     }
 
     @Test
@@ -357,7 +361,7 @@ class SleepViewModelTest {
 
         vm.select(daysAgo(3))
         advanceUntilIdle()
-        assertEquals("Night to Tue 15 Dec", vm.content().temperature.night)
+        assertEquals("Night to Tue 15 Dec", vm.content().temperature.night.english())
         val upToIt = nights.filter { it.wakeDate <= daysAgo(3) }
         assertEquals(temperatureTrend(nights, upToIt, today), vm.content().temperature)
     }
@@ -367,6 +371,11 @@ class SleepViewModelTest {
         val summary = SummaryState.Ready(Summary(nights, null, sleepNeedHours = 9.0), fromDemo = false)
         val viewModel = SleepViewModel(FakeSummaryRepository(summary), TimeZone.UTC, flowOf(Unit)) { today }
         val rest = assertIs<SleepUiState.Content>(viewModel.state.value).rest
-        assertEquals("7 h 12 min of 9 h 0 min needed", rest.movers.single { it.name == "Time asleep" }.detail)
+        assertEquals(
+            "7 h 12 min of 9 h 0 min needed",
+            rest.movers.single {
+                it.name.english() == "Time asleep"
+            }.detail.english(),
+        )
     }
 }

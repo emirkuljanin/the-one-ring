@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import emirkuljanin.one.ring.ui.text.asUiText
 import emirkuljanin.one.ring.ui.theme.OneRingTheme
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +33,7 @@ class SyncRunCardTest {
 
     @Test
     fun aRunShowsWhoAskedWhenAndHowItEnded() {
-        show(SyncRunUiState.Content("Background · 06:00 · 3 h ago", "Skipped: demo data"))
+        show(SyncRunUiState.Content("Background · 06:00 · 3 h ago".asUiText(), "Skipped: demo data".asUiText()))
 
         compose.onNodeWithText("Skipped: demo data").assertIsDisplayed()
         compose.onNodeWithText("Background · 06:00 · 3 h ago").assertIsDisplayed()

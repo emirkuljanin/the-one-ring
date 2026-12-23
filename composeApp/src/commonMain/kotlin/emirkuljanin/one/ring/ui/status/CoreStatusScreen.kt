@@ -18,6 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.app_name
+import emirkuljanin.one.ring.ui.resources.core_reachable
+import emirkuljanin.one.ring.ui.resources.core_unreachable
+import emirkuljanin.one.ring.ui.resources.retry
+import org.jetbrains.compose.resources.stringResource
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
 @Composable
@@ -49,18 +55,24 @@ fun CoreStatusContent(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("The One Ring", style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.headlineMedium)
             when (state) {
                 CoreStatusUiState.Loading -> CircularProgressIndicator()
 
                 is CoreStatusUiState.Content -> {
                     Text(state.coreVersion, style = MaterialTheme.typography.titleMedium)
-                    Text("Rust core reachable on ${state.platform}", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(Res.string.core_reachable, state.platform),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
 
                 is CoreStatusUiState.Error -> {
-                    Text("Rust core unreachable: ${state.message}", color = MaterialTheme.colorScheme.error)
-                    Button(onClick = onRetry) { Text("Retry") }
+                    Text(
+                        stringResource(Res.string.core_unreachable, state.message),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Button(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
                 }
             }
             extra()

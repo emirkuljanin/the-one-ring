@@ -42,8 +42,8 @@ emirkuljanin.one.ring.core
    - **Needs only a `Context`** (or nothing): `core/src/androidMain`. Examples: `AndroidRingTransport(context)`, `AndroidKeyVault(context)`, the settings store.
    - **Needs an `Activity`** (`ActivityResultLauncher`, window flags, SAF): `:androidApp`. Examples:
      - `BlePermissions`: `suspend fun ensureGranted(): PermissionResult` (see ble-transport)
-     - `FileExporter`: `suspend fun save(path): Boolean` (false = cancelled; throws `RingError.Failed`). `DataExporter` in `data/` turns it into an `ExportOutcome`
-     - `SecureScreen`: `blocksScreenshots`, `protect()` and `release()` (counted; FLAG_SECURE on Android, a cover window on iOS), `copySecret(secret)` and `clearCopiedSecret()`
+     - `FileExporter`: `suspend fun save(path): SaveResult` (`Saved`, `Cancelled`, `NoPicker`, `NotWritten`). `DataExporter` in `data/` turns it into an `ExportOutcome`
+     - `SecureScreen`: `blocksScreenshots`, `protect(coverText)` and `release()` (counted; FLAG_SECURE on Android, a cover window on iOS), `copySecret(secret)` and `clearCopiedSecret()`
 
      The Activity registers its launchers in `onCreate` and attaches itself to an `ActivitySeams` holder, which the container hands out. If the Activity is recreated mid-request (rotation), the new Activity re-attaches, and the pending `CompletableDeferred` completes from the new launcher. On process death the request is lost: return `Cancelled`.
    - **Android framework services** (WorkManager scheduling and workers, notification channels) live in `:androidApp`, even though they only need a `Context`.

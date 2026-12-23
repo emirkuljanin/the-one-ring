@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English, the default. Every key is also in values-nb. How texts work: docs/adr/0010-translations.md -->
+<resources>
+    <!-- Numbers, units and dates. A language can change the separators, the order and the names. -->
+    <string name="number_decimal">%1$s.%2$s</string>
+    <string name="number_thousands">%1$s,%2$s</string>
+    <string name="unit_kcal">%1$s kcal</string>
+    <string name="unit_km">%1$s km</string>
+    <string name="unit_steps">%1$s steps</string>
+    <string name="unit_hours">%1$s h</string>
+    <string name="unit_minutes">%1$s min</string>
+    <string name="unit_hours_minutes">%1$s h %2$s min</string>
+    <string name="unit_percent">%1$s %</string>
+    <string name="unit_bpm">%1$s bpm</string>
+    <string name="unit_ms">%1$s ms</string>
+    <string name="unit_celsius">%1$s °C</string>
+    <string name="unit_a_minute">%1$s a minute</string>
+    <string name="date_short">%1$s %2$s %3$s</string>
+    <string name="weekday_mon">Mon</string>
+    <string name="weekday_tue">Tue</string>
+    <string name="weekday_wed">Wed</string>
+    <string name="weekday_thu">Thu</string>
+    <string name="weekday_fri">Fri</string>
+    <string name="weekday_sat">Sat</string>
+    <string name="weekday_sun">Sun</string>
+    <string name="month_jan">Jan</string>
+    <string name="month_feb">Feb</string>
+    <string name="month_mar">Mar</string>
+    <string name="month_apr">Apr</string>
+    <string name="month_may">May</string>
+    <string name="month_jun">Jun</string>
+    <string name="month_jul">Jul</string>
+    <string name="month_aug">Aug</string>
+    <string name="month_sep">Sep</string>
+    <string name="month_oct">Oct</string>
+    <string name="month_nov">Nov</string>
+    <string name="month_dec">Dec</string>
+    <string name="age_now">just now</string>
+    <string name="age_minutes">%1$s min ago</string>
+    <string name="age_hours">%1$s h ago</string>
+    <string name="age_days">%1$s days ago</string>
+
+    <!-- Shared by several screens -->
+    <string name="demo_data">Demo data</string>
+    <string name="retry">Retry</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="last_night">Last night</string>
+    <string name="night_to">Night to %1$s</string>
+    <string name="previous_day">Previous day</string>
+    <string name="next_day">Next day</string>
+    <string name="choose_day">Choose a day</string>
+    <string name="previous_night">Previous night</string>
+    <string name="next_night">Next night</string>
+    <string name="choose_night">Choose a night</string>
+    <string name="no_nights_yet">No nights yet: wear your ring to sleep, then sync</string>
+    <string name="not_paired_yet">Not paired yet: pair your ring on the Device tab</string>
+    <string name="not_synced_yet">No data yet: sync your ring</string>
+
+    <!-- Compared with your usual -->
+    <string name="vs_usual_more">+%1$s vs usual</string>
+    <string name="vs_usual_less">−%1$s vs usual</string>
+    <string name="vs_usual_same">Same as usual</string>
+    <string name="not_measured">Not measured</string>
+    <string name="not_measured_lately">Not measured lately</string>
+    <string name="not_enough_nights_yet">Not enough nights yet (%1$s/%2$s)</string>
+    <string name="not_enough_nights_before">Not enough nights before it (%1$s/%2$s)</string>
+    <string name="not_enough_days_yet">Not enough days yet (%1$s/%2$s)</string>
+    <string name="not_enough_days_before">Not enough days before it (%1$s/%2$s)</string>
+
+    <!-- Trends over the last nights -->
+    <string name="trend_no_values">No values in the last %1$s nights</string>
+    <string name="trend_description">%1$s in the last %2$s nights: %3$s with data, from %4$s to %5$s</string>
+    <string name="trend_each_night">Each night</string>
+    <string name="trend_usual_range">Your usual range</string>
+    <string name="metric_resting_hr">Resting heart rate</string>
+    <string name="metric_hrv">Heart rate variability</string>
+    <string name="metric_spo2">SpO2</string>
+    <string name="metric_skin_temperature">Skin temperature</string>
+    <string name="metric_breathing_rate">Breathing rate</string>
+    <string name="metric_efficiency">Sleep efficiency</string>
+    <string name="metric_deep_sleep">Deep sleep</string>
+    <string name="metric_rem_sleep">REM sleep</string>
+
+    <!-- Our own scores. The names are ours (docs/product.md): never one of Oura's. -->
+    <string name="score_beta">beta</string>
+    <string name="score_what_moved_it">What moved it</string>
+    <string name="score_recharge">Recharge</string>
+    <string name="score_recharge_question">How recovered you are</string>
+    <string name="score_rest">Rest</string>
+    <string name="score_rest_question">How good your sleep was</string>
+    <string name="score_motion">Motion</string>
+    <string name="score_motion_question">How active you were</string>
+    <string name="score_explanation">%1$s, out of 100. %2$s it's %3$s</string>
+    <string name="score_all_usual">With everything at your usual</string>
+    <string name="score_enough_sleep">With enough sleep and everything else at your usual</string>
+    <string name="score_see_tab">The %1$s tab says what moved it</string>
+    <string name="score_day_not_over">Needs data from a later day, to be sure this one is complete</string>
+    <string name="score_too_little_night">Too little was measured that night</string>
+    <string name="score_too_little_day">Too little was measured that day</string>
+    <string name="score_nothing_moved">Nothing moved it</string>
+    <string name="score_small_changes">Only small changes, each less than a point</string>
+    <string name="score_left_out">Left out, for lack of data: %1$s</string>
+    <string name="score_low_confidence_nights">Low confidence: there were few nights or measurements to go by</string>
+    <string name="score_low_confidence_days">Low confidence: there were few days or measurements to go by</string>
+    <string name="score_asleep_detail">%1$s of %2$s needed</string>
+    <string name="input_hrv">HRV</string>
+    <string name="input_resting_hr">Resting HR</string>
+    <string name="input_asleep">Time asleep</string>
+    <string name="input_efficiency">Efficiency</string>
+    <string name="input_active_calories">Active calories</string>
+    <string name="input_steps">Steps</string>
+    <string name="input_active_hours">Active hours</string>
+
+    <!-- The tabs, and the titles of their screens -->
+    <string name="tab_today">Today</string>
+    <string name="tab_sleep">Sleep</string>
+    <string name="tab_heart">Heart</string>
+    <string name="tab_spo2">SpO2</string>
+    <string name="tab_activity">Activity</string>
+    <string name="tab_device">Device</string>
+
+    <!-- Today -->
+    <string name="today_night_summary">asleep · %1$s in bed · %2$s efficiency</string>
+    <string name="today_night_description">%1$s: asleep %2$s, in bed %3$s, efficiency %4$s</string>
+    <string name="today_heart_vs_usual">Heart vs usual</string>
+    <string name="today_spo2_average">Average</string>
+    <string name="today_activity_so_far">So far today</string>
+    <string name="today_activity_nothing">Nothing yet: sync your ring</string>
+    <string name="today_activity_estimated">Estimated</string>
+    <string name="today_activity_estimated_default">Estimated, with calories for a man of 75 kg</string>
+
+    <!-- Sleep -->
+    <string name="sleep_bedtime">Bedtime</string>
+    <string name="sleep_wake_time">Wake time</string>
+    <string name="stage_deep">Deep</string>
+    <string name="stage_light">Light</string>
+    <string name="stage_rem">REM</string>
+    <string name="stage_awake">Awake</string>
+    <string name="sleep_no_stages">No sleep stages for this night</string>
+    <string name="sleep_no_hypnogram">No stages over time for this night</string>
+    <string name="sleep_parts_unknown">Parts of this night have no sleep stage</string>
+    <string name="sleep_hypnogram_description">Sleep stages from %1$s to %2$s: %3$s</string>
+    <string name="sleep_trend_title">Last %1$s nights</string>
+    <string name="sleep_trend_subtitle">Hours asleep, by stage</string>
+    <string name="sleep_trend_parts_missing">Parts missing</string>
+    <string name="sleep_trend_empty">No nights with sleep stages in the last %1$s</string>
+    <string name="sleep_trend_description">Time asleep in the last %1$s nights: %2$s</string>
+    <string name="sleep_trend_complete">%1$s with data, from %2$s to %3$s</string>
+    <string name="sleep_trend_partial">%1$s with parts missing</string>
+    <string name="sleep_trend_both">%1$s, and %2$s</string>
+    <string name="temperature_subtitle">Difference from your usual, in °C</string>
+    <string name="temperature_vs_usual">vs usual</string>
+    <string name="temperature_chart_starts">The chart starts with your %1$sth measured night</string>
+    <string name="temperature_description">Skin temperature in the last %1$s nights: %2$s compared with your usual, from %3$s to %4$s °C</string>
+
+    <!-- Heart -->
+    <string name="heart_resting_subtitle">Lowest heart rate of the night, in bpm</string>
+    <string name="heart_hrv_subtitle">Nightly average (RMSSD), in ms</string>
+    <string name="heart_today_title">Today by the hour</string>
+    <string name="heart_today_subtitle">Heart rate in bpm. The line in each bar is the middle value</string>
+    <string name="heart_today_loading">Loading…</string>
+    <string name="heart_today_empty">No heart rate for today yet: sync your ring</string>
+    <string name="heart_today_failed">Couldn't read today's heart rate</string>
+    <string name="heart_today_description">Heart rate today by the hour: %1$s with data, from %2$s to %3$s bpm</string>
+
+    <!-- SpO2 -->
+    <string name="spo2_night_subtitle">Blood oxygen while you slept, in %</string>
+    <string name="spo2_average">Average · %1$s</string>
+    <string name="spo2_no_curve">No SpO2 curve for this night</string>
+    <string name="spo2_not_measured_lately">Your ring hasn't measured SpO2 lately. It may be switched off.</string>
+    <string name="spo2_switched_off">Your ring doesn't measure SpO2 by itself. You can enable it on the Device tab.</string>
+    <string name="spo2_no_values_lately">Your ring is set to measure SpO2, but it hasn't sent any values lately. After enabling it, that can take a night.</string>
+    <string name="spo2_curve_description">SpO2 from %1$s to %2$s: between %3$s and %4$s</string>
+    <string name="spo2_trend_title">Last %1$s nights</string>
+    <string name="spo2_trend_subtitle">Average of each night, in %</string>
+
+    <!-- Activity -->
+    <string name="activity_steps_unit">steps</string>
+    <string name="activity_active">Active</string>
+    <string name="activity_total">Total</string>
+    <string name="activity_distance">Distance</string>
+    <string name="activity_by_hour_title">Movement by the hour</string>
+    <string name="activity_by_hour_subtitle">Average effort above rest, in MET. Walking is about 2. From %1$s it's an active hour</string>
+    <string name="activity_by_hour_description">Movement by the hour: %1$s hours with movement, the most from %2$s</string>
+    <string name="activity_for_you">Estimated from your movement and your details on the Device tab. The total includes a whole day at rest.</string>
+    <string name="activity_for_unknown">Estimated from your movement. The total includes a whole day at rest.</string>
+    <string name="activity_for_default">Estimated from your movement. Calories assume a 30-year-old man of 75 kg: add your details on the Device tab. The total includes a whole day at rest.</string>
+    <string name="activity_none_today">No activity for today yet: sync your ring</string>
+    <string name="activity_none_that_day">No activity for this day</string>
+    <string name="activity_none_yet">No activity yet: wear your ring, then sync</string>
+    <string name="activity_trend_title">Last %1$s days</string>
+    <string name="activity_trend_subtitle">Steps per day</string>
+    <string name="activity_trend_empty">No steps in the last %1$s days</string>
+    <string name="activity_trend_description">Steps in the last %1$s days: %2$s with data, from %3$s to %4$s</string>
+
+    <!-- Errors. {1} is a technical detail, in English. -->
+    <string name="error_read_data">Your data couldn't be read. Details: %1$s</string>
+    <string name="error_sync">Sync failed. Details: %1$s</string>
+    <string name="error_sync_retry">Sync failed: try again. Details: %1$s</string>
+    <string name="error_sync_broke_off">The sync broke off before it finished: try again. Details: %1$s</string>
+    <string name="error_sync_link">Sync failed. %1$s</string>
+    <string name="error_not_built">This part of the app isn't built yet</string>
+    <string name="error_on_this_phone">Something went wrong on this phone: try again</string>
+
+    <!-- Bluetooth, each problem with what to do about it -->
+    <string name="ring_busy">The ring is busy with another task: try again in a moment</string>
+    <string name="link_dropped">The link dropped: put the ring on its charger and try again</string>
+    <string name="link_lost_bond">The phone lost its bond with the ring: pair it again</string>
+    <string name="no_ring_key">No key for this ring: import it if you saved it, or open Pair ring</string>
+    <string name="key_rejected">The ring doesn't accept this phone's key: import the one it has now, or pair it again if it was reset</string>
+    <string name="bluetooth_off">Turn on Bluetooth</string>
+    <string name="bluetooth_location_off">Turn on Location: Android 11 and older need it for Bluetooth</string>
+    <string name="bluetooth_not_ready">Bluetooth isn't ready: try again in a moment</string>
+    <string name="bluetooth_denied">Bluetooth permission was denied</string>
+    <string name="bluetooth_denied_for_good">Bluetooth permission was denied: allow it in the system settings</string>
+    <string name="bluetooth_permission_needed">Bluetooth permission is needed</string>
+    <string name="link_refused">The ring didn't let this phone in. Keep it on its charger, accept the pairing request if the phone shows one, and try again.</string>
+    <string name="ring_not_read">Couldn't read the ring: put it on its charger and try again</string>
+    <string name="link_needs_bond">The ring needs a Bluetooth pairing with this phone</string>
+    <string name="link_not_found">No ring found: put it on its charger next to the phone</string>
+    <string name="link_timeout">The ring didn't answer in time: put it on its charger and try again</string>
+    <string name="link_bluetooth_error">Bluetooth error (%1$s): try again</string>
+
+    <!-- Device -->
+    <string name="device_last_sync">Last sync: %1$s</string>
+    <string name="device_never_synced">Never</string>
+    <string name="device_sync">Sync</string>
+    <string name="sync_now">Sync now</string>
+    <string name="device_pair">Pair ring</string>
+    <string name="device_not_paired">Not paired yet</string>
+    <string name="device_linked">Linked to ring %1$s</string>
+    <string name="device_details_hint">Weight, birth year and sex, for your calories</string>
+    <string name="device_diagnostics">Diagnostics</string>
+    <string name="device_diagnostics_hint">Rust core version, platform and connection test</string>
+    <string name="ring_key">Ring key</string>
+    <string name="device_key_not_saved">Your new key isn't backed up yet</string>
+    <string name="device_back_up">Back up</string>
+    <string name="key_import_button">Import</string>
+    <string name="device_demo_on">Showing made-up data, no ring</string>
+    <string name="device_demo_off">Off: the app uses your real ring</string>
+    <string name="device_demo_not_saved">Couldn't save the demo data setting: try again</string>
+    <string name="sync_stage_connecting">Connecting</string>
+    <string name="sync_stage_preparing">Preparing</string>
+    <string name="sync_stage_clock">Setting clock</string>
+    <string name="sync_stage_downloading">Downloading</string>
+    <string name="sync_stage_recovering">Recovering history</string>
+    <string name="sync_progress">%1$s · %2$s events</string>
+    <string name="sync_done">Synced %1$s events</string>
+    <string name="sync_no_ring">No ring paired yet</string>
+    <string name="sync_demo">Background sync is off with demo data</string>
+    <string name="sync_needs_permission">Bluetooth permission is needed to sync</string>
+
+    <!-- Device: ring and battery -->
+    <string name="ring_title">Ring and battery</string>
+    <string name="ring_none_yet">No ring yet: pair yours below</string>
+    <string name="ring_not_synced">Nothing here yet: the battery level arrives with your first sync</string>
+    <string name="ring_no_battery">No battery level yet: sync again later</string>
+    <string name="ring_serial">Serial</string>
+    <string name="ring_firmware">Firmware</string>
+    <string name="ring_events_stored">Events stored</string>
+    <string name="ring_battery_read">Battery · %1$s</string>
+    <string name="ring_battery_chart">Battery level in %</string>
+    <string name="ring_battery_stale">May be out of date</string>
+    <string name="ring_time_unknown">Time unknown</string>
+    <string name="ring_battery_description">Battery from %1$s to %2$s: between %3$s and %4$s</string>
+
+    <!-- Device: measurements -->
+    <string name="measured_both">daytime heart rate and SpO2</string>
+    <string name="measured_heart_rate">daytime heart rate</string>
+    <string name="measured_spo2">SpO2</string>
+    <string name="measurements_title">Measurements</string>
+    <string name="measurements_title_on">Measurements on</string>
+    <string name="measurements_title_off">Measurements off</string>
+    <string name="measurements_title_partly">Measurements partly on</string>
+    <string name="measurements_not_asked">Sync to see whether your ring measures daytime heart rate and SpO2</string>
+    <string name="measurements_no_answer">Your ring didn't say whether it measures daytime heart rate and SpO2. Put it on its charger and sync again.</string>
+    <string name="measurements_on">Your ring measures %1$s by itself.</string>
+    <string name="measurements_off">Not measuring by itself: %1$s.</string>
+    <string name="measurements_reset_hint">A ring starts like this after a reset.</string>
+    <string name="measurements_last_enabled">Last enabled from this phone on %1$s.</string>
+    <string name="measurements_last_turned_off">Last turned off from this phone on %1$s.</string>
+    <string name="measurements_tried_enabling">Last tried to enable them from this phone on %1$s.</string>
+    <string name="measurements_tried_turning_off">Last tried to turn them off from this phone on %1$s.</string>
+    <string name="measurements_asking">Asking the ring…</string>
+    <string name="measurements_enable">Enable</string>
+    <string name="measurements_turn_off">Turn off</string>
+    <string name="measurements_ask_enable">Enable measurements?</string>
+    <string name="measurements_ask_turn_off">Turn off measurements?</string>
+    <string name="measurements_enable_detail">This changes a setting on ring %1$s: it will measure daytime heart rate and SpO2 by itself, which uses more of its battery. You can turn them off again here.</string>
+    <string name="measurements_turn_off_detail">This changes a setting on ring %1$s: it will stop measuring daytime heart rate and SpO2 by itself. What is already on this phone stays, and you can enable them again here.</string>
+    <string name="measurements_not_enabled">The ring didn't switch on %1$s: put it on its charger and try again</string>
+    <string name="measurements_not_turned_off">The ring didn't switch off %1$s: put it on its charger and try again</string>
+    <string name="measurements_no_ring">No ring is linked to this phone</string>
+    <string name="cancel">Cancel</string>
+    <string name="try_again">Try again</string>
+
+    <!-- Pairing -->
+    <string name="pairing_check_reset">Ring was factory-reset in the official Oura app</string>
+    <string name="pairing_check_app_gone">Official app uninstalled</string>
+    <string name="pairing_check_charger">Ring is on its charger</string>
+    <string name="pairing_check_phones">Both phones are bonding now: Pixel and iPhone</string>
+    <string name="pairing_demo">Turn off demo data to pair: pairing needs your real ring.</string>
+    <string name="pairing_turn_off_demo">Turn off demo data</string>
+    <string name="pairing_setting_not_saved">Couldn't save the setting: try again</string>
+    <string name="pairing_maybe_accepted">The ring may have accepted the key already. A sync shows whether it did.</string>
+    <string name="pairing_try_sync">Try a sync</string>
+    <string name="pairing_back_up_now">One more step: back up your ring's key. It's only on this phone until you do.</string>
+    <string name="pairing_done">The key is backed up. Sync to check that your ring works with this phone.</string>
+    <string name="later">Later</string>
+    <string name="pairing_checklist">Pairing gives your ring a new key, so only this app can use it. Tick all of these first:</string>
+    <string name="pairing_find">Find my ring</string>
+    <string name="pairing_finding">Looking for your ring. Accept the pairing request if the phone asks</string>
+    <string name="pairing_installing">Installing the key. Keep the ring on its charger</string>
+    <string name="pairing_reading_key">Reading the key</string>
+    <string name="pairing_unreadable_title">This phone can't read its key for ring %1$s any more</string>
+    <string name="pairing_unreadable_import">If you saved the key, or your other phone still has it, import it here. If the ring was just factory-reset, open Pair ring again after that: it puts the key back on the ring.</string>
+    <string name="pairing_unreadable_replace">No copy left? Then replace it with a new key. The ring only accepts one after a factory reset, and the official app can't reset a ring that uses this app's key.</string>
+    <string name="pairing_import">Import a key</string>
+    <string name="key_replace">Replace the key</string>
+    <string name="pairing_confirm_new">Install a new key on ring %1$s?</string>
+    <string name="pairing_confirm_again">Install this phone's saved key on ring %1$s again?</string>
+    <string name="pairing_confirm_replace">Replace the key for ring %1$s with a new one?</string>
+    <string name="pairing_replace_warning">This deletes the old key from this phone for good. Once the ring has the new key, every copy of the old one stops working, also on your other phone.</string>
+    <string name="pairing_confirm_detail">The key is saved on this phone first. After this, the official Oura app can't use the ring unless it's factory-reset again.</string>
+    <string name="pairing_replace_install">Replace and install</string>
+    <string name="pairing_install">Install the key</string>
+    <string name="pairing_other_phone">Already paired the ring with your other phone? Don't install a key: import that one here.</string>
+    <string name="pairing_key_not_checked">The app couldn't check your ring's key.</string>
+    <string name="pairing_pair_a_ring">Pair a ring</string>
+    <string name="pairing_key_unreadable">This phone can't read its key for this ring any more. Nothing was sent to the ring. Try again to import or replace the key.</string>
+    <string name="pairing_key_lost">This phone can't read your ring's key any more, and it was never backed up. If you did save it, or your other phone has it, import it. Without it, the ring needs a factory reset and a new key, and the official app can't reset a ring that uses this app's key.</string>
+    <string name="pairing_key_gone">This phone doesn't have your ring's key any more, and it was never backed up. If you did save it, import it.</string>
+    <string name="pairing_not_reset">The ring didn't let this phone in. Accept the pairing request when the phone shows it. If it didn't show one, the ring isn't factory-reset yet.</string>
+    <string name="pairing_other_ring">A different ring answered this time. Nothing was sent to it.</string>
+    <string name="pairing_link_dropped">The link dropped.</string>
+    <string name="pairing_link_problem">%1$s.</string>
+    <string name="pairing_not_confirmed">The ring didn't confirm the key. Is it factory-reset?</string>
+    <string name="pairing_phone_problem">Something went wrong on this phone.</string>
+    <string name="pairing_key_is_saved">%1$s The key is saved on this phone, so trying again is safe.</string>
+    <string name="pairing_nothing_sent">%1$s Nothing was sent to the ring: try again.</string>
+
+    <!-- The ring's key: backup and import -->
+    <string name="key_backup_title">Back up ring key</string>
+    <string name="key_backup_ask">The key opens your ring's data. Show it only when nobody can see your screen.</string>
+    <string name="key_show">Show the key</string>
+    <string name="key_hidden_again">The key is hidden again.</string>
+    <string name="done">Done</string>
+    <string name="key_card_title">Your ring's key</string>
+    <string name="key_card_detail">Save it in your password manager now. It's the only way back to your ring if this app is removed: the official app can't reset a ring that uses this key. Keep any older copy of the key until a sync has worked.</string>
+    <string name="key_hidden">The key is hidden</string>
+    <string name="key_copied">Copied: paste it into your password manager</string>
+    <string name="key_not_copied">Couldn't copy: type it over</string>
+    <string name="key_copy">Copy</string>
+    <string name="key_saved">I've saved it</string>
+    <string name="key_no_screenshot">Don't take a screenshot here: it would put the key in your photos.</string>
+    <string name="key_screen_covered">Hidden to protect your ring's key.\nIf you're recording or sharing the screen, stop that to see it.</string>
+    <string name="key_none">This phone has no ring key yet</string>
+    <string name="key_storage_silent">This phone's storage didn't respond: try again</string>
+    <string name="key_unreadable">This phone can't read the key any more: import it if you saved it</string>
+    <string name="key_import_title">Import ring key</string>
+    <string name="key_import_detail">For a ring that already has a key: on your second phone, or after reinstalling the app. This changes nothing on the ring.</string>
+    <string name="key_import_replaces">This phone already has another key for this ring, or one it can't read. Replacing deletes it for good. It may be the one your ring uses, so if it can still be shown, back it up first.</string>
+    <string name="key_imported">The key for ring %1$s is saved on this phone. Sync to check that it works.</string>
+    <string name="key_checking">Checking the key</string>
+    <string name="key_finding_ring">Looking for your ring</string>
+    <string name="key_not_saved">Couldn't save the key on this phone: try again</string>
+    <string name="key_demo_first">Turn off demo data first</string>
+    <string name="key_invalid">That isn't a ring key: it has 32 characters, 0–9 and a–f</string>
+
+    <!-- Data export -->
+    <string name="export_title">Data export</string>
+    <string name="export_detail">Everything synced from your ring, in one file. It isn't encrypted, so keep it somewhere safe. It never includes the ring's key.</string>
+    <string name="export_button">Export data</string>
+    <string name="export_not_with_demo">Not available with demo data</string>
+    <string name="export_sync_first">Sync first: there's nothing to export yet</string>
+    <string name="export_saved">Saved (%1$s)</string>
+    <string name="export_no_picker">Export failed: this phone has no app to pick a place with</string>
+    <string name="export_not_written">Export failed: the file couldn't be written. Check the free space or pick another place</string>
+    <string name="export_no_copy">Export failed: no temporary file could be made. Check the free space</string>
+    <string name="export_failed">Export failed. Details: %1$s</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="size_mb">%1$s MB</string>
+
+    <!-- Diagnostics -->
+    <string name="app_name">The One Ring</string>
+    <string name="core_reachable">Rust core reachable on %1$s</string>
+    <string name="core_unreachable">Rust core unreachable: %1$s</string>
+    <string name="test_title">Test connection</string>
+    <string name="test_detail">Connects over Bluetooth and reads the ring's serial. It changes nothing on the ring.</string>
+    <string name="test_do_not_pair">If the phone asks to pair, tap Cancel: pairing waits for pairing day.</string>
+    <string name="test_granted">Bluetooth permission granted</string>
+    <string name="test_connected">Connected to ring %1$s: the Bluetooth link and the Rust core work</string>
+    <string name="test_dropped">The link dropped: expected while the ring is paired elsewhere</string>
+    <string name="test_wants_bond">The ring answered and asked for a bond: expected while it's paired elsewhere</string>
+    <string name="test_failed">Test failed. Details: %1$s</string>
+    <string name="run_title">Last sync run</string>
+    <string name="run_none">No sync recorded</string>
+    <string name="run_manual">Manual</string>
+    <string name="run_app_opened">App opened</string>
+    <string name="run_background">Background</string>
+    <string name="run_skipped_demo">Skipped: demo data</string>
+    <string name="run_skipped_not_paired">Skipped: no ring paired</string>
+    <string name="run_skipped_busy">Skipped: the ring link was busy</string>
+    <string name="run_no_permission">Bluetooth permission missing</string>
+    <string name="run_failed">Failed. Details: %1$s</string>
+
+    <!-- Your details -->
+    <string name="details_title">Your details</string>
+    <string name="details_intro">The calories in this app depend on your weight, age and sex. These details are only used in this app, and never sent to the ring.</string>
+    <string name="details_weight">Weight in kg</string>
+    <string name="details_birth_year">Birth year</string>
+    <string name="details_sex">Sex</string>
+    <string name="details_female">Female</string>
+    <string name="details_male">Male</string>
+    <string name="details_unspecified">Prefer not to say (uses the average of both)</string>
+    <string name="details_save">Save</string>
+    <string name="details_remove">Remove my details</string>
+    <string name="details_note">Calories stay an estimate. Your weight now is used for every day, also for past ones.</string>
+    <string name="details_weight_range">Between %1$s and %2$s kg</string>
+    <string name="details_year_range">Between %1$s and %2$s</string>
+    <string name="details_not_read">Couldn't read your saved details. Saving replaces them</string>
+    <string name="details_not_saved">Couldn't save your details: try again</string>
+    <string name="details_not_removed">Couldn't remove your details: try again</string>
+</resources>

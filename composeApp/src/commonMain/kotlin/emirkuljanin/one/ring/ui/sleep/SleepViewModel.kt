@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.ui.components.dayChanges
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.whileOnScreen
+import emirkuljanin.one.ring.ui.components.whileReading
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,7 +59,7 @@ internal fun SummaryState.toSleepUiState(picked: LocalDate?, today: LocalDate, t
 
         is SummaryState.NoData -> SleepUiState.Empty(reason.message())
 
-        is SummaryState.Failed -> SleepUiState.Error(error.message ?: "Something went wrong")
+        is SummaryState.Failed -> SleepUiState.Error(error.whileReading())
 
         is SummaryState.Ready ->
             if (summary.mainSleeps.isEmpty()) {

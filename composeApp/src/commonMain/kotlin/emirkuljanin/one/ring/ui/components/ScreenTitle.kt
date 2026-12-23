@@ -9,21 +9,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.demo_data
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.stringResource
 
 /** A tab's title. Made-up nights are always marked, so they never pass for real ones. */
 @Composable
 internal fun ScreenTitle(title: String, isDemo: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.headlineMedium)
-        if (isDemo) AssistChip(onClick = {}, label = { Text("Demo data") })
+        if (isDemo) AssistChip(onClick = {}, label = { Text(stringResource(Res.string.demo_data)) })
     }
 }
 
 /** One labelled value on a card. */
 @Composable
-internal fun Metric(label: String, value: String) {
+internal fun Metric(label: String, value: UiText) {
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge)
+        Text(value.asString(), style = MaterialTheme.typography.titleLarge)
     }
 }

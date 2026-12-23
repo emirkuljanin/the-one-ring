@@ -10,21 +10,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.run_none
+import emirkuljanin.one.ring.ui.resources.run_title
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.stringResource
 
 /** Diagnostics → "Last sync run": when a sync last ran, who asked for it, and how it ended. */
 @Composable
 fun SyncRunCard(state: SyncRunUiState) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Last sync run", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.run_title), style = MaterialTheme.typography.titleSmall)
             when (state) {
                 SyncRunUiState.Loading -> Text("…", style = MaterialTheme.typography.bodyMedium)
 
-                SyncRunUiState.Empty -> Text("No sync recorded", style = MaterialTheme.typography.bodyMedium)
+                SyncRunUiState.Empty -> Text(
+                    stringResource(Res.string.run_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
 
                 is SyncRunUiState.Content -> {
-                    Text(state.outcome, style = MaterialTheme.typography.bodyMedium)
-                    Text(state.title, style = MaterialTheme.typography.bodySmall)
+                    Text(state.outcome.asString(), style = MaterialTheme.typography.bodyMedium)
+                    Text(state.title.asString(), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

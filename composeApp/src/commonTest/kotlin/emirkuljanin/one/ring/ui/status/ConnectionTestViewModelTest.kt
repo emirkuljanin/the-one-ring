@@ -6,6 +6,7 @@ import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.platform.UnavailableBlePermissions
 import emirkuljanin.one.ring.core.testing.FakeBlePermissions
 import emirkuljanin.one.ring.core.testing.FakeConnectionTester
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -41,7 +42,7 @@ class ConnectionTestViewModelTest {
         advanceUntilIdle()
 
         val done = vm.state.value as ConnectionTestUiState.Done
-        assertTrue("…1234" in done.message)
+        assertTrue("…1234" in done.message.english())
         assertFalse(done.isError)
         assertEquals(1, tester.runs)
     }
@@ -55,7 +56,7 @@ class ConnectionTestViewModelTest {
         advanceUntilIdle()
 
         val done = vm.state.value as ConnectionTestUiState.Done
-        assertEquals("Bluetooth permission was denied: allow it in the system settings", done.message)
+        assertEquals("Bluetooth permission was denied: allow it in the system settings", done.message.english())
         assertTrue(done.isError)
         assertEquals(0, tester.runs)
     }
@@ -67,7 +68,7 @@ class ConnectionTestViewModelTest {
         val done = failed.toUiState()
 
         assertFalse(done.isError)
-        assertTrue("paired elsewhere" in done.message)
+        assertTrue("paired elsewhere" in done.message.english())
     }
 
     @Test
@@ -75,7 +76,7 @@ class ConnectionTestViewModelTest {
         val done = ConnectionTestResult.Failed(RingError.Interrupted("link dropped")).toUiState()
 
         assertFalse(done.isError)
-        assertTrue("link dropped" in done.message)
+        assertTrue("link dropped" in done.message.english())
     }
 
     @Test
@@ -83,7 +84,7 @@ class ConnectionTestViewModelTest {
         val done = ConnectionTestResult.Failed(RingError.Transport(RingError.Transport.Kind.NotFound, "x")).toUiState()
 
         assertTrue(done.isError)
-        assertEquals("No ring found: put it on its charger next to the phone", done.message)
+        assertEquals("No ring found: put it on its charger next to the phone", done.message.english())
     }
 
     @Test
@@ -95,9 +96,9 @@ class ConnectionTestViewModelTest {
         ).toUiState()
 
         assertTrue(drop.isError)
-        assertFalse("paired elsewhere" in drop.message)
+        assertFalse("paired elsewhere" in drop.message.english())
         assertTrue(bond.isError)
-        assertEquals("The phone lost its bond with the ring: pair it again", bond.message)
+        assertEquals("The phone lost its bond with the ring: pair it again", bond.message.english())
     }
 
     @Test
@@ -107,18 +108,18 @@ class ConnectionTestViewModelTest {
 
         assertEquals(
             "Turn on Location: Android 11 and older need it for Bluetooth",
-            transport(RingError.Transport.Kind.LocationOff).message,
+            transport(RingError.Transport.Kind.LocationOff).message.english(),
         )
         assertEquals(
             "Bluetooth error (GATT error 8 during write): try again",
-            transport(RingError.Transport.Kind.Gatt, "GATT error 8 during write").message,
+            transport(RingError.Transport.Kind.Gatt, "GATT error 8 during write").message.english(),
         )
         val notReady = "Bluetooth isn't ready: try again in a moment"
-        assertEquals(notReady, transport(RingError.Transport.Kind.BluetoothNotReady).message)
-        assertEquals(notReady, PermissionResult.BluetoothNotReady.toUiState().message)
+        assertEquals(notReady, transport(RingError.Transport.Kind.BluetoothNotReady).message.english())
+        assertEquals(notReady, PermissionResult.BluetoothNotReady.toUiState().message.english())
         assertEquals(
             "The ring is busy with another task: try again in a moment",
-            ConnectionTestResult.Busy.toUiState().message,
+            ConnectionTestResult.Busy.toUiState().message.english(),
         )
     }
 
@@ -132,7 +133,7 @@ class ConnectionTestViewModelTest {
         advanceUntilIdle()
 
         val done = vm.state.value as ConnectionTestUiState.Done
-        assertEquals("Coming in a later phase: the bluetooth link", done.message)
+        assertEquals("This part of the app isn't built yet", done.message.english())
     }
 
     @Test

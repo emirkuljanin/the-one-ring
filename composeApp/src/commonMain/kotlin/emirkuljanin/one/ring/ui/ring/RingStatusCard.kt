@@ -17,24 +17,36 @@ import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.ProblemText
 import emirkuljanin.one.ring.ui.components.SecondaryButton
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.retry
+import emirkuljanin.one.ring.ui.resources.ring_battery_chart
+import emirkuljanin.one.ring.ui.resources.ring_battery_read
+import emirkuljanin.one.ring.ui.resources.ring_battery_stale
+import emirkuljanin.one.ring.ui.resources.ring_events_stored
+import emirkuljanin.one.ring.ui.resources.ring_firmware
+import emirkuljanin.one.ring.ui.resources.ring_no_battery
+import emirkuljanin.one.ring.ui.resources.ring_serial
+import emirkuljanin.one.ring.ui.resources.ring_title
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.stringResource
 
 /** The Device tab's "Ring and battery" section. */
 @Composable
 fun RingStatusCard(state: RingStatusUiState, onRetry: () -> Unit) = ChartCard {
-    Text("Ring and battery", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(Res.string.ring_title), style = MaterialTheme.typography.titleMedium)
     when (state) {
         RingStatusUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 
-        is RingStatusUiState.Empty -> Text(state.message, style = MaterialTheme.typography.bodyMedium)
+        is RingStatusUiState.Empty -> Text(state.message.asString(), style = MaterialTheme.typography.bodyMedium)
 
         is RingStatusUiState.Error -> {
-            ProblemText(state.message)
-            SecondaryButton(onClick = onRetry) { Text("Retry") }
+            ProblemText(state.message.asString())
+            SecondaryButton(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
         }
 
         is RingStatusUiState.Content -> {
             if (state.battery == null) {
-                Text("No battery level yet: sync again later", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.ring_no_battery), style = MaterialTheme.typography.bodyMedium)
             } else {
                 BatterySection(state.battery)
             }
@@ -42,9 +54,9 @@ fun RingStatusCard(state: RingStatusUiState, onRetry: () -> Unit) = ChartCard {
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Metric("Serial", state.serial)
-                Metric("Firmware", state.firmware)
-                Metric("Events stored", state.storedEvents)
+                Metric(stringResource(Res.string.ring_serial), state.serial)
+                Metric(stringResource(Res.string.ring_firmware), state.firmware)
+                Metric(stringResource(Res.string.ring_events_stored), state.storedEvents)
             }
         }
     }
@@ -57,14 +69,17 @@ private fun BatterySection(battery: BatteryStatus) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(battery.level, style = MaterialTheme.typography.displaySmall)
+            Text(battery.level.asString(), style = MaterialTheme.typography.displaySmall)
             if (battery.isStale) StaleBadge()
         }
-        Text("Battery · ${battery.recorded}", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(Res.string.ring_battery_read, battery.recorded.asString()),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
     battery.history?.let {
         Text(
-            "Battery level in %",
+            stringResource(Res.string.ring_battery_chart),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -79,7 +94,7 @@ private fun StaleBadge() = Surface(
     shape = MaterialTheme.shapes.small,
 ) {
     Text(
-        "May be out of date",
+        stringResource(Res.string.ring_battery_stale),
         Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelMedium,
     )

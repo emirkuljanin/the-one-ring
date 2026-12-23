@@ -2,30 +2,51 @@ package emirkuljanin.one.ring.ui.bluetooth
 
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.platform.PermissionResult
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.bluetooth_denied
+import emirkuljanin.one.ring.ui.resources.bluetooth_denied_for_good
+import emirkuljanin.one.ring.ui.resources.bluetooth_location_off
+import emirkuljanin.one.ring.ui.resources.bluetooth_not_ready
+import emirkuljanin.one.ring.ui.resources.bluetooth_off
+import emirkuljanin.one.ring.ui.resources.bluetooth_permission_needed
+import emirkuljanin.one.ring.ui.resources.error_not_built
+import emirkuljanin.one.ring.ui.resources.error_on_this_phone
+import emirkuljanin.one.ring.ui.resources.key_rejected
+import emirkuljanin.one.ring.ui.resources.link_bluetooth_error
+import emirkuljanin.one.ring.ui.resources.link_dropped
+import emirkuljanin.one.ring.ui.resources.link_lost_bond
+import emirkuljanin.one.ring.ui.resources.link_needs_bond
+import emirkuljanin.one.ring.ui.resources.link_not_found
+import emirkuljanin.one.ring.ui.resources.link_refused
+import emirkuljanin.one.ring.ui.resources.link_timeout
+import emirkuljanin.one.ring.ui.resources.no_ring_key
+import emirkuljanin.one.ring.ui.resources.ring_busy
+import emirkuljanin.one.ring.ui.resources.ring_not_read
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.uiText
 
 /** Bluetooth problems in words, each with what to do about it. Shared by all that connects. */
-internal const val RING_BUSY = "The ring is busy with another task: try again in a moment"
+internal val RING_BUSY = uiText(Res.string.ring_busy)
 
 /** On this phone's own ring both are real problems. */
-internal const val LINK_DROPPED = "The link dropped: put the ring on its charger and try again"
-internal const val LOST_BOND = "The phone lost its bond with the ring: pair it again"
+internal val LINK_DROPPED = uiText(Res.string.link_dropped)
+internal val LOST_BOND = uiText(Res.string.link_lost_bond)
 
-internal const val NO_RING_KEY = "No key for this ring: import it if you saved it, or open Pair ring"
+internal val NO_RING_KEY = uiText(Res.string.no_ring_key)
 
 /** This phone has a key, but the ring holds another one, or none after a reset. */
-internal const val KEY_REJECTED =
-    "The ring doesn't accept this phone's key: import the one it has now, or pair it again if it was reset"
+internal val KEY_REJECTED = uiText(Res.string.key_rejected)
 
-private const val TURN_ON_BLUETOOTH = "Turn on Bluetooth"
-private const val TURN_ON_LOCATION = "Turn on Location: Android 11 and older need it for Bluetooth"
-private const val BLUETOOTH_NOT_READY = "Bluetooth isn't ready: try again in a moment"
+private val TURN_ON_BLUETOOTH = uiText(Res.string.bluetooth_off)
+private val TURN_ON_LOCATION = uiText(Res.string.bluetooth_location_off)
+private val BLUETOOTH_NOT_READY = uiText(Res.string.bluetooth_not_ready)
 
 /** Why nothing can connect yet, or null when everything is granted and on. */
-internal fun PermissionResult.problem(): String? = when (this) {
+internal fun PermissionResult.problem(): UiText? = when (this) {
     PermissionResult.Granted -> null
 
     is PermissionResult.Denied ->
-        "Bluetooth permission was denied" + if (permanently) ": allow it in the system settings" else ""
+        uiText(if (permanently) Res.string.bluetooth_denied_for_good else Res.string.bluetooth_denied)
 
     PermissionResult.LocationOff -> TURN_ON_LOCATION
 
@@ -35,7 +56,7 @@ internal fun PermissionResult.problem(): String? = when (this) {
 }
 
 /** Why the ring couldn't be found or read. A fixed text, because core messages can contain the serial. */
-internal fun connectProblem(error: RingError, refusedBond: String = REFUSED_BOND): String = when {
+internal fun connectProblem(error: RingError, refusedBond: UiText = REFUSED_BOND): UiText = when {
     // A refused or cancelled Bluetooth pairing ends the link in either way (ble-transport → Seen on hardware).
     error is RingError.Interrupted -> refusedBond
 
@@ -44,25 +65,23 @@ internal fun connectProblem(error: RingError, refusedBond: String = REFUSED_BOND
 
     error is RingError.KeyRejected -> KEY_REJECTED
 
-    error is RingError.NotBuiltYet -> "Coming in a later phase: ${error.capability.lowercase()}"
+    error is RingError.NotBuiltYet -> uiText(Res.string.error_not_built)
 
-    error is RingError.Internal -> "Something went wrong on this phone: try again"
+    error is RingError.Internal -> uiText(Res.string.error_on_this_phone)
 
-    else -> "Couldn't read the ring: put it on its charger and try again"
+    else -> uiText(Res.string.ring_not_read)
 }
 
-private const val REFUSED_BOND =
-    "The ring didn't let this phone in. Keep it on its charger, accept the pairing request if the phone " +
-        "shows one, and try again."
+private val REFUSED_BOND = uiText(Res.string.link_refused)
 
 /** A failed link. `BondRequired` means something different on each screen, so callers may replace it. */
-internal fun RingError.Transport.advice(): String = when (kind) {
-    RingError.Transport.Kind.BondRequired -> "The ring needs a Bluetooth pairing with this phone"
-    RingError.Transport.Kind.NotFound -> "No ring found: put it on its charger next to the phone"
-    RingError.Transport.Kind.Timeout -> "The ring didn't answer in time: put it on its charger and try again"
-    RingError.Transport.Kind.PermissionMissing -> "Bluetooth permission is needed"
+internal fun RingError.Transport.advice(): UiText = when (kind) {
+    RingError.Transport.Kind.BondRequired -> uiText(Res.string.link_needs_bond)
+    RingError.Transport.Kind.NotFound -> uiText(Res.string.link_not_found)
+    RingError.Transport.Kind.Timeout -> uiText(Res.string.link_timeout)
+    RingError.Transport.Kind.PermissionMissing -> uiText(Res.string.bluetooth_permission_needed)
     RingError.Transport.Kind.BluetoothOff -> TURN_ON_BLUETOOTH
     RingError.Transport.Kind.BluetoothNotReady -> BLUETOOTH_NOT_READY
     RingError.Transport.Kind.LocationOff -> TURN_ON_LOCATION
-    RingError.Transport.Kind.Gatt -> "Bluetooth error ($message): try again"
+    RingError.Transport.Kind.Gatt -> uiText(Res.string.link_bluetooth_error, message.orEmpty())
 }

@@ -13,24 +13,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.score_beta
+import emirkuljanin.one.ring.ui.resources.score_what_moved_it
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.stringResource
 
 /** One of our own scores (docs/scores.md), as the UI shows it. */
 data class ScoreCard(
-    val title: String,
+    val title: UiText,
     /** Which night or day this is. `null` where the screen already says so. */
-    val date: String?,
+    val date: UiText?,
     /** "78", or "—" when there is none: [explanation] says why. */
-    val score: String,
-    val explanation: String,
+    val score: UiText,
+    val explanation: UiText,
     /** What moved it by a point, after rounding, or more. The biggest first. */
     val movers: List<Mover> = emptyList(),
-    val notes: List<String> = emptyList(),
+    val notes: List<UiText> = emptyList(),
 )
 
 /** One line of "What moved it": "HRV", "48 ms, −6 ms vs usual" and "−5". */
 data class Mover(
-    val name: String,
-    val detail: String,
+    val name: UiText,
+    val detail: UiText,
     val points: String,
 )
 
@@ -39,24 +45,24 @@ data class Mover(
 internal fun Score(card: ScoreCard) = Card(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(card.title, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium)
+            Text(card.title.asString(), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium)
             Text(
-                "beta",
+                stringResource(Res.string.score_beta),
                 Modifier.alignByBaseline(),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        card.date?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        card.date?.let { Text(it.asString(), style = MaterialTheme.typography.bodyMedium) }
         Column(Modifier.semantics(mergeDescendants = true) {}) {
-            Text(card.score, style = MaterialTheme.typography.displaySmall)
-            Text(card.explanation, style = MaterialTheme.typography.bodyMedium)
+            Text(card.score.asString(), style = MaterialTheme.typography.displaySmall)
+            Text(card.explanation.asString(), style = MaterialTheme.typography.bodyMedium)
         }
         if (card.movers.isNotEmpty()) {
-            Text("What moved it", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.score_what_moved_it), style = MaterialTheme.typography.titleSmall)
             card.movers.forEach { MoverRow(it) }
         }
-        card.notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        card.notes.forEach { Text(it.asString(), style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -67,8 +73,8 @@ private fun MoverRow(mover: Mover) = Row(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
-        Text(mover.name, style = MaterialTheme.typography.bodyMedium)
-        Text(mover.detail, style = MaterialTheme.typography.bodySmall)
+        Text(mover.name.asString(), style = MaterialTheme.typography.bodyMedium)
+        Text(mover.detail.asString(), style = MaterialTheme.typography.bodySmall)
     }
     Text(mover.points, style = MaterialTheme.typography.titleMedium)
 }

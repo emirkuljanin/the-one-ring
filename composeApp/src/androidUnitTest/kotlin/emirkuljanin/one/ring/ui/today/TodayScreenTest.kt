@@ -19,6 +19,7 @@ import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
 import emirkuljanin.one.ring.ui.components.Score
 import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import emirkuljanin.one.ring.ui.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -83,7 +84,7 @@ class TodayScreenTest {
     @Test
     fun activityShowsBeforeTheFirstNight() {
         show(TodayPreviewData.activityBeforeTheFirstNight)
-        compose.onNodeWithText(NO_NIGHTS_YET).assertIsDisplayed()
+        compose.onNodeWithText(NO_NIGHTS_YET.english()).assertIsDisplayed()
         compose.onNodeWithText("5,200").assertIsDisplayed()
         compose.onNodeWithText("Estimated", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Motion").assertIsDisplayed()

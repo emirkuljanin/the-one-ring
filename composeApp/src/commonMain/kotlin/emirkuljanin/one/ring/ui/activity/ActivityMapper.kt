@@ -14,6 +14,18 @@ import emirkuljanin.one.ring.ui.components.distanceLabel
 import emirkuljanin.one.ring.ui.components.kcalLabel
 import emirkuljanin.one.ring.ui.components.motionCard
 import emirkuljanin.one.ring.ui.components.shortLabel
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.activity_by_hour_description
+import emirkuljanin.one.ring.ui.resources.activity_for_default
+import emirkuljanin.one.ring.ui.resources.activity_for_unknown
+import emirkuljanin.one.ring.ui.resources.activity_for_you
+import emirkuljanin.one.ring.ui.resources.activity_none_that_day
+import emirkuljanin.one.ring.ui.resources.activity_none_today
+import emirkuljanin.one.ring.ui.resources.activity_trend_description
+import emirkuljanin.one.ring.ui.resources.activity_trend_empty
+import emirkuljanin.one.ring.ui.resources.today
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -29,16 +41,13 @@ private const val MIN_AXIS_MET = 2f
 private const val MIN_AXIS_STEPS = 1_000
 
 /** With the user's own details (Device → "Your details"). */
-internal const val FOR_YOU =
-    "Estimated from your movement and your details on the Device tab. The total includes a whole day at rest."
+internal val FOR_YOU = uiText(Res.string.activity_for_you)
 
 /** For the rare case that the core didn't say whose details it used. */
-internal const val FOR_AN_UNKNOWN_PERSON = "Estimated from your movement. The total includes a whole day at rest."
+internal val FOR_AN_UNKNOWN_PERSON = uiText(Res.string.activity_for_unknown)
 
 /** Without them, upstream assumes this person. */
-internal const val FOR_THE_DEFAULT_PERSON =
-    "Estimated from your movement. Calories assume a 30-year-old man of 75 kg: add your details on the Device " +
-        "tab. The total includes a whole day at rest."
+internal val FOR_THE_DEFAULT_PERSON = uiText(Res.string.activity_for_default)
 
 /** Any of the last 14 days can be shown, also one without data. A [picked] date outside them falls back to today. */
 internal fun activityContent(summary: Summary, picked: LocalDate?, today: LocalDate): ActivityUiState.Content {
@@ -54,9 +63,10 @@ internal fun activityContent(summary: Summary, picked: LocalDate?, today: LocalD
     )
 }
 
-private fun dayTitle(date: LocalDate, today: LocalDate) = if (date == today) "Today" else date.shortLabel()
+private fun dayTitle(date: LocalDate, today: LocalDate) =
+    if (date == today) uiText(Res.string.today) else date.shortLabel()
 
-private val CaloriesFor.note: String
+private val CaloriesFor.note: UiText
     get() = when (this) {
         CaloriesFor.User -> FOR_YOU
         CaloriesFor.DefaultPerson -> FOR_THE_DEFAULT_PERSON
@@ -70,8 +80,8 @@ private fun ActivityDay?.toDetails(isToday: Boolean, caloriesFor: CaloriesFor) =
     distance = this?.distanceLabel() ?: DASH,
     note = when {
         this != null -> caloriesFor.note
-        isToday -> "No activity for today yet: sync your ring"
-        else -> "No activity for this day"
+        isToday -> uiText(Res.string.activity_none_today)
+        else -> uiText(Res.string.activity_none_that_day)
     },
     byHour = this?.intensityByHour?.takeIf { hours -> hours.any { it > 0 } }?.let(::hoursChart),
 )
@@ -85,8 +95,11 @@ private fun hoursChart(hours: List<Double>): BarsModel {
         gridlines = axis.gridlines,
         selected = null,
         labelled = hours.indices.step(LABEL_HOURS).toSet(),
-        description = "Movement by the hour: ${hours.count { it > 0 }} hours with movement, " +
-            "the most from ${hourLabel(busiest)}",
+        description = uiText(
+            Res.string.activity_by_hour_description,
+            hours.count { it > 0 },
+            hourLabel(busiest),
+        ),
     )
 }
 
@@ -95,7 +108,7 @@ private fun hourLabel(hour: Int) = "${hour.toString().padStart(2, '0')}:00"
 private fun stepsTrend(window: List<LocalDate>, steps: List<Int?>, selected: LocalDate): StepsTrend {
     val known = steps.filterNotNull()
     val axis = ValueAxis.around(listOf(0f, (known.maxOrNull() ?: 0).coerceAtLeast(MIN_AXIS_STEPS).toFloat()))
-    val emptyNote = "No steps in the last $ACTIVITY_DAYS days".takeIf { known.isEmpty() }
+    val emptyNote = uiText(Res.string.activity_trend_empty, ACTIVITY_DAYS).takeIf { known.isEmpty() }
     return StepsTrend(
         dates = window,
         bars = BarsModel(
@@ -103,10 +116,13 @@ private fun stepsTrend(window: List<LocalDate>, steps: List<Int?>, selected: Loc
             max = axis.max,
             gridlines = axis.gridlines,
             selected = window.indexOf(selected),
-            description = emptyNote ?: (
-                "Steps in the last $ACTIVITY_DAYS days: ${known.size} with data, " +
-                    "from ${countLabel(known.min())} to ${countLabel(known.max())}"
-                ),
+            description = emptyNote ?: uiText(
+                Res.string.activity_trend_description,
+                ACTIVITY_DAYS,
+                known.size,
+                countLabel(known.min()),
+                countLabel(known.max()),
+            ),
         ),
         emptyNote = emptyNote,
     )

@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Norwegian bokmål. Same keys and placeholders as values/strings.xml (docs/adr/0010-translations.md) -->
+<resources>
+    <!-- Numbers, units and dates. A language can change the separators, the order and the names. -->
+    <string name="number_decimal">%1$s,%2$s</string>
+    <string name="number_thousands">%1$s %2$s</string>
+    <string name="unit_kcal">%1$s kcal</string>
+    <string name="unit_km">%1$s km</string>
+    <string name="unit_steps">%1$s skritt</string>
+    <string name="unit_hours">%1$s t</string>
+    <string name="unit_minutes">%1$s min</string>
+    <string name="unit_hours_minutes">%1$s t %2$s min</string>
+    <string name="unit_percent">%1$s %</string>
+    <string name="unit_bpm">%1$s slag/min</string>
+    <string name="unit_ms">%1$s ms</string>
+    <string name="unit_celsius">%1$s °C</string>
+    <string name="unit_a_minute">%1$s per minutt</string>
+    <string name="date_short">%1$s %2$s. %3$s</string>
+    <string name="weekday_mon">man.</string>
+    <string name="weekday_tue">tir.</string>
+    <string name="weekday_wed">ons.</string>
+    <string name="weekday_thu">tor.</string>
+    <string name="weekday_fri">fre.</string>
+    <string name="weekday_sat">lør.</string>
+    <string name="weekday_sun">søn.</string>
+    <string name="month_jan">jan.</string>
+    <string name="month_feb">feb.</string>
+    <string name="month_mar">mars</string>
+    <string name="month_apr">apr.</string>
+    <string name="month_may">mai</string>
+    <string name="month_jun">juni</string>
+    <string name="month_jul">juli</string>
+    <string name="month_aug">aug.</string>
+    <string name="month_sep">sep.</string>
+    <string name="month_oct">okt.</string>
+    <string name="month_nov">nov.</string>
+    <string name="month_dec">des.</string>
+    <string name="age_now">akkurat nå</string>
+    <string name="age_minutes">for %1$s min siden</string>
+    <string name="age_hours">for %1$s t siden</string>
+    <string name="age_days">for %1$s dager siden</string>
+
+    <!-- Shared by several screens -->
+    <string name="demo_data">Demodata</string>
+    <string name="retry">Prøv igjen</string>
+    <string name="today">I dag</string>
+    <string name="yesterday">I går</string>
+    <string name="last_night">I natt</string>
+    <string name="night_to">Natt til %1$s</string>
+    <string name="previous_day">Forrige dag</string>
+    <string name="next_day">Neste dag</string>
+    <string name="choose_day">Velg en dag</string>
+    <string name="previous_night">Forrige natt</string>
+    <string name="next_night">Neste natt</string>
+    <string name="choose_night">Velg en natt</string>
+    <string name="no_nights_yet">Ingen netter ennå: sov med ringen på, og synkroniser etterpå</string>
+    <string name="not_paired_yet">Ikke paret ennå: par ringen i Enhet-fanen</string>
+    <string name="not_synced_yet">Ingen data ennå: synkroniser ringen</string>
+
+    <!-- Compared with your usual -->
+    <string name="vs_usual_more">+%1$s mot vanlig</string>
+    <string name="vs_usual_less">−%1$s mot vanlig</string>
+    <string name="vs_usual_same">Som vanlig</string>
+    <string name="not_measured">Ikke målt</string>
+    <string name="not_measured_lately">Ikke målt i det siste</string>
+    <string name="not_enough_nights_yet">Ikke nok netter ennå (%1$s/%2$s)</string>
+    <string name="not_enough_nights_before">Ikke nok netter før denne (%1$s/%2$s)</string>
+    <string name="not_enough_days_yet">Ikke nok dager ennå (%1$s/%2$s)</string>
+    <string name="not_enough_days_before">Ikke nok dager før denne (%1$s/%2$s)</string>
+
+    <!-- Trends over the last nights -->
+    <string name="trend_no_values">Ingen verdier de siste %1$s nettene</string>
+    <string name="trend_description">%1$s de siste %2$s nettene: %3$s med data, fra %4$s til %5$s</string>
+    <string name="trend_each_night">Hver natt</string>
+    <string name="trend_usual_range">Ditt vanlige område</string>
+    <string name="metric_resting_hr">Hvilepuls</string>
+    <string name="metric_hrv">Pulsvariasjon</string>
+    <string name="metric_spo2">SpO2</string>
+    <string name="metric_skin_temperature">Hudtemperatur</string>
+    <string name="metric_breathing_rate">Pustefrekvens</string>
+    <string name="metric_efficiency">Søvneffektivitet</string>
+    <string name="metric_deep_sleep">Dyp søvn</string>
+    <string name="metric_rem_sleep">REM-søvn</string>
+
+    <!-- Our own scores. The names are ours (docs/product.md): never one of Oura's. -->
+    <string name="score_beta">beta</string>
+    <string name="score_what_moved_it">Hva som påvirket den</string>
+    <string name="score_recharge">Restitusjon</string>
+    <string name="score_recharge_question">Hvor restituert du er</string>
+    <string name="score_rest">Hvile</string>
+    <string name="score_rest_question">Hvor god søvnen din var</string>
+    <string name="score_motion">Bevegelse</string>
+    <string name="score_motion_question">Hvor aktiv du var</string>
+    <string name="score_explanation">%1$s, fra 0 til 100. %2$s er den %3$s</string>
+    <string name="score_all_usual">Med alt som vanlig</string>
+    <string name="score_enough_sleep">Med nok søvn og alt annet som vanlig</string>
+    <string name="score_see_tab">%1$s-fanen viser hva som påvirket den</string>
+    <string name="score_day_not_over">Trenger data fra en senere dag for å være sikker på at denne er komplett</string>
+    <string name="score_too_little_night">For lite ble målt den natten</string>
+    <string name="score_too_little_day">For lite ble målt den dagen</string>
+    <string name="score_nothing_moved">Ingenting påvirket den</string>
+    <string name="score_small_changes">Bare små endringer, hver på under ett poeng</string>
+    <string name="score_left_out">Utelatt, fordi data mangler: %1$s</string>
+    <string name="score_low_confidence_nights">Usikkert tall: det var få netter eller målinger å gå ut fra</string>
+    <string name="score_low_confidence_days">Usikkert tall: det var få dager eller målinger å gå ut fra</string>
+    <string name="score_asleep_detail">%1$s av %2$s du trenger</string>
+    <string name="input_hrv">HRV</string>
+    <string name="input_resting_hr">Hvilepuls</string>
+    <string name="input_asleep">Tid i søvn</string>
+    <string name="input_efficiency">Effektivitet</string>
+    <string name="input_active_calories">Aktive kalorier</string>
+    <string name="input_steps">Skritt</string>
+    <string name="input_active_hours">Aktive timer</string>
+
+    <!-- The tabs, and the titles of their screens -->
+    <string name="tab_today">I dag</string>
+    <string name="tab_sleep">Søvn</string>
+    <string name="tab_heart">Hjerte</string>
+    <string name="tab_spo2">SpO2</string>
+    <string name="tab_activity">Aktivitet</string>
+    <string name="tab_device">Enhet</string>
+
+    <!-- Today -->
+    <string name="today_night_summary">i søvn · %1$s i sengen · %2$s effektivitet</string>
+    <string name="today_night_description">%1$s: i søvn %2$s, i sengen %3$s, effektivitet %4$s</string>
+    <string name="today_heart_vs_usual">Hjerte mot vanlig</string>
+    <string name="today_spo2_average">Gjennomsnitt</string>
+    <string name="today_activity_so_far">Så langt i dag</string>
+    <string name="today_activity_nothing">Ingenting ennå: synkroniser ringen</string>
+    <string name="today_activity_estimated">Beregnet</string>
+    <string name="today_activity_estimated_default">Beregnet, med kalorier for en mann på 75 kg</string>
+
+    <!-- Sleep -->
+    <string name="sleep_bedtime">La deg</string>
+    <string name="sleep_wake_time">Våknet</string>
+    <string name="stage_deep">Dyp</string>
+    <string name="stage_light">Lett</string>
+    <string name="stage_rem">REM</string>
+    <string name="stage_awake">Våken</string>
+    <string name="sleep_no_stages">Ingen søvnfaser for denne natten</string>
+    <string name="sleep_no_hypnogram">Ingen søvnfaser over tid for denne natten</string>
+    <string name="sleep_parts_unknown">Deler av denne natten har ingen søvnfase</string>
+    <string name="sleep_hypnogram_description">Søvnfaser fra %1$s til %2$s: %3$s</string>
+    <string name="sleep_trend_title">Siste %1$s netter</string>
+    <string name="sleep_trend_subtitle">Timer i søvn, per fase</string>
+    <string name="sleep_trend_parts_missing">Deler mangler</string>
+    <string name="sleep_trend_empty">Ingen netter med søvnfaser blant de siste %1$s</string>
+    <string name="sleep_trend_description">Tid i søvn de siste %1$s nettene: %2$s</string>
+    <string name="sleep_trend_complete">%1$s med data, fra %2$s til %3$s</string>
+    <string name="sleep_trend_partial">%1$s der deler mangler</string>
+    <string name="sleep_trend_both">%1$s, og %2$s</string>
+    <string name="temperature_subtitle">Forskjell fra det som er vanlig for deg, i °C</string>
+    <string name="temperature_vs_usual">mot vanlig</string>
+    <string name="temperature_chart_starts">Diagrammet starter med den %1$s. målte natten</string>
+    <string name="temperature_description">Hudtemperatur de siste %1$s nettene: %2$s sammenlignet med det som er vanlig for deg, fra %3$s til %4$s °C</string>
+
+    <!-- Heart -->
+    <string name="heart_resting_subtitle">Nattens laveste puls, i slag/min</string>
+    <string name="heart_hrv_subtitle">Nattens gjennomsnitt (RMSSD), i ms</string>
+    <string name="heart_today_title">I dag, time for time</string>
+    <string name="heart_today_subtitle">Puls i slag/min. Streken i hver søyle er midtverdien</string>
+    <string name="heart_today_loading">Laster…</string>
+    <string name="heart_today_empty">Ingen puls for i dag ennå: synkroniser ringen</string>
+    <string name="heart_today_failed">Kunne ikke lese dagens puls</string>
+    <string name="heart_today_description">Pulsen i dag, time for time: %1$s med data, fra %2$s til %3$s slag/min</string>
+
+    <!-- SpO2 -->
+    <string name="spo2_night_subtitle">Oksygen i blodet mens du sov, i %</string>
+    <string name="spo2_average">Gjennomsnitt · %1$s</string>
+    <string name="spo2_no_curve">Ingen SpO2-kurve for denne natten</string>
+    <string name="spo2_not_measured_lately">Ringen har ikke målt SpO2 i det siste. Målingen kan være slått av.</string>
+    <string name="spo2_switched_off">Ringen måler ikke SpO2 av seg selv. Du kan slå det på i Enhet-fanen.</string>
+    <string name="spo2_no_values_lately">Ringen er satt til å måle SpO2, men har ikke sendt noen verdier i det siste. Etter at du har slått det på, kan det ta en natt.</string>
+    <string name="spo2_curve_description">SpO2 fra %1$s til %2$s: mellom %3$s og %4$s</string>
+    <string name="spo2_trend_title">Siste %1$s netter</string>
+    <string name="spo2_trend_subtitle">Gjennomsnittet for hver natt, i %</string>
+
+    <!-- Activity -->
+    <string name="activity_steps_unit">skritt</string>
+    <string name="activity_active">Aktiv</string>
+    <string name="activity_total">Totalt</string>
+    <string name="activity_distance">Avstand</string>
+    <string name="activity_by_hour_title">Bevegelse time for time</string>
+    <string name="activity_by_hour_subtitle">Gjennomsnittlig innsats over hvile, i MET. Å gå er omtrent 2. Fra %1$s er det en aktiv time</string>
+    <string name="activity_by_hour_description">Bevegelse time for time: %1$s timer med bevegelse, mest fra %2$s</string>
+    <string name="activity_for_you">Beregnet ut fra bevegelsene dine og opplysningene dine i Enhet-fanen. Totalen inkluderer et helt døgn i hvile.</string>
+    <string name="activity_for_unknown">Beregnet ut fra bevegelsene dine. Totalen inkluderer et helt døgn i hvile.</string>
+    <string name="activity_for_default">Beregnet ut fra bevegelsene dine. Kaloriene gjelder for en mann på 30 år og 75 kg: legg inn opplysningene dine i Enhet-fanen. Totalen inkluderer et helt døgn i hvile.</string>
+    <string name="activity_none_today">Ingen aktivitet for i dag ennå: synkroniser ringen</string>
+    <string name="activity_none_that_day">Ingen aktivitet for denne dagen</string>
+    <string name="activity_none_yet">Ingen aktivitet ennå: gå med ringen, og synkroniser etterpå</string>
+    <string name="activity_trend_title">Siste %1$s dager</string>
+    <string name="activity_trend_subtitle">Skritt per dag</string>
+    <string name="activity_trend_empty">Ingen skritt de siste %1$s dagene</string>
+    <string name="activity_trend_description">Skritt de siste %1$s dagene: %2$s med data, fra %3$s til %4$s</string>
+
+    <!-- Errors. {1} is a technical detail, in English. -->
+    <string name="error_read_data">Dataene dine kunne ikke leses. Detaljer: %1$s</string>
+    <string name="error_sync">Synkroniseringen mislyktes. Detaljer: %1$s</string>
+    <string name="error_sync_retry">Synkroniseringen mislyktes: prøv igjen. Detaljer: %1$s</string>
+    <string name="error_sync_broke_off">Synkroniseringen ble avbrutt før den var ferdig: prøv igjen. Detaljer: %1$s</string>
+    <string name="error_sync_link">Synkroniseringen mislyktes. %1$s</string>
+    <string name="error_not_built">Denne delen av appen er ikke laget ennå</string>
+    <string name="error_on_this_phone">Noe gikk galt på denne telefonen: prøv igjen</string>
+
+    <!-- Bluetooth, each problem with what to do about it -->
+    <string name="ring_busy">Ringen er opptatt med noe annet: prøv igjen om litt</string>
+    <string name="link_dropped">Forbindelsen ble brutt: legg ringen på laderen og prøv igjen</string>
+    <string name="link_lost_bond">Telefonen er ikke lenger paret med ringen: par den på nytt</string>
+    <string name="no_ring_key">Ingen nøkkel for denne ringen: importer den hvis du har lagret den, eller åpne Par ringen</string>
+    <string name="key_rejected">Ringen godtar ikke nøkkelen på denne telefonen: importer den ringen har nå, eller par den på nytt hvis den ble tilbakestilt</string>
+    <string name="bluetooth_off">Slå på Bluetooth</string>
+    <string name="bluetooth_location_off">Slå på posisjon: Android 11 og eldre trenger det for Bluetooth</string>
+    <string name="bluetooth_not_ready">Bluetooth er ikke klar: prøv igjen om litt</string>
+    <string name="bluetooth_denied">Appen fikk ikke tilgang til Bluetooth</string>
+    <string name="bluetooth_denied_for_good">Appen fikk ikke tilgang til Bluetooth: tillat det i systeminnstillingene</string>
+    <string name="bluetooth_permission_needed">Appen trenger tilgang til Bluetooth</string>
+    <string name="link_refused">Ringen slapp ikke inn denne telefonen. La den ligge på laderen, godta forespørselen om paring hvis telefonen viser en, og prøv igjen.</string>
+    <string name="ring_not_read">Kunne ikke lese ringen: legg den på laderen og prøv igjen</string>
+    <string name="link_needs_bond">Ringen må være paret med denne telefonen over Bluetooth</string>
+    <string name="link_not_found">Fant ingen ring: legg den på laderen ved siden av telefonen</string>
+    <string name="link_timeout">Ringen svarte ikke i tide: legg den på laderen og prøv igjen</string>
+    <string name="link_bluetooth_error">Bluetooth-feil (%1$s): prøv igjen</string>
+
+    <!-- Device -->
+    <string name="device_last_sync">Sist synkronisert: %1$s</string>
+    <string name="device_never_synced">Aldri</string>
+    <string name="device_sync">Synkronisering</string>
+    <string name="sync_now">Synkroniser nå</string>
+    <string name="device_pair">Par ringen</string>
+    <string name="device_not_paired">Ikke paret ennå</string>
+    <string name="device_linked">Koblet til ringen %1$s</string>
+    <string name="device_details_hint">Vekt, fødselsår og kjønn, for kaloriene dine</string>
+    <string name="device_diagnostics">Diagnostikk</string>
+    <string name="device_diagnostics_hint">Versjon av Rust-kjernen, plattform og tilkoblingstest</string>
+    <string name="ring_key">Ringens nøkkel</string>
+    <string name="device_key_not_saved">Den nye nøkkelen er ikke sikkerhetskopiert ennå</string>
+    <string name="device_back_up">Sikkerhetskopier</string>
+    <string name="key_import_button">Importer</string>
+    <string name="device_demo_on">Viser oppdiktede data, uten ring</string>
+    <string name="device_demo_off">Av: appen bruker den ekte ringen din</string>
+    <string name="device_demo_not_saved">Kunne ikke lagre innstillingen for demodata: prøv igjen</string>
+    <string name="sync_stage_connecting">Kobler til</string>
+    <string name="sync_stage_preparing">Forbereder</string>
+    <string name="sync_stage_clock">Stiller klokken</string>
+    <string name="sync_stage_downloading">Laster ned</string>
+    <string name="sync_stage_recovering">Henter historikk</string>
+    <string name="sync_progress">%1$s · %2$s hendelser</string>
+    <string name="sync_done">Synkroniserte %1$s hendelser</string>
+    <string name="sync_no_ring">Ingen ring er paret ennå</string>
+    <string name="sync_demo">Synkronisering i bakgrunnen er av med demodata</string>
+    <string name="sync_needs_permission">Appen trenger tilgang til Bluetooth for å synkronisere</string>
+
+    <!-- Device: ring and battery -->
+    <string name="ring_title">Ring og batteri</string>
+    <string name="ring_none_yet">Ingen ring ennå: par din nedenfor</string>
+    <string name="ring_not_synced">Ingenting her ennå: batterinivået kommer med den første synkroniseringen</string>
+    <string name="ring_no_battery">Ingen batterinivå ennå: synkroniser igjen senere</string>
+    <string name="ring_serial">Serienummer</string>
+    <string name="ring_firmware">Fastvare</string>
+    <string name="ring_events_stored">Lagrede hendelser</string>
+    <string name="ring_battery_read">Batteri · %1$s</string>
+    <string name="ring_battery_chart">Batterinivå i %</string>
+    <string name="ring_battery_stale">Kan være utdatert</string>
+    <string name="ring_time_unknown">Ukjent tidspunkt</string>
+    <string name="ring_battery_description">Batteri fra %1$s til %2$s: mellom %3$s og %4$s</string>
+
+    <!-- Device: measurements -->
+    <string name="measured_both">puls på dagtid og SpO2</string>
+    <string name="measured_heart_rate">puls på dagtid</string>
+    <string name="measured_spo2">SpO2</string>
+    <string name="measurements_title">Målinger</string>
+    <string name="measurements_title_on">Målinger på</string>
+    <string name="measurements_title_off">Målinger av</string>
+    <string name="measurements_title_partly">Målinger delvis på</string>
+    <string name="measurements_not_asked">Synkroniser for å se om ringen måler puls på dagtid og SpO2</string>
+    <string name="measurements_no_answer">Ringen svarte ikke på om den måler puls på dagtid og SpO2. Legg den på laderen og synkroniser igjen.</string>
+    <string name="measurements_on">Ringen måler %1$s av seg selv.</string>
+    <string name="measurements_off">Måler ikke av seg selv: %1$s.</string>
+    <string name="measurements_reset_hint">Slik er en ring etter en tilbakestilling.</string>
+    <string name="measurements_last_enabled">Sist slått på fra denne telefonen %1$s.</string>
+    <string name="measurements_last_turned_off">Sist slått av fra denne telefonen %1$s.</string>
+    <string name="measurements_tried_enabling">Sist forsøkt slått på fra denne telefonen %1$s.</string>
+    <string name="measurements_tried_turning_off">Sist forsøkt slått av fra denne telefonen %1$s.</string>
+    <string name="measurements_asking">Spør ringen…</string>
+    <string name="measurements_enable">Slå på</string>
+    <string name="measurements_turn_off">Slå av</string>
+    <string name="measurements_ask_enable">Slå på målinger?</string>
+    <string name="measurements_ask_turn_off">Slå av målinger?</string>
+    <string name="measurements_enable_detail">Dette endrer en innstilling på ringen %1$s: den måler puls på dagtid og SpO2 av seg selv, og bruker da mer batteri. Du kan slå det av igjen her.</string>
+    <string name="measurements_turn_off_detail">Dette endrer en innstilling på ringen %1$s: den slutter å måle puls på dagtid og SpO2 av seg selv. Det som allerede er på denne telefonen, blir værende, og du kan slå det på igjen her.</string>
+    <string name="measurements_not_enabled">Ringen slo ikke på %1$s: legg den på laderen og prøv igjen</string>
+    <string name="measurements_not_turned_off">Ringen slo ikke av %1$s: legg den på laderen og prøv igjen</string>
+    <string name="measurements_no_ring">Ingen ring er koblet til denne telefonen</string>
+    <string name="cancel">Avbryt</string>
+    <string name="try_again">Prøv igjen</string>
+
+    <!-- Pairing -->
+    <string name="pairing_check_reset">Ringen er tilbakestilt til fabrikkinnstillinger i den offisielle Oura-appen</string>
+    <string name="pairing_check_app_gone">Den offisielle appen er avinstallert</string>
+    <string name="pairing_check_charger">Ringen ligger på laderen</string>
+    <string name="pairing_check_phones">Begge telefonene pares nå: Pixel og iPhone</string>
+    <string name="pairing_demo">Slå av demodata for å pare: paring trenger den ekte ringen din.</string>
+    <string name="pairing_turn_off_demo">Slå av demodata</string>
+    <string name="pairing_setting_not_saved">Kunne ikke lagre innstillingen: prøv igjen</string>
+    <string name="pairing_maybe_accepted">Ringen kan allerede ha godtatt nøkkelen. En synkronisering viser om den gjorde det.</string>
+    <string name="pairing_try_sync">Prøv en synkronisering</string>
+    <string name="pairing_back_up_now">Ett steg til: sikkerhetskopier ringens nøkkel. Den finnes bare på denne telefonen til du har gjort det.</string>
+    <string name="pairing_done">Nøkkelen er sikkerhetskopiert. Synkroniser for å sjekke at ringen virker med denne telefonen.</string>
+    <string name="later">Senere</string>
+    <string name="pairing_checklist">Paring gir ringen en ny nøkkel, så bare denne appen kan bruke den. Kryss av for alt dette først:</string>
+    <string name="pairing_find">Finn ringen min</string>
+    <string name="pairing_finding">Leter etter ringen din. Godta forespørselen om paring hvis telefonen spør</string>
+    <string name="pairing_installing">Installerer nøkkelen. La ringen ligge på laderen</string>
+    <string name="pairing_reading_key">Leser nøkkelen</string>
+    <string name="pairing_unreadable_title">Denne telefonen kan ikke lenger lese nøkkelen til ringen %1$s</string>
+    <string name="pairing_unreadable_import">Hvis du har lagret nøkkelen, eller den andre telefonen din fortsatt har den, importerer du den her. Hvis ringen nettopp ble tilbakestilt til fabrikkinnstillinger, åpner du Par ringen på nytt etterpå: da legges nøkkelen tilbake på ringen.</string>
+    <string name="pairing_unreadable_replace">Ingen kopi igjen? Da kan du erstatte den med en ny nøkkel. Ringen godtar bare en ny etter en tilbakestilling til fabrikkinnstillinger, og den offisielle appen kan ikke tilbakestille en ring som bruker nøkkelen fra denne appen.</string>
+    <string name="pairing_import">Importer en nøkkel</string>
+    <string name="key_replace">Erstatt nøkkelen</string>
+    <string name="pairing_confirm_new">Installere en ny nøkkel på ringen %1$s?</string>
+    <string name="pairing_confirm_again">Installere nøkkelen som er lagret på denne telefonen, på ringen %1$s igjen?</string>
+    <string name="pairing_confirm_replace">Erstatte nøkkelen til ringen %1$s med en ny?</string>
+    <string name="pairing_replace_warning">Dette sletter den gamle nøkkelen fra denne telefonen for godt. Når ringen har fått den nye nøkkelen, slutter alle kopier av den gamle å virke, også på den andre telefonen din.</string>
+    <string name="pairing_confirm_detail">Nøkkelen lagres på denne telefonen først. Etter dette kan ikke den offisielle Oura-appen bruke ringen med mindre den tilbakestilles til fabrikkinnstillinger igjen.</string>
+    <string name="pairing_replace_install">Erstatt og installer</string>
+    <string name="pairing_install">Installer nøkkelen</string>
+    <string name="pairing_other_phone">Har du allerede paret ringen med den andre telefonen din? Ikke installer en nøkkel: importer den fra den andre telefonen her.</string>
+    <string name="pairing_key_not_checked">Appen kunne ikke sjekke ringens nøkkel.</string>
+    <string name="pairing_pair_a_ring">Par en ring</string>
+    <string name="pairing_key_unreadable">Denne telefonen kan ikke lenger lese nøkkelen til ringen. Ingenting ble sendt til ringen. Prøv igjen for å importere eller erstatte nøkkelen.</string>
+    <string name="pairing_key_lost">Denne telefonen kan ikke lenger lese ringens nøkkel, og den ble aldri sikkerhetskopiert. Hvis du likevel har lagret den, eller den andre telefonen din har den, importerer du den. Uten den trenger ringen en tilbakestilling til fabrikkinnstillinger og en ny nøkkel, og den offisielle appen kan ikke tilbakestille en ring som bruker nøkkelen fra denne appen.</string>
+    <string name="pairing_key_gone">Denne telefonen har ikke lenger ringens nøkkel, og den ble aldri sikkerhetskopiert. Hvis du likevel har lagret den, importerer du den.</string>
+    <string name="pairing_not_reset">Ringen slapp ikke inn denne telefonen. Godta forespørselen om paring når telefonen viser den. Hvis den ikke viste noen, er ringen ikke tilbakestilt til fabrikkinnstillinger ennå.</string>
+    <string name="pairing_other_ring">En annen ring svarte denne gangen. Ingenting ble sendt til den.</string>
+    <string name="pairing_link_dropped">Forbindelsen ble brutt.</string>
+    <string name="pairing_link_problem">%1$s.</string>
+    <string name="pairing_not_confirmed">Ringen bekreftet ikke nøkkelen. Er den tilbakestilt til fabrikkinnstillinger?</string>
+    <string name="pairing_phone_problem">Noe gikk galt på denne telefonen.</string>
+    <string name="pairing_key_is_saved">%1$s Nøkkelen er lagret på denne telefonen, så det er trygt å prøve igjen.</string>
+    <string name="pairing_nothing_sent">%1$s Ingenting ble sendt til ringen: prøv igjen.</string>
+
+    <!-- The ring's key: backup and import -->
+    <string name="key_backup_title">Sikkerhetskopier ringens nøkkel</string>
+    <string name="key_backup_ask">Nøkkelen gir tilgang til dataene i ringen. Vis den bare når ingen kan se skjermen din.</string>
+    <string name="key_show">Vis nøkkelen</string>
+    <string name="key_hidden_again">Nøkkelen er skjult igjen.</string>
+    <string name="done">Ferdig</string>
+    <string name="key_card_title">Ringens nøkkel</string>
+    <string name="key_card_detail">Lagre den i passordbehandleren din nå. Den er den eneste veien tilbake til ringen hvis denne appen fjernes: den offisielle appen kan ikke tilbakestille en ring som bruker denne nøkkelen. Behold eldre kopier av nøkkelen til en synkronisering har fungert.</string>
+    <string name="key_hidden">Nøkkelen er skjult</string>
+    <string name="key_copied">Kopiert: lim den inn i passordbehandleren din</string>
+    <string name="key_not_copied">Kunne ikke kopiere: skriv den av</string>
+    <string name="key_copy">Kopier</string>
+    <string name="key_saved">Jeg har lagret den</string>
+    <string name="key_no_screenshot">Ikke ta skjermbilde her: da havner nøkkelen blant bildene dine.</string>
+    <string name="key_screen_covered">Skjult for å beskytte ringens nøkkel.\nHvis du tar opp eller deler skjermen, må du stoppe det for å se den.</string>
+    <string name="key_none">Denne telefonen har ingen nøkkel til en ring ennå</string>
+    <string name="key_storage_silent">Lagringen på denne telefonen svarte ikke: prøv igjen</string>
+    <string name="key_unreadable">Denne telefonen kan ikke lenger lese nøkkelen: importer den hvis du har lagret den</string>
+    <string name="key_import_title">Importer ringens nøkkel</string>
+    <string name="key_import_detail">For en ring som allerede har en nøkkel: på den andre telefonen din, eller etter at appen er installert på nytt. Dette endrer ingenting på ringen.</string>
+    <string name="key_import_replaces">Denne telefonen har allerede en annen nøkkel til ringen, eller en den ikke kan lese. Hvis du erstatter den, slettes den for godt. Det kan være den ringen din bruker, så hvis den fortsatt kan vises, bør du sikkerhetskopiere den først.</string>
+    <string name="key_imported">Nøkkelen til ringen %1$s er lagret på denne telefonen. Synkroniser for å sjekke at den virker.</string>
+    <string name="key_checking">Sjekker nøkkelen</string>
+    <string name="key_finding_ring">Leter etter ringen din</string>
+    <string name="key_not_saved">Kunne ikke lagre nøkkelen på denne telefonen: prøv igjen</string>
+    <string name="key_demo_first">Slå av demodata først</string>
+    <string name="key_invalid">Dette er ikke en nøkkel til en ring: slike nøkler har 32 tegn, 0–9 og a–f</string>
+
+    <!-- Data export -->
+    <string name="export_title">Eksport av data</string>
+    <string name="export_detail">Alt som er synkronisert fra ringen, i én fil. Den er ikke kryptert, så oppbevar den på et trygt sted. Den inneholder aldri ringens nøkkel.</string>
+    <string name="export_button">Eksporter data</string>
+    <string name="export_not_with_demo">Ikke tilgjengelig med demodata</string>
+    <string name="export_sync_first">Synkroniser først: det er ingenting å eksportere ennå</string>
+    <string name="export_saved">Lagret (%1$s)</string>
+    <string name="export_no_picker">Eksporten mislyktes: denne telefonen har ingen app for å velge et sted</string>
+    <string name="export_not_written">Eksporten mislyktes: filen kunne ikke skrives. Sjekk ledig plass, eller velg et annet sted</string>
+    <string name="export_no_copy">Eksporten mislyktes: kunne ikke lage en midlertidig fil. Sjekk ledig plass</string>
+    <string name="export_failed">Eksporten mislyktes. Detaljer: %1$s</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="size_mb">%1$s MB</string>
+
+    <!-- Diagnostics -->
+    <string name="app_name">The One Ring</string>
+    <string name="core_reachable">Rust-kjernen svarer på %1$s</string>
+    <string name="core_unreachable">Rust-kjernen svarer ikke: %1$s</string>
+    <string name="test_title">Test tilkoblingen</string>
+    <string name="test_detail">Kobler til over Bluetooth og leser ringens serienummer. Det endrer ingenting på ringen.</string>
+    <string name="test_do_not_pair">Hvis telefonen spør om å pare, trykker du på Avbryt: paring venter til paringsdagen.</string>
+    <string name="test_granted">Appen har tilgang til Bluetooth</string>
+    <string name="test_connected">Koblet til ringen %1$s: Bluetooth-forbindelsen og Rust-kjernen virker</string>
+    <string name="test_dropped">Forbindelsen ble brutt: som ventet når ringen er paret et annet sted</string>
+    <string name="test_wants_bond">Ringen svarte og ba om paring: som ventet når den er paret et annet sted</string>
+    <string name="test_failed">Testen mislyktes. Detaljer: %1$s</string>
+    <string name="run_title">Siste synkronisering</string>
+    <string name="run_none">Ingen synkronisering registrert</string>
+    <string name="run_manual">Manuell</string>
+    <string name="run_app_opened">Appen ble åpnet</string>
+    <string name="run_background">I bakgrunnen</string>
+    <string name="run_skipped_demo">Hoppet over: demodata</string>
+    <string name="run_skipped_not_paired">Hoppet over: ingen ring er paret</string>
+    <string name="run_skipped_busy">Hoppet over: ringen var opptatt</string>
+    <string name="run_no_permission">Appen mangler tilgang til Bluetooth</string>
+    <string name="run_failed">Mislyktes. Detaljer: %1$s</string>
+
+    <!-- Your details -->
+    <string name="details_title">Opplysningene dine</string>
+    <string name="details_intro">Kaloriene i denne appen avhenger av vekt, alder og kjønn. Opplysningene brukes bare i denne appen og sendes aldri til ringen.</string>
+    <string name="details_weight">Vekt i kg</string>
+    <string name="details_birth_year">Fødselsår</string>
+    <string name="details_sex">Kjønn</string>
+    <string name="details_female">Kvinne</string>
+    <string name="details_male">Mann</string>
+    <string name="details_unspecified">Vil ikke oppgi (bruker gjennomsnittet av begge)</string>
+    <string name="details_save">Lagre</string>
+    <string name="details_remove">Fjern opplysningene mine</string>
+    <string name="details_note">Kaloriene er fortsatt et anslag. Vekten din nå brukes for alle dager, også tidligere.</string>
+    <string name="details_weight_range">Mellom %1$s og %2$s kg</string>
+    <string name="details_year_range">Mellom %1$s og %2$s</string>
+    <string name="details_not_read">Kunne ikke lese de lagrede opplysningene dine. Hvis du lagrer, erstattes de</string>
+    <string name="details_not_saved">Kunne ikke lagre opplysningene dine: prøv igjen</string>
+    <string name="details_not_removed">Kunne ikke fjerne opplysningene dine: prøv igjen</string>
+</resources>

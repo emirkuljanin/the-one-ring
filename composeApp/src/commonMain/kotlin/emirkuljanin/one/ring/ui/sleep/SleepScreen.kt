@@ -26,7 +26,16 @@ import emirkuljanin.one.ring.ui.components.DayPickerRow
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.Score
 import emirkuljanin.one.ring.ui.components.ScreenTitle
+import emirkuljanin.one.ring.ui.components.Span
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.retry
+import emirkuljanin.one.ring.ui.resources.sleep_bedtime
+import emirkuljanin.one.ring.ui.resources.sleep_wake_time
+import emirkuljanin.one.ring.ui.resources.tab_sleep
+import emirkuljanin.one.ring.ui.resources.today_night_summary
+import emirkuljanin.one.ring.ui.text.asString
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
 @Composable
@@ -48,19 +57,19 @@ fun SleepContent(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTitle("Sleep", isDemo)
+        ScreenTitle(stringResource(Res.string.tab_sleep), isDemo)
         when (state) {
             SleepUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 
-            is SleepUiState.Empty -> Text(state.message, style = MaterialTheme.typography.bodyLarge)
+            is SleepUiState.Empty -> Text(state.message.asString(), style = MaterialTheme.typography.bodyLarge)
 
             is SleepUiState.Error -> {
-                Text(state.message, color = MaterialTheme.colorScheme.error)
-                Button(onClick = onRetry) { Text("Retry") }
+                Text(state.message.asString(), color = MaterialTheme.colorScheme.error)
+                Button(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
             }
 
             is SleepUiState.Content -> {
-                DayPickerRow(state.picker, noun = "night", onSelect)
+                DayPickerRow(state.picker, Span.Night, onSelect)
                 NightCard(state.night)
                 Score(state.rest)
                 TrendCard(state.trend, onSelect)
@@ -73,19 +82,23 @@ fun SleepContent(
 @Composable
 private fun NightCard(night: NightDetails) = ChartCard {
     Column {
-        Text(night.asleep, style = MaterialTheme.typography.displaySmall)
+        Text(night.asleep.asString(), style = MaterialTheme.typography.displaySmall)
         Text(
-            "asleep · ${night.inBed} in bed · ${night.efficiency} efficiency",
+            stringResource(Res.string.today_night_summary, night.inBed.asString(), night.efficiency.asString()),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        Metric("Bedtime", night.bedtime)
-        Metric("Wake time", night.wakeTime)
+        Metric(stringResource(Res.string.sleep_bedtime), night.bedtime)
+        Metric(stringResource(Res.string.sleep_wake_time), night.wakeTime)
     }
     night.hypnogram?.let { HypnogramChart(it) }
     night.note?.let {
-        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            it.asString(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     night.stages.forEach { StageRow(it) }
 }
@@ -98,10 +111,10 @@ private fun StageRow(total: StageTotal) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Swatch(total.stage)
-        Text(total.stage.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(total.duration, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(total.stage.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(total.duration.asString(), style = MaterialTheme.typography.bodyMedium)
         Text(
-            "· ${total.share}",
+            "· ${total.share.asString()}",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

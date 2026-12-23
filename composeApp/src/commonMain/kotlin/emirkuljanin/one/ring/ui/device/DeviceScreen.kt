@@ -38,9 +38,30 @@ import emirkuljanin.one.ring.ui.export.ExportViewModel
 import emirkuljanin.one.ring.ui.measurements.MeasurementsCard
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState
 import emirkuljanin.one.ring.ui.measurements.MeasurementsViewModel
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.demo_data
+import emirkuljanin.one.ring.ui.resources.details_title
+import emirkuljanin.one.ring.ui.resources.device_back_up
+import emirkuljanin.one.ring.ui.resources.device_demo_off
+import emirkuljanin.one.ring.ui.resources.device_demo_on
+import emirkuljanin.one.ring.ui.resources.device_details_hint
+import emirkuljanin.one.ring.ui.resources.device_diagnostics
+import emirkuljanin.one.ring.ui.resources.device_diagnostics_hint
+import emirkuljanin.one.ring.ui.resources.device_key_not_saved
+import emirkuljanin.one.ring.ui.resources.device_last_sync
+import emirkuljanin.one.ring.ui.resources.device_linked
+import emirkuljanin.one.ring.ui.resources.device_not_paired
+import emirkuljanin.one.ring.ui.resources.device_pair
+import emirkuljanin.one.ring.ui.resources.device_sync
+import emirkuljanin.one.ring.ui.resources.key_import_button
+import emirkuljanin.one.ring.ui.resources.ring_key
+import emirkuljanin.one.ring.ui.resources.sync_now
+import emirkuljanin.one.ring.ui.resources.tab_device
 import emirkuljanin.one.ring.ui.ring.RingStatusCard
 import emirkuljanin.one.ring.ui.ring.RingStatusUiState
 import emirkuljanin.one.ring.ui.ring.RingStatusViewModel
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.stringResource
 
 /** Where the Device tab's sections lead. */
 class DeviceNavigation(
@@ -112,22 +133,34 @@ fun DeviceContent(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ScreenTitle("Device", state.isDemo)
+            ScreenTitle(stringResource(Res.string.tab_device), state.isDemo)
             RingStatusCard(ringStatus, actions.onReloadRing)
             SyncSection(state.sync, actions.onSyncNow)
             MeasurementsCard(measurements, actions.onSwitchMeasurements)
-            LinkCard("Pair ring", state.ring.pairingDetail(), navigation.onPair)
+            LinkCard(stringResource(Res.string.device_pair), state.ring.pairingDetail(), navigation.onPair)
             RingKeySection(state.ring, navigation)
-            LinkCard("Your details", "Weight, birth year and sex, for your calories", navigation.onDetails)
+            LinkCard(
+                stringResource(Res.string.details_title),
+                stringResource(Res.string.device_details_hint),
+                navigation.onDetails,
+            )
             ExportCard(export, actions.onExport)
             DemoSwitch(state.isDemo, enabled = !state.sync.isSyncing, actions.onDemoChange)
-            LinkCard("Diagnostics", "Rust core version, platform and connection test", navigation.onDiagnostics)
+            LinkCard(
+                stringResource(Res.string.device_diagnostics),
+                stringResource(Res.string.device_diagnostics_hint),
+                navigation.onDiagnostics,
+            )
         }
     }
 }
 
-private fun RingCard.pairingDetail(): String =
-    if (serialTail == null) "Not paired yet" else "Linked to ring $serialTail"
+@Composable
+private fun RingCard.pairingDetail(): String = if (serialTail == null) {
+    stringResource(Res.string.device_not_paired)
+} else {
+    stringResource(Res.string.device_linked, serialTail)
+}
 
 @Composable
 private fun LinkCard(title: String, detail: String, onClick: () -> Unit) {
@@ -143,17 +176,19 @@ private fun LinkCard(title: String, detail: String, onClick: () -> Unit) {
 private fun RingKeySection(ring: RingCard, navigation: DeviceNavigation) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Ring key", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.ring_key), style = MaterialTheme.typography.titleSmall)
             if (ring.needsBackup) {
                 Text(
-                    "Your new key isn't backed up yet",
+                    stringResource(Res.string.device_key_not_saved),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SecondaryButton(onClick = navigation.onBackUpKey, enabled = ring.serialTail != null) { Text("Back up") }
-                SecondaryButton(onClick = navigation.onImportKey) { Text("Import") }
+                SecondaryButton(onClick = navigation.onBackUpKey, enabled = ring.serialTail != null) {
+                    Text(stringResource(Res.string.device_back_up))
+                }
+                SecondaryButton(onClick = navigation.onImportKey) { Text(stringResource(Res.string.key_import_button)) }
             }
         }
     }
@@ -170,9 +205,9 @@ private fun DemoSwitch(isDemo: Boolean, enabled: Boolean, onChange: (Boolean) ->
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Demo data", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(Res.string.demo_data), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (isDemo) "Showing made-up data, no ring" else "Off: the app uses your real ring",
+                    stringResource(if (isDemo) Res.string.device_demo_on else Res.string.device_demo_off),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -185,15 +220,18 @@ private fun DemoSwitch(isDemo: Boolean, enabled: Boolean, onChange: (Boolean) ->
 private fun SyncSection(card: SyncCard, onSyncNow: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Sync", style = MaterialTheme.typography.titleSmall)
-            Text("Last sync: ${card.lastSync}", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.device_sync), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(Res.string.device_last_sync, card.lastSync.asString()),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onSyncNow, enabled = !card.isSyncing) { Text("Sync now") }
+                Button(onClick = onSyncNow, enabled = !card.isSyncing) { Text(stringResource(Res.string.sync_now)) }
                 if (card.isSyncing) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     card.progress?.let {
                         Text(
-                            it,
+                            it.asString(),
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -203,14 +241,14 @@ private fun SyncSection(card: SyncCard, onSyncNow: () -> Unit) {
             if (!card.isSyncing && card.result != null) {
                 val colors = MaterialTheme.colorScheme
                 Text(
-                    card.result,
+                    card.result.asString(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (card.resultIsError) colors.error else colors.onSurfaceVariant,
                 )
             }
             if (!card.isSyncing && card.notice != null) {
                 Text(
-                    card.notice,
+                    card.notice.asString(),
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,

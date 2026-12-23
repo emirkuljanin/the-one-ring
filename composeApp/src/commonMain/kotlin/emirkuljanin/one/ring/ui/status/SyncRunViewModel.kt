@@ -2,11 +2,26 @@ package emirkuljanin.one.ring.ui.status
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.settings.SyncRecord
+import emirkuljanin.one.ring.core.settings.SyncRunResult
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.lastSyncLabel
 import emirkuljanin.one.ring.ui.components.whileOnScreen
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.run_app_opened
+import emirkuljanin.one.ring.ui.resources.run_background
+import emirkuljanin.one.ring.ui.resources.run_failed
+import emirkuljanin.one.ring.ui.resources.run_manual
+import emirkuljanin.one.ring.ui.resources.run_no_permission
+import emirkuljanin.one.ring.ui.resources.run_skipped_busy
+import emirkuljanin.one.ring.ui.resources.run_skipped_demo
+import emirkuljanin.one.ring.ui.resources.run_skipped_not_paired
+import emirkuljanin.one.ring.ui.resources.sync_done
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.joined
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -27,6 +42,27 @@ class SyncRunViewModel(
 
     private fun SyncRecord?.toUiState(): SyncRunUiState = when (this) {
         null -> SyncRunUiState.Empty
-        else -> SyncRunUiState.Content("$trigger · ${lastSyncLabel(at, clock.now(), timeZone)}", outcome)
+
+        else -> SyncRunUiState.Content(
+            title = listOf(trigger.label(), lastSyncLabel(at, clock.now(), timeZone)).joined(" · "),
+            outcome = result.label(),
+        )
     }
+}
+
+private fun SyncTrigger.label(): UiText = uiText(
+    when (this) {
+        SyncTrigger.Manual -> Res.string.run_manual
+        SyncTrigger.AppOpened -> Res.string.run_app_opened
+        SyncTrigger.Background -> Res.string.run_background
+    },
+)
+
+private fun SyncRunResult.label(): UiText = when (kind) {
+    SyncRunResult.Kind.Synced -> uiText(Res.string.sync_done, events)
+    SyncRunResult.Kind.SkippedDemo -> uiText(Res.string.run_skipped_demo)
+    SyncRunResult.Kind.SkippedNotPaired -> uiText(Res.string.run_skipped_not_paired)
+    SyncRunResult.Kind.SkippedBusy -> uiText(Res.string.run_skipped_busy)
+    SyncRunResult.Kind.PermissionMissing -> uiText(Res.string.run_no_permission)
+    SyncRunResult.Kind.Failed -> uiText(Res.string.run_failed, detail)
 }

@@ -10,6 +10,7 @@ import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import emirkuljanin.one.ring.ui.bluetooth.KEY_REJECTED
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -75,8 +76,8 @@ class DeviceViewModelTest {
 
         val card = vm.state.value.sync
         assertTrue(card.isSyncing)
-        assertEquals("Downloading · 120 events", card.progress)
-        assertEquals("Never", card.lastSync)
+        assertEquals("Downloading · 120 events", card.progress?.english())
+        assertEquals("Never", card.lastSync.english())
     }
 
     @Test
@@ -126,7 +127,7 @@ class DeviceViewModelTest {
         vm.setDemo(true)
         runCurrent()
 
-        assertEquals("Couldn't save the demo data setting: try again", vm.state.value.sync.notice)
+        assertEquals("Couldn't save the demo data setting: try again", vm.state.value.sync.notice?.english())
     }
 
     @Test
@@ -139,7 +140,7 @@ class DeviceViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(SyncTrigger.Manual), sync.triggers)
-        assertEquals("Synced 12 events", vm.state.value.sync.result)
+        assertEquals("Synced 12 events", vm.state.value.sync.result?.english())
         assertFalse(vm.state.value.sync.resultIsError)
         assertNull(vm.state.value.sync.notice, "the notice is only for a busy link")
     }
@@ -153,7 +154,7 @@ class DeviceViewModelTest {
         vm.syncNow()
         runCurrent()
 
-        assertEquals("The ring is busy with another task: try again in a moment", vm.state.value.sync.notice)
+        assertEquals("The ring is busy with another task: try again in a moment", vm.state.value.sync.notice?.english())
         advanceTimeBy(5.seconds)
         assertNull(vm.state.value.sync.notice, "the notice clears on its own")
     }
@@ -173,7 +174,7 @@ class DeviceViewModelTest {
         runCurrent()
 
         assertNull(vm.state.value.sync.notice, "no busy notice next to the newer result")
-        assertEquals("Synced 2 events", vm.state.value.sync.result)
+        assertEquals("Synced 2 events", vm.state.value.sync.result?.english())
     }
 
     @Test
@@ -183,27 +184,46 @@ class DeviceViewModelTest {
         val vm = viewModel(sync, ticks = ticks)
         observe(vm)
         advanceUntilIdle()
-        assertEquals("09:00 · just now", vm.state.value.sync.lastSync)
+        assertEquals("09:00 · just now", vm.state.value.sync.lastSync.english())
 
         now += 61.minutes
         ticks.emit(Unit)
         advanceUntilIdle()
 
-        assertEquals("09:00 · 1 h ago", vm.state.value.sync.lastSync)
+        assertEquals("09:00 · 1 h ago", vm.state.value.sync.lastSync.english())
     }
 
     @Test
     fun outcomesReadAsPlainWords() {
-        assertEquals("No ring paired yet", outcomeMessage(SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)))
         assertEquals(
-            "Coming in a later phase: the bluetooth link",
-            outcomeMessage(SyncOutcome.Failed(RingError.NotBuiltYet("The Bluetooth link"), retryable = false)),
+            "No ring paired yet",
+            outcomeMessage(SyncOutcome.Skipped(SyncOutcome.SkipReason.NotPaired)).english(),
         )
         assertEquals(
-            "Sync failed: timed out: connect (try again)",
+            "This part of the app isn't built yet",
+            outcomeMessage(
+                SyncOutcome.Failed(RingError.NotBuiltYet("The Bluetooth link"), retryable = false),
+            ).english(),
+        )
+        assertEquals(
+            "Sync failed. The ring didn't answer in time: put it on its charger and try again",
             outcomeMessage(
                 SyncOutcome.Failed(RingError.Transport(RingError.Transport.Kind.Timeout, "timed out: connect"), true),
-            ),
+            ).english(),
+        )
+    }
+
+    /** The reason comes from the core and stays in English, so a translated text says what it is. */
+    @Test
+    fun otherFailuresKeepTheTechnicalReason() {
+        fun message(error: RingError, retryable: Boolean) =
+            outcomeMessage(SyncOutcome.Failed(error, retryable)).english()
+
+        assertEquals("Sync failed. Details: boom", message(RingError.Failed("boom"), retryable = false))
+        assertEquals("Sync failed: try again. Details: boom", message(RingError.Failed("boom"), retryable = true))
+        assertEquals(
+            "The sync broke off before it finished: try again. Details: link dropped",
+            message(RingError.Interrupted("link dropped"), retryable = true),
         )
     }
 
@@ -212,7 +232,7 @@ class DeviceViewModelTest {
     fun aMissingKeyNamesBothWaysOn() {
         val message = outcomeMessage(SyncOutcome.Failed(RingError.NotPaired, retryable = false))
 
-        assertEquals("No key for this ring: import it if you saved it, or open Pair ring", message)
+        assertEquals("No key for this ring: import it if you saved it, or open Pair ring", message.english())
     }
 
     @Test
@@ -230,7 +250,7 @@ class DeviceViewModelTest {
         advanceUntilIdle()
 
         assertTrue(vm.state.value.sync.resultIsError)
-        assertEquals("Bluetooth permission is needed to sync", vm.state.value.sync.result)
+        assertEquals("Bluetooth permission is needed to sync", vm.state.value.sync.result?.english())
         assertNull(vm.state.value.sync.notice)
     }
 }

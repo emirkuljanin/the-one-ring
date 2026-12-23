@@ -19,16 +19,25 @@ import emirkuljanin.one.ring.ui.charts.label
 import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.ChartTitle
 import emirkuljanin.one.ring.ui.components.LegendItem
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.sleep_trend_parts_missing
+import emirkuljanin.one.ring.ui.resources.sleep_trend_subtitle
+import emirkuljanin.one.ring.ui.resources.sleep_trend_title
+import emirkuljanin.one.ring.ui.text.asString
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** The last 14 nights. Tapping a bar picks its night. */
 @Composable
 internal fun TrendCard(trend: SleepTrend, onSelect: (LocalDate) -> Unit) = ChartCard {
     val colors = LocalChartColors.current.stages
-    ChartTitle("Last ${trend.dates.size} nights", "Hours asleep, by stage")
+    ChartTitle(
+        stringResource(Res.string.sleep_trend_title, trend.dates.size),
+        stringResource(Res.string.sleep_trend_subtitle),
+    )
     if (trend.emptyNote != null) {
-        Text(trend.emptyNote, style = MaterialTheme.typography.bodyMedium)
+        Text(trend.emptyNote.asString(), style = MaterialTheme.typography.bodyMedium)
     } else {
         BarsChart(trend.bars, asleepStages.map { colors[it] }, onSelect = { onSelect(trend.dates[it]) })
         TrendLegend(trend)
@@ -40,10 +49,10 @@ private fun TrendLegend(trend: SleepTrend) {
     val colors = LocalChartColors.current.stages
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         asleepStages.forEach { stage ->
-            LegendItem(stage.label) { Swatch(stage) }
+            LegendItem(stringResource(stage.label)) { Swatch(stage) }
         }
         if (trend.bars.bars.any { it.partial }) {
-            LegendItem("Parts missing") {
+            LegendItem(stringResource(Res.string.sleep_trend_parts_missing)) {
                 Box(Modifier.size(12.dp).border(PARTIAL_STROKE, colors[SleepStage.Light], RoundedCornerShape(3.dp)))
             }
         }

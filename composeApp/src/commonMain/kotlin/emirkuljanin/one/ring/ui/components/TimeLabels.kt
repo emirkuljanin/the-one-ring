@@ -1,5 +1,14 @@
 package emirkuljanin.one.ring.ui.components
 
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.age_days
+import emirkuljanin.one.ring.ui.resources.age_hours
+import emirkuljanin.one.ring.ui.resources.age_minutes
+import emirkuljanin.one.ring.ui.resources.age_now
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asUiText
+import emirkuljanin.one.ring.ui.text.joined
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,8 +46,8 @@ internal fun dayChanges(ticks: Flow<Unit>, today: () -> LocalDate): Flow<LocalDa
 
 /** "06:00 · 3 h ago": the local time of a sync and its age. */
 @OptIn(ExperimentalTime::class)
-internal fun lastSyncLabel(at: Instant, now: Instant, timeZone: TimeZone): String =
-    "${clockLabel(at.epochSeconds, timeZone)} · ${ageLabel(now - at)}"
+internal fun lastSyncLabel(at: Instant, now: Instant, timeZone: TimeZone): UiText =
+    listOf(clockLabel(at.epochSeconds, timeZone).asUiText(), ageLabel(now - at)).joined(" · ")
 
 /** "06:00": the local wall-clock time. */
 @OptIn(ExperimentalTime::class)
@@ -47,11 +56,11 @@ internal fun clockLabel(unixS: Long, timeZone: TimeZone): String {
     return "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
 }
 
-private fun ageLabel(age: Duration): String = when {
-    age.inWholeMinutes < 1 -> "just now"
-    age.inWholeHours < 1 -> "${age.inWholeMinutes} min ago"
-    age.inWholeHours < HOURS_SHOWN_AS_HOURS -> "${age.inWholeHours} h ago"
-    else -> "${age.inWholeDays} days ago"
+private fun ageLabel(age: Duration): UiText = when {
+    age.inWholeMinutes < 1 -> uiText(Res.string.age_now)
+    age.inWholeHours < 1 -> uiText(Res.string.age_minutes, age.inWholeMinutes)
+    age.inWholeHours < HOURS_SHOWN_AS_HOURS -> uiText(Res.string.age_hours, age.inWholeHours)
+    else -> uiText(Res.string.age_days, age.inWholeDays)
 }
 
 private const val HOURS_SHOWN_AS_HOURS = 48

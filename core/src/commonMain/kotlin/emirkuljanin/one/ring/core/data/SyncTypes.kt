@@ -1,28 +1,29 @@
 package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.settings.SyncRunResult
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** Who asked for a sync. [label] is what the record in `SyncStatusStore` says. */
-enum class SyncTrigger(val label: String) {
+/** Who asked for a sync. The name is stored in `SyncStatusStore`, so renaming one makes older records unreadable. */
+enum class SyncTrigger {
     /** The button and pull-to-refresh. */
-    Manual("Manual"),
+    Manual,
 
     /** The app was opened ([OpenSync]). */
-    AppOpened("App opened"),
+    AppOpened,
 
     /** Android's background worker. */
-    Background("Background"),
+    Background,
 }
 
 /** The stages the UI shows (docs/product.md → Sync). Other progress strings are ignored. */
-enum class SyncStage(val label: String) {
-    Connecting("Connecting"),
-    Preparing("Preparing"),
-    SettingClock("Setting clock"),
-    Downloading("Downloading"),
-    Recovering("Recovering history"),
+enum class SyncStage {
+    Connecting,
+    Preparing,
+    SettingClock,
+    Downloading,
+    Recovering,
     ;
 
     companion object {
@@ -67,19 +68,21 @@ data class SyncState(
     val lastSyncAt: Instant? = null,
 )
 
-/** A short, key-free description for `SyncStatusStore` and Diagnostics. */
-fun SyncOutcome.describe(): String = when (this) {
-    is SyncOutcome.Success -> "Synced $eventsSynced events"
+/** What `SyncStatusStore` keeps of it for Diagnostics. Key-free. */
+fun SyncOutcome.toRunResult(): SyncRunResult = when (this) {
+    is SyncOutcome.Success -> SyncRunResult(SyncRunResult.Kind.Synced, events = eventsSynced)
 
-    is SyncOutcome.Skipped -> when (reason) {
-        SyncOutcome.SkipReason.Demo -> "Skipped: demo data"
-        SyncOutcome.SkipReason.NotPaired -> "Skipped: no ring paired"
-        SyncOutcome.SkipReason.Busy -> "Skipped: the ring link was busy"
-    }
+    is SyncOutcome.Skipped -> SyncRunResult(
+        when (reason) {
+            SyncOutcome.SkipReason.Demo -> SyncRunResult.Kind.SkippedDemo
+            SyncOutcome.SkipReason.NotPaired -> SyncRunResult.Kind.SkippedNotPaired
+            SyncOutcome.SkipReason.Busy -> SyncRunResult.Kind.SkippedBusy
+        },
+    )
 
-    SyncOutcome.PermissionMissing -> "Bluetooth permission missing"
+    SyncOutcome.PermissionMissing -> SyncRunResult(SyncRunResult.Kind.PermissionMissing)
 
-    is SyncOutcome.Failed -> "Failed: ${error.message}"
+    is SyncOutcome.Failed -> SyncRunResult(SyncRunResult.Kind.Failed, detail = error.message.orEmpty())
 }
 
 private val RETRYABLE_LINK_ERRORS = setOf(

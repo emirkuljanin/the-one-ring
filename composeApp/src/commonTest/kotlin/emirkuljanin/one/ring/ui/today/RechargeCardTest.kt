@@ -5,6 +5,8 @@ import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.ui.components.Mover
 import emirkuljanin.one.ring.ui.components.ScoreCard
+import emirkuljanin.one.ring.ui.components.english
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
 import kotlin.test.Test
@@ -37,21 +39,21 @@ class RechargeCardTest {
             ),
         )
 
-        assertEquals("Last night", card.date)
-        assertEquals("66", card.score)
+        assertEquals("Last night", card.date?.english())
+        assertEquals("66", card.score.english())
         assertEquals(
             "How recovered you are, out of 100. With enough sleep and everything else at your usual it's 83",
-            card.explanation,
+            card.explanation.english(),
         )
         assertEquals(
             listOf(
-                Mover("HRV", "42 ms, −6 ms vs usual", "−9"),
-                Mover("Skin temperature", "+0.3 °C vs usual", "−6"),
-                Mover("Time asleep", "6 h 20 min of 7 h 45 min needed", "−4"),
-                Mover("Resting HR", "51 bpm, −1 bpm vs usual", "+3"),
-                Mover("Breathing rate", "14.4 a minute, +0.4 a minute vs usual", "−2"),
+                Triple("HRV", "42 ms, −6 ms vs usual", "−9"),
+                Triple("Skin temperature", "+0.3 °C vs usual", "−6"),
+                Triple("Time asleep", "6 h 20 min of 7 h 45 min needed", "−4"),
+                Triple("Resting HR", "51 bpm, −1 bpm vs usual", "+3"),
+                Triple("Breathing rate", "14.4 a minute, +0.4 a minute vs usual", "−2"),
             ),
-            card.movers,
+            card.movers.map { it.english() },
         )
         assertEquals(emptyList(), card.notes)
     }
@@ -59,23 +61,23 @@ class RechargeCardTest {
     @Test
     fun aUsualNightSaysThatNothingMovedIt() {
         val card = card(usualNight)
-        assertEquals("83", card.score)
+        assertEquals("83", card.score.english())
         assertEquals(emptyList(), card.movers)
-        assertEquals(listOf("Nothing moved it"), card.notes)
+        assertEquals(listOf("Nothing moved it"), card.notes.map { it.english() })
     }
 
     @Test
     fun smallChangesThatAddUpAreNotDenied() {
         val card = card(usualNight.copy(asleepMin = 455.0, breathsPerMin = 14.1))
-        assertEquals("82", card.score)
+        assertEquals("82", card.score.english())
         assertEquals(emptyList(), card.movers)
-        assertEquals(listOf("Only small changes, each less than a point"), card.notes)
+        assertEquals(listOf("Only small changes, each less than a point"), card.notes.map { it.english() })
     }
 
     @Test
     fun halfATenthOfADegreeReadsTheSameUpAndDown() {
         // Seven nights each at 33.0 and 33.1: the usual is 33.05.
-        fun mover(tonight: Double): Mover {
+        fun mover(tonight: Double): Triple<String, String, String> {
             val nights = (14 downTo 1).map {
                 usualNight.copy(
                     wakeDate = FIXTURE_TODAY.minus(DatePeriod(days = it)),
@@ -83,10 +85,13 @@ class RechargeCardTest {
                 )
             }
             val newest = usualNight.copy(skinTemperatureC = tonight)
-            return Summary(nights + newest, generatedAt = null).rechargeCard(newest, FIXTURE_TODAY).movers.single()
+            return Summary(
+                nights + newest,
+                generatedAt = null,
+            ).rechargeCard(newest, FIXTURE_TODAY).movers.single().english()
         }
-        assertEquals(Mover("Skin temperature", "−0.1 °C vs usual", "−1"), mover(33.0))
-        assertEquals(Mover("Skin temperature", "+0.1 °C vs usual", "−1"), mover(33.1))
+        assertEquals(Triple("Skin temperature", "−0.1 °C vs usual", "−1"), mover(33.0))
+        assertEquals(Triple("Skin temperature", "+0.1 °C vs usual", "−1"), mover(33.1))
     }
 
     @Test
@@ -95,15 +100,20 @@ class RechargeCardTest {
         val sixHours = usualNight.copy(asleepMin = 360.0)
         val nights = (14 downTo 0).map { sixHours.copy(wakeDate = FIXTURE_TODAY.minus(DatePeriod(days = it))) }
         val card = Summary(nights, generatedAt = null, sleepNeedHours = 7.0).rechargeCard(sixHours, FIXTURE_TODAY)
-        assertEquals("80", card.score)
-        assertEquals(listOf(Mover("Time asleep", "6 h 0 min of 7 h 0 min needed", "−3")), card.movers)
+        assertEquals("80", card.score.english())
+        assertEquals(
+            listOf(Triple("Time asleep", "6 h 0 min of 7 h 0 min needed", "−3")),
+            card.movers.map {
+                it.english()
+            },
+        )
         assertEquals(
             "How recovered you are, out of 100. With enough sleep and everything else at your usual it's 83",
-            card.explanation,
+            card.explanation.english(),
         )
         assertEquals(
             "How recovered you are, out of 100. With everything at your usual it's 79",
-            card(usualNight.copy(asleepMin = null)).explanation,
+            card(usualNight.copy(asleepMin = null)).explanation.english(),
         )
     }
 
@@ -115,25 +125,28 @@ class RechargeCardTest {
                 "Left out, for lack of data: Skin temperature",
                 "Low confidence: there were few nights or measurements to go by",
             ),
-            card.notes,
+            card.notes.map { it.english() },
         )
     }
 
     @Test
     fun noScoreSaysWhy() {
-        assertEquals(ScoreCard("Recharge", "Last night", "—", "Not enough nights yet (3/5)"), card(usualNight, 3))
+        assertEquals(
+            listOf("Recharge", "Last night", "—", "Not enough nights yet (3/5)"),
+            card(usualNight, 3).english(),
+        )
 
         val hardlyWorn = usualNight.copy(hrvRmssdMs = null, asleepMin = null)
         assertEquals(
-            ScoreCard("Recharge", "Last night", "—", "Too little was measured that night"),
-            card(hardlyWorn, 3),
+            listOf("Recharge", "Last night", "—", "Too little was measured that night"),
+            card(hardlyWorn, 3).english(),
         )
-        assertEquals("Too little was measured that night", card(hardlyWorn).explanation)
+        assertEquals("Too little was measured that night", card(hardlyWorn).explanation.english())
     }
 
     @Test
     fun anOlderNightIsNamed() {
         val yesterday = usualNight.copy(wakeDate = FIXTURE_TODAY.minus(DatePeriod(days = 1)))
-        assertEquals("Night to Thu 17 Dec", card(yesterday, earlierNights = 0).date)
+        assertEquals("Night to Thu 17 Dec", card(yesterday, earlierNights = 0).date?.english())
     }
 }

@@ -1,10 +1,14 @@
 package emirkuljanin.one.ring.ui.sleep
 
+import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.domain.model.Hypnogram
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.SleepStage
 import emirkuljanin.one.ring.core.domain.model.StageMinutes
 import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.ui.components.message
+import emirkuljanin.one.ring.ui.components.whileReading
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -16,8 +20,8 @@ internal object SleepPreviewData {
     private const val TODAY_0652 = 1_797_576_720L // 2026-12-18 06:52 UTC
     private const val DAY_S = 86_400L
 
-    val empty: SleepUiState = SleepUiState.Empty("Not paired yet: pair your ring on the Device tab")
-    val error: SleepUiState = SleepUiState.Error("couldn't decode the summary")
+    val empty: SleepUiState = SleepUiState.Empty(NoDataReason.NotPaired.message())
+    val error: SleepUiState = SleepUiState.Error(RingError.Query("couldn't decode the summary").whileReading())
     val content: SleepUiState = state(nights())
 
     /** Has a stretch without a stage, so upstream gives no total and no efficiency. */

@@ -4,26 +4,41 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import emirkuljanin.one.ring.core.data.SyncTrigger
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
  * The last sync run, kept across restarts for Device → Diagnostics (docs/product.md →
- * Background sync). [trigger] is a `SyncTrigger.label`; [outcome] is a short text such as
- * "Synced 240 events" or "Failed: …" (never the key).
+ * Background sync). No words: the screen has those, in the language of the moment (ADR 0010).
  *
  * @property ringSynced the real ring (not demo data) was synced to the end.
  */
 @OptIn(ExperimentalTime::class)
 data class SyncRecord(
     val at: Instant,
-    val trigger: String,
-    val outcome: String,
+    val trigger: SyncTrigger,
+    val result: SyncRunResult,
     val ringSynced: Boolean = false,
 )
+
+/**
+ * How a run ended.
+ * @param events only for [Kind.Synced]
+ * @param detail only for [Kind.Failed]: the technical message, in English and never with the key
+ */
+data class SyncRunResult(
+    val kind: Kind,
+    val events: Int = 0,
+    val detail: String = "",
+) {
+    /** Stored by name. */
+    enum class Kind { Synced, SkippedDemo, SkippedNotPaired, SkippedBusy, PermissionMissing, Failed }
+}
 
 interface SyncStatusStore {
     val last: Flow<SyncRecord?>
@@ -42,10 +57,13 @@ interface SyncStatusStore {
 internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences>) : SyncStatusStore {
     override val last: Flow<SyncRecord?> = store.observe(unreadable = null) { prefs ->
         val at = prefs[AT] ?: return@observe null
+        // Versions before the translations stored English texts: such a record is gone until the next sync.
+        val trigger = SyncTrigger.entries.find { it.name == prefs[TRIGGER] } ?: return@observe null
+        val kind = SyncRunResult.Kind.entries.find { it.name == prefs[RESULT] } ?: return@observe null
         SyncRecord(
             at = Instant.fromEpochSeconds(at),
-            trigger = prefs[TRIGGER].orEmpty(),
-            outcome = prefs[OUTCOME].orEmpty(),
+            trigger = trigger,
+            result = SyncRunResult(kind, prefs[EVENTS] ?: 0, prefs[DETAIL].orEmpty()),
             ringSynced = prefs[RING_SYNCED] == true,
         )
     }
@@ -57,8 +75,10 @@ internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences
     override suspend fun record(record: SyncRecord) {
         store.edit {
             it[AT] = record.at.epochSeconds
-            it[TRIGGER] = record.trigger
-            it[OUTCOME] = record.outcome
+            it[TRIGGER] = record.trigger.name
+            it[RESULT] = record.result.kind.name
+            it[EVENTS] = record.result.events
+            it[DETAIL] = record.result.detail
             it[RING_SYNCED] = record.ringSynced
             if (record.ringSynced) it[RING_AT] = record.at.epochSeconds
         }
@@ -67,7 +87,9 @@ internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences
     private companion object {
         val AT = longPreferencesKey("last_at_unix")
         val TRIGGER = stringPreferencesKey("last_trigger")
-        val OUTCOME = stringPreferencesKey("last_outcome")
+        val RESULT = stringPreferencesKey("last_result")
+        val EVENTS = intPreferencesKey("last_events")
+        val DETAIL = stringPreferencesKey("last_detail")
         val RING_SYNCED = booleanPreferencesKey("last_ring_synced")
         val RING_AT = longPreferencesKey("last_ring_sync_unix")
     }

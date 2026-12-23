@@ -10,6 +10,14 @@ import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.bluetooth.connectProblem
 import emirkuljanin.one.ring.ui.bluetooth.problem
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.error_on_this_phone
+import emirkuljanin.one.ring.ui.resources.key_checking
+import emirkuljanin.one.ring.ui.resources.key_demo_first
+import emirkuljanin.one.ring.ui.resources.key_finding_ring
+import emirkuljanin.one.ring.ui.resources.key_invalid
+import emirkuljanin.one.ring.ui.resources.key_not_saved
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +40,7 @@ class KeyImportViewModel(
     /** [typedKey] is passed straight on and not kept. */
     fun import(typedKey: String, replace: Boolean = false) {
         if (_state.value is KeyImportUiState.Working) return
-        _state.value = KeyImportUiState.Working("Checking the key")
+        _state.value = KeyImportUiState.Working(uiText(Res.string.key_checking))
         viewModelScope.launch {
             val valid = repository.isValidKey(typedKey)
             if (valid != true) {
@@ -46,7 +54,7 @@ class KeyImportViewModel(
                 ImportKeyResult.InvalidKey -> KeyImportUiState.Form(INVALID_KEY)
                 ImportKeyResult.NeedsReplace -> KeyImportUiState.Form(askReplace = true)
                 ImportKeyResult.Busy -> KeyImportUiState.Form(RING_BUSY)
-                is ImportKeyResult.Failed -> KeyImportUiState.Form("Couldn't save the key on this phone: try again")
+                is ImportKeyResult.Failed -> KeyImportUiState.Form(uiText(Res.string.key_not_saved))
             }
         }
     }
@@ -58,11 +66,11 @@ class KeyImportViewModel(
             _state.value = KeyImportUiState.Form(problem)
             return null
         }
-        _state.value = KeyImportUiState.Working("Looking for your ring")
+        _state.value = KeyImportUiState.Working(uiText(Res.string.key_finding_ring))
         val reason = when (val result = repository.findRing()) {
             is FindRingResult.Found -> return result.ring
             FindRingResult.Busy -> RING_BUSY
-            FindRingResult.Demo -> "Turn off demo data first"
+            FindRingResult.Demo -> uiText(Res.string.key_demo_first)
             is FindRingResult.Failed -> connectProblem(result.error)
         }
         _state.value = KeyImportUiState.Form(reason)
@@ -70,7 +78,7 @@ class KeyImportViewModel(
     }
 
     private companion object {
-        const val INVALID_KEY = "That isn't a ring key: it has 32 characters, 0–9 and a–f"
-        const val CHECK_FAILED = "Something went wrong on this phone: try again"
+        val INVALID_KEY = uiText(Res.string.key_invalid)
+        val CHECK_FAILED = uiText(Res.string.error_on_this_phone)
     }
 }

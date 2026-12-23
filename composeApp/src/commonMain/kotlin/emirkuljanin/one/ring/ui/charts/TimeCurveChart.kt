@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
 
 /** [at] is a fraction (0–1) of the time axis. */
@@ -29,7 +31,7 @@ data class CurveModel(
     val axis: ValueAxis,
     val ticks: List<AxisTick>,
     /** One sentence for screen readers. */
-    val description: String,
+    val description: UiText,
 )
 
 /** Values over a night or some days, on a true time axis. */
@@ -37,10 +39,12 @@ data class CurveModel(
 fun TimeCurveChart(model: CurveModel, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val seriesColor = LocalChartColors.current.series
-    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle(), model.axis.label)
+    val gridlines = gridlineTexts(model.axis.gridlines, model.axis.label)
+    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle(), gridlines)
+    val description = model.description.asString()
 
     Canvas(
-        modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = model.description },
+        modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = description },
     ) {
         val axis = model.axis
         val plot = plotArea(labels, axis.gridlines, slots = 1, axis.min, axis.max) ?: return@Canvas

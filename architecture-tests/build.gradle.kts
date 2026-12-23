@@ -43,6 +43,9 @@ tasks.test {
                 "androidApp/src/main/res/**/*.xml",
                 "docs/images/app-icon.svg",
                 "iosApp/iosApp/Assets.xcassets/**",
+                "iosApp/iosApp/*.lproj/**",
+                "iosApp/project.yml",
+                "composeApp/src/commonMain/composeResources/**",
             )
             exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**", "rust/target/**", ".claude/worktrees/**")
         },

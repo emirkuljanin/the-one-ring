@@ -217,7 +217,7 @@ class DefaultSyncCoordinator(
 
     /** For Diagnostics and [OpenSync]. Failing to write it must not fail the sync. */
     private suspend fun record(trigger: SyncTrigger, outcome: SyncOutcome, ringSynced: Boolean = false) =
-        quietly { statusStore.record(SyncRecord(clock.now(), trigger.label, outcome.describe(), ringSynced)) }
+        quietly { statusStore.record(SyncRecord(clock.now(), trigger, outcome.toRunResult(), ringSynced)) }
 
     /** Demo mode: no link, no key, no paired check. Only for someone who asked for a sync. */
     private suspend fun demoSync(trigger: SyncTrigger): SyncOutcome {

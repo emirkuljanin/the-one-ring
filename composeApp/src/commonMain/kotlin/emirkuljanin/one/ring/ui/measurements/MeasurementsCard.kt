@@ -20,6 +20,30 @@ import androidx.compose.ui.unit.dp
 import emirkuljanin.one.ring.ui.components.ProblemText
 import emirkuljanin.one.ring.ui.components.SecondaryButton
 import emirkuljanin.one.ring.ui.components.WorkingRow
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.cancel
+import emirkuljanin.one.ring.ui.resources.measurements_ask_enable
+import emirkuljanin.one.ring.ui.resources.measurements_ask_turn_off
+import emirkuljanin.one.ring.ui.resources.measurements_asking
+import emirkuljanin.one.ring.ui.resources.measurements_enable
+import emirkuljanin.one.ring.ui.resources.measurements_enable_detail
+import emirkuljanin.one.ring.ui.resources.measurements_no_answer
+import emirkuljanin.one.ring.ui.resources.measurements_not_asked
+import emirkuljanin.one.ring.ui.resources.measurements_off
+import emirkuljanin.one.ring.ui.resources.measurements_on
+import emirkuljanin.one.ring.ui.resources.measurements_reset_hint
+import emirkuljanin.one.ring.ui.resources.measurements_title
+import emirkuljanin.one.ring.ui.resources.measurements_title_off
+import emirkuljanin.one.ring.ui.resources.measurements_title_on
+import emirkuljanin.one.ring.ui.resources.measurements_title_partly
+import emirkuljanin.one.ring.ui.resources.measurements_turn_off
+import emirkuljanin.one.ring.ui.resources.measurements_turn_off_detail
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
+import emirkuljanin.one.ring.ui.text.joined
+import emirkuljanin.one.ring.ui.text.uiText
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Device tab's "Measurements" section. Both buttons always ask first: they change a setting on the ring.
@@ -31,8 +55,8 @@ fun MeasurementsCard(state: MeasurementsUiState, onSwitch: (on: Boolean) -> Unit
     if (state !is MeasurementsUiState.Shown) return
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(state.status.title(), style = MaterialTheme.typography.titleSmall)
-            Text(state.status.detail(), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(state.status.title()), style = MaterialTheme.typography.titleSmall)
+            Text(state.status.detail().asString(), style = MaterialTheme.typography.bodySmall)
             if (state.status is MeasurementsUiState.Status.Known) SwitchSection(state, state.status, onSwitch)
         }
     }
@@ -46,13 +70,25 @@ private fun SwitchSection(
 ) {
     var asking by rememberSaveable { mutableStateOf<Boolean?>(null) }
     if (state.isSwitching) {
-        WorkingRow("Asking the ring…")
+        WorkingRow(stringResource(Res.string.measurements_asking))
     } else {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (status.off != null) SecondaryButton(onClick = { asking = true }) { Text(ENABLE) }
-            if (status.on != null) SecondaryButton(onClick = { asking = false }) { Text(TURN_OFF) }
+            if (status.off !=
+                null
+            ) {
+                SecondaryButton(onClick = {
+                    asking = true
+                }) { Text(stringResource(Res.string.measurements_enable)) }
+            }
+            if (status.on !=
+                null
+            ) {
+                SecondaryButton(onClick = {
+                    asking = false
+                }) { Text(stringResource(Res.string.measurements_turn_off)) }
+            }
         }
-        state.problem?.let { ProblemText(it) }
+        state.problem?.let { ProblemText(it.asString()) }
     }
     asking?.let { on ->
         ConfirmSwitch(on, state.ring, onDismiss = { asking = null }) {
@@ -65,49 +101,47 @@ private fun SwitchSection(
 /** Always names both: the ring may have changed since the last sync, and the command sets both. */
 @Composable
 private fun ConfirmSwitch(on: Boolean, ring: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    val changes = "This changes a setting on ring $ring: it will"
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (on) "Enable measurements?" else "Turn off measurements?") },
+        title = {
+            Text(stringResource(if (on) Res.string.measurements_ask_enable else Res.string.measurements_ask_turn_off))
+        },
         text = {
             Text(
-                if (on) {
-                    "$changes measure daytime heart rate and SpO2 by itself, which uses more of its battery. " +
-                        "You can turn them off again here."
-                } else {
-                    "$changes stop measuring daytime heart rate and SpO2 by itself. What is already on this phone " +
-                        "stays, and you can enable them again here."
-                },
+                stringResource(
+                    if (on) Res.string.measurements_enable_detail else Res.string.measurements_turn_off_detail,
+                    ring,
+                ),
             )
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(if (on) ENABLE else TURN_OFF) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(if (on) Res.string.measurements_enable else Res.string.measurements_turn_off))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }
 
-private const val ENABLE = "Enable"
-private const val TURN_OFF = "Turn off"
-
-private fun MeasurementsUiState.Status.title(): String = when (this) {
-    MeasurementsUiState.Status.NotAsked, MeasurementsUiState.Status.NoAnswer -> "Measurements"
+private fun MeasurementsUiState.Status.title(): StringResource = when (this) {
+    MeasurementsUiState.Status.NotAsked, MeasurementsUiState.Status.NoAnswer -> Res.string.measurements_title
 
     is MeasurementsUiState.Status.Known -> when {
-        off == null -> "Measurements on"
-        on == null -> "Measurements off"
-        else -> "Measurements partly on"
+        off == null -> Res.string.measurements_title_on
+        on == null -> Res.string.measurements_title_off
+        else -> Res.string.measurements_title_partly
     }
 }
 
-private fun MeasurementsUiState.Status.detail(): String = when (this) {
-    MeasurementsUiState.Status.NotAsked -> "Sync to see whether your ring measures daytime heart rate and SpO2"
+private fun MeasurementsUiState.Status.detail(): UiText = when (this) {
+    MeasurementsUiState.Status.NotAsked -> uiText(Res.string.measurements_not_asked)
 
-    MeasurementsUiState.Status.NoAnswer ->
-        "Your ring didn't say whether it measures daytime heart rate and SpO2. Put it on its charger and sync again."
+    MeasurementsUiState.Status.NoAnswer -> uiText(Res.string.measurements_no_answer)
 
     is MeasurementsUiState.Status.Known -> listOfNotNull(
-        on?.let { "Your ring measures $it by itself." },
-        off?.let { "Not measuring by itself: $it." },
-        "A ring starts like this after a reset.".takeIf { showsResetHint },
-        lastSwitch?.let { "$it." },
-    ).joinToString(" ")
+        on?.let { uiText(Res.string.measurements_on, it) },
+        off?.let { uiText(Res.string.measurements_off, it) },
+        uiText(Res.string.measurements_reset_hint).takeIf { showsResetHint },
+        lastSwitch,
+    ).joined(" ")
 }

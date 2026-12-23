@@ -10,14 +10,13 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
-import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.platform.SaveResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,7 +50,7 @@ class AndroidFileExporterTest {
         return controller.setup().get()
     }
 
-    private fun save(): Deferred<Boolean> = CoroutineScope(Dispatchers.Unconfined).async {
+    private fun save(): Deferred<SaveResult> = CoroutineScope(Dispatchers.Unconfined).async {
         exporter.save(source.path)
     }.also { settle() }
 
@@ -67,8 +66,8 @@ class AndroidFileExporterTest {
         settle()
     }
 
-    private fun assertFailed(saved: Deferred<Boolean>) =
-        assertTrue(saved.getCompletionExceptionOrNull() is RingError.Failed)
+    private fun assertNotWritten(saved: Deferred<SaveResult>) =
+        assertEquals(SaveResult.NotWritten, saved.getCompleted())
 
     @Test
     fun copiesTheFileToThePickedPlace() {
@@ -77,7 +76,7 @@ class AndroidFileExporterTest {
         val saved = save()
         activity.answer(target)
 
-        assertTrue(saved.getCompleted())
+        assertEquals(SaveResult.Saved, saved.getCompleted())
         assertEquals("synthetic", picked.readText())
         assertEquals(0, documents.deletes)
         assertTrue("the caller deletes the source", source.exists())
@@ -91,7 +90,7 @@ class AndroidFileExporterTest {
         val saved = save()
         activity.answer(target)
 
-        assertTrue(saved.getCompleted())
+        assertEquals(SaveResult.Saved, saved.getCompleted())
         assertEquals("synthetic", picked.readText())
     }
 
@@ -102,7 +101,7 @@ class AndroidFileExporterTest {
         val saved = save()
         activity.answer(null)
 
-        assertFalse(saved.getCompleted())
+        assertEquals(SaveResult.Cancelled, saved.getCompleted())
     }
 
     @Test
@@ -117,7 +116,7 @@ class AndroidFileExporterTest {
         val saved = save()
         activity.answer(target)
 
-        assertFailed(saved)
+        assertNotWritten(saved)
         assertEquals(1, documents.deletes)
     }
 
@@ -130,7 +129,7 @@ class AndroidFileExporterTest {
         source.delete() // Android cleared the cache while the user picked a place
         activity.answer(target)
 
-        assertFailed(saved)
+        assertNotWritten(saved)
         assertEquals("older", picked.readText())
         assertEquals(0, documents.deletes)
     }
@@ -143,7 +142,7 @@ class AndroidFileExporterTest {
         source.delete()
         activity.answer(target)
 
-        assertFailed(saved)
+        assertNotWritten(saved)
         assertEquals(1, documents.deletes)
     }
 
@@ -177,7 +176,7 @@ class AndroidFileExporterTest {
         second.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(target))
         settle()
 
-        assertTrue(saved.getCompleted())
+        assertEquals(SaveResult.Saved, saved.getCompleted())
         assertEquals("synthetic", picked.readText())
         // The old Activity is gone by now, and must not have taken the new launcher with it.
         save()
@@ -189,12 +188,12 @@ class AndroidFileExporterTest {
         activity()
         shadowOf(context).checkActivities(true)
 
-        assertFailed(save())
+        assertEquals(SaveResult.NoPicker, save().getCompleted())
     }
 
     @Test
     fun withoutAnActivityNothingIsAsked() {
-        assertFalse(save().getCompleted())
+        assertEquals(SaveResult.Cancelled, save().getCompleted())
     }
 
     class AttachingActivity : ComponentActivity() {

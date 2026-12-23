@@ -3,13 +3,14 @@ package emirkuljanin.one.ring.core.testing
 import emirkuljanin.one.ring.core.data.DataExporter
 import emirkuljanin.one.ring.core.data.ExportOutcome
 import emirkuljanin.one.ring.core.platform.FileExporter
+import emirkuljanin.one.ring.core.platform.SaveResult
 import kotlinx.coroutines.CompletableDeferred
 
-/** [FileExporter] that answers with [onSave]: true for saved, false for cancelled, or throw. */
-class FakeFileExporter(var onSave: suspend (String) -> Boolean = { true }) : FileExporter {
+/** [FileExporter] that answers with [onSave]. */
+class FakeFileExporter(var onSave: suspend (String) -> SaveResult = { SaveResult.Saved }) : FileExporter {
     val paths = mutableListOf<String>()
 
-    override suspend fun save(path: String): Boolean {
+    override suspend fun save(path: String): SaveResult {
         paths += path
         return onSave(path)
     }

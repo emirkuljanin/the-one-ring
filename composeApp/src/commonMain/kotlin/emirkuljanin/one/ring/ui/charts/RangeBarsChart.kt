@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
 
 /** From [low] to [high], with a mark at [middle]. */
@@ -29,7 +31,7 @@ data class RangeBarsModel(
     val labels: Map<Int, String>,
     val axis: ValueAxis,
     /** One sentence for screen readers. */
-    val description: String,
+    val description: UiText,
 )
 
 /** Floating bars: each shows the range of its slot, not an amount. */
@@ -38,10 +40,12 @@ fun RangeBarsChart(model: RangeBarsModel, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val seriesColor = LocalChartColors.current.series
     val markColor = MaterialTheme.colorScheme.surface
-    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle(), model.axis.label)
+    val gridlines = gridlineTexts(model.axis.gridlines, model.axis.label)
+    val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle(), gridlines)
+    val description = model.description.asString()
 
     Canvas(
-        modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = model.description },
+        modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = description },
     ) {
         val axis = model.axis
         val plot = plotArea(labels, axis.gridlines, model.bars.size, axis.min, axis.max) ?: return@Canvas

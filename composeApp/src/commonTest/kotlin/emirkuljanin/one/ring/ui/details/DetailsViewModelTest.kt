@@ -5,6 +5,7 @@ import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.settings.UserDetails
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeUserDetailsStore
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -64,8 +65,8 @@ class DetailsViewModelTest {
         for ((weight, birthYear) in listOf("725" to "85", "NaN" to "2020", "-70" to "1900", "7 0" to "x")) {
             vm.type(weight, birthYear)
             vm.save()
-            assertEquals("Between 30 and 250 kg", vm.form().weightProblem, weight)
-            assertEquals("Between 1916 and 2016", vm.form().birthYearProblem, birthYear)
+            assertEquals("Between 30 and 250 kg", vm.form().weightProblem?.english(), weight)
+            assertEquals("Between 1916 and 2016", vm.form().birthYearProblem?.english(), birthYear)
         }
         vm.typeWeight("72")
         assertNull(vm.form().weightProblem, "typing clears the message")
@@ -96,11 +97,11 @@ class DetailsViewModelTest {
     fun storageProblemsKeepWhatWasTyped() {
         val store = FakeUserDetailsStore(stored, problem = RingError.Internal("disk"))
         val vm = viewModel(store)
-        assertEquals("Couldn't read your saved details. Saving replaces them", vm.form().problem)
+        assertEquals("Couldn't read your saved details. Saving replaces them", vm.form().problem?.english())
 
         vm.type("60", "1990")
         vm.save()
-        assertEquals("Couldn't save your details: try again", vm.form().problem)
+        assertEquals("Couldn't save your details: try again", vm.form().problem?.english())
         assertEquals("60", vm.form().weight)
         assertTrue(vm.form().canSave)
 

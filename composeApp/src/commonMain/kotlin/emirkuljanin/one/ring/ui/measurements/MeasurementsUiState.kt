@@ -1,5 +1,7 @@
 package emirkuljanin.one.ring.ui.measurements
 
+import emirkuljanin.one.ring.ui.text.UiText
+
 /** Device → "Measurements": whether the ring measures daytime heart rate and SpO2 by itself. */
 sealed interface MeasurementsUiState {
     /** Demo data, or no ring is linked. */
@@ -10,7 +12,7 @@ sealed interface MeasurementsUiState {
         val ring: String,
         val status: Status,
         val isSwitching: Boolean = false,
-        val problem: String? = null,
+        val problem: UiText? = null,
     ) : MeasurementsUiState
 
     sealed interface Status {
@@ -28,9 +30,9 @@ sealed interface MeasurementsUiState {
          * @param showsResetHint both are off, and this phone hasn't switched them since the ring was paired
          */
         data class Known(
-            val on: String?,
-            val off: String?,
-            val lastSwitch: String? = null,
+            val on: UiText?,
+            val off: UiText?,
+            val lastSwitch: UiText? = null,
             val showsResetHint: Boolean = false,
         ) : Status
     }

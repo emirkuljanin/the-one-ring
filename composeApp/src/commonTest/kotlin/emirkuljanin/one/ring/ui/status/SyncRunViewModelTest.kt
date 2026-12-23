@@ -1,7 +1,11 @@
 package emirkuljanin.one.ring.ui.status
 
+import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.settings.SyncRecord
+import emirkuljanin.one.ring.core.settings.SyncRunResult
+import emirkuljanin.one.ring.core.settings.SyncRunResult.Kind
 import emirkuljanin.one.ring.core.testing.FakeSyncStatusStore
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -16,6 +20,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -45,14 +50,40 @@ class SyncRunViewModelTest {
         runCurrent()
         assertEquals(SyncRunUiState.Empty, vm.state.value)
 
-        store.record(SyncRecord(now - 3.hours, "Background", "Skipped: demo data"))
+        store.record(SyncRecord(now - 3.hours, SyncTrigger.Background, SyncRunResult(Kind.SkippedDemo)))
         runCurrent()
-        assertEquals(SyncRunUiState.Content("Background · 11:30 · 3 h ago", "Skipped: demo data"), vm.state.value)
+        assertEquals("Background · 11:30 · 3 h ago" to "Skipped: demo data", vm.texts())
 
-        store.record(SyncRecord(now, "Manual", "Synced 240 events"))
+        store.record(SyncRecord(now, SyncTrigger.Manual, SyncRunResult(Kind.Synced, events = 240)))
         now += 1.minutes
         advanceTimeBy(1.minutes)
         runCurrent()
-        assertEquals(SyncRunUiState.Content("Manual · 14:30 · 1 min ago", "Synced 240 events"), vm.state.value)
+        assertEquals("Manual · 14:30 · 1 min ago" to "Synced 240 events", vm.texts())
     }
+
+    @Test
+    fun everyResultHasItsWords() = runTest(dispatcher) {
+        val vm = SyncRunViewModel(store, clock, TimeZone.UTC)
+        backgroundScope.launch { vm.state.collect {} }
+        val texts = Kind.entries.map {
+            store.record(SyncRecord(now, SyncTrigger.AppOpened, SyncRunResult(it, events = 3, detail = "synthetic")))
+            runCurrent()
+            vm.texts()
+        }
+        assertEquals(setOf("App opened · 09:00 · just now"), texts.map { it.first }.toSet())
+        assertEquals(
+            listOf(
+                "Synced 3 events",
+                "Skipped: demo data",
+                "Skipped: no ring paired",
+                "Skipped: the ring link was busy",
+                "Bluetooth permission missing",
+                "Failed. Details: synthetic",
+            ),
+            texts.map { it.second },
+        )
+    }
+
+    private fun SyncRunViewModel.texts() =
+        assertIs<SyncRunUiState.Content>(state.value).run { title.english() to outcome.english() }
 }

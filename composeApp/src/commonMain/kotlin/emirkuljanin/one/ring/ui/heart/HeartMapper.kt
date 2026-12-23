@@ -8,13 +8,19 @@ import emirkuljanin.one.ring.ui.charts.RangeBarsModel
 import emirkuljanin.one.ring.ui.charts.ValueAxis
 import emirkuljanin.one.ring.ui.components.metricTrend
 import emirkuljanin.one.ring.ui.components.nightTitle
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.heart_today_description
+import emirkuljanin.one.ring.ui.resources.heart_today_empty
+import emirkuljanin.one.ring.ui.resources.heart_today_failed
+import emirkuljanin.one.ring.ui.resources.heart_today_loading
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.datetime.LocalDate
 import kotlin.math.roundToInt
 
 private const val HOURS_PER_DAY = 24
 private const val LABEL_HOURS = 6
 
-internal val loadingHours = TodayByHour(chart = null, note = "Loading…")
+internal val loadingHours = TodayByHour(chart = null, note = uiText(Res.string.heart_today_loading))
 
 /** [mainSleeps] must not be empty. */
 internal fun heartContent(mainSleeps: List<Night>, today: LocalDate, hours: TodayByHour) = HeartUiState.Content(
@@ -27,12 +33,12 @@ internal fun heartContent(mainSleeps: List<Night>, today: LocalDate, hours: Toda
 internal fun Result<List<HourHeartRate>>.toTodayByHour(): TodayByHour = fold(
     onSuccess = { hours ->
         if (hours.isEmpty()) {
-            TodayByHour(chart = null, note = "No heart rate for today yet: sync your ring")
+            TodayByHour(chart = null, note = uiText(Res.string.heart_today_empty))
         } else {
             TodayByHour(hoursChart(hours), note = null)
         }
     },
-    onFailure = { TodayByHour(chart = null, note = "Couldn't read today's heart rate") },
+    onFailure = { TodayByHour(chart = null, note = uiText(Res.string.heart_today_failed)) },
 )
 
 private fun hoursChart(hours: List<HourHeartRate>): RangeBarsModel {
@@ -45,7 +51,11 @@ private fun hoursChart(hours: List<HourHeartRate>): RangeBarsModel {
         },
         labels = (0 until HOURS_PER_DAY step LABEL_HOURS).associateWith { "${it.toString().padStart(2, '0')}:00" },
         axis = ValueAxis.around(listOf(low.toFloat(), high.toFloat())),
-        description = "Heart rate today by the hour: ${hours.size} with data, " +
-            "from ${low.roundToInt()} to ${high.roundToInt()} bpm",
+        description = uiText(
+            Res.string.heart_today_description,
+            hours.size,
+            low.roundToInt(),
+            high.roundToInt(),
+        ),
     )
 }

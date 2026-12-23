@@ -19,32 +19,38 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.test_detail
+import emirkuljanin.one.ring.ui.resources.test_do_not_pair
+import emirkuljanin.one.ring.ui.resources.test_title
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.stringResource
 
 /** Diagnostics → "Test connection". Tier 0: it reads the serial and changes nothing on the ring. */
 @Composable
 fun ConnectionTestCard(state: ConnectionTestUiState, onRun: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Test connection", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.test_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                "Connects over Bluetooth and reads the ring's serial. It changes nothing on the ring.",
+                stringResource(Res.string.test_detail),
                 style = MaterialTheme.typography.bodySmall,
             )
             // Bonding belongs to the approved first pairing (ADR 0004), so the test must not start one.
             Text(
-                "If the phone asks to pair, tap Cancel: pairing waits for pairing day.",
+                stringResource(Res.string.test_do_not_pair),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val running = state == ConnectionTestUiState.Running
-                Button(onClick = onRun, enabled = !running) { Text("Test connection") }
+                Button(onClick = onRun, enabled = !running) { Text(stringResource(Res.string.test_title)) }
                 if (running) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             }
             if (state is ConnectionTestUiState.Done) {
                 val colors = MaterialTheme.colorScheme
                 Text(
-                    state.message,
+                    state.message.asString(),
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (state.isError) colors.error else colors.onSurfaceVariant,

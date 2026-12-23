@@ -1,6 +1,7 @@
 package emirkuljanin.one.ring.ui
 
 import emirkuljanin.one.ring.core.platform.FileExporter
+import emirkuljanin.one.ring.core.platform.SaveResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,10 +21,10 @@ class IosFileExporter(private val presenter: () -> UIViewController?) : FileExpo
     /** UIKit doesn't keep its delegates alive, so this does. */
     private var delegate: PickerDelegate? = null
 
-    override suspend fun save(path: String): Boolean = withContext(Dispatchers.Main) {
+    override suspend fun save(path: String): SaveResult = withContext(Dispatchers.Main) {
         // iOS shows nothing, and never answers, when the controller is off screen or already shows something.
         val root = presenter()?.takeIf { it.view.window != null && it.presentedViewController == null }
-            ?: return@withContext false
+            ?: return@withContext SaveResult.Cancelled
         val isSaved = CompletableDeferred<Boolean>()
         val answers = PickerDelegate { isSaved.complete(it) }
         val picker = UIDocumentPickerViewController(
@@ -35,7 +36,7 @@ class IosFileExporter(private val presenter: () -> UIViewController?) : FileExpo
         picker.modalInPresentation = true // only its own buttons close it, and those always answer
         root.presentViewController(picker, animated = true, completion = null)
         try {
-            isSaved.await()
+            if (isSaved.await()) SaveResult.Saved else SaveResult.Cancelled
         } finally {
             delegate = null
         }

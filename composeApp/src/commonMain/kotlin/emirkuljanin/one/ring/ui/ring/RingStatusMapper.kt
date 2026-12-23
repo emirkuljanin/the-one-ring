@@ -17,6 +17,14 @@ import emirkuljanin.one.ring.ui.components.hourTicks
 import emirkuljanin.one.ring.ui.components.lastSyncLabel
 import emirkuljanin.one.ring.ui.components.percentLabel
 import emirkuljanin.one.ring.ui.components.shortLabel
+import emirkuljanin.one.ring.ui.components.whileReading
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.ring_battery_description
+import emirkuljanin.one.ring.ui.resources.ring_none_yet
+import emirkuljanin.one.ring.ui.resources.ring_not_synced
+import emirkuljanin.one.ring.ui.resources.ring_time_unknown
+import emirkuljanin.one.ring.ui.text.asUiText
+import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
@@ -52,12 +60,12 @@ internal fun SummaryState.toRingStatusUiState(now: Instant, timeZone: TimeZone):
     // Not the wording of the other tabs: this card is on the Device tab itself.
     is SummaryState.NoData -> RingStatusUiState.Empty(
         when (reason) {
-            NoDataReason.NotPaired -> "No ring yet: pair yours below"
-            NoDataReason.NotSynced -> "Nothing here yet: the battery level arrives with your first sync"
+            NoDataReason.NotPaired -> uiText(Res.string.ring_none_yet)
+            NoDataReason.NotSynced -> uiText(Res.string.ring_not_synced)
         },
     )
 
-    is SummaryState.Failed -> RingStatusUiState.Error(error.message ?: "Something went wrong")
+    is SummaryState.Failed -> RingStatusUiState.Error(error.whileReading())
 
     is SummaryState.Ready -> summary.toRingStatus(now, timeZone)
 }
@@ -65,8 +73,8 @@ internal fun SummaryState.toRingStatusUiState(now: Instant, timeZone: TimeZone):
 @OptIn(ExperimentalTime::class)
 private fun Summary.toRingStatus(now: Instant, timeZone: TimeZone) = RingStatusUiState.Content(
     battery = battery?.toStatus(now, timeZone),
-    serial = ring?.serialTail ?: DASH,
-    firmware = ring?.firmware ?: DASH,
+    serial = ring?.serialTail?.asUiText() ?: DASH,
+    firmware = ring?.firmware?.asUiText() ?: DASH,
     storedEvents = countLabel(ring?.storedEvents),
 )
 
@@ -75,7 +83,7 @@ private fun Battery.toStatus(now: Instant, timeZone: TimeZone): BatteryStatus {
     val at = recordedAt?.takeIf { it - now <= CLOCK_TOLERANCE }
     return BatteryStatus(
         level = percentLabel(percent.toDouble()),
-        recorded = at?.let { lastSyncLabel(it, now, timeZone) } ?: "Time unknown",
+        recorded = at?.let { lastSyncLabel(it, now, timeZone) } ?: uiText(Res.string.ring_time_unknown),
         isStale = at == null || now - at > STALE_AFTER,
         history = history.takeIf { it.span() >= SHORTEST_HISTORY }?.curve(timeZone),
     )
@@ -98,7 +106,12 @@ private fun List<TimedValue>.curve(timeZone: TimeZone): CurveModel {
         } else {
             dayTicks(start, end, timeZone)
         },
-        description = "Battery from ${date(start)} to ${date(end)}: " +
-            "between ${percentLabel(minOf { it.value })} and ${percentLabel(maxOf { it.value })}",
+        description = uiText(
+            Res.string.ring_battery_description,
+            date(start),
+            date(end),
+            percentLabel(minOf { it.value }),
+            percentLabel(maxOf { it.value }),
+        ),
     )
 }

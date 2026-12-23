@@ -22,7 +22,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.choose_day
+import emirkuljanin.one.ring.ui.resources.choose_night
+import emirkuljanin.one.ring.ui.resources.next_day
+import emirkuljanin.one.ring.ui.resources.next_night
+import emirkuljanin.one.ring.ui.resources.previous_day
+import emirkuljanin.one.ring.ui.resources.previous_night
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** Every day or night that can be shown, newest first. */
 data class DayPicker(
@@ -36,31 +46,32 @@ data class DayPicker(
 
 data class DayOption(
     val date: LocalDate,
-    val label: String,
+    val label: UiText,
 )
 
-/** ‹ and › step through the days; the title opens the whole list. [noun] is "day" or "night". */
+/** ‹ and › step through the days; the title opens the whole list. */
 @Composable
-internal fun DayPickerRow(picker: DayPicker, noun: String, onSelect: (LocalDate) -> Unit) {
+internal fun DayPickerRow(picker: DayPicker, span: Span, onSelect: (LocalDate) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val choose = stringResource(span.choose)
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Step("‹", "Previous $noun", picker.older, onSelect)
+        Step("‹", stringResource(span.previous), picker.older, onSelect)
         Box {
             TextButton(
                 onClick = { open = true },
-                modifier = Modifier.semantics { onClick(label = "Choose a $noun", action = null) },
+                modifier = Modifier.semantics { onClick(label = choose, action = null) },
             ) {
-                Text(picker.selected.label, style = MaterialTheme.typography.titleMedium)
+                Text(picker.selected.label.asString(), style = MaterialTheme.typography.titleMedium)
                 Text(" ▾", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 picker.options.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(option.label) },
+                        text = { Text(option.label.asString()) },
                         onClick = {
                             open = false
                             onSelect(option.date)
@@ -69,9 +80,13 @@ internal fun DayPickerRow(picker: DayPicker, noun: String, onSelect: (LocalDate)
                 }
             }
         }
-        Step("›", "Next $noun", picker.newer, onSelect)
+        Step("›", stringResource(span.next), picker.newer, onSelect)
     }
 }
+
+private val Span.previous get() = if (this == Span.Night) Res.string.previous_night else Res.string.previous_day
+private val Span.next get() = if (this == Span.Night) Res.string.next_night else Res.string.next_day
+private val Span.choose get() = if (this == Span.Night) Res.string.choose_night else Res.string.choose_day
 
 @Composable
 private fun Step(glyph: String, description: String, target: DayOption?, onSelect: (LocalDate) -> Unit) {

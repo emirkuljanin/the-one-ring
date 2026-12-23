@@ -21,3 +21,4 @@ Before the first commit, ADRs may still be amended in place, with a note in thei
 | [0007](0007-architecture-enforcement.md) | Enforce the architecture and safety rules in the build | Accepted |
 | [0008](0008-qa-process-and-static-analysis.md) | Pre-push QA, static analysis, and UI and screenshot tests | Accepted |
 | [0009](0009-personal-details.md) | The user's details stay in settings and go to Rust with each query | Accepted |
+| [0010](0010-translations.md) | Every text comes from translation files | Accepted |

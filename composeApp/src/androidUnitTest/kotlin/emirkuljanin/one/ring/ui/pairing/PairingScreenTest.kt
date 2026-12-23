@@ -14,6 +14,8 @@ import emirkuljanin.one.ring.core.testing.FakeSecureScreen
 import emirkuljanin.one.ring.ui.key.KeyBackupCard
 import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import emirkuljanin.one.ring.ui.text.asUiText
+import emirkuljanin.one.ring.ui.text.englishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -51,14 +53,17 @@ class PairingScreenTest {
         )
 
         compose.onNodeWithText("Find my ring").assertIsNotEnabled()
-        compose.onNodeWithText(PairingCheck.OnCharger.label).performClick()
+        compose.onNodeWithText(englishText(PairingCheck.OnCharger.label)).performClick()
         assertEquals(listOf(PairingCheck.OnCharger), ticks)
         capture()
     }
 
     @Test
     fun aProblemShowsUnderTheFinishedChecklistInTheDarkToo() {
-        show(PairingUiState.Checklist(PairingCheck.entries.toSet(), problem = "Turn on Bluetooth"), dark = true)
+        show(
+            PairingUiState.Checklist(PairingCheck.entries.toSet(), problem = "Turn on Bluetooth".asUiText()),
+            dark = true,
+        )
 
         compose.onNodeWithText("Turn on Bluetooth").assertIsDisplayed()
         compose.onNodeWithText("Find my ring").assertIsEnabled()
@@ -78,7 +83,7 @@ class PairingScreenTest {
 
     @Test
     fun aFailureAfterTheKeyWasSavedOffersASync() {
-        show(PairingUiState.Failed("The link dropped. The key is saved on this phone.", canTrySync = true))
+        show(PairingUiState.Failed("The link dropped. The key is saved on this phone.".asUiText(), canTrySync = true))
 
         compose.onNodeWithText("Try a sync").assertIsEnabled()
         compose.onNodeWithText("Try again").assertIsEnabled()
@@ -102,7 +107,7 @@ class PairingScreenTest {
     fun aKeyThatCannotBeReadNowCanBeTriedAgainOrLater() {
         val taps = mutableListOf<String>()
         show(
-            PairingUiState.KeyNotShown("The storage didn't respond", canRetry = true),
+            PairingUiState.KeyNotShown("The storage didn't respond".asUiText(), canRetry = true),
             PairingActions(onRetry = { taps += "again" }, onClose = { taps += "later" }),
         )
 
@@ -117,7 +122,7 @@ class PairingScreenTest {
     fun aLostKeyCanBeImportedOrARingPaired() {
         val taps = mutableListOf<String>()
         show(
-            PairingUiState.KeyNotShown("The key is gone", canRetry = false),
+            PairingUiState.KeyNotShown("The key is gone".asUiText(), canRetry = false),
             PairingActions(onRetry = { taps += "pair" }, onImportKey = { taps += "import" }),
         )
 

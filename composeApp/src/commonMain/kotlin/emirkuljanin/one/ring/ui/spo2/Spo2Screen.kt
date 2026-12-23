@@ -19,8 +19,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.charts.TimeCurveChart
 import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.ChartTitle
+import emirkuljanin.one.ring.ui.components.METRIC_TREND_NIGHTS
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import emirkuljanin.one.ring.ui.components.TrendChart
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.retry
+import emirkuljanin.one.ring.ui.resources.spo2_night_subtitle
+import emirkuljanin.one.ring.ui.resources.spo2_trend_subtitle
+import emirkuljanin.one.ring.ui.resources.spo2_trend_title
+import emirkuljanin.one.ring.ui.resources.tab_spo2
+import emirkuljanin.one.ring.ui.text.asString
+import org.jetbrains.compose.resources.stringResource
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
 @Composable
@@ -36,21 +45,24 @@ fun Spo2Content(state: Spo2UiState, isDemo: Boolean, onRetry: () -> Unit, modifi
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTitle("SpO2", isDemo)
+        ScreenTitle(stringResource(Res.string.tab_spo2), isDemo)
         when (state) {
             Spo2UiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 
-            is Spo2UiState.Empty -> Text(state.message, style = MaterialTheme.typography.bodyLarge)
+            is Spo2UiState.Empty -> Text(state.message.asString(), style = MaterialTheme.typography.bodyLarge)
 
             is Spo2UiState.Error -> {
-                Text(state.message, color = MaterialTheme.colorScheme.error)
-                Button(onClick = onRetry) { Text("Retry") }
+                Text(state.message.asString(), color = MaterialTheme.colorScheme.error)
+                Button(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
             }
 
             is Spo2UiState.Content -> {
                 NightCard(state)
                 ChartCard {
-                    ChartTitle("Last 30 nights", "Average of each night, in %")
+                    ChartTitle(
+                        stringResource(Res.string.spo2_trend_title, METRIC_TREND_NIGHTS),
+                        stringResource(Res.string.spo2_trend_subtitle),
+                    )
                     TrendChart(state.trend)
                 }
             }
@@ -60,11 +72,11 @@ fun Spo2Content(state: Spo2UiState, isDemo: Boolean, onRetry: () -> Unit, modifi
 
 @Composable
 private fun NightCard(night: Spo2UiState.Content) = ChartCard {
-    ChartTitle(night.night, "Blood oxygen while you slept, in %")
+    ChartTitle(night.night.asString(), stringResource(Res.string.spo2_night_subtitle))
     Column {
-        Text(night.average, style = MaterialTheme.typography.displaySmall)
-        Text(night.comparison, style = MaterialTheme.typography.bodyMedium)
+        Text(night.average.asString(), style = MaterialTheme.typography.displaySmall)
+        Text(night.comparison.asString(), style = MaterialTheme.typography.bodyMedium)
     }
     night.curve?.let { TimeCurveChart(it) }
-    night.curveNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    night.curveNote?.let { Text(it.asString(), style = MaterialTheme.typography.bodyMedium) }
 }

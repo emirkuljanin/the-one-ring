@@ -1,19 +1,20 @@
 package emirkuljanin.one.ring.ui.ring
 
 import emirkuljanin.one.ring.ui.charts.CurveModel
+import emirkuljanin.one.ring.ui.text.UiText
 
 /** What the Device tab's "Ring and battery" card renders. All values are UI-ready (compose-ui skill). */
 sealed interface RingStatusUiState {
     data object Loading : RingStatusUiState
-    data class Empty(val message: String) : RingStatusUiState
-    data class Error(val message: String) : RingStatusUiState
+    data class Empty(val message: UiText) : RingStatusUiState
+    data class Error(val message: UiText) : RingStatusUiState
     data class Content(
         /** `null` when the ring hasn't logged a level yet. */
         val battery: BatteryStatus?,
         /** "…1234". */
-        val serial: String,
-        val firmware: String,
-        val storedEvents: String,
+        val serial: UiText,
+        val firmware: UiText,
+        val storedEvents: UiText,
     ) : RingStatusUiState
 }
 
@@ -24,8 +25,8 @@ sealed interface RingStatusUiState {
  * @param history `null` with fewer than two readings
  */
 data class BatteryStatus(
-    val level: String,
-    val recorded: String,
+    val level: UiText,
+    val recorded: UiText,
     val isStale: Boolean,
     val history: CurveModel?,
 )

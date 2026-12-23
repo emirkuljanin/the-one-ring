@@ -15,6 +15,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import emirkuljanin.one.ring.ui.ring.RingStatusPreviewData
 import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
+import emirkuljanin.one.ring.ui.text.asUiText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -49,8 +50,8 @@ class DeviceScreenTest {
         show(
             SyncCard(
                 isSyncing = true,
-                progress = "Downloading · 120 events",
-                lastSync = "06:00 · 3 h ago",
+                progress = "Downloading · 120 events".asUiText(),
+                lastSync = "06:00 · 3 h ago".asUiText(),
                 result = null,
                 resultIsError = false,
             ),
@@ -68,8 +69,8 @@ class DeviceScreenTest {
         val syncing =
             SyncCard(
                 isSyncing = true,
-                progress = "Connecting",
-                lastSync = "Never",
+                progress = "Connecting".asUiText(),
+                lastSync = "Never".asUiText(),
                 result = null,
                 resultIsError = false,
             )
@@ -106,8 +107,8 @@ class DeviceScreenTest {
             SyncCard(
                 isSyncing = false,
                 progress = null,
-                lastSync = "Never",
-                result = "Bluetooth permission is needed to sync",
+                lastSync = "Never".asUiText(),
+                result = "Bluetooth permission is needed to sync".asUiText(),
                 resultIsError = true,
             ),
             onSyncNow = { syncs++ },
@@ -126,10 +127,10 @@ class DeviceScreenTest {
             SyncCard(
                 isSyncing = false,
                 progress = null,
-                lastSync = "06:00 · 3 h ago",
-                result = "Synced 240 events",
+                lastSync = "06:00 · 3 h ago".asUiText(),
+                result = "Synced 240 events".asUiText(),
                 resultIsError = false,
-                notice = "The ring is busy with another task: try again in a moment",
+                notice = "The ring is busy with another task: try again in a moment".asUiText(),
             ),
         )
 
@@ -143,8 +144,8 @@ class DeviceScreenTest {
         val failed = SyncCard(
             isSyncing = false,
             progress = null,
-            lastSync = "Never",
-            result = "Bluetooth permission is needed to sync",
+            lastSync = "Never".asUiText(),
+            result = "Bluetooth permission is needed to sync".asUiText(),
             resultIsError = true,
         )
         val ring = RingCard(serialTail = "…1234", needsBackup = true)

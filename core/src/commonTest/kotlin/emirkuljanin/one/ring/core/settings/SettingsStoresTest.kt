@@ -2,10 +2,15 @@ package emirkuljanin.one.ring.core.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.data.SyncTrigger
 import emirkuljanin.one.ring.core.domain.model.Sex
+import emirkuljanin.one.ring.core.settings.SyncRunResult.Kind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -173,11 +178,36 @@ class SettingsStoresTest {
         val store = DataStoreSyncStatusStore(MemoryDataStore())
         assertNull(store.last.first())
 
-        store.record(SyncRecord(Instant.fromEpochSeconds(1), "Background", "Skipped: demo data"))
-        val latest = SyncRecord(Instant.fromEpochSeconds(2), "Manual", "Synced 12 events")
+        store.record(SyncRecord(Instant.fromEpochSeconds(1), SyncTrigger.Background, SyncRunResult(Kind.SkippedDemo)))
+        val latest =
+            SyncRecord(Instant.fromEpochSeconds(2), SyncTrigger.Manual, SyncRunResult(Kind.Synced, events = 12))
         store.record(latest)
 
         assertEquals(latest, store.last.first())
+
+        val failed = SyncRecord(latest.at, SyncTrigger.AppOpened, SyncRunResult(Kind.Failed, detail = "synthetic"))
+        store.record(failed)
+        assertEquals(failed, store.last.first())
+    }
+
+    /** Before the translations, a record held English texts. */
+    @Test
+    fun aSyncRecordFromAnOlderVersionIsSkipped() = runTest {
+        val disk = MemoryDataStore()
+        disk.edit {
+            it[longPreferencesKey("last_at_unix")] = 1
+            it[stringPreferencesKey("last_trigger")] = "Manual"
+            it[stringPreferencesKey("last_outcome")] = "Synced 12 events"
+            it[longPreferencesKey("last_ring_sync_unix")] = 1
+        }
+        val store = DataStoreSyncStatusStore(disk)
+
+        assertNull(store.last.first())
+        assertEquals(
+            Instant.fromEpochSeconds(1),
+            store.lastRingSyncAt.first(),
+            "so opening the app needs no extra sync",
+        )
     }
 
     @Test
@@ -185,10 +215,15 @@ class SettingsStoresTest {
         val store = DataStoreSyncStatusStore(MemoryDataStore())
         assertNull(store.lastRingSyncAt.first())
 
-        val finished = SyncRecord(Instant.fromEpochSeconds(1), "Manual", "Synced 12 events", ringSynced = true)
+        val finished = SyncRecord(
+            Instant.fromEpochSeconds(1),
+            SyncTrigger.Manual,
+            SyncRunResult(Kind.Synced, events = 12),
+            ringSynced = true,
+        )
         store.record(finished)
         assertEquals(finished, store.last.first())
-        store.record(SyncRecord(finished.at, "App opened", "Failed: synthetic")) // in the same second
+        store.record(SyncRecord(finished.at, SyncTrigger.AppOpened, SyncRunResult(Kind.Failed))) // in the same second
 
         assertEquals(finished.at, store.lastRingSyncAt.first())
         assertEquals(false, store.last.first()?.ringSynced)

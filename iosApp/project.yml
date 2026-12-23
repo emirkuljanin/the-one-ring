@@ -22,9 +22,13 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: The One Ring
+        # The languages in composeApp's translation files (ADR 0010). iOS offers them under Settings > The One Ring.
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, nb]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CADisableMinimumFrameDurationOnPhone: true
+        # In Norwegian: iosApp/nb.lproj/InfoPlist.strings.
         NSBluetoothAlwaysUsageDescription: "The One Ring connects to your Oura ring over Bluetooth to sync your data directly to this phone. Nothing is sent to the cloud."
     settings:
       base:

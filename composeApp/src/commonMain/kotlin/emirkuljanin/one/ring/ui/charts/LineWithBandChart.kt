@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
 
 /** One day. A `null` [value] is a gap in the line, a `null` [band] a gap in the band. */
@@ -28,7 +30,7 @@ data class LineModel(
     val points: List<BandPoint>,
     val axis: ValueAxis,
     /** One sentence for screen readers. */
-    val description: String,
+    val description: UiText,
     /** Index of the picked day, which is marked as in [BarsChart]. */
     val selected: Int? = null,
 )
@@ -45,11 +47,12 @@ fun LineWithBandChart(model: LineModel, modifier: Modifier = Modifier) {
     val pickedColor = MaterialTheme.colorScheme.primary
     val textStyle = chartTextStyle()
     val measurer = rememberTextMeasurer(cacheSize = LABEL_CACHE)
-    val labels = ChartLabels(measurer, textStyle, model.axis.label)
+    val labels = ChartLabels(measurer, textStyle, gridlineTexts(model.axis.gridlines, model.axis.label))
     val pickedLabels = ChartLabels(measurer, textStyle.copy(color = pickedColor))
+    val description = model.description.asString()
 
     Canvas(
-        modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = model.description },
+        modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = description },
     ) {
         val axis = model.axis
         val plot = plotArea(labels, axis.gridlines, model.points.size, axis.min, axis.max) ?: return@Canvas

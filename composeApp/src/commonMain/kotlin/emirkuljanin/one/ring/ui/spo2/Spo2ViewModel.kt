@@ -10,6 +10,7 @@ import emirkuljanin.one.ring.ui.components.dayChanges
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.whileOnScreen
+import emirkuljanin.one.ring.ui.components.whileReading
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -53,7 +54,7 @@ internal fun SummaryState.toSpo2UiState(
 
     is SummaryState.NoData -> Spo2UiState.Empty(reason.message())
 
-    is SummaryState.Failed -> Spo2UiState.Error(error.message ?: "Something went wrong")
+    is SummaryState.Failed -> Spo2UiState.Error(error.whileReading())
 
     is SummaryState.Ready ->
         if (summary.mainSleeps.isEmpty()) {

@@ -8,6 +8,8 @@ import emirkuljanin.one.ring.core.domain.model.RingInfo
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.domain.model.TimedValue
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
+import emirkuljanin.one.ring.ui.components.DASH
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -63,19 +65,17 @@ class RingStatusViewModelTest {
         val content = content(Battery(63, now - 3.hours, emptyList()), RingInfo("…1234", "2.9.1", 48_200))
 
         assertEquals(
-            RingStatusUiState.Content(
-                BatteryStatus("63 %", "06:00 · 3 h ago", false, null),
-                "…1234",
-                "2.9.1",
-                "48,200",
-            ),
-            content,
+            listOf("63 %", "06:00 · 3 h ago", "…1234", "2.9.1", "48,200"),
+            with(content) { listOf(battery?.level, battery?.recorded, serial, firmware, storedEvents) }
+                .map { it?.english() },
         )
+        assertEquals(false, content.battery?.isStale)
+        assertNull(content.battery?.history)
     }
 
     @Test
     fun whatIsNotKnownIsADash() {
-        assertEquals(RingStatusUiState.Content(null, "—", "—", "—"), content(battery = null))
+        assertEquals(RingStatusUiState.Content(null, DASH, DASH, DASH), content(battery = null))
     }
 
     @Test
@@ -85,16 +85,16 @@ class RingStatusViewModelTest {
         assertEquals(false, isStale(now - 12.hours))
         assertEquals(true, isStale(now - 12.hours - 1.minutes))
         assertEquals(true, isStale(null))
-        assertEquals("Time unknown", content(Battery(63, null, emptyList())).battery?.recorded)
+        assertEquals("Time unknown", content(Battery(63, null, emptyList())).battery?.recorded?.english())
     }
 
     @Test
     fun aReadingFromTheFutureHasNoKnownTime() {
         fun battery(ahead: Duration) = assertNotNull(content(Battery(63, now + ahead, emptyList())).battery)
 
-        assertEquals("09:05 · just now" to false, battery(5.minutes).let { it.recorded to it.isStale })
-        assertEquals("Time unknown" to true, battery(6.minutes).let { it.recorded to it.isStale })
-        assertEquals("Time unknown" to true, battery(60.days).let { it.recorded to it.isStale })
+        assertEquals("09:05 · just now" to false, battery(5.minutes).let { it.recorded.english() to it.isStale })
+        assertEquals("Time unknown" to true, battery(6.minutes).let { it.recorded.english() to it.isStale })
+        assertEquals("Time unknown" to true, battery(60.days).let { it.recorded.english() to it.isStale })
     }
 
     @Test
@@ -106,7 +106,7 @@ class RingStatusViewModelTest {
         assertEquals(0f, curve.stretches.first().first().at)
         assertEquals(1f, curve.stretches.last().last().at)
         assertEquals(0f to 100f, curve.axis.min to curve.axis.max)
-        assertEquals("Battery from Thu 17 Dec to Fri 18 Dec: between 60 % and 60 %", curve.description)
+        assertEquals("Battery from Thu 17 Dec to Fri 18 Dec: between 60 % and 60 %", curve.description.english())
     }
 
     @Test
@@ -141,13 +141,15 @@ class RingStatusViewModelTest {
 
         assertEquals(RingStatusUiState.Loading, SummaryState.Loading.ui())
         assertEquals(
-            RingStatusUiState.Empty("No ring yet: pair yours below"),
-            SummaryState.NoData(NoDataReason.NotPaired).ui(),
+            "No ring yet: pair yours below",
+            assertIs<RingStatusUiState.Empty>(SummaryState.NoData(NoDataReason.NotPaired).ui()).message.english(),
         )
-        assertTrue(
-            "first sync" in assertIs<RingStatusUiState.Empty>(SummaryState.NoData(NoDataReason.NotSynced).ui()).message,
+        val notSynced = assertIs<RingStatusUiState.Empty>(SummaryState.NoData(NoDataReason.NotSynced).ui())
+        assertTrue("first sync" in notSynced.message.english())
+        assertEquals(
+            "Your data couldn't be read. Details: broken",
+            assertIs<RingStatusUiState.Error>(SummaryState.Failed(RingError.Failed("broken")).ui()).message.english(),
         )
-        assertEquals(RingStatusUiState.Error("broken"), SummaryState.Failed(RingError.Failed("broken")).ui())
     }
 
     @Test
@@ -164,7 +166,7 @@ class RingStatusViewModelTest {
         advanceUntilIdle()
 
         val battery = assertNotNull(assertIs<RingStatusUiState.Content>(vm.state.value).battery)
-        assertEquals("22:00 · 13 h ago", battery.recorded)
+        assertEquals("22:00 · 13 h ago", battery.recorded?.english())
         assertTrue(battery.isStale)
     }
 

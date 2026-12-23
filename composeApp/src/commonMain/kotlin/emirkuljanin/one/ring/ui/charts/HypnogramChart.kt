@@ -16,7 +16,16 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import emirkuljanin.one.ring.core.domain.model.SleepStage
+import emirkuljanin.one.ring.ui.resources.Res
+import emirkuljanin.one.ring.ui.resources.stage_awake
+import emirkuljanin.one.ring.ui.resources.stage_deep
+import emirkuljanin.one.ring.ui.resources.stage_light
+import emirkuljanin.one.ring.ui.resources.stage_rem
+import emirkuljanin.one.ring.ui.text.UiText
+import emirkuljanin.one.ring.ui.text.asString
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** A stretch in one stage. [from] and [to] are fractions (0–1) of the chart's width. */
 data class HypnogramSegment(
@@ -29,7 +38,7 @@ data class HypnogramModel(
     val segments: List<HypnogramSegment>,
     val ticks: List<AxisTick>,
     /** One sentence for screen readers. */
-    val description: String,
+    val description: UiText,
 )
 
 /** Top to bottom, as in docs/product.md. */
@@ -41,12 +50,14 @@ fun HypnogramChart(model: HypnogramModel, modifier: Modifier = Modifier) {
     val stageColors = LocalChartColors.current.stages
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val labels = ChartLabels(rememberTextMeasurer(cacheSize = LABEL_CACHE), chartTextStyle())
+    val stageNames = rows.map { stringResource(it.label) }
+    val description = model.description.asString()
     val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
 
     Canvas(
-        modifier.fillMaxWidth().height(150.dp * textScale).semantics { contentDescription = model.description },
+        modifier.fillMaxWidth().height(150.dp * textScale).semantics { contentDescription = description },
     ) {
-        val names = rows.map { labels.measure(it.label) }
+        val names = stageNames.map(labels::measure)
         val left = names.maxOf { it.size.width } + 8.dp.toPx()
         val axisHeight = names.first().size.height + 6.dp.toPx()
         val rowHeight = (size.height - axisHeight) / rows.size
@@ -84,10 +95,10 @@ fun HypnogramChart(model: HypnogramModel, modifier: Modifier = Modifier) {
     }
 }
 
-val SleepStage.label: String
+internal val SleepStage.label: StringResource
     get() = when (this) {
-        SleepStage.Deep -> "Deep"
-        SleepStage.Light -> "Light"
-        SleepStage.Rem -> "REM"
-        SleepStage.Awake -> "Awake"
+        SleepStage.Deep -> Res.string.stage_deep
+        SleepStage.Light -> Res.string.stage_light
+        SleepStage.Rem -> Res.string.stage_rem
+        SleepStage.Awake -> Res.string.stage_awake
     }

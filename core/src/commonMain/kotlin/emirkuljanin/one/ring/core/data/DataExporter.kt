@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.FileExporter
+import emirkuljanin.one.ring.core.platform.SaveResult
 import emirkuljanin.one.ring.core.platform.fileExists
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -29,8 +30,25 @@ sealed interface ExportOutcome {
     data class Saved(val bytes: Long) : ExportOutcome
     data object Cancelled : ExportOutcome
 
-    /** [message] completes "Export failed: …". */
-    data class Failed(val message: String) : ExportOutcome
+    /** [detail] is the technical message of [Reason.NoCopy], in English. */
+    data class Failed(
+        val reason: Reason,
+        val detail: String = "",
+    ) : ExportOutcome {
+        enum class Reason {
+            /** The phone has no app to pick a place with. */
+            NoPicker,
+
+            /** The picked place didn't take the file. */
+            NotWritten,
+
+            /** No room for the temporary copy, or no access to it. */
+            NoTemporaryFile,
+
+            /** The database couldn't be copied. */
+            NoCopy,
+        }
+    }
 }
 
 /**
@@ -54,11 +72,16 @@ class DefaultDataExporter(
         try {
             withContext(dispatcher) { SystemFileSystem.createDirectories(directory) }
             val bytes = ringCore.backupDatabase(paths.dbPath, copy)
-            if (fileExporter.save(copy)) ExportOutcome.Saved(bytes) else ExportOutcome.Cancelled
+            when (fileExporter.save(copy)) {
+                SaveResult.Saved -> ExportOutcome.Saved(bytes)
+                SaveResult.Cancelled -> ExportOutcome.Cancelled
+                SaveResult.NoPicker -> ExportOutcome.Failed(ExportOutcome.Failed.Reason.NoPicker)
+                SaveResult.NotWritten -> ExportOutcome.Failed(ExportOutcome.Failed.Reason.NotWritten)
+            }
         } catch (e: RingError) {
-            ExportOutcome.Failed(e.message.orEmpty())
+            ExportOutcome.Failed(ExportOutcome.Failed.Reason.NoCopy, e.message.orEmpty())
         } catch (_: IOException) {
-            ExportOutcome.Failed("no temporary file could be made")
+            ExportOutcome.Failed(ExportOutcome.Failed.Reason.NoTemporaryFile)
         } finally {
             deleteCopies()
         }

@@ -16,6 +16,7 @@ import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakePairingRepository
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
+import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -119,7 +120,7 @@ class PairingViewModelTest {
         val ready = repository.backup
         repository.backup = KeyBackupResult.Failed(RingError.Internal("keystore"))
         val vm = viewModel()
-        assertTrue("try again" in assertIs<PairingUiState.KeyNotShown>(vm.state.value).problem)
+        assertTrue("try again" in assertIs<PairingUiState.KeyNotShown>(vm.state.value).problem.english())
 
         repository.backup = ready
         vm.retry()
@@ -154,8 +155,8 @@ class PairingViewModelTest {
             val vm = viewModel()
             val state = assertIs<PairingUiState.KeyNotShown>(vm.state.value)
             assertFalse(state.canRetry)
-            assertTrue("never backed up" in state.problem)
-            if (lost is KeyBackupResult.Failed) assertTrue("official app can't reset" in state.problem, state.problem)
+            assertTrue("never backed up" in state.problem.english())
+            if (lost is KeyBackupResult.Failed) assertTrue("official app can't reset" in state.problem.english())
 
             vm.retry()
             assertEquals(PairingUiState.Checklist(), vm.state.value, "nothing is ticked for the user")
@@ -185,7 +186,7 @@ class PairingViewModelTest {
         vm.turnOffDemo()
         advanceUntilIdle()
 
-        assertTrue("try again" in assertIs<PairingUiState.DemoData>(vm.state.value).problem.orEmpty())
+        assertTrue("try again" in assertIs<PairingUiState.DemoData>(vm.state.value).problem?.english().orEmpty())
     }
 
     /** Installed, left, and backed up on the Device tab: the key isn't shown again without asking. */
@@ -244,10 +245,11 @@ class PairingViewModelTest {
             return vm.state.value
         }
 
-        assertTrue("different ring" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.DifferentRing)).message)
-        val unreadable = assertIs<PairingUiState.Failed>(after(InstallKeyResult.KeyUnreadable)).message
+        val different = assertIs<PairingUiState.Failed>(after(InstallKeyResult.DifferentRing)).message.english()
+        assertTrue("different ring" in different, different)
+        val unreadable = assertIs<PairingUiState.Failed>(after(InstallKeyResult.KeyUnreadable)).message.english()
         assertTrue("Nothing was sent" in unreadable && "import or replace" in unreadable, unreadable)
-        assertTrue("busy" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.Busy)).message)
+        assertTrue("busy" in assertIs<PairingUiState.Failed>(after(InstallKeyResult.Busy)).message.english())
         assertEquals(PairingUiState.DemoData(), after(InstallKeyResult.Demo))
     }
 
@@ -301,7 +303,7 @@ class PairingViewModelTest {
             advanceUntilIdle()
             val checklist = assertIs<PairingUiState.Checklist>(vm.state.value)
             assertTrue(checklist.canContinue, "the ticks stay")
-            return checklist.problem
+            return checklist.problem?.english()
         }
 
         permissions.result = PermissionResult.Denied(permanently = true)
@@ -332,8 +334,8 @@ class PairingViewModelTest {
         advanceUntilIdle()
 
         val failed = assertIs<PairingUiState.Failed>(vm.state.value)
-        assertFalse("FAKE00001234" in failed.message)
-        assertTrue("trying again is safe" in failed.message)
+        assertFalse("FAKE00001234" in failed.message.english())
+        assertTrue("trying again is safe" in failed.message.english())
         assertTrue(failed.canTrySync)
 
         vm.retry()
@@ -352,7 +354,7 @@ class PairingViewModelTest {
         advanceUntilIdle()
 
         val failed = assertIs<PairingUiState.Failed>(vm.state.value)
-        assertTrue("Nothing was sent to the ring" in failed.message)
+        assertTrue("Nothing was sent to the ring" in failed.message.english())
         assertFalse(failed.canTrySync)
     }
 

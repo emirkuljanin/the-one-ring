@@ -12,6 +12,7 @@ import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.core.settings.SyncRecord
+import emirkuljanin.one.ring.core.settings.SyncRunResult
 import emirkuljanin.one.ring.core.settings.SyncStatusStore
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
@@ -107,7 +108,10 @@ class SyncCoordinatorTest {
         assertNull(state.stage)
         assertEquals(outcome, state.lastOutcome)
         assertEquals(now, state.lastSyncAt)
-        assertEquals("Manual" to "Synced 12 events", status.records.single().let { it.trigger to it.outcome })
+        assertEquals(
+            SyncTrigger.Manual to SyncRunResult(SyncRunResult.Kind.Synced, events = 12),
+            status.records.single().let { it.trigger to it.result },
+        )
     }
 
     @Test
@@ -257,7 +261,7 @@ class SyncCoordinatorTest {
         }
 
         assertTrue(core.syncCalls.isEmpty())
-        assertEquals(listOf("Background", "App opened"), status.records.map { it.trigger })
+        assertEquals(listOf(SyncTrigger.Background, SyncTrigger.AppOpened), status.records.map { it.trigger })
     }
 
     @Test
@@ -321,7 +325,7 @@ class SyncCoordinatorTest {
         assertFalse(outcome.retryable)
         assertIs<RingError.Internal>(outcome.error)
         assertFalse(sync.state.value.isSyncing)
-        assertEquals("Background", status.records.single().trigger)
+        assertEquals(SyncTrigger.Background, status.records.single().trigger)
     }
 
     @Test
@@ -426,7 +430,7 @@ class SyncCoordinatorTest {
         assertTrue(outcome.retryable)
         assertTrue(ring.closed)
         assertEquals(0, refreshed, "no refresh after a failed sync")
-        assertTrue(status.records.single().outcome.startsWith("Failed: "))
+        assertEquals(SyncRunResult.Kind.Failed, status.records.single().result.kind)
     }
 
     @Test
@@ -472,7 +476,10 @@ class SyncCoordinatorTest {
 
         assertEquals(SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy), background)
         assertTrue(
-            status.records.any { it.trigger == "Background" && it.outcome == "Skipped: the ring link was busy" },
+            status.records.any {
+                it.trigger == SyncTrigger.Background &&
+                    it.result.kind == SyncRunResult.Kind.SkippedBusy
+            },
             "the busy background run is recorded for Diagnostics",
         )
         assertEquals(first.await(), pull.await())
@@ -491,7 +498,8 @@ class SyncCoordinatorTest {
         val id = paired.peripheralId
         val bondedOnly = RingTarget.Remembered(id, bondedOnly = true)
         assertEquals(listOf<RingTarget>(bondedOnly, bondedOnly, RingTarget.Remembered(id)), transport.connectTargets)
-        assertEquals(listOf("Background", "App opened", "Manual"), status.records.map { it.trigger })
+        val triggers = status.records.map { it.trigger }
+        assertEquals(listOf(SyncTrigger.Background, SyncTrigger.AppOpened, SyncTrigger.Manual), triggers)
     }
 
     @Test
@@ -590,8 +598,8 @@ class SyncCoordinatorTest {
         assertTrue(ring.closed, "the link is closed before the worker is gone")
         assertFalse(gate.isBusy)
         assertFalse(sync.state.value.isSyncing)
-        assertEquals("Background", status.records.single().trigger)
-        assertTrue("stopped before it finished" in status.records.single().outcome)
+        assertEquals(SyncTrigger.Background, status.records.single().trigger)
+        assertTrue("stopped before it finished" in status.records.single().result.detail)
     }
 
     @Test
@@ -613,7 +621,7 @@ class SyncCoordinatorTest {
         worker.join()
 
         assertEquals(1, refreshed, "the new data still reaches Today")
-        assertEquals(sync.state.value.lastOutcome?.describe(), status.records.single().outcome)
+        assertEquals(sync.state.value.lastOutcome?.toRunResult(), status.records.single().result)
     }
 
     @Test
@@ -638,7 +646,7 @@ class SyncCoordinatorTest {
         assertIs<SyncOutcome.Success>(pull.await())
         assertEquals(2, core.syncCalls.size)
         assertEquals(2, refreshed)
-        assertEquals(listOf("Background", "Manual"), status.records.map { it.trigger })
+        assertEquals(listOf(SyncTrigger.Background, SyncTrigger.Manual), status.records.map { it.trigger })
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -651,7 +659,7 @@ class SyncCoordinatorTest {
 
         worker.cancelAndJoin()
 
-        assertTrue("stopped before it finished" in status.records.single().outcome)
+        assertTrue("stopped before it finished" in status.records.single().result.detail)
         assertTrue(transport.connectTargets.isEmpty(), "nothing touched the ring")
         assertFalse(sync.state.value.isSyncing)
     }
