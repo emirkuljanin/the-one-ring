@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ring, seen from above, with its sensors on the inside. The same drawing as docs/images/app-icon.svg, in the
+     dark colours of composeApp's theme/Palette.kt. It stays inside the middle 66 x 66 that no launcher cuts off. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The band -->
+    <path
+        android:fillColor="#EBBF4C"
+        android:fillType="evenOdd"
+        android:pathData="M28,48A26,17 0,0 1,80 48V60A26,17 0,0 1,28 60ZM34.12,54A22,14 0,0 1,73.88 54A22,14 0,0 1,34.12 54Z" />
+    <!-- The inside -->
+    <path
+        android:fillColor="#7C5800"
+        android:pathData="M32,48A22,14 0,0 1,76 48A22,14 0,0 1,73.88 54A22,14 0,0 0,34.12 54A22,14 0,0 1,32 48Z" />
+    <!-- The rim -->
+    <path
+        android:fillColor="#FFDEA6"
+        android:fillType="evenOdd"
+        android:pathData="M28,48A26,17 0,1 1,80 48A26,17 0,1 1,28 48ZM32,48A22,14 0,1 1,76 48A22,14 0,1 1,32 48Z" />
+    <!-- The sensors -->
+    <path
+        android:fillColor="#FFDEA6"
+        android:pathData="M44,41a2,2 0,1 0,4 0a2,2 0,1 0,-4 0ZM52,40a2,2 0,1 0,4 0a2,2 0,1 0,-4 0ZM60,41a2,2 0,1 0,4 0a2,2 0,1 0,-4 0Z" />
+</vector>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ring for themed icons (Android 13+). The launcher replaces the colour and keeps the transparency. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The band and the rim -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M28,48A26,17 0,0 1,80 48V60A26,17 0,0 1,28 60ZM32,48A22,14 0,0 1,76 48A22,14 0,0 1,32 48Z" />
+    <!-- The inside -->
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,48A22,14 0,0 1,76 48A22,14 0,0 1,73.88 54A22,14 0,0 0,34.12 54A22,14 0,0 1,32 48Z" />
+    <!-- The sensors -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,41a2,2 0,1 0,4 0a2,2 0,1 0,-4 0ZM52,40a2,2 0,1 0,4 0a2,2 0,1 0,-4 0ZM60,41a2,2 0,1 0,4 0a2,2 0,1 0,-4 0Z" />
+</vector>

@@ -166,6 +166,7 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 - **Enable measurements:** HR and SpO2 are off after self-pairing. The Device screen shows "Measurements off" with an "Enable" button that sends a tier 2 command, so the owner must approve adding and running it.
 - **Notifications:** none by default.
 - **Colours:** gold is for what can be tapped or is selected, blue is for data, and everything else is a warm neutral. Light and dark follow the phone. Text has a contrast of at least 4.5:1, controls and chart marks at least 3:1, and the sleep stages stay apart for colour-blind eyes (`PaletteTest` calculates all of it).
+- **App icon:** a gold finger ring seen from above, with its sensors on the inside, on the dark background in light mode too. It must not look like Oura's logo, so never a plain circle seen from the front.
 - **Units:** metric, 24-hour clock. Follow the device locale for number formats.
 
 ## Scores

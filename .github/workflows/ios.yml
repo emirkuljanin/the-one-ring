@@ -85,6 +85,9 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           APP=$(find build/ios-sim -name 'TheOneRing.app' -type d | head -1)
+          # The home screen shows a blank icon, without any error, if Xcode didn't pick up the asset catalog.
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$APP/Info.plist" | grep -qx AppIcon || { echo "The app has no icon"; exit 1; }
+          ls "$APP"/AppIcon*.png "$APP/Assets.car"
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl launch "$UDID" emirkuljanin.one.ring
           sleep 20
