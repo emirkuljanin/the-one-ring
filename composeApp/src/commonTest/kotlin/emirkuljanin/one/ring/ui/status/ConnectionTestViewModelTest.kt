@@ -98,7 +98,11 @@ class ConnectionTestViewModelTest {
         assertTrue(drop.isError)
         assertFalse("this phone isn't paired" in drop.message.english())
         assertTrue(bond.isError)
-        assertEquals("The phone lost its bond with the ring: pair it again", bond.message.english())
+        assertEquals(
+            "The ring didn't recognise this phone. Put the ring on its charger and try again. " +
+                "Don't remove it in the phone's Bluetooth settings: the ring may not let this phone back in.",
+            bond.message.english(),
+        )
     }
 
     @Test

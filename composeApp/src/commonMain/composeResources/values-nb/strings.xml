@@ -207,7 +207,7 @@
     <!-- Bluetooth, each problem with what to do about it -->
     <string name="ring_busy">Ringen er opptatt med noe annet: prøv igjen om litt</string>
     <string name="link_dropped">Forbindelsen ble brutt: legg ringen på laderen og prøv igjen</string>
-    <string name="link_lost_bond">Telefonen er ikke lenger paret med ringen: par den på nytt</string>
+    <string name="link_lost_bond">Ringen kjente ikke igjen denne telefonen. Legg ringen på laderen og prøv igjen. Ikke fjern den i Bluetooth-innstillingene på telefonen: da slipper ringen kanskje ikke telefonen inn igjen.</string>
     <string name="no_ring_key">Ingen nøkkel for denne ringen: importer den hvis du har lagret den, eller åpne Par ringen</string>
     <string name="key_rejected">Ringen godtar ikke nøkkelen på denne telefonen: importer den ringen har nå, eller par den på nytt hvis den ble tilbakestilt</string>
     <string name="bluetooth_off">Slå på Bluetooth</string>

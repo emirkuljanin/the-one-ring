@@ -30,6 +30,8 @@ internal val RING_BUSY = uiText(Res.string.ring_busy)
 
 /** On this phone's own ring both are real problems. */
 internal val LINK_DROPPED = uiText(Res.string.link_dropped)
+
+/** Never advises pairing again: a ring with a key refuses phones without a bond (docs/ring-safety.md → Bonding). */
 internal val LOST_BOND = uiText(Res.string.link_lost_bond)
 
 internal val NO_RING_KEY = uiText(Res.string.no_ring_key)

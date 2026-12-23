@@ -227,6 +227,18 @@ class DeviceViewModelTest {
         )
     }
 
+    /** Pairing again could lock the phone out: a ring with a key refuses phones it has no bond with. */
+    @Test
+    fun aMissingBondNeverAdvisesPairingAgain() {
+        val bond = RingError.Transport(RingError.Transport.Kind.BondRequired, "bond")
+
+        assertEquals(
+            "Sync failed. The ring didn't recognise this phone. Put the ring on its charger and try again. " +
+                "Don't remove it in the phone's Bluetooth settings: the ring may not let this phone back in.",
+            outcomeMessage(SyncOutcome.Failed(bond, retryable = false)).english(),
+        )
+    }
+
     /** Both ways on, and never "your backup": there may be none. */
     @Test
     fun aMissingKeyNamesBothWaysOn() {

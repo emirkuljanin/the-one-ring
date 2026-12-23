@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.data.SyncStage
 import emirkuljanin.one.ring.ui.bluetooth.KEY_REJECTED
+import emirkuljanin.one.ring.ui.bluetooth.LOST_BOND
 import emirkuljanin.one.ring.ui.bluetooth.NO_RING_KEY
 import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.bluetooth.advice
@@ -52,9 +53,18 @@ internal fun outcomeMessage(outcome: SyncOutcome): UiText = when (outcome) {
 
 private fun failureMessage(error: RingError, retryable: Boolean): UiText = when (error) {
     is RingError.NotBuiltYet -> uiText(Res.string.error_not_built)
+
     is RingError.NotPaired -> NO_RING_KEY
+
     is RingError.KeyRejected -> KEY_REJECTED
-    is RingError.Transport -> uiText(Res.string.error_sync_link, error.advice())
+
+    is RingError.Transport -> uiText(
+        Res.string.error_sync_link,
+        // Only a paired ring is synced.
+        if (error.kind == RingError.Transport.Kind.BondRequired) LOST_BOND else error.advice(),
+    )
+
     is RingError.Interrupted -> uiText(Res.string.error_sync_broke_off, error.reason)
+
     else -> uiText(if (retryable) Res.string.error_sync_retry else Res.string.error_sync, error.message.orEmpty())
 }

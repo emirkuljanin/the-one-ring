@@ -219,7 +219,8 @@ class MeasurementsViewModelTest {
             problemAfter(SwitchResult.Failed(RingError.Interrupted("x")))?.english(),
         )
         assertEquals(
-            "The phone lost its bond with the ring: pair it again",
+            "The ring didn't recognise this phone. Put the ring on its charger and try again. " +
+                "Don't remove it in the phone's Bluetooth settings: the ring may not let this phone back in.",
             problemAfter(SwitchResult.Failed(bond))?.english(),
         )
         assertEquals(

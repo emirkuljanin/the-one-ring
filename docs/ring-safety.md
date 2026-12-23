@@ -47,6 +47,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
 - OS-level BLE bonding is not a ring command. It happens through the phone's pairing dialog when the ring demands encryption.
 - A sync that nobody asked for (background, or opening the app) never starts one on Android: it connects only to a ring the phone is already bonded with (`RingTarget.Remembered(bondedOnly = true)`).
 - A freshly reset ring accepts bonds from any host. Once provisioned, it drops hosts that are not bonded. So bond every phone that needs access during the post-reset window, as part of the owner-approved first pairing.
+- **Never remove a paired ring in a phone's Bluetooth settings**, and never advise it or pairing again when a paired phone gets `BondRequired`. That deletes the bond, and the ring may not accept a new one. On the iPhone `BondRequired` can also be a passing encryption timeout. Nobody has tried a lost bond on this ring.
 - Pairing day (ADR 0004 → Updates): both phones bond in the same post-reset window, one pairs, and the other imports the key.
 
 ## Before touching hardware

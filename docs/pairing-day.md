@@ -60,4 +60,5 @@ After a reset the ring doesn't measure daytime heart rate and SpO2 by itself. Th
 - **"Install the key" tapped on the Pixel by accident:**
   - *Before step 10*, and the Pixel asks to back up the key: the Pixel's key is now the real one. Don't install on the iPhone. Swap the roles: back up the key on the Pixel and import it on the iPhone.
   - *After step 10:* the ring keeps the iPhone's key. Don't save the key the Pixel shows, and never overwrite the saved entry. On the Pixel use Device → Ring key → "Import", enter the saved key and tap "Replace the key".
+- **After step 10, never remove the ring in a phone's Bluetooth settings.** The ring may not let that phone back in.
 - **After step 10, never reset the ring as a fix.** Write down the exact text on the screen instead (never the key).
