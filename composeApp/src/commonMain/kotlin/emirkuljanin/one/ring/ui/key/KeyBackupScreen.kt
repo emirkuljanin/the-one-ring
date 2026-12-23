@@ -92,7 +92,8 @@ fun KeyBackupCard(readKey: () -> String?, secureScreen: SecureScreen, onSaved: (
             Text("Your ring's key", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Save it in your password manager now. It's the only way back to your ring if this app " +
-                    "is removed: without it, the ring needs a factory reset.",
+                    "is removed: the official app can't reset a ring that uses this key. Keep any older copy " +
+                    "of the key until a sync has worked.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (!secureScreen.blocksScreenshots) ScreenshotWarning()

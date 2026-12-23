@@ -39,6 +39,8 @@ class UnreadableKeyScreenTest {
             PairingActions(onImportKey = { taps += "import" }, onReplaceKey = { taps += "replace" }),
         )
 
+        compose.onNodeWithText("open Pair ring again", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("official app can't reset", substring = true).assertIsDisplayed()
         compose.onNodeWithText("backup", substring = true, ignoreCase = true).assertDoesNotExist()
         capture()
         compose.onNodeWithText("Import a key").performClick()

@@ -134,7 +134,7 @@ internal fun outcomeMessage(outcome: SyncOutcome): String = when (outcome) {
 
     is SyncOutcome.Failed -> when (val error = outcome.error) {
         is RingError.NotBuiltYet -> "Coming in a later phase: ${error.capability.lowercase()}"
-        is RingError.NotPaired -> "No key for this ring: import it from your backup"
+        is RingError.NotPaired -> "No key for this ring: import it if you saved it, or open Pair ring"
         else -> "Sync failed: ${error.message}" + if (outcome.retryable) " (try again)" else ""
     }
 }

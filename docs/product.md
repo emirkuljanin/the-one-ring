@@ -104,6 +104,8 @@ Defaults:
 - **Two connections:** find the ring and read its serial, then disconnect, so the link isn't held while the owner decides. Installing reconnects to that ring and checks the serial again: another ring is left alone.
 - **A stored key that can be read is never replaced by pairing.** One that can't be read gets its own step: "Import a key" comes first, and "Replace the key" leads to a confirm step that says the old key is gone for good (the owner's decision, 2026-12-23). The new key follows the same store-first order.
 - **"Unreadable" has to be certain:** the entry is damaged, or was encrypted with a key the phone no longer has. Any other storage problem says "try again" and replaces nothing.
+- **When replacing works:** only on a ring that was factory-reset. The official app can't reset a ring that uses our key (ADR 0004), so the texts point to a saved copy or the other phone first. They also say to keep any older copy until a sync has worked, because a ring that wasn't reset refuses the new key.
+- **Known limit (Android):** if the phone's Keystore breaks for good, every try says "try again", and a new key can't be stored either. Nothing is sent to the ring. The way out is reinstalling the app and importing a saved key. Export the data first, because reinstalling deletes it and the app can't load an export again.
 - **A failure after the key was sent** offers "Try again" (same key, asks for confirmation again) and "Try a sync", because the ring may already have accepted it.
 - **A refused pairing request** shows up as `BondRequired` or as a dropped link. Both give the same advice.
 - **Leaving the screen** doesn't stop an install: opening "Pair ring" again shows its progress or how it ended.
@@ -141,7 +143,7 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
   - Sync is resumable after the link drops.
   - **Retry classification** (`SyncOutcome.Failed.retryable`, used by background retries):
     - Retryable: link hiccups (not found, timeout, GATT error, Bluetooth still starting up), busy or locked storage, an interrupted session, and a failed session (`RingError.Failed` from the core).
-    - Not retryable: no key or an unreadable key (the fix is importing it), Bluetooth or Location off, bonding required, a feature not built yet, and internal errors: a panic inside the Rust core or any unexpected error (`RingError.Internal`).
+    - Not retryable: no key or an unreadable key (the fix is importing it, or replacing it in "Pair ring"), Bluetooth or Location off, bonding required, a feature not built yet, and internal errors: a panic inside the Rust core or any unexpected error (`RingError.Internal`).
     - A missing permission is its own outcome, `PermissionMissing`.
   - Every run ends in a `SyncOutcome`, never a crash. An unexpected error shows only its type, never its message, which might hold a path.
 - **Background sync (Android):**

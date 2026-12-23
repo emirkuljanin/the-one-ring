@@ -17,8 +17,9 @@ private const val KEY_UNREADABLE =
         "replace the key."
 
 private const val KEY_LOST =
-    "This phone can't read your ring's key any more, and it was never backed up. If you did save it, import it. " +
-        "Without it, the ring needs a factory reset and a new key."
+    "This phone can't read your ring's key any more, and it was never backed up. If you did save it, or your " +
+        "other phone has it, import it. Without it, the ring needs a factory reset and a new key, and the official " +
+        "app can't reset a ring that uses this app's key."
 
 private const val KEY_GONE =
     "This phone doesn't have your ring's key any more, and it was never backed up. If you did save it, import it."

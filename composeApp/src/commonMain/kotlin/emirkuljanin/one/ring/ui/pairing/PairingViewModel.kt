@@ -47,20 +47,18 @@ class PairingViewModel(
     private var ticked: Set<PairingCheck> = emptySet()
     private var offer: KeyOffer? = null
 
-    private val firstStep: suspend () -> PairingUiState = {
-        if (demoMode.awaitKnown()) PairingUiState.DemoData() else PairingUiState.Checklist()
-    }
-
     init {
         // The factory, not a bare lambda: only the JVM's AutoCloseable converts from one, so iOS wouldn't compile.
         addCloseable(AutoCloseable { offer?.let(ticket::withdraw) })
         viewModelScope.launch {
-            if (repository.installation.value == null) _state.value = backupOr(firstStep)
+            if (repository.installation.value == null) _state.value = backup() ?: demoMode.firstStep()
             // An install outlives this screen: one that was started earlier shows its progress and result here.
             repository.installation.collect { installation ->
                 when (installation) {
                     // Another open pairing screen already showed how the install ended.
-                    null -> if (_state.value == PairingUiState.Working(INSTALLING)) _state.value = backupOr(firstStep)
+                    null -> if (_state.value == PairingUiState.Working(INSTALLING)) {
+                        _state.value = backup() ?: demoMode.firstStep()
+                    }
 
                     Installation.Running -> _state.value = PairingUiState.Working(INSTALLING)
 
@@ -71,13 +69,13 @@ class PairingViewModel(
     }
 
     private suspend fun showEnd(result: InstallKeyResult) {
-        _state.value = if (result == InstallKeyResult.Paired) backupOr { PairingUiState.Done } else result.toProblem()
+        _state.value = if (result == InstallKeyResult.Paired) backup() ?: PairingUiState.Done else result.toProblem()
         repository.installationSeen()
     }
 
-    /** [next] when no backup is due: a key that is backed up is only shown when the user asks (Device screen). */
-    private suspend fun backupOr(next: suspend () -> PairingUiState): PairingUiState {
-        val result = repository.offerBackup(onlyIfDue = true) ?: return next()
+    /** Null when no backup is due: a key that is backed up is only shown when the user asks (Device screen). */
+    private suspend fun backup(): PairingUiState? {
+        val result = repository.offerBackup(onlyIfDue = true) ?: return null
         if (result is KeyBackupResult.Ready) offer = result.offer
         return result.toState()
     }
@@ -134,7 +132,7 @@ class PairingViewModel(
         val current = _state.value
         if (current is PairingUiState.KeyNotShown && current.canRetry) {
             _state.value = PairingUiState.Working("Reading the key")
-            viewModelScope.launch { _state.value = backupOr(firstStep) }
+            viewModelScope.launch { _state.value = backup() ?: demoMode.firstStep() }
         } else if (current is PairingUiState.KeyNotShown || current is PairingUiState.Failed) {
             ring = null
             _state.value = PairingUiState.Checklist(ticked)
@@ -157,3 +155,6 @@ class PairingViewModel(
         const val INSTALLING = "Installing the key. Keep the ring on its charger"
     }
 }
+
+private suspend fun StateFlow<Boolean?>.firstStep(): PairingUiState =
+    if (awaitKnown()) PairingUiState.DemoData() else PairingUiState.Checklist()

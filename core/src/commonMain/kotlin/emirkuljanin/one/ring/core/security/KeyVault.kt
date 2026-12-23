@@ -25,6 +25,9 @@ interface KeyVault {
     suspend fun delete(serial: String)
 }
 
+/** Both platforms' message for an entry that can never be read. The Device screen shows it when a sync fails. */
+internal const val UNREADABLE_KEY = "couldn't read the stored ring key: import it if you saved it, or open Pair ring"
+
 /** Production stand-in where no platform vault is wired yet. */
 class UnavailableKeyVault : KeyVault {
     override suspend fun store(serial: String, keyHex: String): Unit = throw RingError.NotBuiltYet("Key storage")

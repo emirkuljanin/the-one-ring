@@ -155,6 +155,7 @@ class PairingViewModelTest {
             val state = assertIs<PairingUiState.KeyNotShown>(vm.state.value)
             assertFalse(state.canRetry)
             assertTrue("never backed up" in state.problem)
+            if (lost is KeyBackupResult.Failed) assertTrue("official app can't reset" in state.problem, state.problem)
 
             vm.retry()
             assertEquals(PairingUiState.Checklist(), vm.state.value, "nothing is ticked for the user")

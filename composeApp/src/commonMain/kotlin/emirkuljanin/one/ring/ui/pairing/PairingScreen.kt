@@ -153,9 +153,15 @@ private fun KeyUnreadableStep(state: PairingUiState.KeyUnreadable, actions: Pair
         "This phone can't read its key for ring ${state.serialTail} any more",
         style = MaterialTheme.typography.titleMedium,
     )
-    BodyText("If you saved the key, or your other phone still has it, import it here.")
+    BodyText(
+        "If you saved the key, or your other phone still has it, import it here. If the ring was just " +
+            "factory-reset, open Pair ring again after that: it puts the key back on the ring.",
+    )
     Button(onClick = actions.onImportKey) { Text("Import a key") }
-    BodyText("No copy left? Then replace it with a new key. The ring only accepts one after a factory reset.")
+    BodyText(
+        "No copy left? Then replace it with a new key. The ring only accepts one after a factory reset, and the " +
+            "official app can't reset a ring that uses this app's key.",
+    )
     SecondaryButton(onClick = actions.onReplaceKey) { Text("Replace the key") }
     SecondaryButton(onClick = actions.onClose) { Text("Cancel") }
 }

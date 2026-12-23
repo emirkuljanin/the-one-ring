@@ -81,7 +81,10 @@ class AndroidKeyVaultTest {
         assertEquals(key.reversed(), later.load("FAKE00001234"))
     }
 
-    /** Only a certain "unreadable" lets the user replace a key. */
+    /**
+     * Only a certain "unreadable" lets the user replace a key. If the Keystore never recovers, a new key can't be
+     * stored either (docs/product.md, Pairing defaults).
+     */
     @Test
     fun anyOtherKeystoreProblemDoesNotMakeTheKeyUnreadable() = runTest {
         vault.store("FAKE00001234", key)
@@ -89,6 +92,7 @@ class AndroidKeyVaultTest {
         for (problem in listOf(UnrecoverableKeyException("keystore"), InvalidKeyException("keystore"))) {
             val failing = AndroidKeyVault(prefs, { throw problem }, Dispatchers.Unconfined)
             assertFailsWith<RingError.Interrupted> { failing.load("FAKE00001234") }
+            assertFailsWith<RingError.Failed> { failing.store("FAKE00001234", key.reversed()) }
         }
         assertEquals(key, vault.load("FAKE00001234"))
     }

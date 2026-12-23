@@ -7,7 +7,7 @@ Every push to `main` that can change the app runs one job (docs, skills and scri
 - **Shared tests** on the iOS simulator (`:core:iosSimulatorArm64Test`, which includes `core/src/iosTest`, and `:composeApp:iosSimulatorArm64Test`).
 - **A simulator build** of the host app. CI generates the project from `iosApp/project.yml` with XcodeGen, then launches the app on a simulator and saves a screenshot. The job fails if the app has no icon or crashes on launch. The screenshot and the icon as Xcode built it are in the run's **Artifacts** → `ios-build` (kept for 14 days).
 
-Only when you ask for it, because it takes about 20 more minutes of Mac time:
+Only when you ask for it, because it takes about 25 more minutes of Mac time:
 - **`TheOneRing-unsigned.ipa`**, an unsigned release build for the iPhone, in the same artifact. Start it on GitHub: **Actions → ios → Run workflow**, or with `gh workflow run ios.yml`.
 
 Pushes don't compile the release build, so do that once before you rely on it (pairing day, for example).

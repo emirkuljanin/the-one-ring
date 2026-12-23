@@ -165,6 +165,11 @@ class PairingRepositoryTest {
         override suspend fun load(serial: String): String? = vault.load(serial) ?: throw RingError.Failed("tampered")
     }
 
+    /** The platform store doesn't answer, so nobody knows what is in it. */
+    private fun silent(vault: KeyVault) = object : KeyVault by vault {
+        override suspend fun load(serial: String): String? = throw RingError.Interrupted("keystore")
+    }
+
     @Test
     fun anUnreadableKeyIsNotReplacedWithoutAYes() = runTest {
         val vault = UnreadableVault()
@@ -204,11 +209,8 @@ class PairingRepositoryTest {
     @Test
     fun aYesDoesNotReplaceAnythingWhileTheKeyStoreIsSilent() = runTest {
         val vault = FakeKeyVault()
-        val silent = object : KeyVault by vault {
-            override suspend fun load(serial: String): String? = throw RingError.Interrupted("keystore")
-        }
 
-        val result = repository(silent).installKey(confirmed, replaceUnreadable = true)
+        val result = repository(silent(vault)).installKey(confirmed, replaceUnreadable = true)
 
         assertFalse(assertIs<InstallKeyResult.Failed>(result).ringMayHaveKey)
         assertTrue(vault.serials.isEmpty(), "the entry may still be fine")
@@ -374,6 +376,27 @@ class PairingRepositoryTest {
             repository.importKey(confirmed, key.uppercase()),
             "the same key is no change",
         )
+    }
+
+    @Test
+    fun importingOverAnUnreadableKeyNeedsASecondYes() = runTest {
+        val vault = UnreadableVault()
+
+        assertEquals(ImportKeyResult.NeedsReplace, repository(vault).importKey(confirmed, key))
+        assertFalse(vault.wasReplaced)
+
+        assertIs<ImportKeyResult.Imported>(repository(vault).importKey(confirmed, key, replace = true))
+        assertEquals(key, vault.load(serial))
+        assertFalse(store.read().keyNeedsBackup, "an imported key is already backed up")
+    }
+
+    @Test
+    fun nothingIsImportedWhileTheKeyStoreIsSilent() = runTest {
+        val vault = FakeKeyVault()
+
+        assertIs<ImportKeyResult.Failed>(repository(silent(vault)).importKey(confirmed, key))
+
+        assertTrue(vault.serials.isEmpty(), "the entry may still be fine")
     }
 
     /** Settings that can't be read, or a native library that won't load: a result, never an exception. */

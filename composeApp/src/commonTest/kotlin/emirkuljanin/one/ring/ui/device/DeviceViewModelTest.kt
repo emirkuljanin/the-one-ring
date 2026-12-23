@@ -206,6 +206,14 @@ class DeviceViewModelTest {
         )
     }
 
+    /** Both ways on, and never "your backup": there may be none. */
+    @Test
+    fun aMissingKeyNamesBothWaysOn() {
+        val message = outcomeMessage(SyncOutcome.Failed(RingError.NotPaired, retryable = false))
+
+        assertEquals("No key for this ring: import it if you saved it, or open Pair ring", message)
+    }
+
     @Test
     fun failuresAreShownAsErrors() = runTest(dispatcher) {
         val sync = FakeSyncCoordinator(outcome = SyncOutcome.PermissionMissing)

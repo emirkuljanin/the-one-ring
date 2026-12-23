@@ -208,7 +208,7 @@ class SyncCoordinatorTest {
         pairWithKey()
         val broken = object : KeyVault by vault {
             override suspend fun load(serial: String): String? =
-                throw RingError.Failed("couldn't read the stored ring key: import it from your backup")
+                throw RingError.Failed("couldn't read the stored ring key")
         }
 
         val outcome =

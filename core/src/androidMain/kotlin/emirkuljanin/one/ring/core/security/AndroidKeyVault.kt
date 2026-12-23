@@ -58,7 +58,7 @@ class AndroidKeyVault internal constructor(
             throw RingError.Interrupted(KEYSTORE_SILENT)
         }
         // A tampered entry, or one from a Keystore key that is gone: never return a wrong key.
-        plain ?: throw RingError.Failed("couldn't read the stored ring key: import it from your backup")
+        plain ?: throw RingError.Failed(UNREADABLE_KEY)
     }
 
     override suspend fun delete(serial: String): Unit = withContext(dispatcher) {

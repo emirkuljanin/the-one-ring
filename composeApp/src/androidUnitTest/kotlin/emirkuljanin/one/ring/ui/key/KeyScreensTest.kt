@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.ui.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -50,6 +51,8 @@ class KeyScreensTest {
 
         compose.onNodeWithText("Show the key").performClick()
         compose.runOnIdle { assertTrue(secureScreen.isSecure) }
+        // The ring may have refused this key, and then an older one is still the right one.
+        compose.onNodeWithText("Keep any older copy", substring = true).assertIsDisplayed()
 
         compose.onNodeWithText("I've saved it").performClick()
         compose.onNodeWithText("0123", substring = true).assertDoesNotExist()
