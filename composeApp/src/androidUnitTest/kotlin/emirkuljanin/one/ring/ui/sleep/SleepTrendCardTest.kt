@@ -30,10 +30,10 @@ class SleepTrendCardTest {
 
     private val selected = mutableListOf<LocalDate>()
 
-    private fun show(state: SleepUiState, dark: Boolean = false) {
+    private fun show(state: SleepUiState, dark: Boolean = false, fontScale: Float = 1f) {
         val trend = (state as SleepUiState.Content).trend
         compose.setContent {
-            TestPage(Modifier.testTag(CARD), dark = dark) { TrendCard(trend, onSelect = { selected += it }) }
+            TestPage(Modifier.testTag(CARD), dark, fontScale) { TrendCard(trend, onSelect = { selected += it }) }
         }
     }
 
@@ -57,6 +57,12 @@ class SleepTrendCardTest {
     @Test
     fun thePickedNightStandsOutInTheDark() {
         show(SleepPreviewData.content, dark = true)
+        capture()
+    }
+
+    @Test
+    fun thePickedDateIsClearOfItsFrameInTheLargestText() {
+        show(SleepPreviewData.content, fontScale = 2f)
         capture()
     }
 

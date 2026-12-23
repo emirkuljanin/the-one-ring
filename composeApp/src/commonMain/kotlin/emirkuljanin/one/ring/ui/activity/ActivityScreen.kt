@@ -96,7 +96,7 @@ private fun DayCard(day: DayDetails) = ChartCard {
 
 /** The last 14 days. Tapping a bar picks its day. */
 @Composable
-private fun TrendCard(trend: StepsTrend, onSelect: (LocalDate) -> Unit) = ChartCard {
+internal fun TrendCard(trend: StepsTrend, onSelect: (LocalDate) -> Unit) = ChartCard {
     ChartTitle("Last ${trend.dates.size} days", "Steps per day")
     if (trend.emptyNote != null) {
         Text(trend.emptyNote, style = MaterialTheme.typography.bodyMedium)
