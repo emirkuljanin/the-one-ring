@@ -14,6 +14,7 @@
     <!-- The inside -->
     <path
         android:fillColor="#7C5800"
+        android:fillType="evenOdd"
         android:pathData="M32,48A22,14 0,0 1,76 48A22,14 0,0 1,73.88 54A22,14 0,0 0,34.12 54A22,14 0,0 1,32 48Z" />
     <!-- The rim -->
     <path
@@ -23,5 +24,6 @@
     <!-- The sensors -->
     <path
         android:fillColor="#FFDEA6"
+        android:fillType="evenOdd"
         android:pathData="M44,41a2,2 0,1 0,4 0a2,2 0,1 0,-4 0ZM52,40a2,2 0,1 0,4 0a2,2 0,1 0,-4 0ZM60,41a2,2 0,1 0,4 0a2,2 0,1 0,-4 0Z" />
 </vector>

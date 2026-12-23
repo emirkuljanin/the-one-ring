@@ -25,9 +25,9 @@ Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry 
 - This needs an ADR, plus the secrets the owner adds. It isn't set up yet.
 
 ## The app icon
-`docs/images/app-icon.svg` is the source. Android repeats its paths as vector drawables. iOS needs a picture: `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, 1024 × 1024 without transparency. Xcode makes the other sizes from it. A build rule compares all three.
+`docs/images/app-icon.svg` is the source. Android repeats its paths as vector drawables. iOS needs a picture: `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, 1024 × 1024 without transparency. Xcode makes the other sizes from it. A build rule (`AppIconTest`) compares Android's shapes with the source, and the picture in one spot of every part. A small shift can slip past that, so always render the picture again.
 
-After changing the drawing, copy the paths to `ic_launcher_foreground.xml` (and the outline to `ic_launcher_monochrome.xml`), then render the PNG with a browser (PowerShell, from the repo root):
+After changing the drawing, copy the paths to `ic_launcher_foreground.xml` (and to `ic_launcher_monochrome.xml`, where the band and the rim are one path), then render the PNG with a browser (PowerShell, from the repo root):
 ```powershell
 & "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" --headless --disable-gpu --force-device-scale-factor=1 --window-size="1024,1024" --screenshot="$PWD\iosApp\iosApp\Assets.xcassets\AppIcon.appiconset\AppIcon.png" "$PWD\docs\images\app-icon.svg"
 ```

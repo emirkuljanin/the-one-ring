@@ -1,7 +1,6 @@
 package emirkuljanin.one.ring.architecture
 
 import org.junit.jupiter.api.Test
-import javax.imageio.ImageIO
 
 /** Code conventions from the kmp-conventions, compose-ui, testing and health-data skills. */
 class ConventionsTest {
@@ -150,50 +149,5 @@ class ConventionsTest {
             listOf("Palette.kt has $inTheme, colors.xml $inWindow")
         }
         assertNoViolations("opening the app doesn't flash", "compose-ui skill -> Theme", violations)
-    }
-
-    @Test
-    fun `the app icon is one drawing in the theme's colours`() {
-        val palette = Repo.file("composeApp/src/commonMain/kotlin/emirkuljanin/one/ring/ui/theme/Palette.kt").readText()
-        val dark = palette.substringAfter("DarkColors = ").substringBefore("\n)")
-        val svg = Repo.file("docs/images/app-icon.svg").readText()
-        val shapes = shapesIn(svg, Regex("""fill="#(\w{6})" d="([^"]+)""""))
-        val background = Regex("""<rect [^>]*fill="#(\w{6})"""").find(svg)?.groupValues?.get(1)
-
-        val drawables = "androidApp/src/main/res/drawable"
-        val foreground = Repo.file("$drawables/ic_launcher_foreground.xml").readText()
-        val androidShapes = shapesIn(foreground, Regex("""fillColor="#(\w{6})"[^>]*?pathData="([^"]+)""""))
-        val androidBackground = Repo.file("$drawables/ic_launcher_background.xml").readText()
-
-        val violations = buildList {
-            if (shapes.isEmpty() || shapes != androidShapes) add("ic_launcher_foreground.xml differs from app-icon.svg")
-            if ("\"#$background\"" !in androidBackground) add("ic_launcher_background.xml isn't #$background")
-            (shapes.map { it.first } + background).distinct()
-                .filterNot { "Color(0xFF$it)" in dark }
-                .forEach { add("#$it isn't in DarkColors") }
-            addAll(iosIconViolations(background, band = shapes.firstOrNull()?.first))
-        }
-        assertNoViolations("the same icon on Android and iOS", "docs/ios.md -> The app icon", violations)
-    }
-
-    /** The colour and the path of every shape, in drawing order. */
-    private fun shapesIn(xml: String, shape: Regex): List<Pair<String, String>> =
-        shape.findAll(xml).map { it.groupValues[1] to it.groupValues[2] }.toList()
-
-    /** The iOS picture is rendered by hand, so look at its size, a spot of the background and a spot of the band. */
-    private fun iosIconViolations(background: String?, band: String?): List<String> {
-        val png = ImageIO.read(Repo.file("iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png"))
-        if (png.width != 1024 || png.height != 1024 || png.colorModel.hasAlpha()) {
-            return listOf("AppIcon.png must be 1024 x 1024 without transparency")
-        }
-        val found = listOf(png.getRGB(0, 0), png.getRGB(512, 720)).map { "%06X".format(it and 0xFFFFFF) }
-        val expected = listOf(background, band)
-        return if (found ==
-            expected
-        ) {
-            emptyList()
-        } else {
-            listOf("AppIcon.png has $found, app-icon.svg $expected: render it again")
-        }
     }
 }
