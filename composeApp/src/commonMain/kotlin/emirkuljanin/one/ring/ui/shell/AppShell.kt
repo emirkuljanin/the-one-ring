@@ -101,7 +101,7 @@ private val tabs = listOf(
 
 private val tabNames = tabs.map { it.label }
 
-/** The bottom-nav app shell. Tabs that aren't built yet show a "Coming soon" placeholder. */
+/** The bottom-nav app shell: the six tabs, and the screens opened from Device. */
 @Composable
 fun AppShell(container: AppContainer) {
     val navController = rememberNavController()

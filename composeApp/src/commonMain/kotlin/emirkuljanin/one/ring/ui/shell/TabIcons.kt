@@ -22,7 +22,7 @@ internal object TabIcons {
     )
 
     /** A crescent moon. */
-    val Sleep = lineIcon("Sleep", "M20.5 14 A8.8 8.8 0 1 1 10 3.5 A7 7 0 0 0 20.5 14 Z")
+    val Sleep = lineIcon("Sleep", "M20.5 14 A8.8 8.8 0 1 1 10 3.5 A7.43 7.43 0 0 0 20.5 14 Z")
 
     val Heart = lineIcon(
         "Heart",
