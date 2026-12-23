@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.ui.components.ProblemText
+import emirkuljanin.one.ring.ui.components.SecondaryButton
 
 /** What the form does. */
 class DetailsActions(
@@ -102,7 +102,7 @@ private fun DetailsForm(form: DetailsUiState.Form, actions: DetailsActions) {
     form.problem?.let { ProblemText(it) }
     Button(onClick = actions.onSave, enabled = form.canSave) { Text("Save") }
     if (form.isStored) {
-        OutlinedButton(onClick = actions.onRemove, enabled = !form.isSaving) { Text("Remove my details") }
+        SecondaryButton(onClick = actions.onRemove, enabled = !form.isSaving) { Text("Remove my details") }
     }
     Text(
         "Calories stay an estimate. Your weight now is used for every day, also for past ones.",

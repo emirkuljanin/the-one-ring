@@ -16,7 +16,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.components.ScreenTitle
+import emirkuljanin.one.ring.ui.components.SecondaryButton
 import emirkuljanin.one.ring.ui.export.ExportCard
 import emirkuljanin.one.ring.ui.export.ExportUiState
 import emirkuljanin.one.ring.ui.export.ExportViewModel
@@ -142,8 +142,8 @@ private fun RingKeySection(ring: RingCard, navigation: DeviceNavigation) {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = navigation.onBackUpKey, enabled = ring.serialTail != null) { Text("Back up") }
-                OutlinedButton(onClick = navigation.onImportKey) { Text("Import") }
+                SecondaryButton(onClick = navigation.onBackUpKey, enabled = ring.serialTail != null) { Text("Back up") }
+                SecondaryButton(onClick = navigation.onImportKey) { Text("Import") }
             }
         }
     }

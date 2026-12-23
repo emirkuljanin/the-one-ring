@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.ui.components.ProblemText
+import emirkuljanin.one.ring.ui.components.SecondaryButton
 
 /** Stateful entry of Device → "Back up ring key". */
 @Composable
@@ -103,7 +103,7 @@ fun KeyBackupCard(readKey: () -> String?, secureScreen: SecureScreen, onSaved: (
                 fontFamily = FontFamily.Monospace,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = {
+                SecondaryButton(onClick = {
                     val copied = readKey()?.let(secureScreen::copySecret) == true
                     copyNotice =
                         if (copied) "Copied: paste it into your password manager" else "Couldn't copy: type it over"

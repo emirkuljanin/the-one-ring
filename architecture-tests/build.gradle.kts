@@ -33,7 +33,15 @@ tasks.test {
     // task re-runs when any source or rule-relevant file changes, and is up to date otherwise.
     inputs.files(
         rootProject.fileTree(rootDir) {
-            include("**/*.kt", "**/*.kts", "**/*.rs", "**/*.toml", "docs/**/*.md", "AGENTS.md")
+            include(
+                "**/*.kt",
+                "**/*.kts",
+                "**/*.rs",
+                "**/*.toml",
+                "docs/**/*.md",
+                "AGENTS.md",
+                "androidApp/src/main/res/**/*.xml",
+            )
             exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**", "rust/target/**", ".claude/worktrees/**")
         },
     ).withPropertyName("repoSources").withPathSensitivity(PathSensitivity.RELATIVE)

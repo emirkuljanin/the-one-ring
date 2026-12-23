@@ -15,7 +15,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.ui.components.ProblemText
+import emirkuljanin.one.ring.ui.components.SecondaryButton
 import emirkuljanin.one.ring.ui.components.WorkingRow
 import emirkuljanin.one.ring.ui.key.KeyBackupCard
 
@@ -101,7 +101,7 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = actions.onRetry) { Text("Try again") }
-                    if (state.canTrySync) OutlinedButton(onClick = actions.onSyncNow) { Text("Try a sync") }
+                    if (state.canTrySync) SecondaryButton(onClick = actions.onSyncNow) { Text("Try a sync") }
                 }
             }
 
@@ -116,7 +116,7 @@ fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Com
                 BodyText("The key is backed up. Sync to check that your ring works with this phone.")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = actions.onSyncNow) { Text("Sync now") }
-                    OutlinedButton(onClick = actions.onClose) { Text("Later") }
+                    SecondaryButton(onClick = actions.onClose) { Text("Later") }
                 }
             }
         }
@@ -158,8 +158,8 @@ private fun ConfirmStep(state: PairingUiState.Confirm, actions: PairingActions) 
     )
     Button(onClick = actions.onInstallKey) { Text("Install the key") }
     BodyText("Already paired the ring with your other phone? Don't install a key: import that one here.")
-    OutlinedButton(onClick = actions.onImportKey) { Text("Import a key") }
-    OutlinedButton(onClick = actions.onClose) { Text("Cancel") }
+    SecondaryButton(onClick = actions.onImportKey) { Text("Import a key") }
+    SecondaryButton(onClick = actions.onClose) { Text("Cancel") }
 }
 
 @Composable
@@ -169,10 +169,10 @@ private fun KeyNotShownStep(state: PairingUiState.KeyNotShown, actions: PairingA
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (state.canRetry) {
             Button(onClick = actions.onRetry) { Text("Try again") }
-            OutlinedButton(onClick = actions.onClose) { Text("Later") }
+            SecondaryButton(onClick = actions.onClose) { Text("Later") }
         } else {
             Button(onClick = actions.onImportKey) { Text("Import a key") }
-            OutlinedButton(onClick = actions.onRetry) { Text("Pair a ring") }
+            SecondaryButton(onClick = actions.onRetry) { Text("Pair a ring") }
         }
     }
 }

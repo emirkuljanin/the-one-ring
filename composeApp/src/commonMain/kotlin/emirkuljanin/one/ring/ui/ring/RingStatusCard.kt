@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import emirkuljanin.one.ring.ui.charts.TimeCurveChart
 import emirkuljanin.one.ring.ui.components.ChartCard
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.ProblemText
+import emirkuljanin.one.ring.ui.components.SecondaryButton
 
 /** The Device tab's "Ring and battery" section. */
 @Composable
@@ -29,7 +29,7 @@ fun RingStatusCard(state: RingStatusUiState, onRetry: () -> Unit) = ChartCard {
 
         is RingStatusUiState.Error -> {
             ProblemText(state.message)
-            OutlinedButton(onClick = onRetry) { Text("Retry") }
+            SecondaryButton(onClick = onRetry) { Text("Retry") }
         }
 
         is RingStatusUiState.Content -> {

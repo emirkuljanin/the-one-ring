@@ -55,6 +55,7 @@ Charts take plain models (`List<ChartPoint?>`, ranges, labels), never DTOs. Labe
 - `ui/theme/Palette.kt` holds every colour, for light and dark. Screens take them from `MaterialTheme.colorScheme` and charts from `LocalChartColors.current` (`series`, `selection`, `stages`). A build rule rejects a colour written anywhere else.
 - `PaletteTest` calculates the contrast and how far apart the stages are, also when colour-blind. After changing a colour, run it, re-record the screenshots and look at them in light and dark.
 - The Android launch window repeats the theme's background in `androidApp/src/main/res/values*/colors.xml`. A build rule keeps them equal.
+- Buttons: `Button` for a screen's main action and our `SecondaryButton` (`ui/components`) for the others, not Material's `OutlinedButton`: its label is gray and its border hardly visible.
 - Type, spacing and shapes are Material's defaults.
 
 ## Accessibility and polish
