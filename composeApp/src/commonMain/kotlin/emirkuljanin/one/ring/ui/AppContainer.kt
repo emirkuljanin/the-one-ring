@@ -56,6 +56,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -83,7 +84,7 @@ import kotlin.time.Instant
  * @param blePermissions `AndroidBlePermissions` (Activity-bound, from `:androidApp`) or `IosBlePermissions`.
  * @param secureScreen protects the screen while the ring's key is visible: `AndroidSecureScreen` or `IosSecureScreen`.
  * @param fileExporter asks where an export goes: `AndroidFileExporter` or `IosFileExporter`.
- * @param backgroundConnectTries how often a background sync tries to reach a ring that doesn't answer. Once on iOS,
+ * @param backgroundPatience how long a background sync goes on trying to reach the ring. Zero, so one try, on iOS,
  *   where one try already takes all the time a run gets.
  * @param phoneNotifications plans the reminders: `AndroidPhoneNotifications` or `IosPhoneNotifications`.
  */
@@ -102,7 +103,7 @@ class AppContainer(
     val secureScreen: SecureScreen = UnavailableSecureScreen(),
     fileExporter: FileExporter = UnavailableFileExporter(),
     val phoneNotifications: PhoneNotifications = UnavailablePhoneNotifications(),
-    backgroundConnectTries: Int = 1,
+    backgroundPatience: Duration = Duration.ZERO,
 ) {
     /** Lives as long as the process: syncs and DataStore writes outlive any one screen. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -123,7 +124,7 @@ class AppContainer(
         SwitchingRingCore(realRingCore, DemoRingCore(realRingCore, clock, timeZone), isDemo = { demoMode.awaitKnown() })
 
     /** The transport behind one app-wide link gate: shared by sync, the connection test and pairing. */
-    val ringConnector = RingConnector(ringTransport, patientTries = backgroundConnectTries)
+    val ringConnector = RingConnector(ringTransport, patience = backgroundPatience)
 
     val summaryRepository: SummaryRepository = DefaultSummaryRepository(
         ringCore = ringCore,

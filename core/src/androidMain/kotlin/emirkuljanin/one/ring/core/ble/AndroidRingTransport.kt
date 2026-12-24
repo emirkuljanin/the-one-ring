@@ -58,7 +58,7 @@ class AndroidRingTransport(private val context: Context) : RingTransport {
             try {
                 return GattLink.open(context, device)
             } catch (e: GattLink.Retryable) {
-                if (attempt == MAX_ATTEMPTS) throw TransportError.Gatt("connect", e.status)
+                if (attempt == MAX_ATTEMPTS) throw TransportError.Gatt(TransportError.CONNECT, e.status)
                 attempt++
                 delay(RETRY_DELAY)
             }

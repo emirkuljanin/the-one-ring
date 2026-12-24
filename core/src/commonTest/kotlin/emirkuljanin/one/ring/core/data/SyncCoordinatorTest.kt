@@ -31,6 +31,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -46,6 +47,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -77,7 +79,12 @@ class SyncCoordinatorTest {
         pairedRingStore: PairedRingStore = pairedStore,
     ) = DefaultSyncCoordinator(
         ringCore = core,
-        connector = RingConnector(transport, gate, patientTries = 4),
+        connector = RingConnector(
+            transport,
+            gate,
+            patience = 1.minutes,
+            timeSource = checkNotNull(scope.coroutineContext[TestCoroutineScheduler]).timeSource,
+        ),
         keyVault = keyVault,
         pairedRingStore = pairedRingStore,
         statusStore = statusStore,
@@ -658,7 +665,7 @@ class SyncCoordinatorTest {
         pairWithKey()
         transport.connectError = TransportError.Timeout(TransportError.CONNECT)
         val run = async { coordinator(backgroundScope).syncNow(SyncTrigger.Background) }
-        advanceTimeBy(1500.milliseconds)
+        advanceTimeBy(4.seconds) // two tries, 3 s apart
         transport.connectError = null
 
         assertEquals(SyncOutcome.Success(inserted = 10, eventsSynced = 12), run.await())
@@ -691,6 +698,21 @@ class SyncCoordinatorTest {
         assertIs<SyncOutcome.Failed>(manual.await())
         assertEquals(manual.await(), background.await())
         assertEquals(2, transport.connectTargets.size)
+    }
+
+    @Test
+    fun openingTheAppDuringABackgroundRunMakesOneTryOfItsOwn() = runTest {
+        pairWithKey()
+        transport.connectError = TransportError.Timeout(TransportError.CONNECT)
+        val sync = coordinator(backgroundScope)
+        val background = async { sync.syncNow(SyncTrigger.Background) }
+        advanceTimeBy(500.milliseconds) // between the first try and the second
+        val opened = async { sync.syncNow(SyncTrigger.AppOpened) }
+
+        assertIs<SyncOutcome.Failed>(background.await())
+        assertIs<SyncOutcome.Failed>(opened.await())
+        assertEquals(3, transport.connectTargets.size, "two by the joined run, then one more")
+        assertEquals(listOf(SyncTrigger.Background, SyncTrigger.AppOpened), status.records.map { it.trigger })
     }
 
     @Test

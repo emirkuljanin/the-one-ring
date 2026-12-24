@@ -78,7 +78,10 @@ interface SyncStatusStore {
 internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences>) : SyncStatusStore {
     override val last: Flow<SyncRecord?> = store.observe(unreadable = null, LAST::read)
 
-    override val lastBackground: Flow<SyncRecord?> = store.observe(unreadable = null, BACKGROUND::read)
+    override val lastBackground: Flow<SyncRecord?> = store.observe(unreadable = null) { prefs ->
+        // Versions that kept only the last run may have left a background one there.
+        BACKGROUND.read(prefs) ?: LAST.read(prefs)?.takeIf { it.trigger == SyncTrigger.Background }
+    }
 
     override val lastFailedBackground: Flow<SyncRecord?> = store.observe(unreadable = null, FAILED_BACKGROUND::read)
 

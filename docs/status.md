@@ -45,6 +45,6 @@ Check this before building a prerequisite, and update it with every feature. The
 
 ## Not yet
 - `Log` (unknown sync progress tags are dropped until it exists)
-- proof of long transfers and background sync on the real ring. Pairing, key import and syncing work on the owner's iPhone and Pixel, a first night included (2026-12-23 and 24, as the owner reported it). Several days in one sync, the sync on opening the app and the background sync of either phone haven't been seen yet
+- proof of long transfers and background sync on the real ring. Pairing, key import and syncing work on the owner's iPhone and Pixel, a first night included (2026-12-23 and 24, as the owner reported it). One background sync worked on the Pixel (2026-12-24). Several days in one sync, the sync on opening the app and the iPhone's background sync haven't been seen yet
 
 The first feature that needs a missing piece builds it to spec (`docs/product.md` → Building ahead).

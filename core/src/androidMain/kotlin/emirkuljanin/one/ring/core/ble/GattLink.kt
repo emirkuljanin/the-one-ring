@@ -102,7 +102,7 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
                     // Only 133 / GATT_FAILURE are worth reconnecting for; anything else surfaces at once.
                     in RETRYABLE -> state.onConnectFailed(Retryable(status))
 
-                    else -> state.onConnectFailed(TransportError.Gatt("connect", status))
+                    else -> state.onConnectFailed(TransportError.Gatt(TransportError.CONNECT, status))
                 }
 
                 BluetoothProfile.STATE_DISCONNECTED -> {
@@ -166,7 +166,7 @@ internal class GattLink private constructor(private val device: BluetoothDevice)
         suspend fun open(context: Context, device: BluetoothDevice): GattLink {
             val link = GattLink(device)
             link.gatt = device.connectGatt(context, false, link.callback, BluetoothDevice.TRANSPORT_LE)
-                ?: throw TransportError.Gatt("connect", NO_STATUS)
+                ?: throw TransportError.Gatt(TransportError.CONNECT, NO_STATUS)
             var ready = false
             try {
                 link.setUp()

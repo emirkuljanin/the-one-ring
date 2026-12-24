@@ -216,6 +216,23 @@ class SettingsStoresTest {
         assertEquals(noPermission, store.lastFailedBackground.first())
     }
 
+    /** The versions before the background lines kept only the last run. */
+    @Test
+    fun aBackgroundRunFromAnOlderVersionIsStillTheLastOne() = runTest {
+        val older = MemoryDataStore()
+        older.edit {
+            it[longPreferencesKey("last_at_unix")] = 7
+            it[stringPreferencesKey("last_trigger")] = "Background"
+            it[stringPreferencesKey("last_result")] = "Synced"
+        }
+        val store = DataStoreSyncStatusStore(older)
+        assertEquals(store.last.first(), store.lastBackground.first())
+        assertEquals(7, store.lastBackground.first()?.at?.epochSeconds)
+
+        older.edit { it[stringPreferencesKey("last_trigger")] = "Manual" }
+        assertNull(store.lastBackground.first())
+    }
+
     /** Before the translations, a record held English texts. */
     @Test
     fun aSyncRecordFromAnOlderVersionIsSkipped() = runTest {

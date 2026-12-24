@@ -3,18 +3,22 @@ package emirkuljanin.one.ring.core.testing
 import emirkuljanin.one.ring.core.ble.ConnectedRing
 import emirkuljanin.one.ring.core.ble.RingTarget
 import emirkuljanin.one.ring.core.ble.RingTransport
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
+import kotlin.time.Duration
 
-/** Test double for [RingTransport]: hands out [ring], or throws [connectError]. */
+/** Test double for [RingTransport]: hands out [ring], or throws [connectError], after [connectTime]. */
 class FakeRingTransport(
     var ring: FakeConnectedRing = FakeConnectedRing(),
     var connectError: Exception? = null,
+    var connectTime: Duration = Duration.ZERO,
 ) : RingTransport {
     val connectTargets = mutableListOf<RingTarget>()
 
     override suspend fun connect(target: RingTarget): ConnectedRing {
         connectTargets += target
+        delay(connectTime)
         connectError?.let { throw it }
         return ring
     }

@@ -21,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -28,6 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -46,7 +48,11 @@ class BackgroundSyncTest {
         ring: PairedRing? = paired,
     ) = DefaultSyncCoordinator(
         ringCore = core,
-        connector = RingConnector(transport, patientTries = RingSyncSchedule.CONNECT_TRIES),
+        connector = RingConnector(
+            transport,
+            patience = RingSyncSchedule.CONNECT_PATIENCE,
+            timeSource = checkNotNull(scope.coroutineContext[TestCoroutineScheduler]).timeSource,
+        ),
         keyVault = FakeKeyVault(mapOf(serial to FakeRingCore.SYNTHETIC_KEY)),
         pairedRingStore = FakePairedRingStore(ring),
         statusStore = status,
@@ -105,11 +111,12 @@ class BackgroundSyncTest {
     @Test
     fun aRingThatNeverAnswersIsTriedSeveralTimesAndThenLater() = runTest {
         transport.connectError = TransportError.Timeout(TransportError.CONNECT)
+        transport.connectTime = 15.seconds
 
         val result = backgroundSync(coordinator(backgroundScope), runAttemptCount = 0)
 
         assertEquals(Result.retry(), result)
-        assertEquals(RingSyncSchedule.CONNECT_TRIES, transport.connectTargets.size)
+        assertEquals("two minutes of trying", 7, transport.connectTargets.size)
         assertEquals(SyncRunResult.Kind.Failed, status.records.single().result.kind)
     }
 

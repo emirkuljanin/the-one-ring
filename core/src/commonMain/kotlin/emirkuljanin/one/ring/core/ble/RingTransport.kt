@@ -80,7 +80,7 @@ sealed class TransportError(message: String) : Exception(message) {
         /** The [Gatt.operation] of an unrequested disconnect: the link dropped. */
         const val LINK = "link"
 
-        /** The [Timeout.operation] when the ring didn't answer a connection in time. */
+        /** The operation of a [Timeout] or [Gatt] while connecting: the ring wasn't reached. */
         const val CONNECT = "connect"
     }
 }

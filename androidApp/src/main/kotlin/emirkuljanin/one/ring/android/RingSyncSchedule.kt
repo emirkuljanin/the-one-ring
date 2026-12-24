@@ -20,10 +20,10 @@ internal object RingSyncSchedule {
     val FIRST_BACKOFF = 10.minutes
 
     /**
-     * About 2 minutes of trying, at 15 seconds a try. In a phone that lies still, Android lets jobs run only in
+     * How long one run goes on trying to reach the ring. In a phone that lies still, Android lets jobs run only in
      * short breaks that can be hours apart, and a retry 10 minutes later misses the break.
      */
-    const val CONNECT_TRIES = 8
+    val CONNECT_PATIENCE = 2.minutes
 
     /**
      * Always schedules: each run decides for itself whether there's anything to do. UPDATE keeps the

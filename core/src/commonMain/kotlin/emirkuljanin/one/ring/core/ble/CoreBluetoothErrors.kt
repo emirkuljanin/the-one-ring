@@ -33,7 +33,7 @@ internal object CoreBluetoothErrors {
     private val LINK_LOST = setOf(CB_NOT_CONNECTED, CB_CONNECTION_TIMEOUT, CB_PERIPHERAL_DISCONNECTED)
 
     /** The [error] operation for a connection that never came up, so there was no link to lose. */
-    const val CONNECT = "connect"
+    const val CONNECT = TransportError.CONNECT
 
     fun status(domain: String?, code: Long): Int = when (domain) {
         ATT_DOMAIN -> code.toInt()
