@@ -99,6 +99,11 @@ Put new link logic here when it isn't tied to a platform API: it's then tested o
 - It passes `bondedOnly = true`: an unbonded phone ends in `BondRequired` before connecting, because the first subscribe would bring up the pairing dialog. Still to check on the Pixel: that the stored address still reads as bonded after a phone restart.
 - Keep a link well under WorkManager's 10-minute limit. Sync is resumable, so it doesn't need a foreground service. If one is ever needed, it's type `connectedDevice` and needs an ADR.
 
+## Background (iOS)
+- Background sync (`BackgroundRefresh`, `IosBackgroundSync.kt`) connects with `RingTarget.Remembered`, without a scan. `bluetooth-central` in `iosApp/project.yml` keeps CoreBluetooth working when the app isn't on screen.
+- iOS gives a run about 30 s, less than the 35 s connect timeout, so iOS ends a run that can't find the ring. That cancels the sync, which closes the link.
+- No state restoration, so iOS doesn't start the app for Bluetooth events. That would need an ADR.
+
 ## Logging
 Use tag `ble`. Log the operation names and statuses. **Never** log frame payloads in release builds (`isDebug` from `AppContainer`). Always redact the peripheral ID with `redactId()` (`security/Redact.kt`), which keeps the last 2 bytes.
 

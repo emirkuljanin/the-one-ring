@@ -90,6 +90,7 @@ Wear the ring, and open the app in the morning. It syncs when you open it. If no
 - **Never remove the ring in the phone's Bluetooth settings.** It may not let the phone back in.
 - **Never reset the ring to fix a problem.**
 - **Android:** open the app now and then. After a few months without use, Android can [take away its permissions and stop its background sync](https://developer.android.com/topic/performance/app-hibernation). Your data stays.
+- **iPhone:** leave Background App Refresh on and don't swipe the app away, or it can't sync by itself. iOS decides when it does, so open the app every day anyway. [More](ios.md#background-sync).
 - **"Export data"** on Device saves your history as a file. It doesn't include the key, and the app can't load the file again.
 
 ### iPhone: renew the app every 7 days

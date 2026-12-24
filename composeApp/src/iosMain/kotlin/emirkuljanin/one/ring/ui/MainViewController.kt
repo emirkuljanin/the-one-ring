@@ -22,9 +22,12 @@ import kotlin.experimental.ExperimentalNativeApi
 /** What system screens, such as the document picker, are shown on. */
 private var rootViewController: UIViewController? = null
 
-/** Built once per process: the iOS side of "AppContainer is app-scoped". */
+/**
+ * Built once per process: the iOS side of "AppContainer is app-scoped". The screen or a background sync
+ * (`IosBackgroundSync.kt`) comes first.
+ */
 @OptIn(ExperimentalNativeApi::class)
-private val container: AppContainer by lazy {
+internal val container: AppContainer by lazy {
     val support = directory(NSApplicationSupportDirectory)
     excludeFromBackup(support) // health data and personal details; tried again at every start
     val bluetooth = IosBluetooth() // shared by both; creating it doesn't touch Bluetooth or ask for permission

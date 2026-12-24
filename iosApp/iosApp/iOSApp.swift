@@ -5,6 +5,11 @@ import ComposeApp
 /// Keep this file a thin shell (AGENTS.md → Layering). Feature code goes in Kotlin.
 @main
 struct iOSApp: App {
+    /// iOS takes the handler for background sync only while the app is launching.
+    init() {
+        IosBackgroundSyncKt.startBackgroundSync()
+    }
+
     var body: some Scene {
         WindowGroup {
             ComposeView().ignoresSafeArea()

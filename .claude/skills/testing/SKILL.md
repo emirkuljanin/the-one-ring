@@ -97,3 +97,10 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
    - To test a cold start, end the process with `run-as emirkuljanin.one.ring kill -9 <pid>`. After `am kill`, WorkManager sees a force stop and starts the worker twice.
 3. Doze: `adb shell dumpsys deviceidle force-idle`, then `unforce`. The job runs in the next maintenance window.
 4. With no ring in range, the job records "Failed: …" (ring not found, a timeout or a GATT error) and retries after about 10, 20 and 40 min, without crashing or spinning.
+
+## Background sync checklist (iPhone)
+iOS picks the time, and without a Mac nothing can force a run. So this takes a day or two:
+1. Settings → General → Background App Refresh is on, also for The One Ring. Demo data is off, and the phone is linked with the ring.
+2. Open the app, let it sync, and go to the Home Screen. Don't swipe the app away. Keep the ring near the phone.
+3. After several hours, switch Bluetooth off in Settings, then open the app. The sync on opening fails, so "Last sync" on Device keeps the time of the last one that worked: a time when the app was closed means a background sync did it. Switch Bluetooth on again. (Diagnostics → "Last sync run" shows only the newest run, so opening the app replaces it. A background sync that failed can't be seen this way.)
+4. Start a sync and lock the phone: it should end as a success, not as "stopped" or "Failed".

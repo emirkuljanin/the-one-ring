@@ -28,6 +28,10 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CADisableMinimumFrameDurationOnPhone: true
+        # Background sync (docs/product.md). fetch: iOS may wake the app for one. bluetooth-central: the link to the
+        # ring also works then, and while the phone is locked. The identifier is SYNC_TASK in IosBackgroundSync.kt.
+        UIBackgroundModes: [fetch, bluetooth-central]
+        BGTaskSchedulerPermittedIdentifiers: [emirkuljanin.one.ring.sync]
         # In Norwegian: iosApp/nb.lproj/InfoPlist.strings.
         NSBluetoothAlwaysUsageDescription: "The One Ring connects to your Oura ring over Bluetooth to sync your data directly to this phone. Nothing is sent to the cloud."
     settings:

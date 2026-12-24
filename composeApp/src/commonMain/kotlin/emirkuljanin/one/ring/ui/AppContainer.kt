@@ -62,7 +62,7 @@ import kotlin.time.Instant
 /**
  * Manual dependency injection: the app's single object graph, **app-scoped**.
  * - Android: built once by `OneRingApplication` (so Activities and WorkManager workers share it).
- * - iOS: built once by `MainViewController()`.
+ * - iOS: built once per process, by `MainViewController()` or a background sync.
  * Tests skip it and hand fakes straight to ViewModels.
  *
  * How to extend it (docs/adr/0003, the `architecture` skill):

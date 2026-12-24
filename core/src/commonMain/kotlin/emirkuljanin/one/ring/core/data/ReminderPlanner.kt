@@ -64,16 +64,19 @@ class ReminderPlanner(
     fun planAgain() = rounds.update { it + 1 }
 
     /** Runs for the life of the app. The first round also plans again what a restart or an update may have changed. */
-    suspend fun keepPlanned() = combine(plan, rounds) { times, _ -> times }.collect { times ->
-        times.forEach { (reminder, at) ->
-            when {
-                at == null -> notifications.cancel(reminder)
+    suspend fun keepPlanned() = combine(plan, rounds) { times, _ -> times }.collect(::apply)
 
-                at > clock.now() -> notifications.schedule(reminder, at, textOf(reminder))
+    /** Plans once and returns when that's done. For iOS, which pauses the app right after a background sync. */
+    suspend fun planNow() = apply(plan.first())
 
-                // Its time has come: it's showing, was swiped away, or comes any moment. Never show it twice.
-                else -> Unit
-            }
+    private suspend fun apply(times: Map<Reminder, Instant?>) = times.forEach { (reminder, at) ->
+        when {
+            at == null -> notifications.cancel(reminder)
+
+            at > clock.now() -> notifications.schedule(reminder, at, textOf(reminder))
+
+            // Its time has come: it's showing, was swiped away, or comes any moment. Never show it twice.
+            else -> Unit
         }
     }
 

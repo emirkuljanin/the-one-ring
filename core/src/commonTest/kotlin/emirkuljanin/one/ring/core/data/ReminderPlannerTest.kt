@@ -115,6 +115,18 @@ class ReminderPlannerTest {
         assertEquals(planned, plannedAt())
     }
 
+    /** Without [ReminderPlanner.keepPlanned]: on iOS the app is paused before that gets its turn. */
+    @Test
+    fun aBackgroundSyncMovesTheReminderRightAway() = runTest {
+        val planner = planner()
+        now += 1.days
+        lastRingSyncAt.value = now
+
+        planner.planNow()
+
+        assertEquals(now + 2.days, plannedAt())
+    }
+
     /** Cancelling would take away the notification, or stop one that Android delivers late. */
     @Test
     fun aReminderWhoseTimeHasComeIsLeftAlone() = runTest {

@@ -84,7 +84,7 @@ Repositories and `SyncCoordinator` call `RingCore`, never the bindings.
 - `StateFlow<SyncState>` (stage, progress, last result, last success time)
 - `suspend fun syncNow(trigger: Manual | Background)`. Cancelling a background caller stops its sync, unless a manual pull joined it; cancelling a manual caller doesn't
 
-ViewModels and Workers call it. Nothing else connects to the ring for sync.
+ViewModels, `OpenSync`, Android's worker and iOS's `BackgroundRefresh` call it. Nothing else connects to the ring for sync.
 
 ## ADR triggers (write one before coding)
 - A new module or Gradle plugin.

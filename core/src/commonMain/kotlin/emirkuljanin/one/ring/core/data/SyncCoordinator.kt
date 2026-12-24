@@ -54,7 +54,7 @@ interface SyncCoordinator {
      * another task (the connection test, pairing) holds the ring link.
      *
      * If opening the app joined a sync that then breaks off, one new sync follows, never more. The joined one may
-     * be old: iOS pauses the app, and with it a sync, soon after the phone is locked, and the link is gone when the
+     * be old: iOS can pause the app, and a sync with it, when it leaves the screen. The link is then gone when the
      * app comes back.
      *
      * Cancelling a caller from the app (leaving the screen) leaves the sync running. Cancelling a
