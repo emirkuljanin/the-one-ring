@@ -29,7 +29,7 @@ emirkuljanin.one.ring.core
 ├─ settings/            DataStore Preferences under AppPaths.settingsDir:
 │                       PairedRingStore (serial, peripheral ID, pairedAt, demo toggle),
 │                       SyncStatusStore (last sync outcome + time, background runs)
-├─ platform/            AppPaths, seams (BlePermissions, FileExporter, SecureScreen), expect facts
+├─ platform/            AppPaths, seams (BlePermissions, FileExporter, SecureScreen, PhoneNotifications), expect facts
 ├─ data/                JsonFormat, dto/, *Repository (interface + impl), SyncCoordinator
 ├─ domain/              model/, trends/, scoring/
 └─ demo/                DemoRingCore, SyntheticSummary (see docs/product.md "Demo mode")
@@ -46,9 +46,9 @@ emirkuljanin.one.ring.core
      - `SecureScreen`: `blocksScreenshots`, `protect(coverText)` and `release()` (counted; FLAG_SECURE on Android, a cover window on iOS), `copySecret(secret)` and `clearCopiedSecret()`
 
      The Activity registers its launchers in `onCreate` and attaches itself to an `ActivitySeams` holder, which the container hands out. If the Activity is recreated mid-request (rotation), the new Activity re-attaches, and the pending `CompletableDeferred` completes from the new launcher. On process death the request is lost: return `Cancelled`.
-   - **Android framework services** (WorkManager scheduling and workers, notification channels) live in `:androidApp`, even though they only need a `Context`.
+   - **Android framework services** (WorkManager scheduling and workers, notification channels) live in `:androidApp`, even though they only need a `Context`. Example: `PhoneNotifications` (`isAllowed`, `askToAllow`, `schedule`, `cancel`), which also needs the Activity to ask for permission.
    - **iOS:**
-     - Logic seams (transport, Keychain, stores) go in `core/src/iosMain`, in Kotlin. So does `IosSecureScreen`: it opens a window of its own, so it needs nothing from the UI.
+     - Logic seams (transport, Keychain, stores) go in `core/src/iosMain`, in Kotlin. So does `IosSecureScreen`: it opens a window of its own, so it needs nothing from the UI. `IosPhoneNotifications` is there for the same reason.
      - Seams that must **present UI** (document picker, share sheet) from the root `UIViewController` go in `composeApp/src/iosMain`, which plays the role `:androidApp` plays on Android. They get the root `UIViewController` from `MainViewController`, as `IosFileExporter` does.
      - Use Swift only if a Swift-only API forces it.
 4. **Not built yet?** Add an `Unavailable<Name>` implementation in `core` commonMain (for example `UnavailableRingTransport`) that throws `RingError.NotBuiltYet("…")`. Make it the default constructor value in `AppContainer`. Production code never uses `:core-testing` fakes.

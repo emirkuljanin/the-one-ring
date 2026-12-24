@@ -1,0 +1,150 @@
+package emirkuljanin.one.ring.core.data
+
+import emirkuljanin.one.ring.core.domain.reminders.Reminder
+import emirkuljanin.one.ring.core.platform.ReminderText
+import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.testing.FakePairedRingStore
+import emirkuljanin.one.ring.core.testing.FakePhoneNotifications
+import emirkuljanin.one.ring.core.testing.FakeReminderStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+@OptIn(ExperimentalTime::class, ExperimentalCoroutinesApi::class)
+class ReminderPlannerTest {
+    private var now = Instant.parse("2026-12-17T12:00:00Z")
+    private val clock = object : Clock {
+        override fun now(): Instant = now
+    }
+    private val ring = PairedRing("FAKE00001234", "00:11:22:33:44:55", Instant.fromEpochSeconds(1_799_000_000))
+    private val rings = FakePairedRingStore(ring)
+    private val store = FakeReminderStore(on = true)
+    private val demoMode = MutableStateFlow<Boolean?>(false)
+    private val lastRingSyncAt = MutableStateFlow<Instant?>(now)
+    private val notifications = FakePhoneNotifications()
+    private var expiresAt: Instant? = null
+
+    private fun planner() = ReminderPlanner(
+        notifications,
+        store.isOn,
+        demoMode,
+        rings.settings,
+        lastRingSyncAt,
+        appExpiresAt = { expiresAt },
+        textOf = { ReminderText(it.name, "synthetic") },
+        clock,
+        TimeZone.UTC,
+    )
+
+    /** Like a start of the app. */
+    private fun TestScope.start() = planner().also {
+        backgroundScope.launch { it.keepPlanned() }
+        runCurrent()
+    }
+
+    private fun plannedAt(reminder: Reminder = Reminder.SyncRing) = notifications.planned[reminder]?.first
+
+    @Test
+    fun everySyncThatWorksMovesTheReminder() = runTest {
+        start()
+        assertEquals(now + 2.days, plannedAt())
+        assertEquals("SyncRing", notifications.planned[Reminder.SyncRing]?.second?.title)
+
+        now += 5.hours
+        lastRingSyncAt.value = now
+        runCurrent()
+
+        assertEquals(now + 2.days, plannedAt())
+    }
+
+    @Test
+    fun nothingIsPlannedWithoutAReasonTo() = runTest {
+        start()
+        val planned = plannedAt()
+
+        store.isOn.value = false
+        runCurrent()
+        assertEquals(null, plannedAt(), "switched off")
+        store.isOn.value = true
+        runCurrent()
+        assertEquals(planned, plannedAt())
+
+        demoMode.value = true
+        runCurrent()
+        assertEquals(null, plannedAt(), "demo data")
+        demoMode.value = false
+        runCurrent()
+        assertEquals(planned, plannedAt())
+
+        lastRingSyncAt.value = null
+        runCurrent()
+        assertEquals(null, plannedAt(), "never synced")
+    }
+
+    @Test
+    fun withoutARingNothingIsPlanned() = runTest {
+        rings.settings.value = rings.settings.value.copy(ring = null)
+        start()
+        assertEquals(null, plannedAt())
+    }
+
+    /** Cancelling would take away the notification, or stop one that Android delivers late. */
+    @Test
+    fun aReminderWhoseTimeHasComeIsLeftAlone() = runTest {
+        now += 2.days
+        start()
+
+        assertTrue(notifications.planned.isEmpty(), "it isn't shown a second time")
+        assertFalse(Reminder.SyncRing in notifications.cancelled)
+    }
+
+    @Test
+    fun nothingHappensUntilTheSettingsAreKnown() = runTest {
+        demoMode.value = null
+        start()
+        assertTrue(notifications.planned.isEmpty())
+        assertTrue(notifications.cancelled.isEmpty())
+    }
+
+    /** The app stops opening whatever the ring or the demo switch says. */
+    @Test
+    fun anInstallThatExpiresIsAnnounced() = runTest {
+        expiresAt = now + 7.days
+        demoMode.value = true
+        rings.settings.value = rings.settings.value.copy(ring = null)
+        start()
+        assertEquals(now + 5.days, plannedAt(Reminder.RenewApp))
+
+        store.isOn.value = false
+        runCurrent()
+        assertEquals(null, plannedAt(Reminder.RenewApp))
+    }
+
+    @Test
+    fun aSyncInTheMeantimeMakesALateReminderWrong() = runTest {
+        val planner = start()
+        assertFalse(planner.isDue(Reminder.SyncRing))
+        now += 2.days - 1.seconds
+        assertFalse(planner.isDue(Reminder.SyncRing))
+        now += 1.seconds
+        assertTrue(planner.isDue(Reminder.SyncRing))
+        assertFalse(planner.isDue(Reminder.RenewApp), "this install doesn't expire")
+
+        lastRingSyncAt.value = now
+        assertFalse(planner.isDue(Reminder.SyncRing))
+    }
+}

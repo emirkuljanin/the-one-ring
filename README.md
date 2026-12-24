@@ -24,7 +24,7 @@ A personal **Kotlin Multiplatform** app (Android + iOS) for the Oura Ring 5. It 
 - **Blood oxygen (SpO2):** the overnight curve and the 30-night trend.
 - **Activity:** steps, distance, calories for your own weight, age and sex, and movement by the hour.
 - **Three scores (beta):** Rest (sleep), Recharge (recovery) and Motion (activity). Each one says what moved it and by how many points. The formulas are in [docs/scores.md](docs/scores.md).
-- **Device:** the ring's battery level and its last two weeks, pairing, key backup and import, sync, data export and a demo mode that needs no ring.
+- **Device:** the ring's battery level and its last two weeks, pairing, key backup and import, sync, data export, reminders to sync, and a demo mode that needs no ring.
 
 ## How it works
 ```mermaid
@@ -45,7 +45,7 @@ There's more in [docs/architecture.md](docs/architecture.md), and the decision r
 
 ## What I learned about KMP
 - **Most of it really is shared.** About 84 % of the app's Kotlin is in `commonMain`: every screen, ViewModel, repository and score. The Swift side is one small file.
-- **Interfaces beat `expect`/`actual` for behaviour.** Bluetooth, key storage, permissions and file export are interfaces that each platform implements and tests replace with fakes. The project has exactly one `expect`: the platform's name.
+- **Interfaces beat `expect`/`actual` for behaviour.** Bluetooth, key storage, permissions, notifications and file export are interfaces that each platform implements and tests replace with fakes. The app has only two `expect` functions: the platform's name, and the date an iPhone install stops opening.
 - **Keep generated bindings behind one door.** Only one package may import the UniFFI bindings. The rest of the app sees plain Kotlin types, so replacing the binding generator would touch one module.
 - **Plain calls into Rust block,** so the facade runs them on an injected background dispatcher. Pairing and sync are `async` in Rust and arrive in Kotlin as `suspend` functions. Cancelling the coroutine doesn't stop the Rust side, so the app cancels the ring session explicitly.
 - **Shared tests can't load the native library** on a desktop JVM. The Rust core has its own tests, and the Kotlin tests use fakes with made-up data. The same `commonTest` code runs on the JVM and on the iOS simulator.
@@ -94,6 +94,7 @@ iOS builds need macOS and Xcode. CI builds the iOS app on every push that can ch
 6. **Easier for new users** ([details](docs/product.md#later-easier-for-new-users)):
    - ✅ Translations: English (default) and Norwegian (bokmål), with every text in translation files ([ADR 0010](docs/adr/0010-translations.md)).
    - ✅ A name for SpO2 that needs no explaining: "Blood oxygen".
+   - ✅ Reminders: a notification when no sync has worked for about two days, and on an iPhone before the app has to be renewed. New, and not tried on a real phone yet.
    - ✅ A [setup guide](docs/setup.md) for people with one phone, Android or iPhone.
 7. **Later, maybe:** other ring features the app could switch on and off: steps counted by the ring, workout heart rate, live heart rate, and the raw optical signal ([details](docs/product.md#later-other-ring-features)).
 

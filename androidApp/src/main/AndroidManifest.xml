@@ -18,6 +18,8 @@
     <uses-permission
         android:name="android.permission.ACCESS_FINE_LOCATION"
         android:maxSdkVersion="30" />
+    <!-- Reminders (docs/product.md). Android 13 and newer ask for it, when the user switches them on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature
         android:name="android.hardware.bluetooth_le"
         android:required="true" />

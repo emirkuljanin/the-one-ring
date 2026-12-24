@@ -85,7 +85,7 @@ Wear the ring, and open the app in the morning. It syncs when you open it. If no
 - Your usual ranges and the Recharge score compare a night with at least 5 earlier ones, so they take about a week. Until then the app says what is missing.
 
 ## Keep it working
-- **Sync every day.** Oura says that a Ring 5 [stores up to three days](https://support.ouraring.com/hc/en-us/articles/360025428394). After a longer break, expect a gap.
+- **Sync every day.** Oura says that a Ring 5 [stores up to three days](https://support.ouraring.com/hc/en-us/articles/360025428394). After a longer break, expect a gap. Device → "Reminders" can send a notification when no sync has worked for about two days.
 - **Install every new version over the old one.** Never uninstall the app or clear its data: that deletes your history and, on Android, the key. On the iPhone the key may go too.
 - **Never remove the ring in the phone's Bluetooth settings.** It may not let the phone back in.
 - **Never reset the ring to fix a problem.**
@@ -93,7 +93,7 @@ Wear the ring, and open the app in the morning. It syncs when you open it. If no
 - **"Export data"** on Device saves your history as a file. It doesn't include the key, and the app can't load the file again.
 
 ### iPhone: renew the app every 7 days
-With a free Apple ID, the app stops opening after 7 days. It isn't removed, and your data and key should still be there. Install it again over the old one, with the same Apple ID and the same app ID, and it opens again. [docs/ios.md](ios.md#when-the-app-expires) has the details and how to automate it.
+With a free Apple ID, the app stops opening after 7 days. It isn't removed, and your data and key should still be there. Install it again over the old one, with the same Apple ID and the same app ID, and it opens again. [docs/ios.md](ios.md#when-the-app-expires) has the details and how to automate it. If Device → "Reminders" shows a date, the app can also remind you about two days before it. Open the app once after renewing it, so that the reminder moves too.
 
 **Going away for more than a week?** Renew the app on the day you leave. If you have a second phone with the key, take that one too.
 

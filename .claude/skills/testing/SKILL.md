@@ -17,7 +17,7 @@ description: Test strategy for The One Ring, covering the test pyramid (Rust uni
 
 ## Fakes and fixtures
 - **Shared fakes live in `:core-testing`** (`core-testing/src/commonMain/.../core/testing/`). Every module's `commonTest` depends on it (`implementation(projects.coreTesting)`).
-- One fake per `:core` interface: `FakeRingCore`, `FakeRingTransport` (scripted frames), `FakeKeyVault`, `FakePairedRingStore`, `FakeSummaryRepository`, `FakeBlePermissions`, `FakeFileExporter`, … Add or extend the fake whenever you add or extend an interface.
+- One fake per `:core` interface: `FakeRingCore`, `FakeRingTransport` (scripted frames), `FakeKeyVault`, `FakePairedRingStore`, `FakeSummaryRepository`, `FakeBlePermissions`, `FakeFileExporter`, `FakePhoneNotifications`, … Add or extend the fake whenever you add or extend an interface.
 - **Fixtures are inline and synthetic.** Use builder functions in `:core-testing` (for example `syntheticSummaryJson(nights = 30, seed = 1, today = LocalDate(2026, 12, 18))`, which shares a generator with demo mode) or inline JSON strings. **No resource files**, because they don't load on Kotlin/Native.
 - Why host tests use fakes:
   - Gobley does build a host copy of the Rust library for Android unit tests (`cargoBuildWindowsX64Debug`).

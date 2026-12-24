@@ -425,4 +425,16 @@
     <string name="details_not_read">Couldn't read your saved details. Saving replaces them</string>
     <string name="details_not_saved">Couldn't save your details: try again</string>
     <string name="details_not_removed">Couldn't remove your details: try again</string>
+
+    <!-- Reminders: the card on Device, and the notifications. The phone shows those on its lock screen. -->
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_detail">A notification when no sync has worked for about two days. The ring stores about three.</string>
+    <string name="reminders_detail_expiry">A notification when no sync has worked for about two days, as the ring stores about three, and one about two days before this app stops opening.</string>
+    <string name="reminders_expiry">The app opens until %1$s at %2$s. Before then, install it again over this one.</string>
+    <string name="reminders_blocked">The phone doesn't allow notifications from The One Ring. Allow them in the phone's settings.</string>
+    <string name="reminders_not_saved">Couldn't save the reminders setting: try again</string>
+    <string name="reminder_sync_title">Time to sync your ring</string>
+    <string name="reminder_sync_body">No sync has worked for about two days, and the ring stores about three. Open the app near your ring.</string>
+    <string name="reminder_renew_title">Renew The One Ring</string>
+    <string name="reminder_renew_body">The app stops opening in about two days. Install it again over the old one, without deleting that first.</string>
 </resources>

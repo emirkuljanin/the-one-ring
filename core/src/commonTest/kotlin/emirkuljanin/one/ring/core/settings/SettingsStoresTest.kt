@@ -268,6 +268,20 @@ class SettingsStoresTest {
         assertFalse(DISK_PATH in problem.toString(), "the original message can contain the path")
     }
 
+    @Test
+    fun remindersStayOffUntilTheyAreSwitchedOn() = runTest {
+        val disk = MemoryDataStore()
+        val store = DataStoreReminderStore(disk)
+        assertFalse(store.isOn.first())
+
+        store.setOn(true)
+        assertTrue(store.isOn.first())
+
+        disk.broken = true
+        assertFalse(store.isOn.first(), "unreadable looks off")
+        assertFailsWith<RingError.Internal> { store.setOn(false) }
+    }
+
     /** DataStore semantics without the file: enough to test the stores' own mapping. */
     private class MemoryDataStore : DataStore<Preferences> {
         private val state = MutableStateFlow(emptyPreferences())

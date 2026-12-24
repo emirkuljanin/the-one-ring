@@ -43,6 +43,7 @@ The One Ring syncs an Oura Ring 5 directly over Bluetooth LE, with no Oura cloud
 | Paired ring identity, settings | `core/.../settings/PairedRingStore` (DataStore) |
 | Your details (weight, birth year, sex) | `core/.../settings/UserDetailsStore` (DataStore) |
 | Sync orchestration | `core/.../data/SyncCoordinator` (app-scoped) |
+| Reminders | `core/.../data/ReminderPlanner` (when), the `PhoneNotifications` seam (`:androidApp`, `core/src/iosMain`) |
 | Activity-bound seams (permissions, file export, FLAG_SECURE) | `:androidApp` |
 | Test fakes and synthetic data | `:core-testing` |
 | Product defaults and screen specs | [product.md](product.md) |

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ring of ic_launcher_monochrome, without the launcher's margins. Android uses only its transparency. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <group
+        android:translateX="-24"
+        android:translateY="-24">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M28,48A26,17 0,0 1,80 48V60A26,17 0,0 1,28 60ZM32,48A22,14 0,1 1,76 48A22,14 0,1 1,32 48Z" />
+    </group>
+</vector>

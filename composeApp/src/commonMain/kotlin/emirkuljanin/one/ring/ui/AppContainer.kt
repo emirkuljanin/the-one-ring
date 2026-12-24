@@ -17,6 +17,7 @@ import emirkuljanin.one.ring.core.data.HeartRateRepository
 import emirkuljanin.one.ring.core.data.MeasurementSwitcher
 import emirkuljanin.one.ring.core.data.OpenSync
 import emirkuljanin.one.ring.core.data.PairingRepository
+import emirkuljanin.one.ring.core.data.ReminderPlanner
 import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.demo.DemoRingCore
@@ -26,15 +27,19 @@ import emirkuljanin.one.ring.core.ffi.RustRingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.FileExporter
+import emirkuljanin.one.ring.core.platform.PhoneNotifications
 import emirkuljanin.one.ring.core.platform.SecureScreen
 import emirkuljanin.one.ring.core.platform.UnavailableBlePermissions
 import emirkuljanin.one.ring.core.platform.UnavailableFileExporter
+import emirkuljanin.one.ring.core.platform.UnavailablePhoneNotifications
 import emirkuljanin.one.ring.core.platform.UnavailableSecureScreen
+import emirkuljanin.one.ring.core.platform.appExpiresAt
 import emirkuljanin.one.ring.core.platform.fileExists
 import emirkuljanin.one.ring.core.security.KeyBackupTicket
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.security.UnavailableKeyVault
 import emirkuljanin.one.ring.core.settings.SettingsStores
+import emirkuljanin.one.ring.ui.reminders.reminderText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,6 +57,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 /**
  * Manual dependency injection: the app's single object graph, **app-scoped**.
@@ -77,7 +83,9 @@ import kotlin.time.ExperimentalTime
  * @param blePermissions `AndroidBlePermissions` (Activity-bound, from `:androidApp`) or `IosBlePermissions`.
  * @param secureScreen protects the screen while the ring's key is visible: `AndroidSecureScreen` or `IosSecureScreen`.
  * @param fileExporter asks where an export goes: `AndroidFileExporter` or `IosFileExporter`.
+ * @param phoneNotifications plans the reminders: `AndroidPhoneNotifications` or `IosPhoneNotifications`.
  */
+@Suppress("LongParameterList") // one per platform seam, always passed by name
 @OptIn(ExperimentalTime::class)
 class AppContainer(
     val paths: AppPaths,
@@ -91,6 +99,7 @@ class AppContainer(
     val blePermissions: BlePermissions = UnavailableBlePermissions(),
     val secureScreen: SecureScreen = UnavailableSecureScreen(),
     fileExporter: FileExporter = UnavailableFileExporter(),
+    val phoneNotifications: PhoneNotifications = UnavailablePhoneNotifications(),
 ) {
     /** Lives as long as the process: syncs and DataStore writes outlive any one screen. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -151,6 +160,22 @@ class AppContainer(
         scope = appScope,
     )
 
+    /** When this install of the app stops opening, or null. It can't change while the app runs. */
+    val appExpiresAt: Instant? by lazy { appExpiresAt() }
+
+    /** Device → "Reminders". Android's `ReminderWorker` asks it whether a planned one is still right. */
+    val reminderPlanner = ReminderPlanner(
+        notifications = phoneNotifications,
+        isOn = settings.reminders.isOn,
+        demoMode = demoMode,
+        ringSettings = settings.pairedRing.settings,
+        lastRingSyncAt = settings.syncStatus.lastRingSyncAt,
+        appExpiresAt = { appExpiresAt },
+        textOf = ::reminderText,
+        clock = clock,
+        timeZone = timeZone,
+    )
+
     /** Diagnostics → "Test connection": tier 0 over the real core and link, even in demo mode. */
     val connectionTester: ConnectionTester = DefaultConnectionTester(
         realCore = realRingCore,
@@ -191,6 +216,7 @@ class AppContainer(
 
     init {
         appScope.launch { defaultDataExporter.deleteLeftovers() }
+        appScope.launch { reminderPlanner.keepPlanned() }
         // The first load, and a new one when the data source, the linked ring or the user's details change.
         // Screens only observe it.
         appScope.launch {

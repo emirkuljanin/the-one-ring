@@ -43,6 +43,7 @@ import emirkuljanin.one.ring.ui.key.KeyImportViewModel
 import emirkuljanin.one.ring.ui.measurements.MeasurementsViewModel
 import emirkuljanin.one.ring.ui.pairing.PairingScreen
 import emirkuljanin.one.ring.ui.pairing.PairingViewModel
+import emirkuljanin.one.ring.ui.reminders.RemindersViewModel
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.tab_activity
 import emirkuljanin.one.ring.ui.resources.tab_device
@@ -227,6 +228,14 @@ fun AppShell(container: AppContainer) {
                             container.blePermissions,
                             container.demoMode,
                             container.settings.pairedRing.settings,
+                            container.timeZone,
+                        )
+                    },
+                    viewModel {
+                        RemindersViewModel(
+                            container.settings.reminders,
+                            container.phoneNotifications,
+                            container.appExpiresAt,
                             container.timeZone,
                         )
                     },

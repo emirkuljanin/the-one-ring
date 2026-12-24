@@ -18,6 +18,7 @@ class MainActivity : ComponentActivity() {
         val app = application as OneRingApplication
         app.blePermissions.attach(this) // before the Activity starts: an ActivityResult rule
         app.fileExporter.attach(this) // the same rule
+        app.phoneNotifications.attach(this) // the same rule
         app.secureScreen.attach(this)
         val container = app.container
         setContent { App(container) }

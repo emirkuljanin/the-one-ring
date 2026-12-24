@@ -7,9 +7,14 @@ import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Person
 import emirkuljanin.one.ring.core.domain.model.Sex
+import emirkuljanin.one.ring.core.domain.reminders.Reminder
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.settings.SyncRecord
+import emirkuljanin.one.ring.core.settings.SyncRunResult
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.core.settings.UserDetails
+import emirkuljanin.one.ring.core.testing.FakePhoneNotifications
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
@@ -30,6 +35,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import kotlin.time.Duration.Companion.days
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -123,6 +129,26 @@ class AppContainerTest {
         val container = UiTestSupport.demoContainer(paths)
 
         withTimeout(10_000) { while (copy.exists()) delay(20) }
+        container.stop()
+    }
+
+    /** From the settings files to the phone, with the words in the phone's language. */
+    @Test
+    fun aPairedRingWithRemindersOnGetsOne() = runBlocking {
+        val notifications = FakePhoneNotifications()
+        val container = UiTestSupport.demoContainer(phoneNotifications = notifications)
+        val now = container.clock.now()
+
+        container.settings.pairedRing.save(ring, keyNeedsBackup = false)
+        container.settings.syncStatus.record(
+            SyncRecord(now, SyncTrigger.Manual, SyncRunResult(SyncRunResult.Kind.Synced), ringSynced = true),
+        )
+        container.settings.reminders.setOn(true)
+
+        withTimeout(10_000) { while (Reminder.SyncRing !in notifications.planned) delay(20) }
+        val (at, text) = notifications.planned.getValue(Reminder.SyncRing)
+        assertEquals(now + 2.days, at)
+        assertEquals("Time to sync your ring", text.title)
         container.stop()
     }
 

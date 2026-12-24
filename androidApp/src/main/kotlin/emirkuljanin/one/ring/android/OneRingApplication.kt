@@ -10,7 +10,7 @@ import java.io.File
 
 /**
  * Owns the single, app-scoped [AppContainer], so Activities and WorkManager workers
- * ([RingSyncWorker]) share one object graph and one `SyncCoordinator`.
+ * ([RingSyncWorker], [ReminderWorker]) share one object graph and one `SyncCoordinator`.
  *
  * Android-only services (WorkManager scheduling, notification channels) are set up here or
  * in `:androidApp`. Implementations that need only a `Context` (transport, KeyVault, stores)
@@ -26,6 +26,9 @@ class OneRingApplication : Application() {
     /** App-scoped for the same reason: the answer may arrive after a rotation. */
     val fileExporter: AndroidFileExporter by lazy { AndroidFileExporter(this) }
 
+    /** App-scoped for the same reason, and [ReminderWorker] shows reminders with it. */
+    val phoneNotifications: AndroidPhoneNotifications by lazy { AndroidPhoneNotifications(this) }
+
     val container: AppContainer by lazy {
         AppContainer(
             paths = AppPaths(
@@ -39,6 +42,7 @@ class OneRingApplication : Application() {
             blePermissions = blePermissions,
             secureScreen = secureScreen,
             fileExporter = fileExporter,
+            phoneNotifications = phoneNotifications,
         )
     }
 

@@ -43,6 +43,10 @@ android {
         targetCompatibility = JavaVersion.toVersion(libs.versions.jvmTarget.get())
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true // the notification tests read the channel name and the icon
+    }
+
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
@@ -79,5 +83,5 @@ dependencies {
     implementation(projects.composeApp)
     implementation(projects.core) // to construct core's androidMain implementations (transport, KeyVault, stores)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.work.runtime) // background sync (RingSyncWorker)
+    implementation(libs.androidx.work.runtime) // background sync (RingSyncWorker) and reminders (ReminderWorker)
 }

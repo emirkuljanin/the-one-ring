@@ -39,6 +39,7 @@ class SettingsStores(
     val pairedRing: PairedRingStore = DataStorePairedRingStore(settingsDataStore(settingsDir, "paired_ring", scope))
     val syncStatus: SyncStatusStore = DataStoreSyncStatusStore(settingsDataStore(settingsDir, "sync_status", scope))
     val userDetails: UserDetailsStore = DataStoreUserDetailsStore(settingsDataStore(settingsDir, "user_details", scope))
+    val reminders: ReminderStore = DataStoreReminderStore(settingsDataStore(settingsDir, "reminders", scope))
 }
 
 /**

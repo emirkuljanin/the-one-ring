@@ -5,6 +5,7 @@ import emirkuljanin.one.ring.core.ble.IosBluetooth
 import emirkuljanin.one.ring.core.ble.IosRingTransport
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.IosBlePermissions
+import emirkuljanin.one.ring.core.platform.IosPhoneNotifications
 import emirkuljanin.one.ring.core.platform.IosSecureScreen
 import emirkuljanin.one.ring.core.platform.excludeFromBackup
 import emirkuljanin.one.ring.core.security.IosKeyVault
@@ -39,6 +40,7 @@ private val container: AppContainer by lazy {
         blePermissions = IosBlePermissions(bluetooth),
         secureScreen = IosSecureScreen(),
         fileExporter = IosFileExporter { rootViewController },
+        phoneNotifications = IosPhoneNotifications(),
     )
 }
 

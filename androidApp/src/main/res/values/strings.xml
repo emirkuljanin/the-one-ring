@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android itself shows. The app's own texts are in composeApp's translation files (ADR 0010). -->
 <resources>
-    <string name="app_name">The One Ring</string>
+    <string name="app_name" translatable="false">The One Ring</string>
+    <!-- The kind of notification, in the phone's settings -->
+    <string name="reminder_channel">Reminders</string>
 </resources>

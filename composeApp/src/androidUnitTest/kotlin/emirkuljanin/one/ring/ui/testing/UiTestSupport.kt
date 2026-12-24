@@ -4,6 +4,8 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.core.platform.PhoneNotifications
+import emirkuljanin.one.ring.core.platform.UnavailablePhoneNotifications
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.security.UnavailableKeyVault
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
@@ -63,6 +65,7 @@ object UiTestSupport {
         realRingCore: RingCore = FakeRingCore(version = "ring-bridge 0.1.0"),
         clock: Clock = this.clock,
         keyVault: KeyVault = UnavailableKeyVault(),
+        phoneNotifications: PhoneNotifications = UnavailablePhoneNotifications(),
     ): AppContainer = AppContainer(
         paths = paths,
         isDebug = true,
@@ -72,5 +75,6 @@ object UiTestSupport {
         // The real core is a fake: Robolectric must never load the native library.
         realRingCore = realRingCore,
         keyVault = keyVault,
+        phoneNotifications = phoneNotifications,
     )
 }

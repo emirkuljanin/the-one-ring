@@ -17,7 +17,7 @@ The owner is learning KMP. When one of these rules drives a decision, say so in 
 
 ## Interfaces over `expect`/`actual`
 - Behaviour goes behind an `interface` in commonMain, with implementations injected through `AppContainer`. That covers BLE, key storage, settings, permissions, file export, clock and time zone, schedulers. Where the implementation lives: `architecture` skill → Platform seams.
-- `expect fun`/`expect val` only for tiny pure facts (`platformName()`). **Paths are injected** (`AppPaths`), not expected.
+- `expect fun`/`expect val` only for tiny pure facts (`platformName()`, `appExpiresAt()`). **Paths are injected** (`AppPaths`), not expected.
 - File naming: `Foo.kt` (common), `Foo.android.kt`, `Foo.ios.kt`.
 
 ## Coroutines and threading
