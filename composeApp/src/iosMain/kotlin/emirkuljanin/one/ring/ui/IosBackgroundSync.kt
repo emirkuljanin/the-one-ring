@@ -46,7 +46,11 @@ fun startBackgroundSync() {
         UIApplicationDidEnterBackgroundNotification,
         `object` = null,
         queue = NSOperationQueue.mainQueue,
-    ) { _ -> container.appScope.launch { refresh.onAppLeft() } }
+    ) { _ ->
+        // At once, because iOS may pause the app before the settings are read. That then replaces this request.
+        askForSync(BackgroundRefresh.NEXT_AFTER)
+        container.appScope.launch { refresh.onAppLeft() }
+    }
 }
 
 private fun runSync(task: BGTask) {

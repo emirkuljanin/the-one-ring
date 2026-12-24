@@ -9,6 +9,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -20,6 +21,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -112,6 +114,33 @@ class BackgroundRefreshTest {
 
         assertEquals(3, events.count { it == SyncTrigger.Background })
         assertEquals(listOf<Any>(NEXT_AFTER), events.filterIsInstance<Duration>())
+    }
+
+    /** Every try is stored as the last run, so it doesn't keep trying while the other sync goes on. */
+    @Test
+    fun itTriesAgainOnlyWhenTheRunningSyncHasEnded() = runTest {
+        outcomes.add(0, SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy))
+        coordinator.state.value = SyncState(isSyncing = true)
+        val run = launch { refresh.run() }
+        advanceTimeBy(20.seconds)
+        assertEquals(1, events.count { it == SyncTrigger.Background })
+
+        coordinator.state.value = SyncState()
+        run.join()
+
+        assertEquals(2, events.count { it == SyncTrigger.Background })
+    }
+
+    @Test
+    fun whenIosEndsTheTimeDuringTheWaitItGetsAnotherTrySoon() = runTest {
+        outcomes[0] = SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
+        coordinator.state.value = SyncState(isSyncing = true)
+        val run = launch { refresh.run() }
+        advanceTimeBy(20.seconds)
+
+        run.cancelAndJoin()
+
+        assertEquals(listOf<Any>(NEXT_AFTER, SyncTrigger.Background, AGAIN_AFTER), events)
     }
 
     @Test

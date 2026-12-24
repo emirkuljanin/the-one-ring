@@ -36,9 +36,9 @@ Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry 
 
 ## Background sync
 The app asks iOS to wake it every few hours for a sync ([how it works](product.md)). iOS decides if and when, and we haven't seen it on a real iPhone yet. To give it a chance:
-- Keep **Settings → General → Background App Refresh** on, for the iPhone and for The One Ring.
+- Keep **Settings → General → Background App Refresh** on, for the iPhone and for The One Ring. [Low Power Mode](https://support.apple.com/en-us/101604) turns it off.
 - **Don't swipe the app away** in the app switcher. iOS then [doesn't run it in the background](https://developer.apple.com/forums/thread/721584) until you open it again. Going to the Home Screen or locking the phone is fine.
-- **To see if it worked:** opening the app starts a sync too, which hides the background one. So switch Bluetooth off in the iPhone's Settings first, then open the app: "Last sync" on Device still has the time of the last sync that worked. If the app was closed then, it was a background sync. Switch Bluetooth on again afterwards.
+- **To see if it worked:** opening the app starts a sync too, which hides the background one. So switch Bluetooth off in the iPhone's Settings first, then open the app: "Last sync" on Device still has the time when data last came in. If that's a while after you left the app, a background sync ran. It may have been cut off before the end: the next one goes on from there. Switch Bluetooth on again afterwards.
 
 ## The app icon
 `docs/images/app-icon.svg` is the source. Android repeats its paths as vector drawables. iOS needs a picture: `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, 1024 × 1024 without transparency. Xcode makes the other sizes from it. A build rule (`AppIconTest`) compares Android's shapes with the source, and the picture in one spot of every part. A small shift can slip past that, so always render the picture again.

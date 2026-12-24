@@ -33,7 +33,7 @@ enum class SyncTrigger {
     /** The app was opened (`OpenSync`). */
     AppOpened,
 
-    /** Android's background worker. */
+    /** Nobody asked: Android's worker, or iOS's background refresh. */
     Background,
 }
 

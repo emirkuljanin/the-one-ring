@@ -102,5 +102,5 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 iOS picks the time, and without a Mac nothing can force a run. So this takes a day or two:
 1. Settings → General → Background App Refresh is on, also for The One Ring. Demo data is off, and the phone is linked with the ring.
 2. Open the app, let it sync, and go to the Home Screen. Don't swipe the app away. Keep the ring near the phone.
-3. After several hours, switch Bluetooth off in Settings, then open the app. The sync on opening fails, so "Last sync" on Device keeps the time of the last one that worked: a time when the app was closed means a background sync did it. Switch Bluetooth on again. (Diagnostics → "Last sync run" shows only the newest run, so opening the app replaces it. A background sync that failed can't be seen this way.)
+3. After several hours, switch Bluetooth off in Settings, then open the app. The sync on opening fails, so "Last sync" on Device keeps the time when data last came in. A time well after you left the app means that a background sync ran and saved data, maybe not to the end. Switch Bluetooth on again. (Diagnostics → "Last sync run" shows only the newest run, so opening the app replaces it.)
 4. Start a sync and lock the phone: it should end as a success, not as "stopped" or "Failed".

@@ -49,13 +49,14 @@ class BackgroundRefresh(
 
     /**
      * A sync that iOS paused together with the app still counts as running when a run wakes it up, and then fails:
-     * its link is gone. So a busy ring is worth a short wait here. The time iOS gives is the limit.
+     * its link is gone. So a busy ring is worth a wait here. The time iOS gives is the limit.
      */
     private suspend fun syncWhenFree(): SyncOutcome {
         while (true) {
             val outcome = syncCoordinator.syncNow(SyncTrigger.Background)
             if (outcome != SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)) return outcome
-            delay(BUSY_WAIT)
+            delay(BUSY_WAIT) // the connection test or pairing may have the ring: the state doesn't show those
+            syncCoordinator.state.first { !it.isSyncing }
         }
     }
 
