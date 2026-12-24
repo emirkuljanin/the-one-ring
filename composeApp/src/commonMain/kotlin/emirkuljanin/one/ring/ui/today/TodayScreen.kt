@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.components.CardLink
 import emirkuljanin.one.ring.ui.components.LinkCard
+import emirkuljanin.one.ring.ui.components.LinkTitle
 import emirkuljanin.one.ring.ui.components.Metric
 import emirkuljanin.one.ring.ui.components.Score
 import emirkuljanin.one.ring.ui.components.ScreenTitle
@@ -142,7 +143,7 @@ private fun LastNight(card: LastNightCard, link: CardLink) {
     val description = listOfNotNull(night, card.note).joined().asString()
     LinkCard(link, Modifier.semantics { contentDescription = description }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(card.title.asString(), style = MaterialTheme.typography.titleMedium)
+            LinkTitle(link) { Text(card.title.asString(), style = MaterialTheme.typography.titleMedium) }
             Text(card.asleep.asString(), style = MaterialTheme.typography.displaySmall)
             Text(
                 stringResource(Res.string.today_night_summary, card.inBed.asString(), card.efficiency.asString()),
@@ -170,7 +171,7 @@ private fun ValuesCard(
 ) {
     LinkCard(link) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            LinkTitle(link) { Text(title, style = MaterialTheme.typography.titleMedium) }
             Text(subtitle.asString(), style = MaterialTheme.typography.bodyMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp)) { values() }
             note?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall) }
@@ -179,7 +180,7 @@ private fun ValuesCard(
 }
 
 @Composable
-private fun Compared(label: String, value: UsualComparison) = Column(Modifier.semantics(mergeDescendants = true) {}) {
+private fun Compared(label: String, value: UsualComparison) = Column {
     Metric(label, value.value)
     Text(value.comparison.asString(), style = MaterialTheme.typography.bodySmall)
 }

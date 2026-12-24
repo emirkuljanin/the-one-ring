@@ -85,6 +85,9 @@ class TodayScreenTest {
             cards.map { it.config[SemanticsProperties.Role] to it.config[SemanticsActions.OnClick].label },
         )
 
+        // The button itself has the values, so a screen reader hears them together with where the card leads.
+        listOf("71", "81", "56 bpm", "96 %").forEach { compose.onNode(card and hasText(it)).assertExists() }
+
         cards.indices.forEach { compose.onAllNodes(card)[it].performScrollTo().performClick() }
         assertEquals(
             listOf("Sleep", "Sleep", "Heart", "Heart", "Oxygen", null, LocalDate(2026, 12, 17)),
@@ -132,6 +135,10 @@ class TodayScreenTest {
         compose.onNodeWithText("Estimated", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Motion").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+
+        compose.onNodeWithText("5,200").performClick()
+        compose.onNodeWithText("Motion").performScrollTo().performClick()
+        assertEquals(listOf(null, LocalDate(2026, 12, 17)), opened)
     }
 
     @Test

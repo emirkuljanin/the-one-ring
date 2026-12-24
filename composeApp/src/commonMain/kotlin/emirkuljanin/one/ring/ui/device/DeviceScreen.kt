@@ -1,6 +1,5 @@
 package emirkuljanin.one.ring.ui.device
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +29,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import emirkuljanin.one.ring.ui.components.CardLink
+import emirkuljanin.one.ring.ui.components.LinkCard
+import emirkuljanin.one.ring.ui.components.LinkTitle
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import emirkuljanin.one.ring.ui.components.SecondaryButton
 import emirkuljanin.one.ring.ui.export.ExportCard
@@ -137,16 +139,16 @@ fun DeviceContent(
             RingStatusCard(ringStatus, actions.onReloadRing)
             SyncSection(state.sync, actions.onSyncNow)
             MeasurementsCard(measurements, actions.onSwitchMeasurements)
-            LinkCard(stringResource(Res.string.device_pair), state.ring.pairingDetail(), navigation.onPair)
+            ScreenLink(stringResource(Res.string.device_pair), state.ring.pairingDetail(), navigation.onPair)
             RingKeySection(state.ring, navigation)
-            LinkCard(
+            ScreenLink(
                 stringResource(Res.string.details_title),
                 stringResource(Res.string.device_details_hint),
                 navigation.onDetails,
             )
             ExportCard(export, actions.onExport)
             DemoSwitch(state.isDemo, enabled = !state.sync.isSyncing, actions.onDemoChange)
-            LinkCard(
+            ScreenLink(
                 stringResource(Res.string.device_diagnostics),
                 stringResource(Res.string.device_diagnostics_hint),
                 navigation.onDiagnostics,
@@ -163,10 +165,11 @@ private fun RingCard.pairingDetail(): String = if (serialTail == null) {
 }
 
 @Composable
-private fun LinkCard(title: String, detail: String, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+private fun ScreenLink(title: String, detail: String, onClick: () -> Unit) {
+    val link = CardLink(onOpen = onClick)
+    LinkCard(link) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            LinkTitle(link) { Text(title, style = MaterialTheme.typography.titleSmall) }
             Text(detail, style = MaterialTheme.typography.bodySmall)
         }
     }

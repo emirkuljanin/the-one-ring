@@ -3,9 +3,13 @@ package emirkuljanin.one.ring.ui.device
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -153,6 +157,41 @@ class DeviceScreenTest {
         compose.onNodeWithText("Your new key isn't backed up yet").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
+
+    @Test
+    fun theCardsThatOpenAScreenAreButtons() {
+        val opened = mutableListOf<String>()
+        val navigation = DeviceNavigation(
+            onPair = { opened += "Pair ring" },
+            onDetails = { opened += "Your details" },
+            onDiagnostics = { opened += "Diagnostics" },
+        )
+        val idle = SyncCard(
+            isSyncing = false,
+            progress = null,
+            lastSync = "Never".asUiText(),
+            result = null,
+            resultIsError = false,
+        )
+        compose.setContent {
+            TestPage {
+                DeviceContent(
+                    DeviceUiState(isDemo = true, sync = idle),
+                    DeviceActions(),
+                    navigation,
+                    ringStatus = RingStatusPreviewData.content,
+                )
+            }
+        }
+
+        val titles = listOf("Pair ring", "Your details", "Diagnostics")
+        titles.forEach {
+            compose.onNode(hasText(it) and hasRole(Role.Button)).performScrollTo().performClick()
+        }
+        assertEquals(titles, opened)
+    }
+
+    private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
 
     private companion object {
         const val FRAME_MS = 16L

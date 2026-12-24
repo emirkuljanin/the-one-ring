@@ -43,17 +43,20 @@ data class Mover(
 @Composable
 internal fun Score(card: ScoreCard, link: CardLink? = null) = LinkCard(link) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(card.title.asString(), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(Res.string.score_beta),
-                Modifier.alignByBaseline(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        LinkTitle(link) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(card.title.asString(), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(Res.string.score_beta),
+                    Modifier.alignByBaseline(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         card.date?.let { Text(it.asString(), style = MaterialTheme.typography.bodyMedium) }
-        Column(Modifier.semantics(mergeDescendants = true) {}) {
+        // On a card that can be tapped the score belongs to the button: a group of its own would be left out of it.
+        Column(if (link == null) Modifier.semantics(mergeDescendants = true) {} else Modifier) {
             Text(card.score.asString(), style = MaterialTheme.typography.displaySmall)
             Text(card.explanation.asString(), style = MaterialTheme.typography.bodyMedium)
         }
