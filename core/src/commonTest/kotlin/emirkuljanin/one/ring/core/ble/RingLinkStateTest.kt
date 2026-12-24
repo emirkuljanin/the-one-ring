@@ -44,6 +44,24 @@ class RingLinkStateTest {
         assertFailsWith<IllegalStateException> { state.awaitConnected(15.seconds) }
     }
 
+    /** Android reports a failed connection as a disconnect, with one of many codes. */
+    @Test
+    fun aLinkLostBeforeItCameUpIsAFailedConnection() = runTest {
+        state.onLost(dropped)
+
+        val error = assertFailsWith<TransportError.Gatt> { state.awaitConnected(15.seconds) }
+
+        assertEquals(TransportError.CONNECT, error.operation)
+        assertEquals(dropped.status, error.status)
+    }
+
+    @Test
+    fun otherProblemsBeforeTheLinkCameUpStayWhatTheyAre() = runTest {
+        state.onLost(TransportError.BluetoothOff())
+
+        assertFailsWith<TransportError.BluetoothOff> { state.awaitConnected(15.seconds) }
+    }
+
     @Test
     fun framesArriveInOrderAndEndNormallyWhenWeClose() = runTest {
         state.onFrame(byteArrayOf(1))
@@ -60,6 +78,7 @@ class RingLinkStateTest {
 
     @Test
     fun aDroppedLinkFailsTheFramesAndTheRunningOperation() = runTest {
+        state.onConnected()
         val frames = async { runCatching { state.frames.toList() } }
         val write = async { runCatching { state.ops.run(GattOp.Write) { GattStart.Accepted } } }
         runCurrent()

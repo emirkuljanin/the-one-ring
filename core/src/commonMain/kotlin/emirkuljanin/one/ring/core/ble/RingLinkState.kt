@@ -42,10 +42,18 @@ internal class RingLinkState(val ops: GattOpQueue = GattOpQueue()) {
 
     /** The link is gone. After [close] that's expected; otherwise everything waiting fails with [error]. */
     fun onLost(error: Throwable) {
-        connected.completeExceptionally(error)
+        connected.completeExceptionally(error.beforeConnecting()) // no-op once connected
         ops.fail(error)
         if (closing) inbound.close() else inbound.close(error)
     }
+
+    /** A link that never came up can't have dropped: the ring wasn't reached. */
+    private fun Throwable.beforeConnecting(): Throwable =
+        if (this is TransportError.Gatt && operation == TransportError.LINK) {
+            TransportError.Gatt(TransportError.CONNECT, status)
+        } else {
+            this
+        }
 
     /** We're closing the link ourselves. */
     fun close() {

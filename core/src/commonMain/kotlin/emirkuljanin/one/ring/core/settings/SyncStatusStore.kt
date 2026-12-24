@@ -78,10 +78,7 @@ interface SyncStatusStore {
 internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences>) : SyncStatusStore {
     override val last: Flow<SyncRecord?> = store.observe(unreadable = null, LAST::read)
 
-    override val lastBackground: Flow<SyncRecord?> = store.observe(unreadable = null) { prefs ->
-        // Versions that kept only the last run may have left a background one there.
-        BACKGROUND.read(prefs) ?: LAST.read(prefs)?.takeIf { it.trigger == SyncTrigger.Background }
-    }
+    override val lastBackground: Flow<SyncRecord?> = store.observe(unreadable = null) { it.lastBackground() }
 
     override val lastFailedBackground: Flow<SyncRecord?> = store.observe(unreadable = null, FAILED_BACKGROUND::read)
 
@@ -91,6 +88,7 @@ internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences
 
     override suspend fun record(record: SyncRecord) {
         store.edit {
+            it.lastBackground()?.let { run -> BACKGROUND.write(it, run) } // before LAST is replaced
             LAST.write(it, record)
             if (record.trigger == SyncTrigger.Background) {
                 BACKGROUND.write(it, record)
@@ -99,6 +97,10 @@ internal class DataStoreSyncStatusStore(private val store: DataStore<Preferences
             if (record.ringSynced) it[RING_AT] = record.at.epochSeconds
         }
     }
+
+    /** Versions that kept only the last run may have left a background one there. */
+    private fun Preferences.lastBackground(): SyncRecord? =
+        BACKGROUND.read(this) ?: LAST.read(this)?.takeIf { it.trigger == SyncTrigger.Background }
 
     /** Where one [SyncRecord] is kept: a set of keys that start with [prefix]. */
     private class Slot(prefix: String) {

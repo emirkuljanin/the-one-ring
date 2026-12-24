@@ -32,6 +32,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -226,11 +227,24 @@ class SettingsStoresTest {
             it[stringPreferencesKey("last_result")] = "Synced"
         }
         val store = DataStoreSyncStatusStore(older)
-        assertEquals(store.last.first(), store.lastBackground.first())
-        assertEquals(7, store.lastBackground.first()?.at?.epochSeconds)
+        val run = assertNotNull(store.lastBackground.first())
+        assertEquals(7, run.at.epochSeconds)
+        assertEquals(store.last.first(), run)
 
-        older.edit { it[stringPreferencesKey("last_trigger")] = "Manual" }
-        assertNull(store.lastBackground.first())
+        // Opening the app after the update replaces the last run, but not the last background one.
+        store.record(SyncRecord(Instant.fromEpochSeconds(8), SyncTrigger.AppOpened, SyncRunResult(Kind.Synced)))
+        assertEquals(run, store.lastBackground.first())
+    }
+
+    @Test
+    fun aManualRunFromAnOlderVersionIsNoBackgroundRun() = runTest {
+        val older = MemoryDataStore()
+        older.edit {
+            it[longPreferencesKey("last_at_unix")] = 7
+            it[stringPreferencesKey("last_trigger")] = "Manual"
+            it[stringPreferencesKey("last_result")] = "Synced"
+        }
+        assertNull(DataStoreSyncStatusStore(older).lastBackground.first())
     }
 
     /** Before the translations, a record held English texts. */
