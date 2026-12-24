@@ -36,7 +36,7 @@ import kotlin.time.Instant
 
 /**
  * [PhoneNotifications] for Android. The plan is one WorkManager job per reminder, which survives a restart of the
- * phone, and [ReminderWorker] shows it. Android may deliver it a little late, to save battery.
+ * phone, and [ReminderWorker] shows it. Android may hold it back, to save battery.
  *
  * App-scoped (owned by [OneRingApplication]); [MainActivity] attaches the launcher that asks for permission.
  */
@@ -143,7 +143,7 @@ class AndroidPhoneNotifications(private val context: Context) : PhoneNotificatio
 
 /**
  * The job behind one planned reminder. The words travel with it, so the worker needs no translations. It starts up
- * to a second late, never early: the worker drops a reminder whose time hasn't come.
+ * to a second late rather than early: the worker would have to plan an early one again.
  */
 internal fun reminderRequest(reminder: Reminder, delay: Duration, text: ReminderText): OneTimeWorkRequest =
     OneTimeWorkRequestBuilder<ReminderWorker>()

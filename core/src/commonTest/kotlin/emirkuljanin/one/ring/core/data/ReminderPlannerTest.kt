@@ -102,6 +102,19 @@ class ReminderPlannerTest {
         assertEquals(null, plannedAt())
     }
 
+    /** The phone may have refused the plan while notifications were blocked. */
+    @Test
+    fun comingBackToTheAppPlansAgain() = runTest {
+        val planner = start()
+        val planned = plannedAt()
+        notifications.planned.clear()
+
+        planner.planAgain()
+        runCurrent()
+
+        assertEquals(planned, plannedAt())
+    }
+
     /** Cancelling would take away the notification, or stop one that Android delivers late. */
     @Test
     fun aReminderWhoseTimeHasComeIsLeftAlone() = runTest {
@@ -137,14 +150,43 @@ class ReminderPlannerTest {
     @Test
     fun aSyncInTheMeantimeMakesALateReminderWrong() = runTest {
         val planner = start()
-        assertFalse(planner.isDue(Reminder.SyncRing))
-        now += 2.days - 1.seconds
-        assertFalse(planner.isDue(Reminder.SyncRing))
-        now += 1.seconds
-        assertTrue(planner.isDue(Reminder.SyncRing))
-        assertFalse(planner.isDue(Reminder.RenewApp), "this install doesn't expire")
+        now += 2.days
+        assertTrue(planner.isDueNow(Reminder.SyncRing))
+        assertFalse(planner.isDueNow(Reminder.RenewApp), "this install doesn't expire")
 
         lastRingSyncAt.value = now
-        assertFalse(planner.isDue(Reminder.SyncRing))
+        assertFalse(planner.isDueNow(Reminder.SyncRing))
+    }
+
+    /** The phone's clock was set back after the job was planned. */
+    @Test
+    fun aJobThatStartsTooEarlyIsPlannedAgain() = runTest {
+        val planner = start()
+        val at = now + 2.days
+        now = at - 1.seconds
+        notifications.planned.clear()
+
+        assertFalse(planner.isDueNow(Reminder.SyncRing))
+        assertEquals(at, plannedAt())
+
+        now = at
+        assertTrue(planner.isDueNow(Reminder.SyncRing))
+    }
+
+    /** Android can hold a job back for hours, for example until the phone is charging. */
+    @Test
+    fun aJobThatStartsAtNightWaitsForTheMorning() = runTest {
+        val planner = start()
+        val morning = Instant.parse("2026-12-20T09:00:00Z")
+        listOf("2026-12-19T21:00:00Z", "2026-12-19T23:30:00Z", "2026-12-20T02:00:00Z").forEach { night ->
+            now = Instant.parse(night)
+            notifications.planned.clear()
+
+            assertFalse(planner.isDueNow(Reminder.SyncRing), night)
+            assertEquals(morning, plannedAt(), night)
+        }
+
+        now = morning
+        assertTrue(planner.isDueNow(Reminder.SyncRing))
     }
 }

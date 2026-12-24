@@ -1,17 +1,20 @@
 package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.domain.reminders.Reminder
+import emirkuljanin.one.ring.core.domain.reminders.inDaytime
 import emirkuljanin.one.ring.core.domain.reminders.renewReminderAt
 import emirkuljanin.one.ring.core.domain.reminders.syncReminderAt
 import emirkuljanin.one.ring.core.platform.PhoneNotifications
 import emirkuljanin.one.ring.core.platform.ReminderText
 import emirkuljanin.one.ring.core.settings.RingSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -52,8 +55,16 @@ class ReminderPlanner(
         )
     }.distinctUntilChanged()
 
+    private val rounds = MutableStateFlow(0)
+
+    /**
+     * Plans everything again, though nothing here has changed. For every time the app comes to the front: the user may
+     * have allowed notifications in the phone's settings, and the phone may have refused a plan until then.
+     */
+    fun planAgain() = rounds.update { it + 1 }
+
     /** Runs for the life of the app. The first round also plans again what a restart or an update may have changed. */
-    suspend fun keepPlanned() = plan.collect { times ->
+    suspend fun keepPlanned() = combine(plan, rounds) { times, _ -> times }.collect { times ->
         times.forEach { (reminder, at) ->
             when {
                 at == null -> notifications.cancel(reminder)
@@ -67,8 +78,15 @@ class ReminderPlanner(
     }
 
     /**
-     * For Android's worker, which can start late or in a new process: whether [reminder] is still right. A sync may
-     * have worked in the meantime.
+     * For Android's worker, which can start hours late, or early when the phone's clock was set back: whether to show
+     * [reminder] now. If this isn't the moment, it's planned again: for its own time, or for the morning when it's
+     * night. One that is no longer right, because a sync has worked in the meantime, is dropped.
      */
-    suspend fun isDue(reminder: Reminder): Boolean = plan.first()[reminder]?.let { it <= clock.now() } == true
+    suspend fun isDueNow(reminder: Reminder): Boolean {
+        val at = plan.first()[reminder] ?: return false
+        val now = clock.now()
+        val moment = maxOf(at, now).inDaytime(timeZone)
+        if (moment > now) notifications.schedule(reminder, moment, textOf(reminder))
+        return moment <= now
+    }
 }

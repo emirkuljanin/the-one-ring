@@ -430,12 +430,12 @@
     <!-- Påminnelser: kortet på Enhet, og varslene. Telefonen viser dem på låseskjermen. -->
     <string name="reminders_title">Påminnelser</string>
     <string name="reminders_detail">Et varsel når ingen synkronisering har virket på rundt to dager. Ringen lagrer rundt tre.</string>
-    <string name="reminders_detail_expiry">Et varsel når ingen synkronisering har virket på rundt to dager, siden ringen lagrer rundt tre, og ett rundt to dager før denne appen slutter å åpne seg.</string>
+    <string name="reminders_detail_expiry">Et varsel når ingen synkronisering har virket på rundt to dager, siden ringen lagrer rundt tre, og ett rundt to dager før denne appen ikke lenger kan åpnes.</string>
     <string name="reminders_expiry">Appen kan åpnes til %1$s kl. %2$s. Installer den på nytt oppå denne før det.</string>
     <string name="reminders_blocked">Telefonen tillater ikke varsler fra The One Ring. Tillat dem i telefonens innstillinger.</string>
     <string name="reminders_not_saved">Kunne ikke lagre innstillingen for påminnelser: prøv igjen</string>
     <string name="reminder_sync_title">På tide å synkronisere ringen</string>
     <string name="reminder_sync_body">Ingen synkronisering har virket på rundt to dager, og ringen lagrer rundt tre. Åpne appen i nærheten av ringen.</string>
     <string name="reminder_renew_title">Forny The One Ring</string>
-    <string name="reminder_renew_body">Appen slutter å åpne seg om rundt to dager. Installer den på nytt oppå den gamle, uten å slette den først.</string>
+    <string name="reminder_renew_body">Om rundt to dager kan appen ikke lenger åpnes. Installer den på nytt oppå den gamle, uten å slette den først.</string>
 </resources>

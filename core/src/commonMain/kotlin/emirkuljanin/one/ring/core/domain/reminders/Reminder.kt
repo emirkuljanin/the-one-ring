@@ -20,7 +20,10 @@ enum class Reminder {
     RenewApp,
 }
 
-/** Two days after the last sync that worked, or the morning after: at most 60 hours, so before the ring is full. */
+/**
+ * Two days after the last sync that worked, or the morning after: at most 60 hours, and the ring stores about 72.
+ * That is the plan. Android may deliver it hours later.
+ */
 @OptIn(ExperimentalTime::class)
 internal fun syncReminderAt(lastRingSyncAt: Instant, timeZone: TimeZone): Instant =
     (lastRingSyncAt + SYNC_REMINDER_AFTER).inDaytime(timeZone)
@@ -32,7 +35,7 @@ internal fun renewReminderAt(expiresAt: Instant, timeZone: TimeZone): Instant =
 
 /** A reminder never makes a sound at night: outside the day it waits for the next morning. */
 @OptIn(ExperimentalTime::class)
-private fun Instant.inDaytime(timeZone: TimeZone): Instant {
+internal fun Instant.inDaytime(timeZone: TimeZone): Instant {
     val local = toLocalDateTime(timeZone)
     val date = when {
         local.time < MORNING -> local.date

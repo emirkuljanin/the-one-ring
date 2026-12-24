@@ -11,9 +11,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.lifecycle.Lifecycle
+import emirkuljanin.one.ring.core.domain.reminders.Reminder
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
+import emirkuljanin.one.ring.core.settings.SyncRecord
+import emirkuljanin.one.ring.core.settings.SyncRunResult
+import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
+import emirkuljanin.one.ring.core.testing.FakePhoneNotifications
 import emirkuljanin.one.ring.ui.App
 import emirkuljanin.one.ring.ui.AppContainer
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
@@ -33,7 +38,10 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** Opening the app starts a sync, in the whole app with a paired ring. When it's due is `OpenSyncTest`'s subject. */
+/**
+ * Opening the app starts a sync and plans the reminders, in the whole app with a paired ring. When a sync is due is
+ * `OpenSyncTest`'s subject.
+ */
 @OptIn(ExperimentalTestApi::class, ExperimentalTime::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = UiTestSupport.PIXEL_7_PRO)
@@ -78,18 +86,22 @@ class SyncWhenOpenedTest {
         compose.waitForIdle()
     }
 
-    @Test
-    fun openingTheAppAndComingBackSyncButNotOnThePairingScreen() {
-        val paths = UiTestSupport.tempPaths()
+    /** The settings files of a phone that is paired. */
+    private fun pairedPaths(more: suspend (AppContainer) -> Unit = {}) = UiTestSupport.tempPaths().also { paths ->
         runBlocking {
             val before = UiTestSupport.demoContainer(paths)
             before.settings.pairedRing.save(
                 PairedRing("FAKE00001234", "00:11:22:33:44:55", Instant.fromEpochSeconds(1_799_000_000)),
                 keyNeedsBackup = false,
             )
+            more(before)
             checkNotNull(before.appScope.coroutineContext[Job]).cancelAndJoin()
         }
-        val container = UiTestSupport.demoContainer(paths, clock = clock, keyVault = vault)
+    }
+
+    @Test
+    fun openingTheAppAndComingBackSyncButNotOnThePairingScreen() {
+        val container = UiTestSupport.demoContainer(pairedPaths(), clock = clock, keyVault = vault)
         show(container)
         compose.waitUntil(10_000) { syncs.size == 1 }
 
@@ -106,5 +118,23 @@ class SyncWhenOpenedTest {
 
         compose.waitUntil(10_000) { 15.minutes in syncs }
         assertEquals("the pairing screen needs the ring for itself", listOf(Duration.ZERO, 15.minutes), syncs.toList())
+    }
+
+    @Test
+    fun comingBackPlansTheRemindersAgain() {
+        val paths = pairedPaths {
+            val synced = SyncRunResult(SyncRunResult.Kind.Synced)
+            it.settings.syncStatus.record(SyncRecord(clock.now(), SyncTrigger.Manual, synced, ringSynced = true))
+            it.settings.reminders.setOn(true)
+        }
+        val notifications = FakePhoneNotifications()
+        show(UiTestSupport.demoContainer(paths, clock = clock, keyVault = vault, phoneNotifications = notifications))
+        compose.waitUntil(10_000) { Reminder.SyncRing in notifications.planned }
+
+        // Blocked and allowed again in the phone's settings, and the plan got lost.
+        notifications.planned.clear()
+        leaveAndReturn()
+
+        compose.waitUntil(10_000) { Reminder.SyncRing in notifications.planned }
     }
 }

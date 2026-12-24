@@ -25,6 +25,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import emirkuljanin.one.ring.core.data.OpenSync
+import emirkuljanin.one.ring.core.data.ReminderPlanner
 import emirkuljanin.one.ring.ui.AppContainer
 import emirkuljanin.one.ring.ui.activity.ActivityScreen
 import emirkuljanin.one.ring.ui.activity.ActivityViewModel
@@ -264,6 +265,7 @@ fun AppShell(container: AppContainer) {
             keyAndPairingScreens(container, navController)
         }
         SyncWhenOpened(container.openSync, navController)
+        PlanRemindersWhenOpened(container.reminderPlanner)
     }
 }
 
@@ -277,6 +279,15 @@ private fun SyncWhenOpened(openSync: OpenSync, navController: NavController) {
     LifecycleStartEffect(openSync, navController) {
         val shown = navController.currentDestination
         if (shown != null && screensUsingTheRing.none { shown.hasRoute(it::class) }) openSync.onAppOpened()
+        onStopOrDispose { }
+    }
+}
+
+/** At every start too, on any screen: the user may come back from allowing notifications in the phone's settings. */
+@Composable
+private fun PlanRemindersWhenOpened(planner: ReminderPlanner) {
+    LifecycleStartEffect(planner) {
+        planner.planAgain()
         onStopOrDispose { }
     }
 }

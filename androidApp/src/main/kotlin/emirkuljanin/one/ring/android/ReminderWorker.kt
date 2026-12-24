@@ -8,8 +8,9 @@ import emirkuljanin.one.ring.core.domain.reminders.Reminder
 import emirkuljanin.one.ring.core.platform.ReminderText
 
 /**
- * Shows a planned reminder (docs/product.md → Reminders), unless a sync has worked in the meantime. It never
- * connects to the ring. WorkManager creates it by class name, so it can't take constructor parameters of ours.
+ * Shows a planned reminder (docs/product.md → Reminders), unless a sync has worked in the meantime or it is night.
+ * It never connects to the ring. WorkManager creates it by class name, so it can take no constructor parameters of
+ * ours.
  */
 class ReminderWorker(
     context: Context,
@@ -17,7 +18,7 @@ class ReminderWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as OneRingApplication
-        showIfDue(inputData, isDue = app.container.reminderPlanner::isDue, show = app.phoneNotifications::show)
+        showIfDue(inputData, isDue = app.container.reminderPlanner::isDueNow, show = app.phoneNotifications::show)
         return Result.success()
     }
 
