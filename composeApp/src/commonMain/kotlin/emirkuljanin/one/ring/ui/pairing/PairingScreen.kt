@@ -57,6 +57,7 @@ import emirkuljanin.one.ring.ui.resources.pairing_replace_install
 import emirkuljanin.one.ring.ui.resources.pairing_replace_warning
 import emirkuljanin.one.ring.ui.resources.pairing_try_sync
 import emirkuljanin.one.ring.ui.resources.pairing_turn_off_demo
+import emirkuljanin.one.ring.ui.resources.pairing_two_phones
 import emirkuljanin.one.ring.ui.resources.pairing_unreadable_import
 import emirkuljanin.one.ring.ui.resources.pairing_unreadable_replace
 import emirkuljanin.one.ring.ui.resources.pairing_unreadable_title
@@ -178,6 +179,7 @@ private fun ChecklistStep(state: PairingUiState.Checklist, actions: PairingActio
             Text(stringResource(check.label), style = MaterialTheme.typography.bodyLarge)
         }
     }
+    BodyText(stringResource(Res.string.pairing_two_phones))
     state.problem?.let { ProblemText(it.asString()) }
     Button(onClick = actions.onFindRing, enabled = state.canContinue) { Text(stringResource(Res.string.pairing_find)) }
 }

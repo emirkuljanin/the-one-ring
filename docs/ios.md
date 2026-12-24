@@ -17,12 +17,21 @@ Free route (a free Apple ID):
 1. Start an `ios` run by hand (see above), download its `ios-build` when it's green, and unzip it to get `TheOneRing-unsigned.ipa`.
 2. Use a sideloading tool on Windows, such as Sideloadly or AltStore. It signs the `.ipa` with **your** Apple ID and installs it over USB. You sign in to that tool yourself: agents never handle Apple ID credentials.
 3. On the iPhone: Settings → General → VPN & Device Management → trust your developer profile. iOS 16 and later also ask for **Developer Mode** (Settings → Privacy & Security → Developer Mode, then a restart). The switch only appears after the app is installed.
-4. With a free Apple ID, the app **expires after 7 days**. Re-install the newest `.ipa` to renew it.
+4. With a free Apple ID, the app **expires after 7 days**: see below.
 
 Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry gets annoying):
 - CI signs the app with a distribution certificate and provisioning profile stored in GitHub Secrets, then uploads it to TestFlight.
 - You install it from the TestFlight app on the iPhone, and builds last 90 days.
 - This needs an ADR, plus the secrets the owner adds. It isn't set up yet.
+
+## When the app expires
+**Expired means "won't open", not "removed".** Apple's limit for a free Apple ID is [7 days](https://developer.apple.com/support/compare-memberships/). The app, its data and the ring's key should stay on the iPhone, but we found no Apple page that promises it. So keep the key in a password manager.
+
+- **Renew it:** install the newest `.ipa` **over** the old app, with the same Apple ID and the same app ID (bundle ID). If anything asks you to delete the old app first, stop.
+- **Let Sideloadly do it:** turn on its automatic refresh when you install. For a refresh without a cable, also turn on Wi-Fi sync for the iPhone in iTunes. The PC must be on, with the iPhone on the same Wi-Fi and its [screen on](https://sideloadly.io/faq). We haven't seen it work yet, so keep a weekly reminder.
+- **Turn off "Offload Unused Apps"** in the iPhone's App Store settings. Offloading removes an app but [keeps its data](https://support.apple.com/en-us/108429). We don't know whether iOS does it to sideloaded apps.
+- **Changing the Apple ID, or moving to a paid account or TestFlight, is a risk for the key:** iOS may treat the app as another one that can't read the old app's key or data. Check the saved key first, import it in the new app, and keep the old app until the new one has synced.
+- **The ring stores [up to three days](https://support.ouraring.com/hc/en-us/articles/360025428394)** by Oura's own account. An expired app that isn't renewed in that time probably leaves a gap, unless another paired phone syncs.
 
 ## The app icon
 `docs/images/app-icon.svg` is the source. Android repeats its paths as vector drawables. iOS needs a picture: `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, 1024 × 1024 without transparency. Xcode makes the other sizes from it. A build rule (`AppIconTest`) compares Android's shapes with the source, and the picture in one spot of every part. A small shift can slip past that, so always render the picture again.

@@ -97,7 +97,9 @@ The screen can be built at any time. **An agent never runs it against the real r
    - "Ring was factory-reset in the official Oura app"
    - "Official app uninstalled"
    - "Ring is on its charger"
-   - "Both phones are bonding now: Pixel and iPhone" (ADR 0004 pairing day)
+   - "A password manager is ready for the ring's key"
+
+   Under it, a note for people with two phones: both must reach the install question before either gets a key ([setup guide](setup.md#optional-a-second-phone)).
 2. **Permissions:** the `BlePermissions` seam, with a rationale.
 3. **Scan:** `RingTarget.Nearby`, 20 s timeout. Then **Bond:** the OS dialog ("accept the pairing request").
 4. **Confirm:** `RingCore.readSerial`, then "Install a new key on ring …1234?". Then follow the store-first order (`ring-safety` skill): mint → `KeyVault.store` → `pair(existingKey = key)`.
@@ -209,9 +211,9 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 - **Ask the owner** before changing a pinned toolchain version, or installing anything on the machine (an SDK system image or emulator AVD counts) (hard stop 5).
 
 ## Later: easier for new users
-The owner asked for these on 2026-12-23. Translations ("Language" above) and a clearer name for SpO2 ("Screen specs" above) are built. This isn't yet:
+The owner asked for these on 2026-12-23. All three are built: translations ("Language" above), a clearer name for SpO2 ("Screen specs" above) and the guide:
 
-- **A general setup guide:** for someone with **one** phone, Android or iPhone, from installing the app to the first night. Today's [pairing day checklist](pairing-day.md) is the record of one evening with two phones, not a guide. The second phone becomes an optional extra. The app's pairing checklist changes with it ("Pairing flow" above): its item about both phones bonding now can't be ticked truthfully with one. The guide keeps every ring safety and key backup warning.
+- **A general setup guide:** for someone with **one** phone, Android or iPhone, from installing the app to the first night: [docs/setup.md](setup.md). A second phone is an optional extra. The app's pairing checklist fits one phone too ("Pairing flow" above). When pairing, key backup or installing changes, update the guide. The [pairing day checklist](pairing-day.md) stays as the record of the first evening with two phones.
 
 ## Later: other ring features
 The ring can do more that could be switched on and off like the measurements (the owner asked to keep these on the roadmap, 2026-12-23). None is built. Each is tier 2, so adding one and running it both need the owner's yes.

@@ -48,6 +48,10 @@ Decided: **(d)**. See Updates.
 - **No history ACK.** The Context and decision 2 say that a sync acknowledges the history. The pinned upstream revision no longer sends that request: it reads from a position each phone keeps for itself. The tiers don't change. That two phones can both read everything follows from this, but hasn't been tried.
 - **A gate before the key.** Reaching the install question doesn't prove that a phone is bonded, so the [pairing day checklist](../pairing-day.md) checks both bonds first.
 
+## Updates (2026-12-24)
+- **Uninstalling on the iPhone.** The Consequences say that uninstalling wipes Keychain data. In fact entries often survive it, and [Apple guarantees neither](https://developer.apple.com/forums/thread/36442). The decision doesn't change: count on the key being gone, so the backup step stays mandatory.
+- **One phone.** The app's checklist no longer asks for two phones. The [setup guide](../setup.md) keeps the rule that every phone bonds before the ring gets its key.
+
 ## Consequences
 - Normal sync and display never require a dangerous command.
 - Tier 2 and 3 actions are always visible and confirmed by the user.

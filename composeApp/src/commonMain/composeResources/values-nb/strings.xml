@@ -302,7 +302,8 @@
     <string name="pairing_check_reset">Ringen er tilbakestilt til fabrikkinnstillinger i den offisielle Oura-appen</string>
     <string name="pairing_check_app_gone">Den offisielle appen er avinstallert</string>
     <string name="pairing_check_charger">Ringen ligger på laderen</string>
-    <string name="pairing_check_phones">Begge telefonene pares nå: Pixel og iPhone</string>
+    <string name="pairing_check_password_manager">En passordbehandler er klar for ringens nøkkel</string>
+    <string name="pairing_two_phones">Bruker du to telefoner? Gjør dette på begge til de spør om å installere en nøkkel. Installer den så på bare én telefon, og importer den nøkkelen på den andre. Når ringen har fått en nøkkel, kan det hende at den ikke slipper inn en ny telefon.</string>
     <string name="pairing_demo">Slå av demodata for å pare: paring trenger den ekte ringen din.</string>
     <string name="pairing_turn_off_demo">Slå av demodata</string>
     <string name="pairing_setting_not_saved">Kunne ikke lagre innstillingen: prøv igjen</string>

@@ -4,7 +4,7 @@ import emirkuljanin.one.ring.core.data.StoredKey
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.pairing_check_app_gone
 import emirkuljanin.one.ring.ui.resources.pairing_check_charger
-import emirkuljanin.one.ring.ui.resources.pairing_check_phones
+import emirkuljanin.one.ring.ui.resources.pairing_check_password_manager
 import emirkuljanin.one.ring.ui.resources.pairing_check_reset
 import emirkuljanin.one.ring.ui.text.UiText
 import org.jetbrains.compose.resources.StringResource
@@ -14,7 +14,7 @@ enum class PairingCheck(val label: StringResource) {
     RingReset(Res.string.pairing_check_reset),
     OfficialAppGone(Res.string.pairing_check_app_gone),
     OnCharger(Res.string.pairing_check_charger),
-    BothPhones(Res.string.pairing_check_phones),
+    PasswordManager(Res.string.pairing_check_password_manager),
 }
 
 /** Device → "Pair ring". It never holds the auth key. */

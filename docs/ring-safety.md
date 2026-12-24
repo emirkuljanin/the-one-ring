@@ -41,7 +41,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
 ## Auth key rules
 - `pair()` returns the only copy. Persist it to `KeyVault` before doing anything else, then show the one-time backup screen.
 - Never log, print, toast, send to analytics, write to the database, write to files or commit the key. Redact it in `toString()` and `Debug` output.
-- Uninstalling the app wipes Keystore and Keychain data. The user's backup is the recovery path, through the import-key screen.
+- Uninstalling the app deletes the key on Android. On the iPhone it's uncertain: Keychain entries often survive, but [Apple doesn't guarantee either](https://developer.apple.com/forums/thread/36442). So treat the key as gone. The user's backup is the recovery path, through the import-key screen.
 
 ## Bonding
 - OS-level BLE bonding is not a ring command. It happens through the phone's pairing dialog when the ring demands encryption.

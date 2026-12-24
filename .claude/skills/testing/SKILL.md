@@ -81,7 +81,7 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 9. Logs contain no key, no full peripheral ID and no payload dumps (release build).
 
 ## iPhone key protection checklist
-No ring needed for 1 to 4: "Import ring key" is protected too. Never do this with a real key on screen while recording.
+(The owner checked the covers, pasting, filling and the expiring copy on 2026-12-24. Repeat it when the key screens change.) No ring needed for 1 to 4: "Import ring key" is protected too. Never do this with a real key on screen while recording.
 1. Open "Import ring key": it warns about screenshots. Tap the field and type a few made-up characters, so the keyboard is open. Go to the app switcher: the card is black with the "Hidden to protect your ring's key" text, and shows nothing you typed. Back in the app, the cover is gone.
 2. With the keyboard open again, start a screen recording: the cover appears at once, the keyboard closes, and both the phone and the recording show only the cover. Stop it: the screen is back. Other screens record normally.
    Repeat it with AirPlay mirroring.
