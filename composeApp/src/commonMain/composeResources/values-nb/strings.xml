@@ -211,7 +211,7 @@
     <string name="link_dropped">Forbindelsen ble brutt: legg ringen på laderen og prøv igjen</string>
     <string name="link_lost_bond">Ringen kjente ikke igjen denne telefonen. Legg ringen på laderen og prøv igjen. Ikke fjern den i Bluetooth-innstillingene på telefonen: da slipper ringen kanskje ikke telefonen inn igjen.</string>
     <string name="no_ring_key">Ingen nøkkel for denne ringen: importer den hvis du har lagret den, eller åpne Par ringen</string>
-    <string name="key_rejected">Ringen godtar ikke nøkkelen på denne telefonen: importer den ringen har nå, eller par den på nytt hvis den ble tilbakestilt</string>
+    <string name="key_rejected">Ringen godtar ikke nøkkelen på denne telefonen: prøv en gang til, med appen lukket på andre telefoner. Ikke importer en annen nøkkel før du har sikkerhetskopiert denne</string>
     <string name="bluetooth_off">Slå på Bluetooth</string>
     <string name="bluetooth_location_off">Slå på posisjon: Android 11 og eldre trenger det for Bluetooth</string>
     <string name="bluetooth_not_ready">Bluetooth er ikke klar: prøv igjen om litt</string>

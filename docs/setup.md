@@ -123,7 +123,7 @@ The [pairing day checklist](pairing-day.md) is the record of how this was done t
 ### The ring doesn't accept this phone's key
 Importing a key replaces the one on the phone for good, so first be sure which phone has the right one.
 
-- **This phone installed the key** (always so with one phone): its own key is the one that was sent to the ring. **Never import over it**, even though the app's message suggests importing. If installing stopped halfway, follow [step 4](#if-installing-the-key-stops-halfway). Otherwise compare it with your saved copy: Device → Ring key → "Back up". If they differ, save this phone's key as a **second** entry and keep both. Then stop, and write down the exact text on the screen (never the key).
+- **This phone installed the key** (always so with one phone): its own key is the one that was sent to the ring. **Never import over it.** If installing stopped halfway, follow [step 4](#if-installing-the-key-stops-halfway). Otherwise compare it with your saved copy: Device → Ring key → "Back up". If they differ, save this phone's key as a **second** entry and keep both. Then stop, and write down the exact text on the screen (never the key).
 - **You imported the key on this phone:** the entry may have a typing mistake. Compare it with the key on the phone that installed it (Device → Ring key → "Back up" there), and import that one here again.
 
 Never throw away a key until a sync has worked with the other one.
