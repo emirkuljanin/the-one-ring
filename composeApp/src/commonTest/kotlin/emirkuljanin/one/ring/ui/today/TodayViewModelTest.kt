@@ -282,13 +282,14 @@ class TodayViewModelTest {
         assertNull(motion(days(0)))
         assertEquals(
             listOf("Motion", "Yesterday", "—", "Not enough days yet (2/5)"),
-            motion(days(3, 2, 1, 0))?.english(),
+            motion(days(3, 2, 1, 0))?.score?.english(),
         )
         // Nothing was synced today, so yesterday may have parts missing.
-        assertEquals("Wed 16 Dec", motion(days(3, 2, 1))?.date?.english())
-        assertEquals("75", motion(days(7, 6, 5, 4, 3, 2, 1, 0), nights = emptyList())?.score?.english())
+        assertEquals("Wed 16 Dec", motion(days(3, 2, 1))?.score?.date?.english())
+        assertEquals("75", motion(days(7, 6, 5, 4, 3, 2, 1, 0), nights = emptyList())?.score?.score?.english())
         // The Activity tab goes back to the 5th, and this card points there.
-        assertEquals("Sat 5 Dec", motion(days(14, 13, 0))?.date?.english())
+        assertEquals("Sat 5 Dec", motion(days(14, 13, 0))?.score?.date?.english())
+        assertEquals(LocalDate(2026, 12, 5), motion(days(14, 13, 0))?.day)
         assertNull(motion(days(15, 14, 0)))
     }
 

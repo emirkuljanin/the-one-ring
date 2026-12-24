@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,9 +39,9 @@ data class Mover(
     val points: String,
 )
 
-/** "beta" until the owner accepts the formulas. */
+/** "beta" until the owner accepts the formulas. [link] is for a screen that shows it in short. */
 @Composable
-internal fun Score(card: ScoreCard) = Card(Modifier.fillMaxWidth()) {
+internal fun Score(card: ScoreCard, link: CardLink? = null) = LinkCard(link) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(card.title.asString(), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium)

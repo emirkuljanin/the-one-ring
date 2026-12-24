@@ -43,6 +43,7 @@
     <!-- Shared by several screens -->
     <string name="demo_data">Demo data</string>
     <string name="retry">Retry</string>
+    <string name="open_tab">Open %1$s</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="last_night">Last night</string>

@@ -44,6 +44,7 @@
     <!-- Shared by several screens -->
     <string name="demo_data">Demodata</string>
     <string name="retry">Prøv igjen</string>
+    <string name="open_tab">Åpne %1$s</string>
     <string name="today">I dag</string>
     <string name="yesterday">I går</string>
     <string name="last_night">I natt</string>

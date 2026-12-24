@@ -159,11 +159,11 @@ private fun Summary.activityCard(today: LocalDate): ActivityCard {
 }
 
 /** Today isn't over, so this is about an earlier day: one that the Activity tab still shows. */
-private fun Summary.motionCard(today: LocalDate): ScoreCard? {
+private fun Summary.motionCard(today: LocalDate): MotionCard? {
     val day = lastFullDay(activityDays)?.takeIf { it > today.minus(DatePeriod(days = ACTIVITY_DAYS)) } ?: return null
     val isYesterday = day == today.minus(DatePeriod(days = 1))
     val date = if (isYesterday) uiText(Res.string.yesterday) else day.shortLabel()
-    return motionCard(activityDays, day, date).short(tab = Res.string.tab_activity)
+    return MotionCard(day, motionCard(activityDays, day, date).short(tab = Res.string.tab_activity))
 }
 
 internal fun Night.toCard(today: LocalDate) = LastNightCard(

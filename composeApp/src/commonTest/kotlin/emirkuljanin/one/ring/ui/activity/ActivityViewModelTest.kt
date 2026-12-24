@@ -21,7 +21,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -44,7 +46,9 @@ class ActivityViewModelTest {
 
     private fun ready(days: List<ActivityDay>) = SummaryState.Ready(ActivityPreviewData.summary(days), fromDemo = false)
 
-    private fun TestScope.observed(repo: FakeSummaryRepository) = ActivityViewModel(repo, ticks) { today }.also { vm ->
+    private fun TestScope.observed(repo: FakeSummaryRepository) = ActivityViewModel(repo, ticks = ticks) {
+        today
+    }.also { vm ->
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
     }
 
@@ -55,7 +59,7 @@ class ActivityViewModelTest {
 
     @Test
     fun showsTodayInTheFirstFrameAlsoWithoutAnyNight() = runTest(dispatcher) {
-        val content = ActivityViewModel(FakeSummaryRepository(ready(ActivityPreviewData.days())), ticks) {
+        val content = ActivityViewModel(FakeSummaryRepository(ready(ActivityPreviewData.days())), ticks = ticks) {
             today
         }.content()
 
@@ -64,6 +68,18 @@ class ActivityViewModelTest {
             listOf("5,200", "420 kcal", "2,170 kcal", "4.0 km", FOR_THE_DEFAULT_PERSON.english()),
             with(content.day) { listOf(steps, activeKcal, totalKcal, distance, note).map { it.english() } },
         )
+    }
+
+    @Test
+    fun startsOnTheDayOfTheCardThatOpenedIt() = runTest(dispatcher) {
+        val yesterday = today.minus(DatePeriod(days = 1))
+        val vm = ActivityViewModel(FakeSummaryRepository(ready(ActivityPreviewData.days())), yesterday, ticks) { today }
+        assertEquals(yesterday, vm.content().picker.selected.date)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        vm.select(today)
+        advanceUntilIdle()
+        assertEquals(today, vm.content().picker.selected.date)
     }
 
     @Test

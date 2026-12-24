@@ -23,6 +23,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import emirkuljanin.one.ring.core.data.OpenSync
 import emirkuljanin.one.ring.ui.AppContainer
 import emirkuljanin.one.ring.ui.activity.ActivityScreen
@@ -58,8 +59,10 @@ import emirkuljanin.one.ring.ui.status.ConnectionTestViewModel
 import emirkuljanin.one.ring.ui.status.CoreStatusScreen
 import emirkuljanin.one.ring.ui.status.CoreStatusViewModel
 import emirkuljanin.one.ring.ui.status.SyncRunViewModel
+import emirkuljanin.one.ring.ui.today.TodayNavigation
 import emirkuljanin.one.ring.ui.today.TodayScreen
 import emirkuljanin.one.ring.ui.today.TodayViewModel
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -74,7 +77,8 @@ import org.jetbrains.compose.resources.stringResource
 
 @Serializable object Spo2Route
 
-@Serializable object ActivityRoute
+/** [day] is the day to start on, like "2026-12-17". Without it the tab starts on today. */
+@Serializable data class ActivityRoute(val day: String? = null)
 
 @Serializable object DeviceRoute
 
@@ -103,7 +107,7 @@ private val tabs = listOf(
     Tab(SleepRoute, Res.string.tab_sleep, TabIcons.Sleep),
     Tab(HeartRoute, Res.string.tab_heart, TabIcons.Heart),
     Tab(Spo2Route, Res.string.tab_spo2, TabIcons.Spo2),
-    Tab(ActivityRoute, Res.string.tab_activity, TabIcons.Activity),
+    Tab(ActivityRoute(), Res.string.tab_activity, TabIcons.Activity),
     Tab(
         DeviceRoute,
         Res.string.tab_device,
@@ -129,13 +133,7 @@ fun AppShell(container: AppContainer) {
                 tabs.forEachIndexed { index, tab ->
                     NavigationBarItem(
                         selected = current?.hierarchy?.any(tab::owns) == true,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { navController.openTab(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = null) }, // the label names it
                         label = { TabLabel(tabNames[index], tabNames) },
                     )
@@ -153,6 +151,12 @@ fun AppShell(container: AppContainer) {
                         TodayViewModel(container.summaryRepository, container.syncCoordinator, today = container::today)
                     },
                     isDemo = demoMode == true,
+                    navigation = TodayNavigation(
+                        onSleep = { navController.openTabAfresh(SleepRoute) },
+                        onHeart = { navController.openTabAfresh(HeartRoute) },
+                        onSpo2 = { navController.openTabAfresh(Spo2Route) },
+                        onActivity = { navController.openTabAfresh(ActivityRoute(it?.toString())) },
+                    ),
                 )
             }
             composable<SleepRoute> {
@@ -192,10 +196,11 @@ fun AppShell(container: AppContainer) {
                     isDemo = demoMode == true,
                 )
             }
-            composable<ActivityRoute> {
+            composable<ActivityRoute> { entry ->
+                val startOn = entry.toRoute<ActivityRoute>().day?.let(LocalDate::parse)
                 val demoMode by container.demoMode.collectAsStateWithLifecycle()
                 ActivityScreen(
-                    viewModel { ActivityViewModel(container.summaryRepository, today = container::today) },
+                    viewModel { ActivityViewModel(container.summaryRepository, startOn, today = container::today) },
                     isDemo = demoMode == true,
                 )
             }
@@ -265,6 +270,19 @@ private fun SyncWhenOpened(openSync: OpenSync, navController: NavController) {
         if (shown != null && screensUsingTheRing.none { shown.hasRoute(it::class) }) openSync.onAppOpened()
         onStopOrDispose { }
     }
+}
+
+/** Opens a tab as it was left: same day or night, same place on the page. */
+private fun NavController.openTab(route: Any) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+/** Opens a tab from a card on Today: forgets how it was left, so it starts on what the card shows. */
+private fun NavController.openTabAfresh(route: Any) {
+    clearBackStack(route::class)
+    openTab(route)
 }
 
 /** Opens a screen on top of a tab. A double tap opens it once. */

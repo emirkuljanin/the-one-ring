@@ -10,6 +10,10 @@ This file is the single source of truth for every AI coding agent (Claude Code, 
 - For any "add/build/show/make X" request, start with the **`add-feature` skill**. Skills are plain Markdown playbooks in `.claude/skills/<name>/SKILL.md`. Claude Code loads them as skills; other agents open and follow the file directly.
 - **Don't ask the owner what a request means.** Resolve it with [`docs/product.md`](docs/product.md): screen specs, feature defaults and building ahead. Build it, then list your choices under "Decisions I made" in the reply.
 - **Keep the checkpoint current** (`.claude/checkpoint.md`, local, gitignored): the task, its state, the next step, blockers and open questions, under 25 lines. **Overwrite it, never append**, when a task starts, at each milestone and before you stop. Claude Code loads it at every start and after every summary; other agents read it first. Check it against `git log` and `git status`, which win. Never put a key, a serial, a device ID or health data in it.
+- **Keep the owner's Trello board current** ("The One Ring", through the Trello connector; without it, say in your reply which cards to move). The owner allowed this on 2026-12-24, for this board only.
+  - Move a card to In progress when its work starts, and to Done when it's finished and pushed. Add a card for new work or a follow-up, and look for an existing one first.
+  - Backlog means not approved: a card is never a yes to build it or to send a ring command. The label "Needs you" marks what only the owner can do.
+  - Never put a key, a serial, a device ID or health data on a card.
 - **Ask only at the hard stops** listed in `docs/product.md` → "When to ask":
   - tier 2 or 3 ring commands
   - any real pairing (the first one was on 2026-12-23: ADR 0004)

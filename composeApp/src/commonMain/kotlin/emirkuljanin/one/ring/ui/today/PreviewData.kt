@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.ui.components.UsualComparison
 import emirkuljanin.one.ring.ui.components.message
 import emirkuljanin.one.ring.ui.components.whileReading
 import emirkuljanin.one.ring.ui.text.asUiText
+import kotlinx.datetime.LocalDate
 
 /** Synthetic UiStates for previews and screenshot checks. Never real data. */
 internal object TodayPreviewData {
@@ -19,15 +20,18 @@ internal object TodayPreviewData {
         note = "Estimated, with calories for a man of 75 kg".asUiText(),
     )
 
-    private val motion = ScoreCard(
-        title = "Motion".asUiText(),
-        date = "Yesterday".asUiText(),
-        score = "81".asUiText(),
-        explanation = (
-            "How active you were, out of 100. " +
-                "With everything at your usual it's 75"
-            ).asUiText(),
-        notes = listOf("The Activity tab says what moved it".asUiText()),
+    private val motion = MotionCard(
+        day = LocalDate(2026, 12, 17),
+        score = ScoreCard(
+            title = "Motion".asUiText(),
+            date = "Yesterday".asUiText(),
+            score = "81".asUiText(),
+            explanation = (
+                "How active you were, out of 100. " +
+                    "With everything at your usual it's 75"
+                ).asUiText(),
+            notes = listOf("The Activity tab says what moved it".asUiText()),
+        ),
     )
 
     val loading: TodayUiState = TodayUiState.Loading

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -148,7 +149,7 @@ class AppShellTest {
     @Test
     fun theActivityTabShowsTodayAndPicksADay() {
         compose.setContent { App(UiTestSupport.demoContainer()) }
-        compose.onNode(hasText("Activity") and hasClickAction()).performClick()
+        compose.onNode(hasText("Activity") and isSelectable()).performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription("Previous day"), timeoutMillis = 10_000)
         compose.onNodeWithText("Demo data").assertIsDisplayed()
 
@@ -168,7 +169,7 @@ class AppShellTest {
         compose.onNodeWithText("Save").performClick()
 
         compose.waitUntilAtLeastOneExists(hasText("Sync now"), timeoutMillis = 10_000)
-        compose.onNode(hasText("Activity") and hasClickAction()).performClick()
+        compose.onNode(hasText("Activity") and isSelectable()).performClick()
         compose.waitUntilAtLeastOneExists(hasText("your details on the Device tab", substring = true), 10_000)
     }
 }

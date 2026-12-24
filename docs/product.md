@@ -79,6 +79,9 @@ Every window is in **nights** keyed by **wake date** (one main sleep per wake da
 - **Except activity:** its windows are calendar days, local midnight to midnight.
 - Windows end at **today's** wake date, and missing nights are gaps.
 - "Last night" means the newest main sleep. If that night isn't yesterday's, label it with its date ("Sun 14 Dec").
+- Tapping a card on **Today** opens its tab: "last night" and Rest open Sleep, the heart card opens Heart, blood oxygen opens Oxygen, and Activity and Motion open Activity. Recharge has no tab of its own, so it opens Heart, which has the trends of resting HR and HRV.
+  - The tab starts on what the card shows: the newest night, today, or the day Motion is about. A night or day picked there earlier is forgotten. The bottom bar still opens a tab as it was left.
+  - A screen reader calls each card a button and says which tab it opens.
 - The night picker covers the 60 nights the summary holds. Arrows step through the nights that exist, the title opens the list, and tapping a bar of the 14-night chart picks that night. A sync moves the screen on to the new night, unless an older one is picked.
 - **Skin temperature** is only ever shown as the difference from the usual ("+0.2 °C"), never as a temperature: 34 °C would read like a fever thermometer. The headline is for the picked night, like the Rest score, and the chart marks that night. The chart shows the 30 nights up to today around 0, always covers at least ±0.5 °C so that ordinary nights look ordinary, and starts with the 6th night that has a value, because a night needs 5 before it.
 - A night that is only partly staged says so, and its time asleep and efficiency are "—": the total would be too low. In the 14-night chart its bar is an outline ("Parts missing").
@@ -208,15 +211,6 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
 The owner asked for these on 2026-12-23. Translations ("Language" above) and a clearer name for SpO2 ("Screen specs" above) are built. This isn't yet:
 
 - **A general setup guide:** for someone with **one** phone, Android or iPhone, from installing the app to the first night. Today's [pairing day checklist](pairing-day.md) is the record of one evening with two phones, not a guide. The second phone becomes an optional extra. The app's pairing checklist changes with it ("Pairing flow" above): its item about both phones bonding now can't be ticked truthfully with one. The guide keeps every ring safety and key backup warning.
-
-## Later: cards that open their tab
-The owner asked for this on 2026-12-24. Not built. Tapping a card on Today opens the bottom tab it belongs to:
-- "Last night" and Rest open Sleep.
-- Heart opens Heart, and Blood oxygen opens Oxygen.
-- Activity and Motion open Activity.
-- Recharge has no tab of its own: its whole card is on Today. Decide when building.
-
-A screen reader should announce each card as a button and say where it goes.
 
 ## Later: other ring features
 The ring can do more that could be switched on and off like the measurements (the owner asked to keep these on the roadmap, 2026-12-23). None is built. Each is tier 2, so adding one and running it both need the owner's yes.

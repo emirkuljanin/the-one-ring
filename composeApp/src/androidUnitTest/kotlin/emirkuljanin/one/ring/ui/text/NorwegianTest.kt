@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -30,7 +31,7 @@ class NorwegianTest {
 
     private fun open(tab: String?, until: String) {
         compose.setContent { App(UiTestSupport.demoContainer()) }
-        tab?.let { compose.onNode(hasText(it) and hasClickAction()).performClick() }
+        tab?.let { compose.onNode(hasText(it) and isSelectable()).performClick() }
         compose.waitUntilAtLeastOneExists(
             hasText(until, substring = true) or hasContentDescription(until, substring = true),
             timeoutMillis = 10_000,

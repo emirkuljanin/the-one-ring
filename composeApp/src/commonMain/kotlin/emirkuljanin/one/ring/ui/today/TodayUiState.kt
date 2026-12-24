@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.ui.today
 import emirkuljanin.one.ring.ui.components.ScoreCard
 import emirkuljanin.one.ring.ui.components.UsualComparison
 import emirkuljanin.one.ring.ui.text.UiText
+import kotlinx.datetime.LocalDate
 
 /** What the Today screen renders. All values are UI-ready (compose-ui skill). */
 sealed interface TodayUiState {
@@ -12,7 +13,7 @@ sealed interface TodayUiState {
     data class Empty(
         val message: UiText,
         val activity: ActivityCard? = null,
-        val motion: ScoreCard? = null,
+        val motion: MotionCard? = null,
     ) : TodayUiState
     data class Error(val message: UiText) : TodayUiState
     data class Content(
@@ -24,9 +25,15 @@ sealed interface TodayUiState {
         val spo2: Spo2Card,
         val activity: ActivityCard,
         /** For the newest day that is over, short like [rest]. `null` before the first one. */
-        val motion: ScoreCard?,
+        val motion: MotionCard?,
     ) : TodayUiState
 }
+
+/** Our Motion score, and the [day] it is about: that is the one to open on the Activity tab. */
+data class MotionCard(
+    val day: LocalDate,
+    val score: ScoreCard,
+)
 
 /** The "last night" summary card. Missing values are "—". */
 data class LastNightCard(

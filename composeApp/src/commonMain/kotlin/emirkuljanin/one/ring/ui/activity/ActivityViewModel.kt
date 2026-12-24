@@ -23,20 +23,22 @@ import kotlinx.datetime.LocalDate
 /**
  * Activity tab: one day in detail, and the steps of the last 14 days. It reads the shared [SummaryRepository].
  *
+ * @param startOn the day to show first: `null` is today.
  * @param ticks when to look at the date again, so "Today" and the window stay true after midnight.
  */
 class ActivityViewModel(
     private val summaryRepository: SummaryRepository,
+    startOn: LocalDate? = null,
     ticks: Flow<Unit> = everyMinute(),
     private val today: () -> LocalDate,
 ) : ViewModel() {
     /** `null` follows today. */
-    private val picked = MutableStateFlow<LocalDate?>(null)
+    private val picked = MutableStateFlow(startOn)
 
     val state: StateFlow<ActivityUiState> =
         combine(summaryRepository.state, picked, dayChanges(ticks, today)) { summary, date, now ->
             summary.toActivityUiState(date, now)
-        }.stateIn(viewModelScope, whileOnScreen, summaryRepository.state.value.toActivityUiState(null, today()))
+        }.stateIn(viewModelScope, whileOnScreen, summaryRepository.state.value.toActivityUiState(startOn, today()))
 
     fun select(date: LocalDate) {
         picked.value = date.takeIf { it != today() }
