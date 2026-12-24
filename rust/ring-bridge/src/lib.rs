@@ -1,11 +1,12 @@
 //! `ring-bridge`: the UniFFI surface The One Ring's Kotlin code calls.
 //!
-//! Derived from open_health `crates/oura-core` @ febcdf3
+//! Derived from open_health `crates/oura-core` (`staging`: `crates/oura-summary`) @ febcdf3
 //! (https://github.com/Th0rgal/open_health), MIT License,
 //! Copyright (c) 2026 Thomas Marchand. See THIRD_PARTY_NOTICES.md.
 //!
 //! Layout:
 //! - [`queries`]: synchronous, read-only queries over the synced SQLite DB (JSON out).
+//! - `staging`: sleep stages for the nights the ring didn't stage itself.
 //! - [`session`]: [`session::RingSession`], the async pair/sync driver over a
 //!   platform-provided BLE transport ([`session::BleWriter`] + `push_frame`).
 //! - [`measurements`]: what the ring measures by itself, and switching it on (tier 2).

@@ -128,7 +128,7 @@
     <string name="today_spo2_average">Gjennomsnitt</string>
     <string name="today_activity_so_far">Så langt i dag</string>
     <string name="today_activity_nothing">Ingenting ennå: synkroniser ringen</string>
-    <string name="today_activity_estimated">Beregnet</string>
+    <string name="today_estimated">Beregnet</string>
     <string name="today_activity_estimated_default">Beregnet, med kalorier for en mann på 75 kg</string>
 
     <!-- Sleep -->
@@ -141,7 +141,7 @@
     <string name="sleep_no_stages">Ingen søvnfaser for denne natten</string>
     <string name="sleep_no_hypnogram">Ingen søvnfaser over tid for denne natten</string>
     <string name="sleep_parts_unknown">Deler av denne natten har ingen søvnfase</string>
-    <string name="sleep_stages_estimated">Anslått ut fra puls og bevegelse: ringen sendte ingen søvnfaser</string>
+    <string name="sleep_stages_estimated">Beregnet ut fra puls og bevegelse: ringen sendte ingen søvnfaser</string>
     <string name="sleep_hypnogram_description">Søvnfaser fra %1$s til %2$s: %3$s</string>
     <string name="sleep_trend_title">Siste %1$s netter</string>
     <string name="sleep_trend_subtitle">Timer i søvn, per fase</string>

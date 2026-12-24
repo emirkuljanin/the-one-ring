@@ -8,7 +8,7 @@ Code is now being written, mostly by AI agents. The build already enforces the a
 
 ## Decision
 1. **Pre-push QA for agent pushes** (`docs/qa.md`, `.claude/skills/pre-push-qa/SKILL.md`):
-   - The automated checks run first.
+   - The automated checks run first. *(Changed 2026-12-24 at the owner's request: a docs check comes before them. It compares the README, `docs/` and the guidelines with the change.)*
    - Then two read-only review agents run in parallel: `qa-reviewer` for behaviour, tests, specs, safety and docs, and `code-analyzer` for quality, KMP, architecture, performance and security. Their definitions are in `.claude/agents/`.
    - Findings are rated **Critical / Major / Minor / Suggestion** on one shared rubric.
    - Critical and major findings are fixed automatically and re-reviewed (at most 3 rounds).

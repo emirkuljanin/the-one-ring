@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -46,6 +48,15 @@ class TodayScreenTest {
         compose.onAllNodesWithText("Last night").assertCountEquals(5)
         compose.onNodeWithText("6 h 20 min").assertIsDisplayed()
         compose.onNodeWithText("Demo data").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+    }
+
+    @Test
+    fun anEstimatedNightSaysSo() {
+        show(TodayPreviewData.estimatedNight)
+        compose.onNodeWithText("Estimated").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Last night", substring = true)
+            .assertContentDescriptionContains("Estimated", substring = true)
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
 

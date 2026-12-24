@@ -33,7 +33,7 @@ internal object TodayPreviewData {
     val loading: TodayUiState = TodayUiState.Loading
     val empty: TodayUiState = TodayUiState.Empty(NoDataReason.NotPaired.message())
     val error: TodayUiState = TodayUiState.Error(RingError.Query("couldn't decode the summary").whileReading())
-    val content: TodayUiState = TodayUiState.Content(
+    val content: TodayUiState.Content = TodayUiState.Content(
         LastNightCard(
             title = "Last night".asUiText(),
             asleep = "6 h 20 min".asUiText(),
@@ -77,6 +77,10 @@ internal object TodayPreviewData {
         activity,
         motion,
     )
+
+    /** The ring sent no sleep stages for last night. */
+    val estimatedNight: TodayUiState =
+        content.copy(lastNight = content.lastNight.copy(note = "Estimated".asUiText()))
 
     /** The first scores, from few nights and without two of the measurements. */
     val firstScore: ScoreCard = ScoreCard(

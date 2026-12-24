@@ -81,6 +81,7 @@ The owner flips a score from `Proposed` to `Accepted`. Until then the app labels
 - **Formula:** as in Recharge. With enough sleep and everything else at your usual that is **85**, and the highest possible score is 100.
 - **Minutes, not shares:** a short night loses on asleep time and usually on deep and REM too. That is intended: a share would call a four-hour night with much deep sleep a good one.
 - **Missing data:** as in Recharge. Asleep time alone (40 %) is never a score. A night that is only partly staged has no total and no efficiency, and its stage minutes are too low to compare, so it has no score.
+- **Estimated stages** count like the ring's own, but the estimate aims for a fixed share of deep sleep. So its deep minutes mostly follow the time asleep and say little about that night, and a change between the two sources can look like better or worse deep sleep. Look at this in the review after a month.
 - **Earlier nights** are scored with today's sleep need, because upstream gives only the current one.
 - **Not included:** naps, bedtime and wake time, awakenings, heart rate and HRV (those are Recharge's).
 - **Overlap:** asleep time counts in both Rest and Recharge.

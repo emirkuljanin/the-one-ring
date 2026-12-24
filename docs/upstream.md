@@ -26,7 +26,7 @@ What we left out:
 
 ## Updating upstream
 1. Pick a new open_health commit and read its `crates/oura-summary/Cargo.toml` to get the open_oura rev it pins.
-2. Diff open_health `crates/oura-core/src/lib.rs` between the old and new revs. Port any relevant fixes into `ring-bridge`.
+2. Diff open_health `crates/oura-core/src/lib.rs`, and `stage_nights_from_signals` and `asleep_span` in `crates/oura-summary/src/lib.rs`, between the old and new revs. Port any relevant fixes into `ring-bridge`.
 3. Read open_oura's changes for anything that affects ring safety, such as new commands sent during sync. Update [`ring-safety.md`](ring-safety.md).
 4. Update both revs in `rust/ring-bridge/Cargo.toml` and in this table.
 5. Run `cargo test` in `rust/` and the Android build, then sync once on a device.

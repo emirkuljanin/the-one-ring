@@ -39,10 +39,10 @@ import emirkuljanin.one.ring.ui.resources.score_recharge
 import emirkuljanin.one.ring.ui.resources.score_recharge_question
 import emirkuljanin.one.ring.ui.resources.tab_activity
 import emirkuljanin.one.ring.ui.resources.tab_sleep
-import emirkuljanin.one.ring.ui.resources.today_activity_estimated
 import emirkuljanin.one.ring.ui.resources.today_activity_estimated_default
 import emirkuljanin.one.ring.ui.resources.today_activity_nothing
 import emirkuljanin.one.ring.ui.resources.today_activity_so_far
+import emirkuljanin.one.ring.ui.resources.today_estimated
 import emirkuljanin.one.ring.ui.resources.yesterday
 import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.flow.Flow
@@ -138,8 +138,8 @@ private fun Summary.heartCard(newest: Night, today: LocalDate) = HeartCard(
 private fun Summary.spo2Card(newest: Night, today: LocalDate) =
     Spo2Card(nightTitle(newest.wakeDate, today), spo2Comparison())
 
-/** Short for the Activity tab's notes. */
-private val ESTIMATED = uiText(Res.string.today_activity_estimated)
+/** Short for the notes on the Sleep and Activity tabs. */
+private val ESTIMATED = uiText(Res.string.today_estimated)
 private val FOR_THE_DEFAULT_PERSON = uiText(Res.string.today_activity_estimated_default)
 
 private fun Summary.activityCard(today: LocalDate): ActivityCard {
@@ -171,4 +171,5 @@ internal fun Night.toCard(today: LocalDate) = LastNightCard(
     asleep = minutesLabel(asleepMin),
     inBed = minutesLabel(inBedMin),
     efficiency = percentLabel(efficiencyPct),
+    note = ESTIMATED.takeIf { stagesEstimated },
 )

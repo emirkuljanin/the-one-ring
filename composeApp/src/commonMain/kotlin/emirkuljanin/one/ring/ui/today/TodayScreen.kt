@@ -42,6 +42,7 @@ import emirkuljanin.one.ring.ui.resources.today_night_summary
 import emirkuljanin.one.ring.ui.resources.today_spo2_average
 import emirkuljanin.one.ring.ui.text.UiText
 import emirkuljanin.one.ring.ui.text.asString
+import emirkuljanin.one.ring.ui.text.joined
 import emirkuljanin.one.ring.ui.text.uiText
 import org.jetbrains.compose.resources.stringResource
 
@@ -116,8 +117,8 @@ private fun TodayColumn(state: TodayUiState, isDemo: Boolean, onRetry: () -> Uni
 
 @Composable
 private fun LastNight(card: LastNightCard) {
-    val description =
-        uiText(Res.string.today_night_description, card.title, card.asleep, card.inBed, card.efficiency).asString()
+    val night = uiText(Res.string.today_night_description, card.title, card.asleep, card.inBed, card.efficiency)
+    val description = listOfNotNull(night, card.note).joined().asString()
     Card(modifier = Modifier.fillMaxWidth().semantics { contentDescription = description }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(card.title.asString(), style = MaterialTheme.typography.titleMedium)
@@ -126,6 +127,7 @@ private fun LastNight(card: LastNightCard) {
                 stringResource(Res.string.today_night_summary, card.inBed.asString(), card.efficiency.asString()),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            card.note?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

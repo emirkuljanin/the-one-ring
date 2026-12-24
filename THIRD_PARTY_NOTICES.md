@@ -8,7 +8,7 @@ The One Ring builds on these open-source projects. Their licence notices are rep
 
 ## open_health
 - <https://github.com/Th0rgal/open_health>, used as a git dependency pinned to `febcdf3` (`oura-summary`)
-- `rust/ring-bridge` is derived from its `crates/oura-core` UniFFI surface.
+- `rust/ring-bridge` is derived from its `crates/oura-core` UniFFI surface, and `staging.rs` in it from `crates/oura-summary`.
 - Its Android and iOS BLE transports are the reference for ours.
 
 Both projects carry the same licence text:

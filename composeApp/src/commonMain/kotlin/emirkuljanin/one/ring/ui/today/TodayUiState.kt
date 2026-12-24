@@ -35,6 +35,8 @@ data class LastNightCard(
     val asleep: UiText,
     val inBed: UiText,
     val efficiency: UiText,
+    /** That the sleep stages, and so the time asleep, are an estimate. */
+    val note: UiText? = null,
 )
 
 /** The newest night's resting heart rate and HRV against what's usual for the user. */

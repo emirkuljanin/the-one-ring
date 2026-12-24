@@ -79,7 +79,7 @@ Field names below were checked against that rev. **When you use a field not list
 - The display array `stages` spans `start_unix…end_unix` evenly. Sleep stages need **no ML model**: they come from the ring, or else from our estimate.
 - **Estimated stages** (`rust/ring-bridge/src/staging.rs`): `build_summary` only knows the ring's own stages (`sleep_phase_data`), and a night can arrive without any. For those nights we run upstream's model-free estimate on heart rate, HRV (`hrv_event`) and movement (`motion_event`).
   - The ring's own stages always win, also when they arrive later.
-  - The ring's asleep signal (`sleep_period_information_2.sleep_state`) sets when sleep starts and ends, because lying still looks like sleep to the estimate. Without that signal, or when it covers less than half of the time in bed, the whole time in bed is estimated.
+  - The ring's asleep signal (`sleep_period_information_2.sleep_state`) sets when sleep starts and ends, because lying still looks like sleep to the estimate. When that signal is missing for more than a quarter of the time in bed, the whole time in bed is estimated. When it is there but never says asleep, there is no estimate.
   - There is no estimate without movement data, or with heart rate in fewer than half of the half hours.
 
 ### Device (`device`)

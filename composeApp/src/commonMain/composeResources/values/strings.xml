@@ -127,7 +127,7 @@
     <string name="today_spo2_average">Average</string>
     <string name="today_activity_so_far">So far today</string>
     <string name="today_activity_nothing">Nothing yet: sync your ring</string>
-    <string name="today_activity_estimated">Estimated</string>
+    <string name="today_estimated">Estimated</string>
     <string name="today_activity_estimated_default">Estimated, with calories for a man of 75 kg</string>
 
     <!-- Sleep -->

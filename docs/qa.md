@@ -1,10 +1,11 @@
 # QA process
 
 Every push from an AI agent goes through the **pre-push QA** first (`.claude/skills/pre-push-qa/SKILL.md`, ADR 0008):
-1. automated checks
-2. two independent review agents
-3. fixes for whatever blocks
-4. the owner's decision on the rest
+1. the docs check: the README, `docs/` and the guidelines still match the change (small fixes too)
+2. automated checks
+3. two independent review agents
+4. fixes for whatever blocks
+5. the owner's decision on the rest
 
 Agent pushes are refused by two layers until the commit has a passing QA record:
 1. **A Claude Code hook** (`.claude/settings.json` → `scripts/qa-gate.sh hook`) stops push commands before they run.
@@ -59,6 +60,7 @@ Rules for findings:
 ## What runs
 | Step | Docs-only push | Code push |
 |---|---|---|
+| Docs check: the README, `docs/` and the guidelines against the change | Yes | Yes |
 | Automated checks: `spotlessCheck`, `detekt`, Android Lint, `cargo fmt`/`clippy`/`test`, unit tests, UI + screenshot tests (`verifyRoborazziDebug`), `assembleDebug` (+ architecture tests), gitleaks | gitleaks + architecture tests | All |
 | `qa-reviewer` agent (behaviour, tests, specs, safety, docs) | Light docs pass | Full |
 | `code-analyzer` agent (code quality, KMP, architecture, performance, security) | — | Full |

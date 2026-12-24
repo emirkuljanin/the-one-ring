@@ -18,7 +18,7 @@ import emirkuljanin.one.ring.ui.components.ScoreCard
 import emirkuljanin.one.ring.ui.components.UsualComparison
 import emirkuljanin.one.ring.ui.components.english
 import emirkuljanin.one.ring.ui.resources.Res
-import emirkuljanin.one.ring.ui.resources.today_activity_estimated
+import emirkuljanin.one.ring.ui.resources.today_estimated
 import emirkuljanin.one.ring.ui.text.english
 import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +87,9 @@ class TodayViewModelTest {
         assertEquals("7 h 12 min", card.asleep.english())
         assertEquals("7 h 48 min", card.inBed.english())
         assertEquals("92 %", card.efficiency.english())
+        assertEquals(null, card.note)
+        val estimated = night(FIXTURE_TODAY).copy(stagesEstimated = true).toCard(FIXTURE_TODAY)
+        assertEquals("Estimated", estimated.note?.english())
         assertEquals(
             Triple(
                 "Last night",
@@ -256,7 +259,7 @@ class TodayViewModelTest {
         )
         assertEquals(TodayUiState.Empty(NO_NIGHTS_YET, card), state(emptyList()), "no Motion before a day is over")
 
-        val estimated = TodayUiState.Empty(NO_NIGHTS_YET, card.copy(note = uiText(Res.string.today_activity_estimated)))
+        val estimated = TodayUiState.Empty(NO_NIGHTS_YET, card.copy(note = uiText(Res.string.today_estimated)))
         assertEquals(estimated, state(emptyList(), CaloriesFor.User))
         assertEquals(estimated, state(emptyList(), CaloriesFor.Unknown))
     }

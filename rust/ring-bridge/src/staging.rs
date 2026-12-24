@@ -41,15 +41,19 @@ pub(crate) fn summary_with_stages(db: &Path, tz: f64) -> Result<Value, String> {
     let build = |runner: &dyn ModelRunner| build_summary(db, tz, runner).map_err(|e| e.to_string());
     // The runner's stages would replace the ring's, so find out first which nights those are.
     // Without any stages from the ring, one pass is enough.
-    let ring_staged = if has_ring_stages(db) {
-        staged_nights(&build(&NoModelRunner)?)
-    } else {
-        HashSet::new()
-    };
+    let mut ring_staged = HashSet::new();
+    if may_have_ring_stages(db) {
+        let summary = build(&NoModelRunner)?;
+        ring_staged = staged_nights(&summary);
+        if summary["nights"].as_array().map(Vec::len) == Some(ring_staged.len()) {
+            return Ok(summary);
+        }
+    }
     build(&SignalStager { ring_staged })
 }
 
-fn has_ring_stages(db: &Path) -> bool {
+/// When the check fails, "yes": it only costs a pass, and the ring's stages are never replaced.
+fn may_have_ring_stages(db: &Path) -> bool {
     open(db)
         .and_then(|conn| {
             conn.query_row(
@@ -58,7 +62,7 @@ fn has_ring_stages(db: &Path) -> bool {
                 |r| r.get(0),
             )
         })
-        .unwrap_or(false)
+        .unwrap_or(true)
 }
 
 fn staged_nights(summary: &Value) -> HashSet<NightKey> {
@@ -88,14 +92,16 @@ struct SignalStager {
 impl ModelRunner for SignalStager {
     fn run(&self, input: ModelInputs) -> ModelOutputs {
         // Without readings the nights stay unstaged, exactly as before.
-        let Ok(readings) = Readings::load(input.db) else {
+        let Ok(readings) = Readings::open(input.db) else {
             return ModelOutputs::default();
         };
         let nights = input
             .sleep_ranges
             .iter()
             .filter(|[start, _, captured]| !self.ring_staged.contains(&(*start, *captured)))
-            .filter_map(|&[start, end, captured]| readings.night(start, end, captured).stage())
+            .filter_map(|&[start, end, captured]| {
+                readings.night(start, end, captured).ok()?.stage()
+            })
             .collect();
         ModelOutputs {
             sleep_batch: Some(Value::Array(nights)),
@@ -104,61 +110,39 @@ impl ModelRunner for SignalStager {
     }
 }
 
-struct Reading {
-    ds: i64,
-    tag: i64,
-    json: String,
-    captured: i64,
-}
-
 struct Readings {
+    conn: Connection,
     clock: RingClock,
-    /// Ordered by ring time.
-    rows: Vec<Reading>,
 }
 
 impl Readings {
-    fn load(db: &Path) -> Result<Self, String> {
+    fn open(db: &Path) -> Result<Self, String> {
         let conn = open(db).map_err(|e| e.to_string())?;
         let clock = RingClock::from_events(&crate::queries::clock_rows(&conn)?);
-        let mut stmt = conn
-            .prepare(
-                "SELECT ring_timestamp, tag, decoded_json, captured_unix FROM events \
-                 WHERE tag IN (?1, ?2, ?3) AND decoded_json IS NOT NULL ORDER BY ring_timestamp, id",
-            )
-            .map_err(|e| e.to_string())?;
-        let rows = stmt
-            .query_map([MOTION, HRV, SLEEP_PERIOD], |r| {
-                Ok(Reading {
-                    ds: r.get(0)?,
-                    tag: r.get(1)?,
-                    json: r.get(2)?,
-                    captured: r.get(3)?,
-                })
-            })
-            .and_then(Iterator::collect)
-            .map_err(|e| e.to_string())?;
-        Ok(Self { clock, rows })
+        Ok(Self { conn, clock })
     }
 
-    fn night(&self, start: i64, end: i64, captured: i64) -> NightReadings {
+    /// Reads only this night's rows (upstream has an index on tag and ring time).
+    fn night(&self, start: i64, end: i64, captured: i64) -> rusqlite::Result<NightReadings> {
         let mut night = NightReadings::new(start, end, captured);
-        let first = self.rows.partition_point(|row| row.ds < start - EDGE_DS);
-        for row in self.rows[first..]
-            .iter()
-            .take_while(|row| row.ds <= end + EDGE_DS)
-        {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT ring_timestamp, tag, decoded_json, captured_unix FROM events \
+             WHERE tag IN (?1, ?2, ?3) AND ring_timestamp BETWEEN ?4 AND ?5 \
+               AND decoded_json IS NOT NULL ORDER BY ring_timestamp, id",
+        )?;
+        let mut rows = stmt.query([MOTION, HRV, SLEEP_PERIOD, start - EDGE_DS, end + EDGE_DS])?;
+        while let Some(row) = rows.next()? {
+            let ds: i64 = row.get(0)?;
             // Ring time starts over when the ring reboots, so an older night can have the same.
-            let apart =
-                self.clock.unix_s(row.ds, row.captured) - self.clock.unix_s(row.ds, captured);
+            let apart = self.clock.unix_s(ds, row.get(3)?) - self.clock.unix_s(ds, captured);
             if apart.abs() > CLOCK_SLACK_S {
                 continue;
             }
-            if let Ok(value) = serde_json::from_str::<Value>(&row.json) {
-                night.add(row.ds, row.tag, &value);
+            if let Ok(value) = serde_json::from_str::<Value>(&row.get::<_, String>(2)?) {
+                night.add(ds, row.get(1)?, &value);
             }
         }
-        night
+        Ok(night)
     }
 }
 
@@ -203,7 +187,7 @@ impl NightReadings {
 
     /// The night in the shape `build_summary` expects from a model runner.
     fn stage(&self) -> Option<Value> {
-        let (from, to) = self.sleep_window();
+        let (from, to) = self.sleep_window()?;
         if !self.has_enough(from, to) {
             return None;
         }
@@ -233,46 +217,49 @@ impl NightReadings {
     }
 
     /// From falling asleep to waking up, as the ring itself saw it: lying still in bed looks like
-    /// sleep to the estimate. The whole night when the ring says nothing usable, which includes
-    /// calling less than half of it sleep.
-    fn sleep_window(&self) -> (i64, i64) {
+    /// sleep to the estimate. The whole night when the ring's asleep signal is missing for more than
+    /// a quarter of it. `None` when the signal is there and never says asleep.
+    fn sleep_window(&self) -> Option<(i64, i64)> {
+        let (start, end) = (self.start, self.end);
         let states: Vec<_> = self
             .asleep
             .iter()
-            .filter(|(ds, _)| (self.start..=self.end).contains(ds))
+            .filter(|(ds, _)| (start..=end).contains(ds))
             .collect();
-        let whole = (self.start, self.end);
-        if states.len() < STATE_WINDOW {
-            return whole;
+        let covered = covered_half_hours(states.iter().map(|(ds, _)| *ds), start, end);
+        if covered * 4 < half_hours(start, end) * 3 {
+            return Some((start, end));
         }
         let settled = |i: &usize| {
             let near = &states
                 [i.saturating_sub(STATE_WINDOW / 2)..(i + STATE_WINDOW / 2 + 1).min(states.len())];
             near.iter().filter(|(_, asleep)| *asleep).count() * 2 > near.len()
         };
-        let first = (0..states.len()).find(settled);
-        let last = (0..states.len()).rev().find(settled);
-        match (first, last) {
-            (Some(a), Some(b)) if (states[b].0 - states[a].0) * 2 >= self.end - self.start => {
-                (states[a].0, states[b].0)
-            }
-            _ => whole,
-        }
+        let first = (0..states.len()).find(settled)?;
+        let last = (0..states.len()).rev().find(settled)?;
+        Some((states[first].0, states[last].0))
     }
 
     /// Heart rate in at least half of the half hours, and some movement data. The estimate fills
     /// gaps in, so without this an hour of readings would become a whole night of sleep.
     fn has_enough(&self, from: i64, to: i64) -> bool {
-        let inside = |ds: i64| (from..to).contains(&ds);
-        let measured: HashSet<i64> = self
-            .hr
-            .iter()
-            .filter(|(ds, _)| inside(*ds))
-            .map(|(ds, _)| (ds - from) / HALF_HOUR_DS)
-            .collect();
-        let half_hours = (to - from + HALF_HOUR_DS - 1) / HALF_HOUR_DS;
-        measured.len() as i64 * 2 >= half_hours && self.motion.iter().any(|(ds, _)| inside(*ds))
+        let measured = covered_half_hours(self.hr.iter().map(|(ds, _)| *ds), from, to);
+        measured * 2 >= half_hours(from, to)
+            && self.motion.iter().any(|(ds, _)| (from..to).contains(ds))
     }
+}
+
+fn half_hours(from: i64, to: i64) -> i64 {
+    (to - from + HALF_HOUR_DS - 1) / HALF_HOUR_DS
+}
+
+/// How many of the half hours between `from` and `to` have at least one reading.
+fn covered_half_hours(readings: impl Iterator<Item = i64>, from: i64, to: i64) -> i64 {
+    let covered: HashSet<i64> = readings
+        .filter(|ds| (from..to).contains(ds))
+        .map(|ds| (ds - from) / HALF_HOUR_DS)
+        .collect();
+    covered.len() as i64
 }
 
 /// One packet's averages. Its ring time is that of the last one; the others lead up to it.
@@ -299,6 +286,7 @@ mod tests {
     /// In bed for 9 h, asleep from 0:40 to 8:00 by the ring's own signal.
     const BED: i64 = HOUR;
     const UP: i64 = BED + 9 * HOUR;
+    const DAY: i64 = 24 * HOUR;
     const ASLEEP: std::ops::Range<i64> = (BED + 40 * MIN)..(BED + 8 * HOUR);
 
     struct Ring {
@@ -316,19 +304,37 @@ mod tests {
             let _ = std::fs::remove_file(&db);
             drop(Store::open(db.to_str().unwrap()).unwrap());
             let conn = Connection::open(&db).unwrap();
+            // Thousands of small writes: waiting for the disk each time takes most of the test.
+            conn.pragma_update(None, "synchronous", "OFF").unwrap();
             let ring = Self {
                 db,
                 conn,
                 captured: T0 + 40_000,
             };
             ring.event(0, 0x42, "time_sync", json!({ "unix_time": T0 }));
-            ring.event(
-                UP,
+            ring.bedtime(BED, UP);
+            ring
+        }
+
+        fn bedtime(&self, start: i64, end: i64) {
+            self.event(
+                end,
                 0x76,
                 "bedtime_period",
-                json!({ "bedtime_start_ds": BED, "bedtime_end_ds": UP }),
+                json!({ "bedtime_start_ds": start, "bedtime_end_ds": end }),
             );
-            ring
+        }
+
+        /// The ring's own stages, all REM, ending when the first night ends. A page is 26 minutes.
+        fn own_stages(&self, pages: i64) {
+            for page in 0..pages {
+                self.event(
+                    UP - pages + page,
+                    SLEEP_PHASES,
+                    "sleep_phase_data",
+                    json!({ "header": page, "phases": vec!["rem"; 52] }),
+                );
+            }
         }
 
         fn event(&self, ds: i64, tag: i64, name: &str, value: Value) {
@@ -362,8 +368,12 @@ mod tests {
 
         /// Restless before falling asleep, then still, also when awake in bed in the morning.
         fn motion(&self) {
-            for ds in (BED..UP).step_by(EPOCH_DS as usize) {
-                let seconds = if ds < ASLEEP.start { 9 } else { 0 };
+            self.motion_on(0);
+        }
+
+        fn motion_on(&self, day: i64) {
+            for ds in (BED + day..UP + day).step_by(EPOCH_DS as usize) {
+                let seconds = if ds < ASLEEP.start + day { 9 } else { 0 };
                 self.event(
                     ds,
                     MOTION,
@@ -373,20 +383,24 @@ mod tests {
             }
         }
 
-        fn sleep_state(&self) {
-            for ds in (BED..UP).step_by(EPOCH_DS as usize) {
+        fn sleep_state(&self, measured: std::ops::Range<i64>, asleep: std::ops::Range<i64>) {
+            for ds in measured.step_by(EPOCH_DS as usize) {
                 self.event(
                     ds,
                     SLEEP_PERIOD,
                     "sleep_period_information_2",
-                    json!({ "sleep_state": ASLEEP.contains(&ds) as i64 }),
+                    json!({ "sleep_state": asleep.contains(&ds) as i64 }),
                 );
             }
         }
 
-        fn night(&self) -> Value {
+        fn nights(&self) -> Vec<Value> {
             let summary = summary_with_stages(&self.db, 0.0).unwrap();
-            let nights = summary["nights"].as_array().unwrap();
+            summary["nights"].as_array().unwrap().clone()
+        }
+
+        fn night(&self) -> Value {
+            let nights = self.nights();
             assert_eq!(nights.len(), 1, "{nights:?}");
             nights[0].clone()
         }
@@ -401,7 +415,7 @@ mod tests {
         let ring = Ring::new("estimated");
         ring.heart(BED..UP);
         ring.motion();
-        ring.sleep_state();
+        ring.sleep_state(BED..UP, ASLEEP);
         let night = ring.night();
 
         assert_eq!(night["staging_source"], "signals");
@@ -428,6 +442,31 @@ mod tests {
     }
 
     #[test]
+    fn a_mostly_awake_night_is_not_a_full_nights_sleep() {
+        let ring = Ring::new("mostly-awake");
+        ring.heart(BED..UP);
+        ring.motion();
+        ring.sleep_state(BED..UP, BED + 5 * HOUR..BED + 8 * HOUR);
+        let hours = asleep_hours(&ring.night());
+        assert!((2.0..=3.1).contains(&hours), "asleep {hours} h");
+
+        let awake = Ring::new("awake");
+        awake.heart(BED..UP);
+        awake.motion();
+        awake.sleep_state(BED..UP, UP..UP);
+        assert!(awake.night()["staging_source"].is_null());
+    }
+
+    #[test]
+    fn an_asleep_signal_that_stops_early_does_not_cut_the_night_short() {
+        let ring = Ring::new("state-stops");
+        ring.heart(BED..UP);
+        ring.motion();
+        ring.sleep_state(BED..BED + 2 * HOUR, ASLEEP);
+        assert!(asleep_hours(&ring.night()) > 7.4);
+    }
+
+    #[test]
     fn too_little_heart_rate_or_no_movement_gives_no_estimate() {
         let short = Ring::new("short");
         short.heart(BED..BED + 3 * HOUR);
@@ -445,17 +484,55 @@ mod tests {
         let ring = Ring::new("ring");
         ring.heart(BED..UP);
         ring.motion();
-        for page in 0..20 {
-            ring.event(
-                UP - 20 + page,
-                SLEEP_PHASES,
-                "sleep_phase_data",
-                json!({ "header": page, "phases": vec!["rem"; 52] }),
-            );
-        }
+        ring.own_stages(20);
         let night = ring.night();
         assert_eq!(night["staging_source"], "ring");
         assert_eq!(night["deep_pct"].as_f64(), Some(0.0));
+    }
+
+    #[test]
+    fn a_partly_staged_night_stays_the_rings() {
+        let ring = Ring::new("partly");
+        ring.heart(BED..UP);
+        ring.motion();
+        ring.own_stages(8);
+        let night = ring.night();
+        assert_eq!(night["staging_source"], "ring");
+        assert_eq!(night["staging_complete"], false);
+    }
+
+    #[test]
+    fn only_the_night_without_the_rings_stages_is_estimated() {
+        let mut ring = Ring::new("mixed");
+        ring.heart(BED..UP);
+        ring.motion();
+        ring.own_stages(20);
+        let ring_only = ring.night();
+        ring.captured += 86_400;
+        ring.event(
+            UP + DAY,
+            0x42,
+            "time_sync",
+            json!({ "unix_time": T0 + (UP + DAY) / 10 }),
+        );
+        ring.bedtime(BED + DAY, UP + DAY);
+        ring.heart(BED + DAY..UP + DAY);
+        ring.motion_on(DAY);
+
+        let mut nights = ring.nights();
+        nights.sort_by_key(|night| night["start_unix"].as_i64());
+        let sources: Vec<_> = nights
+            .iter()
+            .map(|night| &night["staging_source"])
+            .collect();
+        assert_eq!(sources, ["ring", "signals"]);
+        assert_eq!(nights[0]["stages_full"], ring_only["stages_full"]);
+    }
+
+    #[test]
+    fn a_failed_check_counts_as_ring_stages() {
+        assert!(may_have_ring_stages(Path::new("/nonexistent/ring.db")));
+        assert!(!may_have_ring_stages(&Ring::new("none").db));
     }
 
     #[test]
@@ -466,9 +543,9 @@ mod tests {
         ring.captured += 864_000;
         ring.event(0, 0x42, "time_sync", json!({ "unix_time": T0 + 864_000 }));
         ring.heart(BED..UP);
-        let readings = Readings::load(&ring.db).unwrap();
-        let old = readings.night(BED, UP, ring.captured - 864_000);
-        let new = readings.night(BED, UP, ring.captured);
+        let readings = Readings::open(&ring.db).unwrap();
+        let old = readings.night(BED, UP, ring.captured - 864_000).unwrap();
+        let new = readings.night(BED, UP, ring.captured).unwrap();
         assert!(old.hr.is_empty() && !old.motion.is_empty());
         assert!(new.motion.is_empty() && !new.hr.is_empty());
     }
