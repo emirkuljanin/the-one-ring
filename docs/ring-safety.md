@@ -30,7 +30,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   6. `drain_events`, plus a cursor-probe drain if needed
 
   Steps 1–4 and 6 are tier 1; step 5 is tier 0.
-- `RingSession.set_measurements(key, on)`: **tier 2**, the only one. Adding it was approved on 2026-12-23, first for switching on and then for off, for fakes only. The owner approved and ran "Enable" on the real ring once (2026-12-23); its result hasn't been checked. "Turn off" has never run there. **Each further run needs the owner's approval.** It gives up after 30 seconds.
+- `RingSession.set_measurements(key, on)`: **tier 2**, the only one. Adding it was approved on 2026-12-23, first for switching on and then for off, for fakes only. The owner approved and ran "Enable" on the real ring once (2026-12-23), and Device says "Measurements on" since. "Turn off" has never run there. **Each further run needs the owner's approval.** It gives up after 30 seconds.
   1. `authenticate` (1)
   2. `feature_status` for daytime heart rate and SpO2 (0). If either can't be read, it stops here and changes nothing.
   3. `set_feature_mode(…, automatic)` or `(…, off)` (2), only for a measurement that isn't in that mode yet. Automatic is the mode the official app uses. Off was seen working for daytime heart rate on a Ring 3 (open_oura). We know of no record of it for SpO2, or for either on a Ring 5.

@@ -13,7 +13,7 @@ A personal **Kotlin Multiplatform** app (Android + iOS) for the Oura Ring 5. It 
 </p>
 <p align="center"><em>All pictures show the app's built-in demo mode. The data is made up.</em></p>
 
-> **Status:** every tab is built and runs on Android. For iOS, CI builds the same app, runs the shared tests and checks that it starts on a simulator. My ring is paired with the app on both of my phones, and the first syncs worked. The first real night has synced, but the ring sent no sleep stages for it, so the app now estimates them. See the [roadmap](#roadmap).
+> **Status:** every tab is built, and the app runs on my Pixel and my iPhone. My ring is paired with it on both phones, and they sync. The ring sent no sleep stages for the first real night, so the app estimates them, and the result looks right to me. For iOS, CI also runs the shared tests and checks that the app starts on a simulator. See the [roadmap](#roadmap).
 
 > Not affiliated with, endorsed by or connected to Oura Health Oy. "Oura" is their trademark and is used here only to describe compatible hardware. This is a personal project, not a medical device, and nothing it shows is medical advice.
 
@@ -82,7 +82,7 @@ iOS builds need macOS and Xcode. CI builds the iOS app on every push that can ch
 
 ## Roadmap
 1. ✅ **Foundation:** Kotlin calls the Rust core on Android and iOS.
-2. ✅ **Ring connection:** Bluetooth, pairing, sync by hand and when the app is opened, Android background sync, and switching the heart rate and SpO2 measurements on and off. A real Ring 5 is paired with an iPhone and a Pixel at the same time, and both have synced with it. Not yet seen with the real ring: a night with sleep stages, and the syncs that start by themselves.
+2. ✅ **Ring connection:** Bluetooth, pairing, sync by hand and when the app is opened, Android background sync, and switching the heart rate and SpO2 measurements on and off. A real Ring 5 is paired with an iPhone and a Pixel at the same time, and both have synced with it. Not yet seen with the real ring: a night with the ring's own sleep stages, and Android's background sync.
 3. ✅ **Screens:** Today, Sleep, Heart, Blood oxygen, Activity and Device are built, plus data export, in light and dark.
 4. ✅ **iOS:** CI builds the whole app, runs the shared tests and checks that it starts on a simulator. It also runs on a real iPhone, which is paired and syncs. Not yet tried there: data export, and part of the key protection (the cover during a screen recording, pasting and filling in the key, and the copied key expiring).
 5. **Scores and polish:** all three scores are in beta until they have seen a month of real data.

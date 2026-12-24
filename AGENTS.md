@@ -161,12 +161,12 @@ gitleaks git --staged                         # before every commit
 
 ## Status (update when it changes)
 - **Phase 1 is done on Android and iOS.** `core_version()` renders on the Android emulator (2026-12-18) and on the iOS simulator in CI (2026-12-19). Both CI workflows are green.
-- **The ring is paired with both of the owner's phones** (2026-12-23, ADR 0004), and a first sync worked on both. **Next:** check the first real nights against what the screens show, and fix what doesn't fit.
+- **The ring is paired with both of the owner's phones** (2026-12-23, ADR 0004), and syncing works on both. The owner tested `79985a2` on both on 2026-12-24 and said it all looks good, the first real night included. **Next:** the owner picks from the Trello board.
 - **Built so far:** [`docs/status.md`](docs/status.md) lists what exists and what doesn't. Read it before building a prerequisite, and update it with every feature.
 - **Hardware state** (as the owner reported it on 2026-12-23):
   - The ring holds **our own key**, and the official app can't reach it any more. **Never suggest a reset or another pairing as a fix**: we have no way to reset it (`docs/pairing-day.md` → "If something goes wrong").
   - The iPhone (sideloaded) and the Pixel 7 Pro (API 36.1) both hold the key. **Never uninstall the app or clear its data on either phone.** A free Apple ID's install stops opening after 7 days: install the new version over it (`docs/ios.md`).
-  - The owner switched the measurements on with "Enable". What the ring answered hasn't been checked. Running "Enable" again or "Turn off" needs its own approval (tier 2).
+  - The owner switched the measurements on with "Enable". Device says "Measurements on" (2026-12-24). Running "Enable" again or "Turn off" needs its own approval (tier 2).
   - The Pixel is plugged in over USB when the owner is testing; check `adb devices` first. Running "Test connection" (tier 0) and installing a new version over the old one are allowed.
   - Every sync sets the ring's clock from the phone, so automatic date and time must stay on, on both phones. The Pixel also syncs by itself every few hours (not seen working on the real ring yet).
   - What the phones hold is now **real health data**: never pull the database, screenshots or logs with readings into the repo.

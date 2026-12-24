@@ -50,7 +50,7 @@ The ring only accepts new phones freely until it has a key, so both must be done
   - "The ring doesn't accept this phone's key": close the app on the iPhone and sync once more. Then compare the saved key with the iPhone's (Device → Ring key → "Back up") and import it again. Don't pair and don't reset, whatever the message suggests.
 
 ## F. Switch the measurements on (needs its own yes)
-After a reset the ring doesn't measure daytime heart rate and SpO2 by itself. The owner ran "Enable" on 2026-12-23.
+After a reset the ring doesn't measure daytime heart rate and SpO2 by itself. The owner ran "Enable" on 2026-12-23, and Device said "Measurements on" the next day.
 - [ ] **15.** Device shows "Measurements off" after a sync. Decide about "Enable" separately, on one phone only. Sync afterwards: it should say "Measurements on".
 - [ ] **16.** Wear the ring tonight and sync in the morning. The first night should show up under Sleep. The usual ranges and scores need more nights.
 
