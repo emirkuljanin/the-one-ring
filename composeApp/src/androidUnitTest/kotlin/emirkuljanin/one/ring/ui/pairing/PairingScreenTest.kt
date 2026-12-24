@@ -55,7 +55,7 @@ class PairingScreenTest {
         compose.onNodeWithText("Find my ring").assertIsNotEnabled()
         compose.onNodeWithText(englishText(PairingCheck.OnCharger.label)).performClick()
         assertEquals(listOf(PairingCheck.OnCharger), ticks)
-        compose.onNodeWithText("Using two phones?", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Bluetooth settings list the ring as paired", substring = true).assertIsDisplayed()
         capture()
     }
 

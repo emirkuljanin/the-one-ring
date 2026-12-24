@@ -99,7 +99,7 @@ The screen can be built at any time. **An agent never runs it against the real r
    - "Ring is on its charger"
    - "A password manager is ready for the ring's key"
 
-   Under it, a note for people with two phones: both must reach the install question before either gets a key ([setup guide](setup.md#optional-a-second-phone)).
+   Under it, a note for people with two phones: both must be paired, and checked in their Bluetooth settings, before either gets a key. Reaching the install question doesn't prove it (ADR 0004; [setup guide](setup.md#optional-a-second-phone)).
 2. **Permissions:** the `BlePermissions` seam, with a rationale.
 3. **Scan:** `RingTarget.Nearby`, 20 s timeout. Then **Bond:** the OS dialog ("accept the pairing request").
 4. **Confirm:** `RingCore.readSerial`, then "Install a new key on ring …1234?". Then follow the store-first order (`ring-safety` skill): mint → `KeyVault.store` → `pair(existingKey = key)`.

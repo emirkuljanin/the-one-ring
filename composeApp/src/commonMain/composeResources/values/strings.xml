@@ -302,7 +302,7 @@
     <string name="pairing_check_app_gone">Official app uninstalled</string>
     <string name="pairing_check_charger">Ring is on its charger</string>
     <string name="pairing_check_password_manager">A password manager is ready for the ring's key</string>
-    <string name="pairing_two_phones">Using two phones? Do this on both until they ask to install a key. Then install it on one phone only, and import that key on the other. Once the ring has a key, it may not let a new phone in.</string>
+    <string name="pairing_two_phones">Using two phones? Pair both before either gets a key. On each phone, accept the pairing request, go on until it asks to install a key and tap Cancel. Check that its Bluetooth settings list the ring as paired, not just the charging case. Only then install the key, on one phone only, and import it on the other. Once the ring has a key, it may not let a new phone in.</string>
     <string name="pairing_demo">Turn off demo data to pair: pairing needs your real ring.</string>
     <string name="pairing_turn_off_demo">Turn off demo data</string>
     <string name="pairing_setting_not_saved">Couldn't save the setting: try again</string>

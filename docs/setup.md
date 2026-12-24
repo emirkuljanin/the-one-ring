@@ -49,13 +49,22 @@ Using a second phone too? Read [that section](#optional-a-second-phone) now.
 
 - [ ] In The One Ring: Device → "Pair ring". Tick the four points and tap "Find my ring".
 - [ ] Allow Bluetooth (on Android, nearby devices) if the phone asks. Tap **Pair** when the pairing request appears.
-- [ ] The app asks "Install a new key on ring …?" Nothing has changed on the ring yet. Tap "Cancel" and check two things first:
-  - The phone's Bluetooth settings now list the ring as paired.
-  - Device → Diagnostics → "Test connection" says "Connected to ring …" without a new pairing request.
-- [ ] If either is missing, don't go on. Try "Pair ring" again, or set the ring up in the official app and stop here.
-- [ ] Both fine? Open "Pair ring" again and tap **"Install the key"**. This is the point of no return. Keep the app open and the screen on until it's done.
+- [ ] The app asks "Install a new key on ring …?" and shows the last 4 characters of the ring's serial number. Nothing has changed on the ring yet. **Tap "Cancel"**: this question alone doesn't prove that the phone is paired, and the ring may lock out an unpaired phone once it has a key.
+- [ ] **Check the pairing. Go on only if all three are true:**
+  1. The phone showed a pairing request, and you tapped Pair.
+  2. Its Bluetooth settings list the ring as a paired device: a new entry that wasn't there after step 3. The charging case doesn't count, and the ring may show another name than before.
+  3. Device → Diagnostics → "Test connection" says "Connected to ring …" with the same last 4 characters, **without a new pairing request**. Any other answer is a fail, even if it says "expected".
+- [ ] If one of them isn't true, **don't install a key**. The ring still has none, so you can try "Pair ring" again, or set the ring up in the official app and stop here.
+- [ ] All three true? Open "Pair ring" again, tick the four points and tap "Find my ring". No pairing request should come up this time. If one does, tap "Cancel" at the question and check again.
+- [ ] Tap **"Install the key"**. This is the point of no return. Keep the app open and the screen on until it's done.
 
-If it stops halfway, the app says what to do. When it offers "Try a sync", do that first: the ring may already have the key.
+**From now on, don't delete the app:** until step 5 is done, the only copy of the key is on this phone.
+
+### If installing the key stops halfway
+- **It says "Nothing was sent to the ring":** tap "Try again".
+- **It offers "Try a sync":** tap that first, because the ring may already have the key. Whatever the sync says, open "Pair ring" again afterwards. It shows the key: do step 5 now.
+- **The sync said "The ring doesn't accept this phone's key":** once the key is saved, sync once more. If it says the same, open "Pair ring", tick the points and tap "Find my ring". The question must now say "Install **this phone's saved key** …". If it says "a new key", stop. If this second try ends the same way, stop too.
+- **"Is it factory-reset?"** on that page is no reason to reset the ring.
 
 ## 5. Save the key, right away
 - [ ] Tap "Copy" and paste the key into your password manager. On the iPhone, the copy expires after 10 minutes.
@@ -92,7 +101,7 @@ With a free Apple ID, the app stops opening after 7 days. It isn't removed, and 
 The ring only lets in new phones freely until it has a key. So **pair both phones before you install the key on one of them**:
 
 1. Do steps 1 to 3 for both phones.
-2. Do step 4 on both phones, one after the other, up to the two checks after "Cancel". If one phone can't find the ring, turn Bluetooth off on the other meanwhile.
+2. Do step 4 on both phones, one after the other, up to the three checks after "Cancel". If one phone can't find the ring, turn Bluetooth off on the other meanwhile.
 3. If a phone fails the checks, don't install a key on either.
 4. Tap "Install the key" on **one** phone only, and save the key (step 5).
 5. On the other phone: Device → Ring key → "Import". Enter the key from your password manager, with the ring on its charger next to that phone. Then sync.
@@ -107,6 +116,14 @@ The [pairing day checklist](pairing-day.md) is the record of how this was done t
 | The ring isn't found | Ring on its charger, Bluetooth off and on, open the app again. Only one phone can talk to the ring at a time |
 | "The ring didn't let this phone in" **before** you installed the key | Accept the pairing request. If there was none, forget the ring in the Bluetooth settings, wait 15 seconds and try again |
 | The same **after** you installed the key | Don't forget the ring and don't reset it. Put it on its charger, turn Bluetooth off and on, and sync again |
-| "The ring doesn't accept this phone's key" | Sync once more. Then compare the key with your saved copy, and import that copy if they differ |
+| "The ring doesn't accept this phone's key" | Sync once more, with the app closed on any other phone. If it says the same, see [below](#the-ring-doesnt-accept-this-phones-key). **Don't import anything yet** |
 | The app was removed or its data is gone | Install it again on the same phone, then Device → Ring key → "Import". This should work, but nobody has tried it |
 | The phone is lost or broken | Use your second phone. Without one, install the app on a new phone and import the key. The ring may refuse a phone it was never paired with, and nobody has tried it |
+
+### The ring doesn't accept this phone's key
+Importing a key replaces the one on the phone for good, so first be sure which phone has the right one.
+
+- **This phone installed the key** (always so with one phone): its own key is the one that was sent to the ring. **Never import over it**, even though the app's message suggests importing. If installing stopped halfway, follow [step 4](#if-installing-the-key-stops-halfway). Otherwise compare it with your saved copy: Device → Ring key → "Back up". If they differ, save this phone's key as a **second** entry and keep both. Then stop, and write down the exact text on the screen (never the key).
+- **You imported the key on this phone:** the entry may have a typing mistake. Compare it with the key on the phone that installed it (Device → Ring key → "Back up" there), and import that one here again.
+
+Never throw away a key until a sync has worked with the other one.
