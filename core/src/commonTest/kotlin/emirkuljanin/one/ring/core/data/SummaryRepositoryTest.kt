@@ -101,6 +101,18 @@ class SummaryRepositoryTest {
     }
 
     @Test
+    fun onlyStagesFromTheSignalsAreAnEstimate() = runTest {
+        val sources = listOf("\"ring\"", "\"nssa\"", "\"signals\"", "null")
+        val nights = sources.mapIndexed { i, source ->
+            """{"wake_ymd":"2026-12-1${i + 1}","in_bed_h":7.0,"stages_full":[1],"staging_source":$source}"""
+        }
+
+        val summary = repo(FakeRingCore(summary = """{"nights":$nights}""")).refresh().getOrThrow()
+
+        assertEquals(listOf(false, false, true, false), summary.mainSleeps.map { it.stagesEstimated })
+    }
+
+    @Test
     fun unreadableSettingsAreAnErrorNotACrash() = runTest {
         val repository = DefaultSummaryRepository(
             ringCore = FakeRingCore(),

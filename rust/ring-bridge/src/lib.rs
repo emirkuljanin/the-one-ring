@@ -23,6 +23,7 @@ pub mod key;
 pub mod measurements;
 pub mod queries;
 pub mod session;
+mod staging;
 
 /// Build/version string: a trivial call that proves the FFI round trip works.
 #[uniffi::export]

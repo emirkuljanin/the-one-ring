@@ -141,6 +141,7 @@
     <string name="sleep_no_stages">Ingen søvnfaser for denne natten</string>
     <string name="sleep_no_hypnogram">Ingen søvnfaser over tid for denne natten</string>
     <string name="sleep_parts_unknown">Deler av denne natten har ingen søvnfase</string>
+    <string name="sleep_stages_estimated">Anslått ut fra puls og bevegelse: ringen sendte ingen søvnfaser</string>
     <string name="sleep_hypnogram_description">Søvnfaser fra %1$s til %2$s: %3$s</string>
     <string name="sleep_trend_title">Siste %1$s netter</string>
     <string name="sleep_trend_subtitle">Timer i søvn, per fase</string>

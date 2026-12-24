@@ -11,7 +11,7 @@ description: Working with the ring's health data in The One Ring, covering where
 3. Only if the data truly isn't there, consider a Rust change (`rust-ffi-bridge` skill).
 
 Things that are easy to get wrong:
-- **Sleep stages exist without any ML model.** `nights[].stages` (≤ 120 display cells) and `stages_full` (30 s epochs) come from the ring's own hypnogram or the signal stager. Codes: 1 deep, 2 light, 3 REM, 4 awake. Only the cardiovascular-age model, activity-session classification and the ML stager are absent (`NoModelRunner`).
+- **Sleep stages exist without any ML model.** `nights[].stages` (≤ 120 display cells) and `stages_full` (30 s epochs) come from the ring's own hypnogram, or else from our estimate (`staging.rs`, `staging_source: "signals"`: docs/data-model.md → Estimated stages). Codes: 1 deep, 2 light, 3 REM, 4 awake. Only the cardiovascular-age model, activity-session classification and the ML stager are absent.
 - **Resting HR** is `nights[].rhr` (the lowest overnight HR). **HRV** is `nights[].hrv_ms` (overnight RMSSD).
 - **Trends come from `nights[]`**, keyed by `wake_ymd`. `vitals.*.series` has no dates, so don't use it.
 - **Main sleep:** for each wake date, the longest night with `in_bed_h >= 3.0`. Naps are excluded from day-level metrics.

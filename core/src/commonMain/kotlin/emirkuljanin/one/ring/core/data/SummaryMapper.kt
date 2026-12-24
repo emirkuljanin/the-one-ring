@@ -91,6 +91,7 @@ private fun NightDto.toDomain(): Night? {
         hypnogram = hypnogram(epochs),
         skinTemperatureC = skinTemp,
         breathsPerMin = breathRate,
+        stagesEstimated = stagingSource == ESTIMATED_STAGES,
     )
     return night.copy(
         stageMinutes = StageMinutes.fromEpochs(epochs) ?: StageMinutes.fromShares(stageShares(), night.inBedMin),
@@ -118,5 +119,6 @@ private fun NightDto.stageShares(): Map<SleepStage, Double?> = mapOf(
 
 private const val MILLIS_PER_SECOND = 1000.0
 private const val SPO2_FEATURE = "spo2"
+private const val ESTIMATED_STAGES = "signals"
 private const val QUARTERS_PER_HOUR = 4
 private const val QUARTERS_PER_DAY = 96

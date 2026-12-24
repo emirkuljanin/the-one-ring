@@ -65,7 +65,7 @@ Field names below were checked against that rev. **When you use a field not list
 | `stages` | int array? | Hypnogram **downsampled to ≤ 120 cells**, for display |
 | `stages_full` | int array? | Full hypnogram, **30 s epochs**, starting at `stages_t0_unix` (or `start_unix` when that is null). `stages_t0_unix` is a **float**, unlike `start_unix` |
 | `stages_5min` | int array? | 5-minute aggregation |
-| `staging_source` | string? | Who staged it: `"ring"` (the ring's own hypnogram), `"nssa"` (Oura-format staging), `"signals"` (model-free fallback), or null |
+| `staging_source` | string? | Who staged it: `"ring"` (the ring's own hypnogram), `"nssa"` (Oura-format staging), `"signals"` (our estimate, below), or null |
 | `staging_complete` | bool | Every epoch has a valid stage |
 | `series_t` | `{ hr, hrv, temp, spo2, motion }`, each `[[unix_s, value], …]` | Overnight curves on a true time axis. Samples are irregular (whenever the ring measured), sorted by time, and missing stretches are simply absent: draw a gap when two samples are more than 10 min apart. SpO2 values are integer %, HR bpm, HRV ms, temp °C |
 | `series` | same lanes, unitless index | Legacy iOS contract: prefer `series_t` |
@@ -76,7 +76,11 @@ Field names below were checked against that rev. **When you use a field not list
 - **Stage minutes:** count codes in `stages_full` × 0.5 min. If `stages_full` is null, use `*_pct` × in-bed minutes. Codes outside 1–4 count for nothing. Upstream leaves `metrics` (and so `asleep_min`) null for a night with any such code
 - `*_pct` are rounded shares. For nights the ring staged, upstream divides by **all** epochs in bed, those without a stage included. So on a partly staged night they add up to less than 100 %, and they are lower than ours (scores.md → Stage shares), which divide by the staged minutes only.
 - **Hypnogram time axis:** epoch `i` starts at `stages_t0_unix + 30·i` (falling back to `start_unix`).
-- The display array `stages` spans `start_unix…end_unix` evenly. Sleep stages need **no ML model**: they come from the ring or the signal stager.
+- The display array `stages` spans `start_unix…end_unix` evenly. Sleep stages need **no ML model**: they come from the ring, or else from our estimate.
+- **Estimated stages** (`rust/ring-bridge/src/staging.rs`): `build_summary` only knows the ring's own stages (`sleep_phase_data`), and a night can arrive without any. For those nights we run upstream's model-free estimate on heart rate, HRV (`hrv_event`) and movement (`motion_event`).
+  - The ring's own stages always win, also when they arrive later.
+  - The ring's asleep signal (`sleep_period_information_2.sleep_state`) sets when sleep starts and ends, because lying still looks like sleep to the estimate. Without that signal, or when it covers less than half of the time in bed, the whole time in bed is estimated.
+  - There is no estimate without movement data, or with heart rate in fewer than half of the half hours.
 
 ### Device (`device`)
 
@@ -110,7 +114,7 @@ There are also `serial`, `firmware` and MAC fields, the same as in `quick_summar
 | JSON | DTO | Domain model | Status |
 |---|---|---|---|
 | `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile`, `profile`, `sleep_debt` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`, `caloriesFor`, `sleepNeedHours`) | built (phase 2, step 1) |
-| `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `skin_temp`, `breath_rate`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix` | `Night` (`hypnogram`, `stageMinutes`) | built |
+| `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `skin_temp`, `breath_rate`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix`, `staging_source` | `Night` (`hypnogram`, `stageMinutes`, `stagesEstimated`) | built |
 | `sleep_debt` | `SleepDebtDto`: `need_h` | `Summary.sleepNeedHours` | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
 | `nights[].series_t` | `NightSeriesDto`: `spo2` | `Night.spo2Curve` (`TimedValue`; `stretches()` splits it at gaps) | built |

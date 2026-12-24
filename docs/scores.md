@@ -20,7 +20,7 @@ This page holds every metric definition, trend method and score formula the app 
 | Sleep efficiency | main sleep `nights[].efficiency` | % | |
 | Stage shares | stage minutes ÷ all staged minutes in bed, awake included | % | Stage minutes: data-model.md. Equal to upstream's `*_pct` (apart from rounding) only on a night the ring staged fully: see data-model.md, and signal-staged nights are smoothed after upstream computes its shares. Upstream's are the fallback when a night has no `stages_full` |
 | Deep sleep, REM sleep | stage minutes of the main sleep | min | Stage minutes: data-model.md. Null for a night that is only partly staged, where they would be too low |
-| Hypnogram | `nights[].stages` (display) / `stages_full` (30 s) | stage code | 1 deep, 2 light, 3 REM, 4 awake |
+| Hypnogram | `nights[].stages` (display) / `stages_full` (30 s) | stage code | 1 deep, 2 light, 3 REM, 4 awake. From the ring, or else estimated from heart rate and movement (data-model.md → Estimated stages) |
 | SpO2 (night) | main sleep `nights[].spo2_mean`; curve `series_t.spo2` | % | Null when measurement is off |
 | Skin temperature | main sleep `nights[].skin_temp` | °C | Only the deviation from the baseline is shown: on its own the value reads like a fever thermometer |
 | Breathing rate | main sleep `nights[].breath_rate` | /min | |
@@ -76,7 +76,7 @@ The owner flips a score from `Proposed` to `Accepted`. Until then the app labels
 | Deep sleep, in minutes | 20 % | one-sided, higher is better | 75 |
 | REM sleep, in minutes | 20 % | one-sided, higher is better | 75 |
 
-- **Weights:** length first, because it rests on the fewest assumptions. Stages are an estimate, so deep and REM get no more than efficiency. These weights are a judgement, not a fit to data. Review them after a month with the ring.
+- **Weights:** length first, because it rests on the fewest assumptions. Stages are an estimate, also when they come from the ring, so deep and REM get no more than efficiency. These weights are a judgement, not a fit to data. Review them after a month with the ring.
 - **Baseline:** as in Recharge. The narrowest standard deviation is 2 points of efficiency, and 10 minutes of deep or REM sleep.
 - **Formula:** as in Recharge. With enough sleep and everything else at your usual that is **85**, and the highest possible score is 100.
 - **Minutes, not shares:** a short night loses on asleep time and usually on deep and REM too. That is intended: a share would call a four-hour night with much deep sleep a good one.

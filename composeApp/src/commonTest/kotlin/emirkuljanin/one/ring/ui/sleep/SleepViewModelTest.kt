@@ -285,6 +285,19 @@ class SleepViewModelTest {
     }
 
     @Test
+    fun estimatedStagesSaySo() {
+        val ringStaged = content(nights).night
+        assertNull(ringStaged.note)
+
+        val estimated = content(listOf(nights.last().copy(stagesEstimated = true))).night
+        assertEquals(
+            "Estimated from heart rate and movement: the ring sent no sleep stages",
+            estimated.note?.english(),
+        )
+        assertEquals(ringStaged.asleep, estimated.asleep)
+    }
+
+    @Test
     fun oldDataShowsItsNightAndAnEmptyTrend() {
         val old = nights.last().copy(wakeDate = daysAgo(30))
         val content = content(listOf(old))

@@ -42,6 +42,8 @@ data class NightDto(
     @SerialName("stages_full") val stagesFull: List<Int>? = null,
     /** Start of `stages_full`. Upstream sends a float here, unlike `start_unix`. */
     @SerialName("stages_t0_unix") val stagesT0Unix: Double? = null,
+    /** `"ring"`, `"nssa"`, `"signals"` (our estimate) or null. */
+    @SerialName("staging_source") val stagingSource: String? = null,
     val metrics: NightMetricsDto? = null,
     @SerialName("series_t") val seriesT: NightSeriesDto? = null,
 )

@@ -65,6 +65,8 @@ data class Night(
     val spo2Curve: List<TimedValue> = emptyList(),
     val skinTemperatureC: Double? = null,
     val breathsPerMin: Double? = null,
+    /** The ring sent no stages: they are estimated from heart rate and movement. */
+    val stagesEstimated: Boolean = false,
 ) {
     /** From bedtime to wake time. [inBedHours] is rounded to 0.1 h, so it only fills in when a time is missing. */
     val inBedMin: Double?

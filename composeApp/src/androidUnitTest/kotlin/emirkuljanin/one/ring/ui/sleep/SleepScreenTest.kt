@@ -75,25 +75,27 @@ class SleepScreenTest {
     }
 
     @Test
+    fun anEstimatedNightSaysSo() {
+        show(SleepPreviewData.estimated)
+        compose.onNodeWithText("Estimated from heart rate", substring = true).assertIsDisplayed()
+        capture()
+    }
+
+    @Test
     fun arrowsAndTheListPickANight() {
         show(SleepPreviewData.content)
         val next = hasContentDescription("Next night") and hasClickAction()
         compose.onNode(next).assertIsNotEnabled()
         compose.onNode(hasContentDescription("Previous night") and hasClickAction()).assertIsEnabled().performClick()
 
-        compose.onNodeWithText("Last night").performClick()
-        compose.onNodeWithText("Night to Mon 14 Dec").performClick()
-
-        assertEquals(listOf(LocalDate(2026, 12, 17), LocalDate(2026, 12, 14)), selected)
-    }
-
-    @Test
-    fun theNightTitleSaysItOpensAList() {
-        show(SleepPreviewData.content)
         val action = compose.onNodeWithText("Last night").fetchSemanticsNode().config[SemanticsActions.OnClick]
         assertEquals("Choose a night", action.label)
         // The whole spoken text: the arrow glyph stays silent.
         compose.onNodeWithText("Last night").assertTextEquals("Last night")
+        compose.onNodeWithText("Last night").performClick()
+        compose.onNodeWithText("Night to Mon 14 Dec").performClick()
+
+        assertEquals(listOf(LocalDate(2026, 12, 17), LocalDate(2026, 12, 14)), selected)
     }
 
     @Test

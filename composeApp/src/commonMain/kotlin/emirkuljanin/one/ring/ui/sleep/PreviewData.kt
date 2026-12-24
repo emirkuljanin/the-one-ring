@@ -45,6 +45,9 @@ internal object SleepPreviewData {
             partlyStagedNight,
     )
 
+    /** The ring sent no stages for last night, so they are an estimate. */
+    val estimated: SleepUiState = state(nights().dropLast(1) + night(0).copy(stagesEstimated = true))
+
     /** The newest night is a month old, so the 14-night chart has nothing to show. */
     val old: SleepUiState = state(listOf(night(30)))
 

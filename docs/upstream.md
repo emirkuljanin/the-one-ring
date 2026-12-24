@@ -14,6 +14,7 @@ These files in `rust/ring-bridge/src` are derived from open_health `crates/oura-
 - `error.rs`
 - `key.rs`
 - `queries.rs`
+- `staging.rs`, from `crates/oura-summary/src/lib.rs` instead: how `stage_nights_from_signals` and `asleep_span` read a night. The estimate itself (`stage_night_from_signals`) is called, not copied
 - `session.rs`
 
 Each keeps an MIT credit header.

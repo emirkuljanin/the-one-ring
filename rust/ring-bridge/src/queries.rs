@@ -58,10 +58,9 @@ fn use_person(db: &std::path::Path, person: Option<&Person>) -> Result<(), Strin
 /// `tz_offset_hours` is hours from UTC and may be fractional (e.g. 5.5).
 ///
 /// Sleep stages (`nights[].stages*`) ARE present: they come from the ring's own
-/// hypnogram, or from a model-free signal stager, with no ML model. Only the panels
-/// that need a torch model are null, because `NoModelRunner` is used: the
-/// cardiovascular-age model, activity-session classification and the ML stager. The
-/// field map is in docs/data-model.md.
+/// hypnogram, or else from our estimate (`staging.rs`), with no ML model. Only the panels
+/// that need a torch model are null: the cardiovascular-age model and activity-session
+/// classification. The field map is in docs/data-model.md.
 ///
 /// `person` is who the calories are for. The answer's `profile` says whose details were really
 /// used, so a failed write below can't pass someone else's calories off as theirs. The file is
@@ -70,11 +69,11 @@ fn use_person(db: &std::path::Path, person: Option<&Person>) -> Result<(), Strin
 pub fn summary_json(db_path: String, tz_offset_hours: f64, person: Option<Person>) -> String {
     let db = std::path::Path::new(&db_path);
     let _ = use_person(db, person.as_ref());
-    let summary = oura_summary::build_summary(db, tz_offset_hours, &oura_summary::NoModelRunner);
+    let summary = crate::staging::summary_with_stages(db, tz_offset_hours);
     let _ = use_person(db, None);
     match summary {
         Ok(v) => v.to_string(),
-        Err(e) => json!({ "error": e.to_string() }).to_string(),
+        Err(e) => json!({ "error": e }).to_string(),
     }
 }
 
@@ -228,7 +227,9 @@ fn raw_events(db_path: &str, name_filter: &str, limit: u32) -> Result<serde_json
 
 /// `Store::decoded_events` order and shape, with JSON only for the time anchors
 /// (`0x42` time_sync, `0x85` RTC beacon), plus raw `0x41` ring_start rows.
-fn clock_rows(conn: &rusqlite::Connection) -> Result<Vec<(i64, u8, String, i64)>, String> {
+pub(crate) fn clock_rows(
+    conn: &rusqlite::Connection,
+) -> Result<Vec<(i64, u8, String, i64)>, String> {
     let relation = oura_store::storage::clock_events_relation(conn);
     let sql = format!(
         "SELECT ring_timestamp, tag, \

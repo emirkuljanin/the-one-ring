@@ -27,6 +27,7 @@ import emirkuljanin.one.ring.ui.resources.sleep_hypnogram_description
 import emirkuljanin.one.ring.ui.resources.sleep_no_hypnogram
 import emirkuljanin.one.ring.ui.resources.sleep_no_stages
 import emirkuljanin.one.ring.ui.resources.sleep_parts_unknown
+import emirkuljanin.one.ring.ui.resources.sleep_stages_estimated
 import emirkuljanin.one.ring.ui.resources.sleep_trend_both
 import emirkuljanin.one.ring.ui.resources.sleep_trend_complete
 import emirkuljanin.one.ring.ui.resources.sleep_trend_description
@@ -86,6 +87,7 @@ private fun Night.toDetails(timeZone: TimeZone): NightDetails {
             minutes == null -> uiText(Res.string.sleep_no_stages)
             hypnogram == null -> uiText(Res.string.sleep_no_hypnogram)
             !minutes.isComplete -> uiText(Res.string.sleep_parts_unknown)
+            stagesEstimated -> uiText(Res.string.sleep_stages_estimated)
             else -> null
         },
     )

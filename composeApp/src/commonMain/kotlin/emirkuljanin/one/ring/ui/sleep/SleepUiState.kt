@@ -33,7 +33,7 @@ data class NightDetails(
     val hypnogram: HypnogramModel?,
     /** Empty when nothing is known about the stages. */
     val stages: List<StageTotal>,
-    /** Says why the stages are missing or incomplete. */
+    /** Says why the stages are missing or incomplete, or that they are an estimate. */
     val note: UiText?,
 )
 
