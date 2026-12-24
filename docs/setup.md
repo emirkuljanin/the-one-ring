@@ -5,7 +5,7 @@ For one phone, Android or iPhone, and an Oura Ring 5. Using a second phone is op
 Allow about an hour, and do it when you don't need the ring for the night yet.
 
 ## Read this first
-- **This is a personal project, not a product.** It has been set up once, with one Ring 5, an iPhone and a Pixel 7 Pro. Other rings, and Android 8 to 11, are untried.
+- **This is a personal project, not a product.** It has been set up once, with one Ring 5, an iPhone and a Pixel 7 Pro. Other rings are untried. On Android, only version 16 has been tried with a ring. Android 8 to 11 ask for Bluetooth in a different way, which hasn't been tried at all.
 - **There is a point of no return: "Install the key" in step 4.** Until then you can go back by setting the ring up in the official Oura app again. After it, that app can't use or reset your ring, and we know of no other way to reset a Ring 5.
 - **The ring then has one key, and the app makes it.** Nobody can recover it for you. If every copy is lost, no phone can read the ring again.
 - **The ring also remembers which phones it was paired with.** Once it has the key, it may refuse a phone it doesn't know, even if you have the key. With only one phone, losing that phone could mean losing the ring. If you have a second phone or an old one, set it up too.
@@ -28,7 +28,7 @@ Not sure? Do steps 1 and 2 only. The demo data shows the whole app and doesn't t
 Don't use the APK that GitHub Actions builds for a real ring. Each of those is signed with a different key, so you couldn't update it without uninstalling the app, and that deletes the ring's key.
 
 **iPhone**
-1. Fork this repository on GitHub. In your fork, open Actions → ios → "Run workflow", and download `ios-build` when it's done.
+1. Fork this repository on GitHub. In your fork, open Actions. If GitHub asks, enable workflows for your fork first. Then choose ios → "Run workflow", and download `ios-build` when it's done.
 2. Install the `.ipa` with a sideloading tool, and trust it on the iPhone: [docs/ios.md](ios.md#installing-on-the-iphone-from-windows) has the steps.
 
 ## 2. Look around with demo data
@@ -48,7 +48,7 @@ The reset erases whatever the ring hasn't synced yet. You can still go back to t
 Using a second phone too? Read [that section](#optional-a-second-phone) now.
 
 - [ ] In The One Ring: Device → "Pair ring". Tick the four points and tap "Find my ring".
-- [ ] Allow Bluetooth (on Android, nearby devices) if the phone asks. Tap **Pair** when the pairing request appears.
+- [ ] Allow Bluetooth if the phone asks. Android 12 and newer call it nearby devices. Android 11 and older ask for location instead, and Location must be switched on. Tap **Pair** when the pairing request appears.
 - [ ] The app asks "Install a new key on ring …?" and shows the last 4 characters of the ring's serial number. Nothing has changed on the ring yet. **Tap "Cancel"**: this question alone doesn't prove that the phone is paired, and the ring may lock out an unpaired phone once it has a key.
 - [ ] **Check the pairing. Go on only if all three are true:**
   1. The phone showed a pairing request, and you tapped Pair.
@@ -123,7 +123,8 @@ The [pairing day checklist](pairing-day.md) is the record of how this was done t
 ### The ring doesn't accept this phone's key
 Importing a key replaces the one on the phone for good, so first be sure which phone has the right one.
 
-- **This phone installed the key** (always so with one phone): its own key is the one that was sent to the ring. **Never import over it.** If installing stopped halfway, follow [step 4](#if-installing-the-key-stops-halfway). Otherwise compare it with your saved copy: Device → Ring key → "Back up". If they differ, save this phone's key as a **second** entry and keep both. Then stop, and write down the exact text on the screen (never the key).
-- **You imported the key on this phone:** the entry may have a typing mistake. Compare it with the key on the phone that installed it (Device → Ring key → "Back up" there), and import that one here again.
+- **Only this phone installed the key** (and you never imported one here): its own key is the one that was sent to the ring. **Never import over it.** If installing stopped halfway, follow [step 4](#if-installing-the-key-stops-halfway). Otherwise compare it with your saved copy: Device → Ring key → "Back up". If they differ, save this phone's key as a **second** entry and keep both. Then stop, and write down the exact text on the screen (never the key).
+- **You imported the key on this phone:** the entry may have a typing mistake. Compare it with the key on the phone that installed it (Device → Ring key → "Back up" there), and import that one here again. No such phone any more, or the app was reinstalled on your only phone? Compare it with your password manager, and import that entry again.
+- **You tapped "Install the key" on both phones:** the ring should have kept the first phone's key. Don't save the second phone's key over your saved entry. On the second phone, import the first phone's key and tap "Replace the key".
 
 Never throw away a key until a sync has worked with the other one.
