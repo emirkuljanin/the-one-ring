@@ -79,6 +79,9 @@ sealed class TransportError(message: String) : Exception(message) {
     companion object {
         /** The [Gatt.operation] of an unrequested disconnect: the link dropped. */
         const val LINK = "link"
+
+        /** The [Timeout.operation] when the ring didn't answer a connection in time. */
+        const val CONNECT = "connect"
     }
 }
 

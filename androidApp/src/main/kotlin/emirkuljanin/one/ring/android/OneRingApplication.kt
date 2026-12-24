@@ -43,6 +43,7 @@ class OneRingApplication : Application() {
             secureScreen = secureScreen,
             fileExporter = fileExporter,
             phoneNotifications = phoneNotifications,
+            backgroundConnectTries = RingSyncSchedule.CONNECT_TRIES,
         )
     }
 

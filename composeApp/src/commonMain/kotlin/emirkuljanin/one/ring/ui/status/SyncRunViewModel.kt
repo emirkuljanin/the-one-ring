@@ -29,7 +29,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-/** Diagnostics → "Last sync run". The only place that shows what an unattended sync did. */
+/** Diagnostics → "Last sync run" and the background runs. The only place that shows what an unattended sync did. */
 @OptIn(ExperimentalTime::class)
 class SyncRunViewModel(
     statusStore: SyncStatusStore,
@@ -37,17 +37,26 @@ class SyncRunViewModel(
     private val timeZone: TimeZone,
 ) : ViewModel() {
     val state: StateFlow<SyncRunUiState> =
-        combine(statusStore.last, everyMinute()) { record, _ -> record.toUiState() }
+        combine(
+            statusStore.last,
+            statusStore.lastBackground,
+            statusStore.lastFailedBackground,
+            everyMinute(),
+        ) { last, background, failed, _ -> toUiState(last, background, failed) }
             .stateIn(viewModelScope, whileOnScreen, SyncRunUiState.Loading)
 
-    private fun SyncRecord?.toUiState(): SyncRunUiState = when (this) {
-        null -> SyncRunUiState.Empty
-
-        else -> SyncRunUiState.Content(
-            title = listOf(trigger.label(), lastSyncLabel(at, clock.now(), timeZone)).joined(" · "),
-            outcome = result.label(),
+    private fun toUiState(last: SyncRecord?, background: SyncRecord?, failed: SyncRecord?): SyncRunUiState {
+        if (last == null) return SyncRunUiState.Empty
+        return SyncRunUiState.Content(
+            last = SyncRunUiState.Run(listOf(last.trigger.label(), last.time()).joined(" · "), last.result.label()),
+            background = background?.toRun(),
+            failedBackground = failed?.takeIf { it != background }?.toRun(),
         )
     }
+
+    private fun SyncRecord.toRun() = SyncRunUiState.Run(time(), result.label())
+
+    private fun SyncRecord.time(): UiText = lastSyncLabel(at, clock.now(), timeZone)
 }
 
 private fun SyncTrigger.label(): UiText = uiText(

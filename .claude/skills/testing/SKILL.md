@@ -92,15 +92,16 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 
 ## Background sync checklist (Android)
 1. `adb shell dumpsys jobscheduler | findstr emirkuljanin`: the periodic job is scheduled. WorkManager's jobs are in the namespace `androidx.work.systemjobscheduler`.
-2. Force-run it: `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler emirkuljanin.one.ring <jobId>`. Check Device → Diagnostics → "Last sync run".
+2. Force-run it: `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler emirkuljanin.one.ring <jobId>`. Check Device → Diagnostics → "Last background sync".
    - Forcing the job isn't enough before the run is due: WorkManager checks its own schedule and puts it off (first run: 3 h after the install). On the **emulator**, move the clock forward first (`cmd alarm set-time <epoch ms>` with `auto_time` off), then force the job. Never do that on the phone: a sync sets the ring's clock from it.
    - To test a cold start, end the process with `run-as emirkuljanin.one.ring kill -9 <pid>`. After `am kill`, WorkManager sees a force stop and starts the worker twice.
 3. Doze: `adb shell dumpsys deviceidle force-idle`, then `unforce`. The job runs in the next maintenance window.
-4. With no ring in range, the job records "Failed: …" (ring not found, a timeout or a GATT error) and retries after about 10, 20 and 40 min, without crashing or spinning.
+4. With no ring in range, the job records "Failed: …" (ring not found, a timeout or a GATT error) and retries after about 10, 20 and 40 min, without crashing. Each run tries for about 2 minutes first.
+5. When a run seems to be missing, read the phone's record before installing anything, because an install changes the schedule: `dumpsys deviceidle` (Doze breaks), `dumpsys usagestats emirkuljanin.one.ring`, `logcat -b events` (`am_proc_start`, `am_freeze`) and `dumpsys bluetooth_manager` (each connection of the app; it shows addresses, so keep it out of the repo and the chat).
 
 ## Background sync checklist (iPhone)
 iOS picks the time, and without a Mac nothing can force a run. So this takes a day or two:
 1. Settings → General → Background App Refresh is on, also for The One Ring. Demo data is off, and the phone is linked with the ring.
 2. Open the app, let it sync, and go to the Home Screen. Don't swipe the app away. Keep the ring near the phone.
-3. After several hours, switch Bluetooth off in Settings, then open the app. The sync on opening fails, so "Last sync" on Device keeps the time when data last came in. A time well after you left the app means that a background sync ran and saved data, maybe not to the end. An old time doesn't prove that nothing ran: the app reads the saved time only when it starts, so a sync that was cut off doesn't show while the app stays in memory. Switch Bluetooth on again. (Diagnostics → "Last sync run" shows only the newest run, so opening the app replaces it.)
+3. After several hours, open the app: Diagnostics → "Last background sync" says when one ran and how it ended. If iOS ended the app in the middle of a sync, that sync isn't listed.
 4. Start a sync and lock the phone: it should end as a success, not as "stopped" or "Failed".

@@ -33,12 +33,33 @@ class SyncRunCardTest {
 
     @Test
     fun aRunShowsWhoAskedWhenAndHowItEnded() {
-        show(SyncRunUiState.Content("Background · 06:00 · 3 h ago".asUiText(), "Skipped: demo data".asUiText()))
+        show(SyncRunUiState.Content(run("Manual · 06:00 · 3 h ago", "Skipped: demo data")))
 
         compose.onNodeWithText("Skipped: demo data").assertIsDisplayed()
-        compose.onNodeWithText("Background · 06:00 · 3 h ago").assertIsDisplayed()
+        compose.onNodeWithText("Manual · 06:00 · 3 h ago").assertIsDisplayed()
+        compose.onNodeWithText("None yet").assertIsDisplayed()
+        compose.onNodeWithText("Last failed background sync").assertDoesNotExist()
         compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
     }
+
+    @Test
+    fun aFailedBackgroundRunStaysVisibleAfterLaterRuns() {
+        show(
+            SyncRunUiState.Content(
+                last = run("App opened · 09:00 · just now", "Events synced: 0"),
+                background = run("08:00 · 1 h ago", "Events synced: 5"),
+                failedBackground = run("07:00 · 2 h ago", "Failed. Details: timed out: connect"),
+            ),
+        )
+
+        compose.onNodeWithText("Last background sync").assertIsDisplayed()
+        compose.onNodeWithText("08:00 · 1 h ago").assertIsDisplayed()
+        compose.onNodeWithText("Last failed background sync").assertIsDisplayed()
+        compose.onNodeWithText("Failed. Details: timed out: connect").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(roborazziOptions = UiTestSupport.roborazziOptions)
+    }
+
+    private fun run(title: String, outcome: String) = SyncRunUiState.Run(title.asUiText(), outcome.asUiText())
 
     @Test
     fun beforeTheFirstRunItSaysSo() {

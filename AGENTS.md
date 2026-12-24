@@ -168,5 +168,5 @@ gitleaks git --staged                         # before every commit
   - The iPhone (sideloaded) and the Pixel 7 Pro (API 36.1) both hold the key. **Never uninstall the app or clear its data on either phone.** A free Apple ID's install stops opening after 7 days: install the new version over it (`docs/ios.md`).
   - The owner switched the measurements on with "Enable". Device says "Measurements on" (2026-12-24). Running "Enable" again or "Turn off" needs its own approval (tier 2).
   - The Pixel is plugged in over USB when the owner is testing; check `adb devices` first. Running "Test connection" (tier 0) and installing a new version over the old one are allowed.
-  - Every sync sets the ring's clock from the phone, so automatic date and time must stay on, on both phones. Both apps also try to sync by themselves every few hours (not seen working on the real ring yet; on the iPhone, iOS decides).
+  - Every sync sets the ring's clock from the phone, so automatic date and time must stay on, on both phones. Both apps also try to sync by themselves every few hours (seen once with the real ring, on the Pixel on 2026-12-24; the phone decides when).
   - What the phones hold is now **real health data**: never pull the database, screenshots or logs with readings into the repo.

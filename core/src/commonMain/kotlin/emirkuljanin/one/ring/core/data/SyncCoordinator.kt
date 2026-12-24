@@ -234,11 +234,10 @@ class DefaultSyncCoordinator(
         // The gate inside withRing still decides; this only avoids the flicker in the common case.
         if (connector.isBusy) return SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
         begin()
-        // Only someone who asked for the sync expects a pairing dialog (Android; iOS can't tell).
-        return syncWithKey(paired, bondedOnly = trigger != SyncTrigger.Manual)
+        return syncWithKey(paired, trigger)
     }
 
-    private suspend fun syncWithKey(paired: PairedRing, bondedOnly: Boolean): SyncOutcome {
+    private suspend fun syncWithKey(paired: PairedRing, trigger: SyncTrigger): SyncOutcome {
         // The key stays in this local variable: never in state, logs or errors. An unreadable key is
         // a setup problem (import it again); a key store that didn't respond is worth retrying.
         val key = try {
@@ -248,9 +247,13 @@ class DefaultSyncCoordinator(
         } catch (e: RingError) {
             return SyncOutcome.Failed(e, retryable = false)
         } ?: return SyncOutcome.Failed(RingError.NotPaired, retryable = false)
+        // Only someone who asked for the sync expects a pairing dialog (Android; iOS can't tell).
+        val target = RingTarget.Remembered(paired.peripheralId, bondedOnly = trigger != SyncTrigger.Manual)
+        // A person shouldn't wait long for a ring that's away. A background run can, until the app joins it.
+        val isPatient = suspend { trigger == SyncTrigger.Background && lock.withLock { running?.joined == false } }
         return try {
             // One link at a time: a connection test (or pairing) holding the ring makes this run busy.
-            connector.withRing(RingTarget.Remembered(paired.peripheralId, bondedOnly)) { ring ->
+            connector.withRing(target, isPatient) { ring ->
                 val result = ringCore.sync(ring, dbPath, key, ::onProgress)
                 quietly { pairedRingStore.saveMeasurements(paired.serial, result.measurements) }
                 SyncOutcome.Success(result.inserted, result.eventsSynced)

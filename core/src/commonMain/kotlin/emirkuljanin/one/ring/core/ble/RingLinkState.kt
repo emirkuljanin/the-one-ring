@@ -25,7 +25,7 @@ internal class RingLinkState(val ops: GattOpQueue = GattOpQueue()) {
     val frames: Flow<ByteArray> = inbound.receiveAsFlow()
 
     suspend fun awaitConnected(timeout: Duration) {
-        withTimeoutOrNull(timeout) { connected.await() } ?: throw TransportError.Timeout("connect")
+        withTimeoutOrNull(timeout) { connected.await() } ?: throw TransportError.Timeout(TransportError.CONNECT)
     }
 
     fun onConnected() {

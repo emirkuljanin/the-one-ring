@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -43,10 +44,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-@OptIn(ExperimentalTime::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class SyncCoordinatorTest {
     private val now = Instant.fromEpochSeconds(1_800_000_000)
     private val clock = object : Clock {
@@ -74,7 +77,7 @@ class SyncCoordinatorTest {
         pairedRingStore: PairedRingStore = pairedStore,
     ) = DefaultSyncCoordinator(
         ringCore = core,
-        connector = RingConnector(transport, gate),
+        connector = RingConnector(transport, gate, patientTries = 4),
         keyVault = keyVault,
         pairedRingStore = pairedRingStore,
         statusStore = statusStore,
@@ -650,7 +653,61 @@ class SyncCoordinatorTest {
         assertEquals(listOf(SyncTrigger.Background, SyncTrigger.Manual), status.records.map { it.trigger })
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aBackgroundRunKeepsTryingToReachTheRing() = runTest {
+        pairWithKey()
+        transport.connectError = TransportError.Timeout(TransportError.CONNECT)
+        val run = async { coordinator(backgroundScope).syncNow(SyncTrigger.Background) }
+        advanceTimeBy(1500.milliseconds)
+        transport.connectError = null
+
+        assertEquals(SyncOutcome.Success(inserted = 10, eventsSynced = 12), run.await())
+        assertEquals(3, transport.connectTargets.size)
+        assertEquals(1, status.records.size, "one run, one record")
+    }
+
+    @Test
+    fun someoneWhoAskedForASyncHearsSoonThatTheRingIsAway() = runTest {
+        pairWithKey()
+        transport.connectError = TransportError.Timeout(TransportError.CONNECT)
+        val sync = coordinator(backgroundScope)
+
+        listOf(SyncTrigger.Manual, SyncTrigger.AppOpened).forEach {
+            transport.connectTargets.clear()
+            assertIs<SyncOutcome.Failed>(sync.syncNow(it))
+            assertEquals(1, transport.connectTargets.size, "$it")
+        }
+    }
+
+    @Test
+    fun aBackgroundRunStopsTryingAgainOnceTheAppJoinsIt() = runTest {
+        pairWithKey()
+        transport.connectError = TransportError.Timeout(TransportError.CONNECT)
+        val sync = coordinator(backgroundScope)
+        val background = async { sync.syncNow(SyncTrigger.Background) }
+        advanceTimeBy(500.milliseconds) // between the first try and the second
+        val manual = async { sync.syncNow(SyncTrigger.Manual) }
+
+        assertIs<SyncOutcome.Failed>(manual.await())
+        assertEquals(manual.await(), background.await())
+        assertEquals(2, transport.connectTargets.size)
+    }
+
+    @Test
+    fun aBackgroundWorkerCanBeStoppedBetweenTwoTries() = runTest {
+        pairWithKey()
+        transport.connectError = TransportError.Timeout(TransportError.CONNECT)
+        val worker = launch { coordinator(backgroundScope).syncNow(SyncTrigger.Background) }
+        advanceTimeBy(500.milliseconds)
+
+        worker.cancelAndJoin()
+        advanceTimeBy(1.minutes)
+
+        assertEquals(1, transport.connectTargets.size)
+        assertFalse(gate.isBusy)
+        assertEquals(SyncRunResult.Kind.Failed, status.records.single().result.kind)
+    }
+
     @Test
     fun aBackgroundRunStoppedBeforeItStartsIsRecorded() = runTest {
         pairWithKey()

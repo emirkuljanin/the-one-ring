@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.android
 import androidx.work.ListenableWorker.Result
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.ble.RingConnector
+import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
 import emirkuljanin.one.ring.core.settings.PairedRing
@@ -45,7 +46,7 @@ class BackgroundSyncTest {
         ring: PairedRing? = paired,
     ) = DefaultSyncCoordinator(
         ringCore = core,
-        connector = RingConnector(transport),
+        connector = RingConnector(transport, patientTries = RingSyncSchedule.CONNECT_TRIES),
         keyVault = FakeKeyVault(mapOf(serial to FakeRingCore.SYNTHETIC_KEY)),
         pairedRingStore = FakePairedRingStore(ring),
         statusStore = status,
@@ -99,6 +100,17 @@ class BackgroundSyncTest {
         demoMode.value = true
 
         assertSkipped(run.await(), SyncRunResult.Kind.SkippedDemo)
+    }
+
+    @Test
+    fun aRingThatNeverAnswersIsTriedSeveralTimesAndThenLater() = runTest {
+        transport.connectError = TransportError.Timeout(TransportError.CONNECT)
+
+        val result = backgroundSync(coordinator(backgroundScope), runAttemptCount = 0)
+
+        assertEquals(Result.retry(), result)
+        assertEquals(RingSyncSchedule.CONNECT_TRIES, transport.connectTargets.size)
+        assertEquals(SyncRunResult.Kind.Failed, status.records.single().result.kind)
     }
 
     @Test

@@ -400,6 +400,9 @@
     <string name="test_failed">Testen mislyktes. Detaljer: %1$s</string>
     <string name="run_title">Siste synkronisering</string>
     <string name="run_none">Ingen synkronisering registrert</string>
+    <string name="run_background_title">Siste synkronisering i bakgrunnen</string>
+    <string name="run_background_none">Ingen ennå</string>
+    <string name="run_background_failed">Siste mislykkede synkronisering i bakgrunnen</string>
     <string name="run_manual">Manuell</string>
     <string name="run_app_opened">Appen ble åpnet</string>
     <string name="run_background">I bakgrunnen</string>

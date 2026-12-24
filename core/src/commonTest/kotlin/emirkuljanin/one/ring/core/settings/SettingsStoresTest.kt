@@ -189,6 +189,33 @@ class SettingsStoresTest {
         assertEquals(failed, store.last.first())
     }
 
+    @Test
+    fun backgroundRunsAreKeptApartAndAFailedOneOutlivesTheNext() = runTest {
+        val store = DataStoreSyncStatusStore(MemoryDataStore())
+        fun run(at: Long, trigger: SyncTrigger, kind: Kind) =
+            SyncRecord(Instant.fromEpochSeconds(at), trigger, SyncRunResult(kind, detail = "synthetic"))
+        store.record(run(1, SyncTrigger.Manual, Kind.Failed))
+        assertNull(store.lastBackground.first())
+        assertNull(store.lastFailedBackground.first())
+
+        val failed = run(2, SyncTrigger.Background, Kind.Failed)
+        store.record(failed)
+        assertEquals(failed, store.lastBackground.first())
+        assertEquals(failed, store.lastFailedBackground.first())
+
+        val retry = run(3, SyncTrigger.Background, Kind.Synced)
+        store.record(retry)
+        store.record(run(4, SyncTrigger.AppOpened, Kind.Failed))
+        assertEquals(retry, store.lastBackground.first())
+        assertEquals(failed, store.lastFailedBackground.first())
+
+        store.record(run(5, SyncTrigger.Background, Kind.SkippedBusy))
+        assertEquals(failed, store.lastFailedBackground.first(), "a skipped run didn't fail")
+        val noPermission = run(6, SyncTrigger.Background, Kind.PermissionMissing)
+        store.record(noPermission)
+        assertEquals(noPermission, store.lastFailedBackground.first())
+    }
+
     /** Before the translations, a record held English texts. */
     @Test
     fun aSyncRecordFromAnOlderVersionIsSkipped() = runTest {

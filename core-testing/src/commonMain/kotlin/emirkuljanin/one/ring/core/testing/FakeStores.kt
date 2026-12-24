@@ -125,11 +125,17 @@ class FakeSyncStatusStore : SyncStatusStore {
     private val lastFlow = MutableStateFlow<SyncRecord?>(null)
 
     override val last: Flow<SyncRecord?> = lastFlow
+    override val lastBackground = MutableStateFlow<SyncRecord?>(null)
+    override val lastFailedBackground = MutableStateFlow<SyncRecord?>(null)
     override val lastRingSyncAt = MutableStateFlow<Instant?>(null)
 
     override suspend fun record(record: SyncRecord) {
         records += record
         lastFlow.value = record
+        if (record.trigger == SyncTrigger.Background) {
+            lastBackground.value = record
+            if (record.result.isFailure) lastFailedBackground.value = record
+        }
         if (record.ringSynced) lastRingSyncAt.value = record.at
     }
 }

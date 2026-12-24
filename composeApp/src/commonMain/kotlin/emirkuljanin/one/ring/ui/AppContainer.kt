@@ -83,6 +83,8 @@ import kotlin.time.Instant
  * @param blePermissions `AndroidBlePermissions` (Activity-bound, from `:androidApp`) or `IosBlePermissions`.
  * @param secureScreen protects the screen while the ring's key is visible: `AndroidSecureScreen` or `IosSecureScreen`.
  * @param fileExporter asks where an export goes: `AndroidFileExporter` or `IosFileExporter`.
+ * @param backgroundConnectTries how often a background sync tries to reach a ring that doesn't answer. Once on iOS,
+ *   where one try already takes all the time a run gets.
  * @param phoneNotifications plans the reminders: `AndroidPhoneNotifications` or `IosPhoneNotifications`.
  */
 @Suppress("LongParameterList") // one per platform seam, always passed by name
@@ -100,6 +102,7 @@ class AppContainer(
     val secureScreen: SecureScreen = UnavailableSecureScreen(),
     fileExporter: FileExporter = UnavailableFileExporter(),
     val phoneNotifications: PhoneNotifications = UnavailablePhoneNotifications(),
+    backgroundConnectTries: Int = 1,
 ) {
     /** Lives as long as the process: syncs and DataStore writes outlive any one screen. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -120,7 +123,7 @@ class AppContainer(
         SwitchingRingCore(realRingCore, DemoRingCore(realRingCore, clock, timeZone), isDemo = { demoMode.awaitKnown() })
 
     /** The transport behind one app-wide link gate: shared by sync, the connection test and pairing. */
-    val ringConnector = RingConnector(ringTransport)
+    val ringConnector = RingConnector(ringTransport, patientTries = backgroundConnectTries)
 
     val summaryRepository: SummaryRepository = DefaultSummaryRepository(
         ringCore = ringCore,

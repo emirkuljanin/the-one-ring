@@ -84,6 +84,32 @@ class SyncRunViewModelTest {
         )
     }
 
-    private fun SyncRunViewModel.texts() =
-        assertIs<SyncRunUiState.Content>(state.value).run { title.english() to outcome.english() }
+    @Test
+    fun backgroundRunsHaveTheirOwnLines() = runTest(dispatcher) {
+        val vm = SyncRunViewModel(store, clock, TimeZone.UTC)
+        backgroundScope.launch { vm.state.collect {} }
+        store.record(SyncRecord(now, SyncTrigger.Manual, SyncRunResult(Kind.Synced, events = 1)))
+        runCurrent()
+        assertEquals(null to null, vm.backgroundTexts())
+
+        val failed = SyncRunResult(Kind.Failed, detail = "synthetic")
+        store.record(SyncRecord(now - 2.hours, SyncTrigger.Background, failed))
+        runCurrent()
+        val failure = "07:00 · 2 h ago" to "Failed. Details: synthetic"
+        assertEquals(failure to null, vm.backgroundTexts(), "the same run isn't shown twice")
+
+        store.record(SyncRecord(now - 1.hours, SyncTrigger.Background, SyncRunResult(Kind.Synced, events = 5)))
+        store.record(SyncRecord(now, SyncTrigger.AppOpened, SyncRunResult(Kind.Synced, events = 0)))
+        runCurrent()
+        assertEquals(("08:00 · 1 h ago" to "Events synced: 5") to failure, vm.backgroundTexts())
+        assertEquals("App opened · 09:00 · just now" to "Events synced: 0", vm.texts())
+    }
+
+    private fun SyncRunViewModel.content() = assertIs<SyncRunUiState.Content>(state.value)
+
+    private fun SyncRunViewModel.texts() = content().last.texts()
+
+    private fun SyncRunViewModel.backgroundTexts() = content().run { background?.texts() to failedBackground?.texts() }
+
+    private fun SyncRunUiState.Run.texts() = title.english() to outcome.english()
 }

@@ -399,6 +399,9 @@
     <string name="test_failed">Test failed. Details: %1$s</string>
     <string name="run_title">Last sync run</string>
     <string name="run_none">No sync recorded</string>
+    <string name="run_background_title">Last background sync</string>
+    <string name="run_background_none">None yet</string>
+    <string name="run_background_failed">Last failed background sync</string>
     <string name="run_manual">Manual</string>
     <string name="run_app_opened">App opened</string>
     <string name="run_background">Background</string>
