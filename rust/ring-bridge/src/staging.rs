@@ -218,7 +218,8 @@ impl NightReadings {
 
     /// From falling asleep to waking up, as the ring itself saw it: lying still in bed looks like
     /// sleep to the estimate. The whole night when the ring's asleep signal is missing for more than
-    /// a quarter of it. `None` when the signal is there and never says asleep.
+    /// a quarter of it. No reading isn't "awake": a signal that starts or stops while saying asleep
+    /// leaves that side open to the start or the end of the night. `None` when the signal is there and never says asleep.
     fn sleep_window(&self) -> Option<(i64, i64)> {
         let (start, end) = (self.start, self.end);
         let states: Vec<_> = self
@@ -237,7 +238,15 @@ impl NightReadings {
         };
         let first = (0..states.len()).find(settled)?;
         let last = (0..states.len()).rev().find(settled)?;
-        Some((states[first].0, states[last].0))
+        let from = match states[first] {
+            (_, true) if first == 0 => start,
+            (ds, _) => *ds,
+        };
+        let to = match states[last] {
+            (_, true) if last + 1 == states.len() => end,
+            (ds, _) => *ds,
+        };
+        Some((from, to))
     }
 
     /// Heart rate in at least half of the half hours, and some movement data. The estimate fills
@@ -464,6 +473,37 @@ mod tests {
         ring.motion();
         ring.sleep_state(BED..BED + 2 * HOUR, ASLEEP);
         assert!(asleep_hours(&ring.night()) > 7.4);
+    }
+
+    #[test]
+    fn a_missing_end_of_the_asleep_signal_is_not_time_awake() {
+        // Still asleep at the last reading, two hours before the end.
+        let stops = Ring::new("state-stops-late");
+        stops.heart(BED..UP);
+        stops.motion();
+        stops.sleep_state(BED..BED + 7 * HOUR, ASLEEP);
+        let hours = asleep_hours(&stops.night());
+        assert!((7.9..=8.4).contains(&hours), "asleep {hours} h");
+
+        // Already asleep at the first reading, an hour into the night. The movement before falling
+        // asleep still counts as awake.
+        let starts = Ring::new("state-starts-late");
+        starts.heart(BED..UP);
+        starts.motion();
+        starts.sleep_state(BED + HOUR..UP, ASLEEP);
+        let night = starts.night();
+        let hours = asleep_hours(&night);
+        assert!((7.0..=7.4).contains(&hours), "asleep {hours} h");
+        let stages = night["stages_full"].as_array().unwrap();
+        assert!(stages[90..120].iter().any(|code| *code != AWAKE));
+
+        // Awake at the last reading: the rest is awake too.
+        let awake = Ring::new("state-stops-awake");
+        awake.heart(BED..UP);
+        awake.motion();
+        awake.sleep_state(BED..BED + 7 * HOUR, BED + 40 * MIN..BED + 6 * HOUR);
+        let hours = asleep_hours(&awake.night());
+        assert!((5.0..=5.4).contains(&hours), "asleep {hours} h");
     }
 
     #[test]

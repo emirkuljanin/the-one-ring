@@ -209,6 +209,15 @@ The owner asked for these on 2026-12-23. Translations ("Language" above) and a c
 
 - **A general setup guide:** for someone with **one** phone, Android or iPhone, from installing the app to the first night. Today's [pairing day checklist](pairing-day.md) is the record of one evening with two phones, not a guide. The second phone becomes an optional extra. The app's pairing checklist changes with it ("Pairing flow" above): its item about both phones bonding now can't be ticked truthfully with one. The guide keeps every ring safety and key backup warning.
 
+## Later: cards that open their tab
+The owner asked for this on 2026-12-24. Not built. Tapping a card on Today opens the bottom tab it belongs to:
+- "Last night" and Rest open Sleep.
+- Heart opens Heart, and Blood oxygen opens Oxygen.
+- Activity and Motion open Activity.
+- Recharge has no tab of its own: its whole card is on Today. Decide when building.
+
+A screen reader should announce each card as a button and say where it goes.
+
 ## Later: other ring features
 The ring can do more that could be switched on and off like the measurements (the owner asked to keep these on the roadmap, 2026-12-23). None is built. Each is tier 2, so adding one and running it both need the owner's yes.
 
