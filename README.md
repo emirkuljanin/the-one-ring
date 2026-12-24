@@ -13,7 +13,7 @@ A personal **Kotlin Multiplatform** app (Android + iOS) for the Oura Ring 5. It 
 </p>
 <p align="center"><em>All pictures show the app's built-in demo mode. The data is made up.</em></p>
 
-> **Status:** every tab is built and runs on Android. For iOS, CI builds the same app, runs the shared tests and checks that it starts on a simulator. My ring is paired with the app on both of my phones, and the first syncs worked. The first real nights are still to come. See the [roadmap](#roadmap).
+> **Status:** every tab is built and runs on Android. For iOS, CI builds the same app, runs the shared tests and checks that it starts on a simulator. My ring is paired with the app on both of my phones, and the first syncs worked. The first real night has synced, but the ring sent no sleep stages for it, so the app now estimates them. See the [roadmap](#roadmap).
 
 > Not affiliated with, endorsed by or connected to Oura Health Oy. "Oura" is their trademark and is used here only to describe compatible hardware. This is a personal project, not a medical device, and nothing it shows is medical advice.
 
