@@ -9,9 +9,6 @@ import emirkuljanin.one.ring.core.data.SyncState
 import emirkuljanin.one.ring.core.security.redactSerial
 import emirkuljanin.one.ring.core.settings.PairedRingStore
 import emirkuljanin.one.ring.core.settings.SyncTrigger
-import emirkuljanin.one.ring.ui.bluetooth.KEY_REJECTED
-import emirkuljanin.one.ring.ui.bluetooth.NO_RING_KEY
-import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
 import emirkuljanin.one.ring.ui.components.everyMinute
 import emirkuljanin.one.ring.ui.components.lastSyncLabel
 import emirkuljanin.one.ring.ui.components.whileOnScreen
