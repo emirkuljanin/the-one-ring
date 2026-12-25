@@ -55,13 +55,14 @@ interface SyncCoordinator {
      *
      * If opening the app joined a sync that then breaks off, one new sync follows, never more. The joined one may
      * be old: iOS can pause the app, and a sync with it, when it leaves the screen. The link is then gone when the
-     * app comes back.
+     * app comes back. [mayStartAgain] is asked right before that new sync: by then a screen that needs the ring
+     * for itself may be open. If it says no, the outcome is that of the sync that broke off.
      *
      * Cancelling a caller from the app (leaving the screen) leaves the sync running. Cancelling a
      * **background** caller (its time is up, or the system stopped it) stops the sync too, unless
      * the app joined it: without its worker, nothing keeps the phone awake for it.
      */
-    suspend fun syncNow(trigger: SyncTrigger): SyncOutcome
+    suspend fun syncNow(trigger: SyncTrigger, mayStartAgain: () -> Boolean = { true }): SyncOutcome
 }
 
 /**
@@ -145,7 +146,7 @@ class DefaultSyncCoordinator(
         }
     }
 
-    override suspend fun syncNow(trigger: SyncTrigger): SyncOutcome {
+    override suspend fun syncNow(trigger: SyncTrigger, mayStartAgain: () -> Boolean): SyncOutcome {
         var joins = false
         val run = lock.withLock {
             val before = running
@@ -164,7 +165,8 @@ class DefaultSyncCoordinator(
         val outcome = run.await(trigger)
         val brokeOff = joins && outcome is SyncOutcome.Failed && outcome.retryable
         if (!brokeOff || trigger != SyncTrigger.AppOpened) return outcome
-        return lock.withLock { joinOrStart(trigger) }.await(trigger)
+        val next = lock.withLock { if (mayStartAgain()) joinOrStart(trigger) else null }
+        return next?.await(trigger) ?: outcome
     }
 
     /** For the app, or when nothing is running. Call it under [lock]. */

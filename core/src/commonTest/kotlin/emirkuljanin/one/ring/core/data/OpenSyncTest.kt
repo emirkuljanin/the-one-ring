@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -105,6 +106,30 @@ class OpenSyncTest {
         demoMode.value = false
         runCurrent()
         assertEquals(1, sync.triggers.size)
+    }
+
+    /** It isn't a try either: back on another screen, the next opening doesn't wait a minute. */
+    @Test
+    fun aScreenThatNeedsTheRingStartsNoSync() = runTest {
+        val openSync = openSync()
+        openSync.onScreenShown(needsRing = true)
+        open(openSync)
+        assertTrue(sync.triggers.isEmpty())
+
+        openSync.onScreenShown(needsRing = false)
+        open(openSync)
+        assertEquals(1, sync.triggers.size)
+    }
+
+    @Test
+    fun aSecondSyncLooksAtTheScreenThatIsOpenThen() = runTest {
+        val openSync = openSync()
+        openSync.onScreenShown(needsRing = false)
+        open(openSync)
+        assertTrue(sync.mayStartAgain())
+
+        openSync.onScreenShown(needsRing = true)
+        assertFalse(sync.mayStartAgain())
     }
 
     /** The database's time also moves in a sync that broke off, so Device may say "just now". */

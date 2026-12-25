@@ -158,7 +158,7 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
   - Every run ends in a `SyncOutcome`, never a crash. An unexpected error shows only its type, never its message, which might hold a path.
 - **Sync on opening the app** (both phones, `OpenSync`; the owner asked for it on 2026-12-23): starting the app, or bringing it back to the front, runs a sync by itself.
   - **When it's due:** the last sync with the ring that ran to the end, whoever asked for it, is 15 minutes old or more (or unknown, or ahead of the phone's clock). It goes by `SyncStatusStore.lastRingSyncAt`, not by the database's `last_sync_unix`, which also moves in a sync that broke off. After its own try it waits at least 1 minute, so turning the phone doesn't start another.
-  - **Never** with demo data, without a paired ring, or on the pairing, key backup and key import screens, which need the ring for themselves (a trip to the password manager also counts as coming back).
+  - **Never** with demo data, without a paired ring, or on the pairing, key backup and key import screens, which need the ring for themselves (a trip to the password manager also counts as coming back). The new sync after one that broke off (below) checks the open screen again.
   - It joins a running sync. If that one breaks off, it starts one new sync: iOS can pause a sync together with the app, and it then fails when the app comes back. It shows like any other: the spinner on Today and Device, and the result on Device. Diagnostics calls it "App opened".
   - On Android it never brings up the phone's pairing dialog, like background sync. iOS doesn't tell apps about bonds, so an iPhone that lost its bond may show one.
 - **Background sync (Android):**

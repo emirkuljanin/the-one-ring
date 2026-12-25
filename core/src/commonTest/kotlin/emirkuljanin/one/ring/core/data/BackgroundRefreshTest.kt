@@ -43,7 +43,7 @@ class BackgroundRefreshTest {
     private val coordinator = object : SyncCoordinator {
         override val state = MutableStateFlow(SyncState())
 
-        override suspend fun syncNow(trigger: SyncTrigger): SyncOutcome {
+        override suspend fun syncNow(trigger: SyncTrigger, mayStartAgain: () -> Boolean): SyncOutcome {
             events += trigger
             if (hangs) awaitCancellation()
             return if (outcomes.size > 1) outcomes.removeAt(0) else outcomes.single()

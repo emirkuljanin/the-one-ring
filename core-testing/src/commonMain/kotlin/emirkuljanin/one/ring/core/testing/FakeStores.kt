@@ -149,8 +149,13 @@ class FakeSyncCoordinator(
     override val state: StateFlow<SyncState> = mutableState
     val triggers = mutableListOf<SyncTrigger>()
 
-    override suspend fun syncNow(trigger: SyncTrigger): SyncOutcome {
+    /** What the last caller passed: call it to ask whether a second sync may start now. */
+    var mayStartAgain: () -> Boolean = { true }
+        private set
+
+    override suspend fun syncNow(trigger: SyncTrigger, mayStartAgain: () -> Boolean): SyncOutcome {
         triggers += trigger
+        this.mayStartAgain = mayStartAgain
         mutableState.value = mutableState.value.copy(lastOutcome = outcome)
         return outcome
     }

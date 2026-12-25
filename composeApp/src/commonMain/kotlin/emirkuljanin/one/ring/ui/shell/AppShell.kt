@@ -7,6 +7,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -285,15 +286,23 @@ fun AppShell(container: AppContainer) {
 }
 
 /**
- * Runs at every start: the app was opened, or came back to the front. [OpenSync] decides whether a sync is due.
+ * Tells [OpenSync] at every start that the app was opened, or came back to the front, and always which kind of
+ * screen is open: a listener hears of a new screen right away. [OpenSync] decides whether a sync is due.
  * Call it **after** the `NavHost`: only that restores the screen that was open, after the phone was turned or
  * Android had ended the app.
  */
 @Composable
 private fun SyncWhenOpened(openSync: OpenSync, navController: NavController) {
+    DisposableEffect(openSync, navController) {
+        // Adding it also reports the screen that is open now, so the first start below knows it.
+        val listener = NavController.OnDestinationChangedListener { _, shown, _ ->
+            openSync.onScreenShown(needsRing = screensUsingTheRing.any { shown.hasRoute(it::class) })
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
     LifecycleStartEffect(openSync, navController) {
-        val shown = navController.currentDestination
-        if (shown != null && screensUsingTheRing.none { shown.hasRoute(it::class) }) openSync.onAppOpened()
+        openSync.onAppOpened()
         onStopOrDispose { }
     }
 }

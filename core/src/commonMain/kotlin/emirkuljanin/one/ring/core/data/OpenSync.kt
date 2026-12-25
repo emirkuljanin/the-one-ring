@@ -5,7 +5,9 @@ import emirkuljanin.one.ring.core.settings.RingSettings
 import emirkuljanin.one.ring.core.settings.SyncTrigger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -18,7 +20,8 @@ import kotlin.time.Instant
 
 /**
  * Syncs by itself when the app is opened (docs/product.md → Sync), through the shared [SyncCoordinator].
- * It does nothing, and records nothing, with demo data, without a paired ring, or right after another sync.
+ * It does nothing, and records nothing, with demo data, without a paired ring, right after another sync, or while
+ * a screen is open that needs the ring for itself.
  *
  * @param lastRingSyncAt `SyncStatusStore.lastRingSyncAt`. A sync that broke off doesn't count: opening the app
  *   picks it up again.
@@ -35,10 +38,21 @@ class OpenSync(
 ) {
     private val lock = Mutex()
     private var lastTry: Instant? = null
+    private val _screenNeedsRing = MutableStateFlow(false)
+
+    /** Whether the open screen needs the ring for itself (pairing, key backup, key import): no sync starts then. */
+    val screenNeedsRing: StateFlow<Boolean> = _screenNeedsRing.asStateFlow()
+
+    /** Call it for every screen that opens, before [onAppOpened]: the sync looks again before it starts another. */
+    fun onScreenShown(needsRing: Boolean) {
+        _screenNeedsRing.value = needsRing
+    }
 
     /** The app was started, or came back to the front. Turning the phone may call it too. */
     fun onAppOpened() {
-        scope.launch { if (isDue()) syncCoordinator.syncNow(SyncTrigger.AppOpened) }
+        scope.launch {
+            if (isDue()) syncCoordinator.syncNow(SyncTrigger.AppOpened, mayStartAgain = { !screenNeedsRing.value })
+        }
     }
 
     private suspend fun isDue(): Boolean {
@@ -46,7 +60,8 @@ class OpenSync(
         val lastSync = lastRingSyncAt.first()
         return lock.withLock {
             val now = clock.now()
-            val isDue = !now.isSoonAfter(lastSync, SYNC_AGAIN_AFTER) && !now.isSoonAfter(lastTry, TRY_AGAIN_AFTER)
+            val isDue = !screenNeedsRing.value &&
+                !now.isSoonAfter(lastSync, SYNC_AGAIN_AFTER) && !now.isSoonAfter(lastTry, TRY_AGAIN_AFTER)
             if (isDue) lastTry = now
             isDue
         }

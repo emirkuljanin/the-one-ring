@@ -82,7 +82,7 @@ Repositories and `SyncCoordinator` call `RingCore`, never the bindings.
 `SyncCoordinator` (`core/data`, app-scoped, created by `AppContainer`) is the only thing that runs a sync:
 - a `Mutex`, so only one sync runs at a time, and `RingConnector` (one app-wide link gate), so a sync never shares the ring with the connection test or pairing
 - `StateFlow<SyncState>` (stage, progress, last result, last success time)
-- `suspend fun syncNow(trigger: Manual | Background)`. Cancelling a background caller stops its sync, unless a manual pull joined it; cancelling a manual caller doesn't
+- `suspend fun syncNow(trigger: Manual | AppOpened | Background, mayStartAgain)`. Cancelling a background caller stops its sync, unless the app joined it; cancelling a caller from the app doesn't. `mayStartAgain` is asked before the one new sync that follows when opening the app joined a sync that broke off: `AppShell` tells `OpenSync` whether the open screen needs the ring for itself
 
 ViewModels, `OpenSync`, Android's worker and iOS's `BackgroundRefresh` call it. Nothing else connects to the ring for sync.
 
