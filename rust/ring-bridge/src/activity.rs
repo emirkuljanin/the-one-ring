@@ -7,7 +7,7 @@
 //! Derived from open_health `crates/oura-summary` (`activity_daily` in `build_summary`)
 //! @ febcdf3, MIT, (c) 2026 Thomas Marchand.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use oura_analysis::ported::metabolic::steps_to_meters;
@@ -17,8 +17,8 @@ use serde_json::{json, Value};
 const ACTIVITY: i64 = 0x50;
 const MINUTE_S: f64 = 60.0;
 const DAY_S: f64 = 86_400.0;
-/// Ring clock jitter moves a packet by seconds, so a minute is new when over half of it is.
-const JITTER_S: f64 = 30.0;
+/// Ring clock jitter moves a packet by seconds, so two minutes this close are the same one.
+const SAME_MINUTE_MS: i64 = 30_000;
 /// The reported numbers are rounded: calories to 1, steps to 100.
 const KCAL_ROUNDING: f64 = 0.5 + 1e-6;
 const STEPS_ROUNDING: f64 = 50.0 + 1e-6;
@@ -37,7 +37,7 @@ struct Day {
 }
 
 /// Replaces the totals in `summary["activity_daily"]`. A day whose upstream totals can't be
-/// reproduced stays as it is: it has minutes that upstream left out because it couldn't date them.
+/// reproduced stays as it is: it has movement that upstream left out because it couldn't date it.
 pub(crate) fn correct_daily_totals(db: &Path, tz: f64, summary: &mut Value) -> Result<(), String> {
     let packets = packets(db)?;
     let beds = times_in_bed(summary);
@@ -75,7 +75,6 @@ struct Packet {
     met: Vec<f64>,
 }
 
-/// Oldest first.
 fn packets(db: &Path) -> Result<Vec<Packet>, String> {
     let conn = crate::staging::open(db).map_err(|e| e.to_string())?;
     let clock_rows = crate::queries::clock_rows(&conn)?;
@@ -86,7 +85,7 @@ fn packets(db: &Path) -> Result<Vec<Packet>, String> {
     let mut stmt = conn
         .prepare(
             "SELECT ring_timestamp, captured_unix, decoded_json FROM events \
-             WHERE tag = ?1 AND decoded_json IS NOT NULL",
+             WHERE tag = ?1 AND decoded_json IS NOT NULL ORDER BY ring_timestamp, id",
         )
         .map_err(|e| e.to_string())?;
     let mut rows = stmt.query([ACTIVITY]).map_err(|e| e.to_string())?;
@@ -101,7 +100,6 @@ fn packets(db: &Path) -> Result<Vec<Packet>, String> {
             packets.push(Packet { start, met });
         }
     }
-    packets.sort_by(|a, b| a.start.total_cmp(&b.start));
     Ok(packets)
 }
 
@@ -114,27 +112,46 @@ fn times_in_bed(summary: &Value) -> Vec<(f64, f64)> {
 }
 
 fn days(packets: &[Packet], beds: &[(f64, f64)], tz: f64, weight: f64) -> HashMap<String, Day> {
+    let kcal = |met: f64| (met - 1.0) * weight / 60.0;
     let mut days: HashMap<String, Day> = HashMap::new();
-    let mut counted_until = f64::NEG_INFINITY;
+    // By start, in milliseconds.
+    let mut minutes: BTreeMap<i64, f64> = BTreeMap::new();
     for packet in packets {
         for (minute, &met) in packet.met.iter().enumerate() {
-            let unix = packet.start + minute as f64 * MINUTE_S;
-            let kcal = (met - 1.0).max(0.0) * weight / 60.0;
-            let steps = steps_per_minute(met);
-            let day = days.entry(local_date(unix, tz)).or_default();
-            day.upstream.kcal += kcal;
-            day.upstream.steps += steps;
-            if unix + JITTER_S < counted_until {
+            // Rest adds nothing. It must not take the place of movement at the same time either.
+            if met <= 1.0 {
                 continue;
             }
-            counted_until = unix + MINUTE_S;
-            day.corrected.kcal += kcal;
-            if !beds.iter().any(|(from, to)| (*from..*to).contains(&unix)) {
-                day.corrected.steps += steps;
-            }
+            let unix = packet.start + minute as f64 * MINUTE_S;
+            let day = days.entry(local_date(unix, tz)).or_default();
+            day.upstream.kcal += kcal(met);
+            day.upstream.steps += steps_per_minute(met);
+            count_once(&mut minutes, (unix * 1000.0).round() as i64, met);
+        }
+    }
+    for (start, met) in minutes {
+        let unix = start as f64 / 1000.0;
+        let steps = steps_per_minute(met);
+        let day = days.entry(local_date(unix, tz)).or_default();
+        day.corrected.kcal += kcal(met);
+        if steps > 0.0 && !beds.iter().any(|(from, to)| (*from..*to).contains(&unix)) {
+            day.corrected.steps += steps;
         }
     }
     days
+}
+
+/// When the same minute is there already, the one with more movement stays.
+fn count_once(minutes: &mut BTreeMap<i64, f64>, start: i64, met: f64) {
+    let nearest = minutes
+        .range_mut(start - SAME_MINUTE_MS..=start + SAME_MINUTE_MS)
+        .min_by_key(|(other, _)| (**other - start).abs());
+    match nearest {
+        Some((_, counted)) => *counted = counted.max(met),
+        None => {
+            minutes.insert(start, met);
+        }
+    }
 }
 
 /// Upstream's estimate: walking from 2.5 MET, running from 7.
@@ -195,6 +212,11 @@ mod tests {
         }
 
         fn event(&self, ds: i64, tag: i64, name: &str, value: Value) {
+            self.event_synced_at(100_000, ds, tag, name, value);
+        }
+
+        /// `synced` is in seconds after ring time 0.
+        fn event_synced_at(&self, synced: i64, ds: i64, tag: i64, name: &str, value: Value) {
             self.conn
                 .execute(
                     "INSERT INTO events (serial, tag, name, ring_timestamp, body, decoded_json, captured_unix) \
@@ -205,7 +227,7 @@ mod tests {
                         ds,
                         format!("{tag}-{ds}").into_bytes(),
                         value.to_string(),
-                        T0 + 100_000
+                        T0 + synced
                     ],
                 )
                 .unwrap();
@@ -290,7 +312,8 @@ mod tests {
 
     #[test]
     fn a_minute_the_ring_sends_again_counts_once() {
-        for late_ds in [20, 290, 310, 1_800] {
+        // Over half a minute late, the copy ends in a minute of its own.
+        for (late_ds, extra) in [(20, 0.0), (290, 0.0), (310, 100.0), (1_800, 0.0)] {
             let ring = Ring::new(&format!("again-{late_ds}"));
             let walk = walk_during(700..760);
             ring.movement(0, &walk);
@@ -300,19 +323,55 @@ mod tests {
             let shift = late_ds / 600;
             ring.movement(late_ds, |minute| walk(minute + shift));
             assert_eq!(ring.upstream_day()["steps"], 12600.0, "{late_ds}");
-            assert_eq!(ring.day(), once, "{late_ds}");
+            assert_eq!(ring.day()["steps"], 6300.0 + extra, "{late_ds}");
+            if extra == 0.0 {
+                assert_eq!(ring.day(), once, "{late_ds}");
+            }
         }
     }
 
     #[test]
-    fn a_day_with_minutes_upstream_could_not_date_stays_as_it_is() {
-        let ring = Ring::new("undated");
-        ring.movement(0, walk_during(BED + 60..BED + 80));
-        let mut summary = ring.summary(false);
-        summary["activity_daily"][DATE]["steps"] = json!(700.0);
-        let before = summary.clone();
-        correct_daily_totals(&ring.db, 0.0, &mut summary).unwrap();
-        assert_eq!(summary["activity_daily"], before["activity_daily"]);
+    fn rest_at_the_same_time_does_not_replace_a_walk() {
+        for offset_ds in [-6_000, -2_000, -10, 10, 2_000] {
+            let ring = Ring::new(&format!("rest{offset_ds}"));
+            ring.movement(0, walk_during(700..760));
+            ring.movement(offset_ds, |_| STILL);
+            assert_eq!(ring.day()["steps"], 6300.0, "{offset_ds}");
+            assert_eq!(ring.day(), ring.upstream_day(), "{offset_ds}");
+        }
+    }
+
+    /// Movement from an earlier start of the ring that has no time of its own, so upstream leaves
+    /// it out. Its made-up time falls in the walk.
+    fn ring_with_undated_minutes(tag: &str, met: f64) -> Ring {
+        let ring = Ring::new(tag);
+        ring.movement(0, walk_during(700..760));
+        for packet in 0..6 {
+            ring.event_synced_at(
+                760 * 60,
+                5_000_000 + packet * 13 * 600,
+                ACTIVITY,
+                "activity_information",
+                json!({ "state": 0, "met": vec![met; 13] }),
+            );
+        }
+        assert_eq!(ring.upstream_day()["steps"], 6300.0);
+        ring
+    }
+
+    #[test]
+    fn rest_that_upstream_could_not_date_changes_nothing() {
+        let ring = ring_with_undated_minutes("undated-rest", STILL);
+        assert_eq!(ring.day(), ring.upstream_day());
+    }
+
+    #[test]
+    fn a_day_with_movement_upstream_could_not_date_stays_as_it_is() {
+        // More than a slow walk, and less: that one only shows in the calories.
+        for met in [WALK, 2.0] {
+            let ring = ring_with_undated_minutes(&format!("undated-{met}"), met);
+            assert_eq!(ring.day(), ring.upstream_day(), "{met}");
+        }
     }
 
     #[test]
@@ -330,5 +389,54 @@ mod tests {
         let out = crate::queries::summary_json(ring.db.to_str().unwrap().into(), 0.0, None);
         let summary: Value = serde_json::from_str(&out).unwrap();
         assert_eq!(summary["activity_daily"][DATE]["steps"], 0.0);
+    }
+
+    /// Five and a half hours east, where midnight is 1230 minutes after ring time 0.
+    #[test]
+    fn two_days_with_a_run_and_a_nap_for_someone_else_in_another_time_zone() {
+        let ring = Ring::new("two-days");
+        let synced = 200_000;
+        for (start, end) in [(1_200, 1_700), (1_900, 1_990)] {
+            ring.event_synced_at(
+                synced,
+                end * 600,
+                0x76,
+                "bedtime_period",
+                json!({ "bedtime_start_ds": start * 600, "bedtime_end_ds": end * 600 }),
+            );
+        }
+        let met = |minute: i64| match minute {
+            700..710 => 8.0,
+            // Out of bed, one walk on each day.
+            1_180..1_192 | 1_800..1_820 => WALK,
+            // In bed: five minutes the first night, four and six around midnight, three in the nap.
+            300..305 | 1_210..1_214 | 1_240..1_246 | 1_920..1_923 => WALK,
+            _ => STILL,
+        };
+        for start in (60..2_100).step_by(13) {
+            let met: Vec<f64> = (start..start + 13).map(met).collect();
+            ring.event_synced_at(
+                synced,
+                start * 600,
+                ACTIVITY,
+                "activity_information",
+                json!({ "state": 0, "met": met }),
+            );
+        }
+        let person = crate::queries::Person {
+            sex: crate::queries::Sex::Unspecified,
+            age_years: 41.0,
+            weight_kg: 60.0,
+        };
+        let db = ring.db.to_str().unwrap().into();
+        let out = crate::queries::summary_json(db, 5.5, Some(person));
+        let summary: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(summary["nights"].as_array().unwrap().len(), 3);
+        let daily = &summary["activity_daily"];
+        // 10 minutes of running and 12 of walking. At 60 kg, a minute burns its MET above rest.
+        assert_eq!(daily["2025-12-18"]["steps"], 2800.0);
+        assert_eq!(daily["2025-12-18"]["active_kcal"], 112.0);
+        assert_eq!(daily["2025-12-19"]["steps"], 2100.0);
+        assert_eq!(daily["2025-12-19"]["active_kcal"], 58.0);
     }
 }

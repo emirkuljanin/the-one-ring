@@ -83,7 +83,7 @@ Field names below were checked against that rev. **When you use a field not list
   - There is no estimate without movement data, or with heart rate in fewer than half of the half hours.
 - **Corrected activity** (`rust/ring-bridge/src/activity.rs`): upstream gives steps for every minute from 2.5 MET, also for tossing in bed, and adds a minute up again when the ring sends it again. We work out its totals again from the same minutes:
   - Minutes in bed give no steps, and so no distance. In bed is `start_unix` to `end_unix` of every sleep in `nights`, naps included. A trip to the bathroom at night isn't counted either.
-  - Every minute counts once, for the calories too. Movement in bed does burn calories.
+  - Every minute counts once, for the calories too. When two packets cover the same minute, the one with more movement counts. Movement in bed does burn calories.
   - Until the ring has sent the night's bedtime, its movement can still show up as steps.
   - A day stays as upstream has it when we can't reproduce upstream's totals from the stored minutes.
   - `activity_profile` isn't corrected: it shows movement, at night too.

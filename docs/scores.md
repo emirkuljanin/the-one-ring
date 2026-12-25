@@ -108,7 +108,7 @@ The owner flips a score from `Proposed` to `Accepted`. Until then the app labels
 - **Overlap:** all three come from the same movement data, so they rarely disagree by much. Calories follow the weight in "Your details", for the earlier days too, so a new weight hardly moves the score.
 - **Not included:** heart rate, workouts, and distance (it is steps × 0.762 m).
 - **Tests:** `MotionTest` (usual day, what moved it, clamping, monotonicity, a day that isn't over, ring not worn, cold start, missing hours) and `MotionCardTest` (wording).
-- **Changelog:** 2026-12-23: first version. 2026-12-25: movement in bed no longer counts as steps. The formula is the same.
+- **Changelog:** 2026-12-23: first version. 2026-12-25: movement in bed no longer counts as steps, and a minute the ring sends again counts once, for the calories too. The formula is the same.
 
 ## Score defaults (use unless a score documents otherwise)
 - **Scale anchor:** a night at your usual (z = 0) scores **75**. That way "typical" reads as a good, ordinary day, not 50.

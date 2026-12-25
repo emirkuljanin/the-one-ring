@@ -27,7 +27,7 @@ Things that are easy to get wrong:
 - **No data yet:** before calling Rust, check that `AppPaths.dbPath` exists (kotlinx-io `SystemFileSystem.exists`; kotlinx-io is allowed by the Libraries policy). If it doesn't exist, the state is `NoData(NotPaired)` when no ring is paired (or no `PairedRingStore` exists yet), and otherwise `NoData(NotSynced)`. Never let Rust create an empty DB just to read it. `AppContainer` loads it once at the start, when the settings are read, and again when the data source or the linked ring changes. `SyncCoordinator` refreshes it after a sync, and a screen on Retry. Screens never ask for the first load.
 
 ## Upstream vs ours
-- Use upstream's **per-night measurements** as raw inputs: `rhr`, `hrv_ms`, stages, `metrics.*`, `spo2_mean`, `skin_temp`, `breath_rate`, `activity_daily`.
+- Use upstream's **per-night measurements** as raw inputs: `rhr`, `hrv_ms`, stages, `metrics.*`, `spo2_mean`, `skin_temp`, `breath_rate`, `activity_daily`. We correct two of them in `ring-bridge` (docs/data-model.md): missing stages are estimated (`staging.rs`), and steps in bed and repeated minutes are taken out of `activity_daily` (`activity.rs`).
 - Compute **our own baselines, trends and scores** in Kotlin, so they're transparent and testable.
 - Upstream interpretations (`sleep_score`, `digest`, `symptoms`, `illness`, `cardio`, `vitals.*.baseline`) appear only under Device → Diagnostics, labelled "upstream reference". Never present them as our scores.
 

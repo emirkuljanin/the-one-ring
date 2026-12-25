@@ -62,7 +62,8 @@ fn use_person(db: &std::path::Path, person: Option<&Person>) -> Result<(), Strin
 /// that need a torch model are null: the cardiovascular-age model and activity-session
 /// classification. The field map is in docs/data-model.md.
 ///
-/// `activity_daily` is upstream's estimate with our corrections (`activity.rs`).
+/// `activity_daily` is upstream's estimate with our corrections (`activity.rs`). When those can't
+/// read the data, the whole answer is an error on purpose: better than steps we know are wrong.
 ///
 /// `person` is who the calories are for. The answer's `profile` says whose details were really
 /// used, so a failed write below can't pass someone else's calories off as theirs. The file is
