@@ -92,12 +92,13 @@ class FloatingTabBarTest {
     @Test
     fun theScreensBehindDeviceEndAboveTheBarToo() {
         openApp()
+        compose.onNodeWithText("bar Device").performClick()
         mapOf("Your details" to "Weight in kg", "Diagnostics" to "ring-bridge 0.1.0").forEach { (row, text) ->
-            compose.onNodeWithText("bar Device").performClick()
             compose.waitUntilAtLeastOneExists(hasText(row), timeoutMillis = 10_000)
             compose.onNodeWithText(row).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = 10_000)
             assertEndsAboveTheBar(row)
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         }
     }
 
