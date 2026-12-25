@@ -30,12 +30,12 @@ iOS draws the effect itself, and only for its own controls. Our UI is drawn by C
 
 **A** is what one developer ended up with, after building B and removing it again ([report][devto]). They say the glass does show the Compose content behind it. That is a single report, so we have to see it for ourselves. What it cost them was mostly the height of the bar: empty strips, and trouble with the keyboard.
 
-**B** is JetBrains' documented way ([guide][jetbrains]). It moves part of the navigation out of shared Kotlin into Swift, which only CI can compile for us, and the app has to keep the old path for older iPhones as well. Apple's tab controller shows only the first four of six tabs, plus "More" ([Apple][tabs]).
+**B** is JetBrains' documented way ([guide][jetbrains]). It moves part of the navigation out of shared Kotlin into Swift, and the app has to keep the old path for older iPhones as well. Apple's tab controller shows only the first four of six tabs, plus "More" ([Apple][tabs]).
 
 **C** always stays an imitation, and doesn't follow Apple's changes. The newest versions of two libraries ([Haze][haze], [Backdrop][backdrop]) need Compose Multiplatform 1.13, and we are pinned to 1.11.1. [Liquid][liquid] 1.1.1 was built for 1.10. Its full effect needs Android 13. Backdrop has an open report of flickering on real iPhones.
 
 ## What option A needs
-1. **The bar:** a `UITabBar` in `iosMain`, shown only on iOS 26 and newer. It takes our tab names, our icons turned into `UIImage`s, and the accent colour from the theme.
+1. **The bar:** a `UITabBar` in `iosMain`, shown only on iOS 26 and newer. It takes our tab names, our icons turned into `UIImage`s, and the accent colour from the theme. Only CI can compile `iosMain` (Swift too, for option B), so every attempt is a CI run.
 2. **A seam in `AppShell`:** the shell asks for "the bottom bar" and gets Material's or the native one. Which tab is selected stays in the shared navigation.
 3. **Content behind the bar:** glass needs something behind it. Today every screen stops above the bar. Each scrolling screen would run underneath it, with space at the end so that the last card can be reached.
 4. **The keyboard:** "Your details" and "Import ring key" use `imePadding()`, so check both.
@@ -48,7 +48,7 @@ Apple's guideline is at most five tabs on an iPhone (quoted by [SAP][sap]; we co
 If six don't fit, the choices are to move one screen (Oxygen could become part of Heart, for example) or to keep today's bar. That would be the owner's decision, because it changes the app on both platforms.
 
 ## Next step
-A small trial on a branch: the native bar with six tabs over the real Today screen, in English and Norwegian, light and dark, as screenshots from CI's simulator. It answers whether six tabs fit and whether our content shows through. Only then decide about the rest.
+A small trial on a branch: the native bar with six tabs over our Today screen with demo data, in English and Norwegian, light and dark, as screenshots from CI's simulator. The branch also has to change `ios.yml`, which takes one screenshot today and doesn't run on branch pushes: start it by hand, without the `.ipa`. The trial answers whether six tabs fit and whether our content shows through. Only then decide about the rest.
 
 The owner's iPhone needs iOS 26 or newer to show any of it.
 
