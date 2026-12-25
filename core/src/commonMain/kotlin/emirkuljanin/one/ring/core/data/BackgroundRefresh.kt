@@ -23,7 +23,8 @@ import kotlin.time.Instant
  * @param planReminders `ReminderPlanner.planNow`: iOS pauses the app right after a run, maybe before the usual plan.
  * @param askFor asks iOS for a run, not before this long from now, and returns its answer. It replaces the request
  *   before it.
- * @param wakes keeps what iOS answered and when it started a run, for Diagnostics.
+ * @param wakes keeps what iOS answered and when it started a run, for Diagnostics. The second request after a run that
+ *   failed or was ended isn't kept: iOS is closing the app then.
  */
 @OptIn(ExperimentalTime::class)
 class BackgroundRefresh(

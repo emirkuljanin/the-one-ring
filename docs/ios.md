@@ -44,7 +44,9 @@ The app asks iOS to wake it every few hours for a sync ([how it works](product.m
   | The card says | What it means |
   |---|---|
   | Background App Refresh is off, or Low Power Mode is on | Change that in the iPhone's Settings first |
-  | iOS refused | iOS doesn't let this install do it, whatever you wait for |
+  | iOS refused: this install isn't allowed | iOS doesn't let this install do it, and waiting doesn't help |
+  | iOS refused: background syncs aren't available now | Usually the setting was off when the app asked, and this is still that answer. Switch it on, open the app, leave it once more so that it asks again, and read the card again. If it still says so, iOS doesn't offer it to this install |
+  | iOS refused, without a reason we know | Note it, and look into it |
   | iOS accepted, but hasn't started one yet | Nothing is wrong in the app's request. iOS hasn't chosen a moment, and it does so less for an app it sees little of |
   | iOS started one, but "Last background sync" is older or empty | It ran, and iOS ended it before the sync was over |
 
