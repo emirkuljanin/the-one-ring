@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.ui.sleep
 
+import androidx.lifecycle.SavedStateHandle
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
@@ -64,8 +65,9 @@ class SleepViewModelTest {
     private fun TestScope.viewModel(
         repo: FakeSummaryRepository,
         ticks: Flow<Unit> = flowOf(Unit),
+        savedState: SavedStateHandle = SavedStateHandle(),
         today: () -> LocalDate = { this@SleepViewModelTest.today },
-    ) = SleepViewModel(repo, TimeZone.UTC, ticks, today).also { observe(it) }
+    ) = SleepViewModel(repo, savedState, TimeZone.UTC, ticks, today).also { observe(it) }
 
     /** Stands for the screen: the state only runs while something collects it. */
     private fun TestScope.observe(vm: SleepViewModel) =
@@ -100,6 +102,24 @@ class SleepViewModelTest {
             night.stages.map { Triple(it.stage, it.duration.english(), it.share.english()) },
         )
         assertNull(night.note)
+    }
+
+    /** The same saved state in a new ViewModel: Android ended the app, and the user came back. */
+    @Test
+    fun aPickedNightIsRestoredAndTheNewestOneStillFollowsASync() = runTest(dispatcher) {
+        val savedState = SavedStateHandle()
+        val first = viewModel(FakeSummaryRepository(ready(nights)), savedState = savedState)
+        first.select(daysAgo(1))
+        advanceUntilIdle()
+        val restored = viewModel(FakeSummaryRepository(ready(nights)), savedState = savedState)
+        assertEquals(daysAgo(1), restored.content().picker.selected.date)
+
+        first.select(today)
+        advanceUntilIdle()
+        val beforeTheSync = viewModel(FakeSummaryRepository(ready(nights.dropLast(1))), savedState = savedState)
+        assertEquals(daysAgo(1), beforeTheSync.content().picker.selected.date, "no night today yet")
+        val afterTheSync = viewModel(FakeSummaryRepository(ready(nights)), savedState = savedState)
+        assertEquals(today, afterTheSync.content().picker.selected.date)
     }
 
     @Test
@@ -248,7 +268,10 @@ class SleepViewModelTest {
             emit(Unit)
             awaitCancellation()
         }
-        val vm = SleepViewModel(FakeSummaryRepository(ready(nights)), TimeZone.UTC, oneTickPerVisit) { now }
+        val vm =
+            SleepViewModel(FakeSummaryRepository(ready(nights)), SavedStateHandle(), TimeZone.UTC, oneTickPerVisit) {
+                now
+            }
         assertEquals("Last night", vm.content().picker.selected.label.english(), "no Loading in the first frame")
         val visit = observe(vm)
         advanceUntilIdle()
@@ -349,7 +372,10 @@ class SleepViewModelTest {
 
     @Test
     fun restIsForThePickedNightAndTheOnesBeforeIt() = runTest(dispatcher) {
-        val viewModel = SleepViewModel(FakeSummaryRepository(ready(nights)), TimeZone.UTC, flowOf(Unit)) { today }
+        val viewModel =
+            SleepViewModel(FakeSummaryRepository(ready(nights)), SavedStateHandle(), TimeZone.UTC, flowOf(Unit)) {
+                today
+            }
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()
         val content = { assertIs<SleepUiState.Content>(viewModel.state.value) }
@@ -382,7 +408,8 @@ class SleepViewModelTest {
     @Test
     fun restUsesTheUsersOwnSleepNeed() = runTest(dispatcher) {
         val summary = SummaryState.Ready(Summary(nights, null, sleepNeedHours = 9.0), fromDemo = false)
-        val viewModel = SleepViewModel(FakeSummaryRepository(summary), TimeZone.UTC, flowOf(Unit)) { today }
+        val viewModel =
+            SleepViewModel(FakeSummaryRepository(summary), SavedStateHandle(), TimeZone.UTC, flowOf(Unit)) { today }
         val rest = assertIs<SleepUiState.Content>(viewModel.state.value).rest
         assertEquals(
             "7 h 12 min of 9 h 0 min needed",

@@ -22,6 +22,7 @@ ui/<feature>/
 └─ PreviewData.kt          sample UiStates built from :core demo data (synthetic)
 ```
 - Create ViewModels with `viewModel { FooViewModel(container.fooRepository) }`. Never construct repositories inside composables.
+- A day or night the user picks lives in `PickedDate` (`ui/components`), over the `SavedStateHandle` from `createSavedStateHandle()`, so it survives Android ending the app. Never the key: see `ring-safety`.
 - Formatting (units, dates, "—" for null, the serial redacted to its last 4) happens in the ViewModel or a mapper.
 - **Empty reasons are specific:**
   - "Not paired yet: pair your ring on the Device tab"

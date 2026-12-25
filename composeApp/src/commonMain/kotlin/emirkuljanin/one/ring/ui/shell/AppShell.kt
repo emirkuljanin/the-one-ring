@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
@@ -165,7 +166,12 @@ fun AppShell(container: AppContainer) {
                 val demoMode by container.demoMode.collectAsStateWithLifecycle()
                 SleepScreen(
                     viewModel {
-                        SleepViewModel(container.summaryRepository, container.timeZone, today = container::today)
+                        SleepViewModel(
+                            container.summaryRepository,
+                            createSavedStateHandle(),
+                            container.timeZone,
+                            today = container::today,
+                        )
                     },
                     isDemo = demoMode == true,
                 )
@@ -202,7 +208,14 @@ fun AppShell(container: AppContainer) {
                 val startOn = entry.toRoute<ActivityRoute>().day?.let(LocalDate::parse)
                 val demoMode by container.demoMode.collectAsStateWithLifecycle()
                 ActivityScreen(
-                    viewModel { ActivityViewModel(container.summaryRepository, startOn, today = container::today) },
+                    viewModel {
+                        ActivityViewModel(
+                            container.summaryRepository,
+                            createSavedStateHandle(),
+                            startOn,
+                            today = container::today,
+                        )
+                    },
                     isDemo = demoMode == true,
                 )
             }

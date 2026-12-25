@@ -80,7 +80,7 @@ Every window is in **nights** keyed by **wake date** (one main sleep per wake da
 - Windows end at **today's** wake date, and missing nights are gaps.
 - "Last night" means the newest main sleep. If that night isn't yesterday's, label it with its date ("Sun 14 Dec").
 - Tapping a card on **Today** opens its tab: "last night" and Rest open Sleep, the heart card opens Heart, blood oxygen opens Oxygen, and Activity and Motion open Activity. Recharge has no tab of its own, so it opens Heart, which has the trends of resting HR and HRV.
-  - The tab starts on what the card shows: the newest night, today, or the day Motion is about. A night or day picked there earlier is forgotten. The bottom bar still opens a tab as it was left.
+  - The tab starts on what the card shows: the newest night, today, or the day Motion is about. A night or day picked there earlier is forgotten. The bottom bar still opens a tab as it was left, also after Android ended the app in the background: the picked night or day is still there.
   - A small gold arrow at the end of the title marks a card that can be tapped, here and on Device.
   - A screen reader calls each card a button, reads its score or values with it and says which tab it opens. Only the lines of "What moved it" are read one by one.
 - The night picker covers the 60 nights the summary holds. Arrows step through the nights that exist, the title opens the list, and tapping a bar of the 14-night chart picks that night. A sync moves the screen on to the new night, unless an older one is picked.

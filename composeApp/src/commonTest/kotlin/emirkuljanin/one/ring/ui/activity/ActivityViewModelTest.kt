@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.ui.activity
 
+import androidx.lifecycle.SavedStateHandle
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
@@ -46,9 +47,11 @@ class ActivityViewModelTest {
 
     private fun ready(days: List<ActivityDay>) = SummaryState.Ready(ActivityPreviewData.summary(days), fromDemo = false)
 
-    private fun TestScope.observed(repo: FakeSummaryRepository) = ActivityViewModel(repo, ticks = ticks) {
-        today
-    }.also { vm ->
+    private fun TestScope.observed(
+        repo: FakeSummaryRepository = FakeSummaryRepository(ready(ActivityPreviewData.days())),
+        savedState: SavedStateHandle = SavedStateHandle(),
+        startOn: LocalDate? = null,
+    ) = ActivityViewModel(repo, savedState, startOn, ticks) { today }.also { vm ->
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
     }
 
@@ -59,9 +62,11 @@ class ActivityViewModelTest {
 
     @Test
     fun showsTodayInTheFirstFrameAlsoWithoutAnyNight() = runTest(dispatcher) {
-        val content = ActivityViewModel(FakeSummaryRepository(ready(ActivityPreviewData.days())), ticks = ticks) {
-            today
-        }.content()
+        val content = ActivityViewModel(
+            FakeSummaryRepository(ready(ActivityPreviewData.days())),
+            SavedStateHandle(),
+            ticks = ticks,
+        ) { today }.content()
 
         assertEquals("Today", content.picker.selected.label.english())
         assertEquals(
@@ -73,13 +78,36 @@ class ActivityViewModelTest {
     @Test
     fun startsOnTheDayOfTheCardThatOpenedIt() = runTest(dispatcher) {
         val yesterday = today.minus(DatePeriod(days = 1))
-        val vm = ActivityViewModel(FakeSummaryRepository(ready(ActivityPreviewData.days())), yesterday, ticks) { today }
+        val vm = ActivityViewModel(
+            FakeSummaryRepository(ready(ActivityPreviewData.days())),
+            SavedStateHandle(),
+            yesterday,
+            ticks,
+        ) { today }
         assertEquals(yesterday, vm.content().picker.selected.date)
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         vm.select(today)
         advanceUntilIdle()
         assertEquals(today, vm.content().picker.selected.date)
+    }
+
+    /** The same saved state in a new ViewModel: Android ended the app, and the user came back. */
+    @Test
+    fun aRestoredPickWinsOverTheDayOfTheCard() = runTest(dispatcher) {
+        val yesterday = today.minus(DatePeriod(days = 1))
+        val savedState = SavedStateHandle()
+        val first = observed(savedState = savedState, startOn = yesterday)
+        first.select(LocalDate(2026, 12, 15))
+        advanceUntilIdle()
+        assertEquals(
+            LocalDate(2026, 12, 15),
+            observed(savedState = savedState, startOn = yesterday).content().picker.selected.date,
+        )
+
+        first.select(today)
+        advanceUntilIdle()
+        assertEquals(today, observed(savedState = savedState, startOn = yesterday).content().picker.selected.date)
     }
 
     @Test
