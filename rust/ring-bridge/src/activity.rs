@@ -312,7 +312,7 @@ mod tests {
 
     #[test]
     fn a_minute_the_ring_sends_again_counts_once() {
-        // Over half a minute late, the copy ends in a minute of its own.
+        // Over half a minute late, every stretch of movement gets a minute of its own.
         for (late_ds, extra) in [(20, 0.0), (290, 0.0), (310, 100.0), (1_800, 0.0)] {
             let ring = Ring::new(&format!("again-{late_ds}"));
             let walk = walk_during(700..760);
