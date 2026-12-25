@@ -6,6 +6,7 @@ import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
+import emirkuljanin.one.ring.core.log.NoLog
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.SyncRunResult
 import emirkuljanin.one.ring.core.settings.SyncTrigger
@@ -63,6 +64,7 @@ class BackgroundSyncTest {
             override fun now(): Instant = Instant.fromEpochSeconds(1_800_000_000)
         },
         scope = scope,
+        log = NoLog,
     )
 
     private fun assertSkipped(result: Result, reason: SyncRunResult.Kind) {

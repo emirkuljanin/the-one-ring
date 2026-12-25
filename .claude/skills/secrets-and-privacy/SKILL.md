@@ -35,9 +35,10 @@ interface KeyVault {                       // core commonMain, security/
 - **Auto Backup:** Android's cloud backup. `allowBackup="false"`. On iOS, `excludeFromBackup` keeps Application Support (DB and settings) out of iCloud and computer backups. Turning backups on, on either, needs an ADR and exclusion rules.
 
 ## Logging
-- Logger: the `core/…/log/Log.kt` interface, with an Android `Log` implementation and an iOS `NSLog` implementation. The first feature that logs creates it.
-- `security/Redact.kt` provides `redactKey()` (`<key>`), `redactId()` (keeps the last 2 bytes) and `redactSerial()` (keeps the last 4).
-- Frame payloads and raw JSON are logged only when `AppContainer.isDebug` is true. Debug builds set it from `BuildConfig.DEBUG` in `:androidApp`.
+- Logger: the `core/…/log/Log.kt` interface, with `AndroidLog` (logcat) and `IosLog` (`NSLog`). Classes take a `Log`, and `AppContainer` passes them the one from `appLog()`. It logs nothing in release builds, and puts every message through `redactText()`. Never use the phone's log directly: the build rejects it.
+- Read it on Android with `adb logcat -s OneRing.sync` (`OneRing.` plus the tag).
+- `security/Redact.kt` provides `redactKey()` (`<key>`), `redactId()` (keeps the last 2 bytes), `redactSerial()` (keeps the last 4) and `redactText()` (free text: every word with a digit becomes `#`).
+- Never log frame payloads or raw JSON: once the ring is paired, they are real health data. `AppContainer.isDebug` comes from `BuildConfig.DEBUG` on Android and `Platform.isDebugBinary` on iOS.
 - Rust errors never include the key (enforced in `ring-bridge`).
 
 ## Repo hygiene

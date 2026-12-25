@@ -24,4 +24,15 @@ class RedactTest {
         assertEquals("…", redactSerial("123"))
         assertFalse("FAKE" in SyncResult("FAKE00001234", 1, 1, 1).toString())
     }
+
+    @Test
+    fun aFreeTextKeepsItsWordsButNothingWithADigit() {
+        assertEquals("time_sync skipped: older firmware", redactText("time_sync skipped: older firmware"))
+        assertEquals(
+            "key #, ring # at #:#:#:#:#:#, got # [#, #]",
+            redactText("key $key, ring FAKE00001234 at 00:11:22:33:44:55, got 0x2f [61, 36]"),
+        )
+        assertEquals("temperature #.#", redactText("temperature 36.5"))
+        assertEquals(200, redactText("a".repeat(1000)).length)
+    }
 }

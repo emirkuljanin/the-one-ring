@@ -106,7 +106,7 @@ Put new link logic here when it isn't tied to a platform API: it's then tested o
 - No state restoration, so iOS doesn't start the app for Bluetooth events. That would need an ADR.
 
 ## Logging
-Use tag `ble`. Log the operation names and statuses. **Never** log frame payloads in release builds (`isDebug` from `AppContainer`). Always redact the peripheral ID with `redactId()` (`security/Redact.kt`), which keeps the last 2 bytes.
+Use tag `ble`. Log the operation names and statuses. **Never** log frame payloads: they hold readings. Always redact the peripheral ID with `redactId()` (`security/Redact.kt`), which keeps the last 2 bytes.
 
 ## Reliability
 - The ring sleeps off the charger, and BLE is much more reliable when it's on the charger. Say so in the pairing and first-sync UI.

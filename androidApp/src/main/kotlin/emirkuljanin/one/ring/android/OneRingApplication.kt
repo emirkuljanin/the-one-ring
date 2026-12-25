@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.android
 import android.app.Application
 import androidx.work.WorkManager
 import emirkuljanin.one.ring.core.ble.AndroidRingTransport
+import emirkuljanin.one.ring.core.log.AndroidLog
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.security.AndroidKeyVault
 import emirkuljanin.one.ring.ui.AppContainer
@@ -44,6 +45,7 @@ class OneRingApplication : Application() {
             fileExporter = fileExporter,
             phoneNotifications = phoneNotifications,
             backgroundPatience = RingSyncSchedule.CONNECT_PATIENCE,
+            phoneLog = AndroidLog(),
         )
     }
 

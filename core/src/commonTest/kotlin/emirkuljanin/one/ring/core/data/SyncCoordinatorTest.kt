@@ -17,6 +17,7 @@ import emirkuljanin.one.ring.core.settings.SyncStatusStore
 import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
 import emirkuljanin.one.ring.core.testing.FakeKeyVault
+import emirkuljanin.one.ring.core.testing.FakeLog
 import emirkuljanin.one.ring.core.testing.FakePairedRingStore
 import emirkuljanin.one.ring.core.testing.FakeRingCore
 import emirkuljanin.one.ring.core.testing.FakeRingTransport
@@ -70,6 +71,7 @@ class SyncCoordinatorTest {
     private var refreshed = 0
     private var afterSync: suspend () -> Unit = { refreshed++ }
     private val gate = RingLinkGate()
+    private val log = FakeLog()
 
     private fun coordinator(
         scope: CoroutineScope,
@@ -93,6 +95,7 @@ class SyncCoordinatorTest {
         databaseExists = { dbExists },
         clock = clock,
         scope = scope,
+        log = log,
         afterSync = { afterSync() },
     )
 
@@ -445,7 +448,7 @@ class SyncCoordinatorTest {
     }
 
     @Test
-    fun progressTagsBecomeStagesAndDiagnosticsAreIgnored() = runTest {
+    fun progressTagsBecomeStagesAndDiagnosticsAreLogged() = runTest {
         pairWithKey()
         // The diagnostic comes last: it must not clear or change the stage.
         core.syncStages = listOf("auth", "sync", "time_sync skipped: older firmware")
@@ -458,6 +461,7 @@ class SyncCoordinatorTest {
         assertTrue(sync.state.value.isSyncing)
         assertEquals(SyncStage.Downloading, sync.state.value.stage)
         assertEquals(12, sync.state.value.eventsSynced)
+        assertEquals(listOf("sync" to "time_sync skipped: older firmware"), log.messages.toList())
         core.syncGate?.complete(Unit)
         run.await()
         assertFalse(sync.state.value.isSyncing)

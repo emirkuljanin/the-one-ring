@@ -9,6 +9,7 @@ import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.ble.toRingError
 import emirkuljanin.one.ring.core.demo.DemoConnectedRing
 import emirkuljanin.one.ring.core.demo.awaitKnown
+import emirkuljanin.one.ring.core.log.Log
 import emirkuljanin.one.ring.core.security.KeyVault
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.PairedRingStore
@@ -75,8 +76,10 @@ interface SyncCoordinator {
  *   never brings up a pairing dialog. iOS doesn't tell apps about bonds: an iPhone that lost its bond may ask.
  *
  * @param afterSync called after a successful sync, e.g. to refresh the summary.
+ * @param log gets the core's messages that aren't a known [SyncStage]. They could say anything: pass it `appLog`.
  * @param connector the transport behind the app-wide link gate (one link to the ring at a time).
  */
+@Suppress("LongParameterList") // always passed by name
 @OptIn(ExperimentalTime::class)
 class DefaultSyncCoordinator(
     private val ringCore: RingCore,
@@ -89,6 +92,7 @@ class DefaultSyncCoordinator(
     private val databaseExists: () -> Boolean,
     private val clock: Clock,
     private val scope: CoroutineScope,
+    private val log: Log,
     private val afterSync: suspend () -> Unit = {},
 ) : SyncCoordinator {
     private val _state = MutableStateFlow(SyncState())
@@ -272,7 +276,12 @@ class DefaultSyncCoordinator(
     }
 
     private fun onProgress(progress: SyncProgress) {
-        val stage = SyncStage.fromTag(progress.stage) ?: return // free-text diagnostics
+        val stage = SyncStage.fromTag(progress.stage)
+        // Free text, such as "time_sync skipped: …", or a stage that this app doesn't know yet.
+        if (stage == null) {
+            log.debug("sync", progress.stage)
+            return
+        }
         _state.update { it.copy(stage = stage, eventsSynced = progress.eventsSynced) }
     }
 

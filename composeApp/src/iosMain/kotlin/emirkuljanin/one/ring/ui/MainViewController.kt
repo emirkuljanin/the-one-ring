@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.ui
 import androidx.compose.ui.window.ComposeUIViewController
 import emirkuljanin.one.ring.core.ble.IosBluetooth
 import emirkuljanin.one.ring.core.ble.IosRingTransport
+import emirkuljanin.one.ring.core.log.IosLog
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.IosBlePermissions
 import emirkuljanin.one.ring.core.platform.IosPhoneNotifications
@@ -44,6 +45,7 @@ internal val container: AppContainer by lazy {
         secureScreen = IosSecureScreen(),
         fileExporter = IosFileExporter { rootViewController },
         phoneNotifications = IosPhoneNotifications(),
+        phoneLog = IosLog(),
     )
 }
 

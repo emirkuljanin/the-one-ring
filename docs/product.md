@@ -148,7 +148,7 @@ Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for
   - "Event counts" is one number, all the events stored so far. Counts per kind belong in Diagnostics.
 - **Sync (foreground):** a single app-scoped `SyncCoordinator` with a mutex, so only one sync runs at a time.
   - **One link to the ring at a time**, app-wide: sync, Diagnostics → "Test connection" and pairing all connect through `RingConnector`. A sync that finds the link held by another task ends `Skipped(Busy)`, manual included, and keeps the previous result on screen; a manual tap shows "The ring is busy with another task: try again in a moment" for a few seconds. A background run that can't reach the ring keeps the link for its 2 minutes, so "Test connection", the measurement switches and pairing can be told "busy" for that long. Android's background sync doesn't retry a busy link: it waits for the next period. The iPhone's waits for it, as long as iOS lets it run.
-  - The UI shows the stage and progress. Known stages map to labels (`auth` "Connecting", `setup` "Preparing", `time` "Setting clock", `sync` "Downloading", `rebase` "Recovering history"). Other progress strings are debug-log only.
+  - The UI shows the stage and progress. Known stages map to labels (`auth` "Connecting", `setup` "Preparing", `time` "Setting clock", `sync` "Downloading", `rebase` "Recovering history"). Other progress strings go only to the phone's log, in debug builds, with every word that has a digit in it hidden.
   - "Last sync" comes from `quick_summary_json.device.last_sync_unix`, which persists across restarts.
   - Sync is resumable after the link drops.
   - **Retry classification** (`SyncOutcome.Failed.retryable`, used by background retries):

@@ -106,11 +106,8 @@ class ConventionsTest {
             .flatMap { file ->
                 buildList {
                     if (Regex("""\bprintln\(""").containsMatchIn(file.text)) add("${file.relativePath} calls println")
-                    if (file.imports.any {
-                            it.name == "android.util.Log"
-                        }
-                    ) {
-                        add("${file.relativePath} imports android.util.Log")
+                    for (phoneLog in listOf("android.util.Log", "platform.Foundation.NSLog")) {
+                        if (phoneLog in file.text) add("${file.relativePath} uses $phoneLog")
                     }
                 }
             }

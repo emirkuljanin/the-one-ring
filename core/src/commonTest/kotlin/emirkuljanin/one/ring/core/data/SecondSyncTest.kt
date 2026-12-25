@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.core.data
 
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.ble.RingConnector
+import emirkuljanin.one.ring.core.log.NoLog
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.SyncTrigger
 import emirkuljanin.one.ring.core.testing.FakeConnectedRing
@@ -49,6 +50,7 @@ class SecondSyncTest {
         databaseExists = { true },
         clock = clock,
         scope = backgroundScope,
+        log = NoLog,
     )
 
     private suspend fun TestScope.syncsWhenTheFirstBreaksOff(meanwhile: (OpenSync) -> Unit): Int {

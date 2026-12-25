@@ -24,6 +24,9 @@ import emirkuljanin.one.ring.core.demo.DemoRingCore
 import emirkuljanin.one.ring.core.demo.SwitchingRingCore
 import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.ffi.RustRingCore
+import emirkuljanin.one.ring.core.log.Log
+import emirkuljanin.one.ring.core.log.NoLog
+import emirkuljanin.one.ring.core.log.appLog
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.FileExporter
@@ -87,6 +90,7 @@ import kotlin.time.Instant
  * @param backgroundPatience how long a background sync goes on trying to reach the ring. Zero, so one try, on iOS,
  *   where one try already takes all the time a run gets.
  * @param phoneNotifications plans the reminders: `AndroidPhoneNotifications` or `IosPhoneNotifications`.
+ * @param phoneLog the phone's log: `AndroidLog` or `IosLog`. Only debug builds write to it, through `appLog`.
  */
 @Suppress("LongParameterList") // one per platform seam, always passed by name
 @OptIn(ExperimentalTime::class)
@@ -104,6 +108,7 @@ class AppContainer(
     fileExporter: FileExporter = UnavailableFileExporter(),
     val phoneNotifications: PhoneNotifications = UnavailablePhoneNotifications(),
     backgroundPatience: Duration = Duration.ZERO,
+    phoneLog: Log = NoLog,
 ) {
     /** Lives as long as the process: syncs and DataStore writes outlive any one screen. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -151,6 +156,7 @@ class AppContainer(
         databaseExists = { fileExists(paths.dbPath) },
         clock = clock,
         scope = appScope,
+        log = appLog(phoneLog, isDebug),
         afterSync = { summaryRepository.refresh() },
     )
 
