@@ -28,7 +28,6 @@ import emirkuljanin.one.ring.core.demo.DemoRingCore
 import emirkuljanin.one.ring.core.demo.SwitchingRingCore
 import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.ffi.RustRingCore
-import emirkuljanin.one.ring.core.log.Log
 import emirkuljanin.one.ring.core.log.PhoneLog
 import emirkuljanin.one.ring.core.log.appLog
 import emirkuljanin.one.ring.core.platform.AppPaths

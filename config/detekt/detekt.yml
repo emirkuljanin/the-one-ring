@@ -24,6 +24,9 @@ style:
   UnusedPrivateMember:
     # @Preview-style private composables are used by tooling.
     ignoreAnnotated: ['Preview']
+  UnusedImports:
+    # Off by default in detekt, and ktlint 1.8 no longer checks it by itself either.
+    active: true
   ReturnCount:
     max: 4
   MaxLineLength:

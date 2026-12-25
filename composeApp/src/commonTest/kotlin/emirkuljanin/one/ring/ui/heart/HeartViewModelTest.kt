@@ -7,7 +7,6 @@ import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FakeHeartRateRepository
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
-import emirkuljanin.one.ring.ui.components.UsualComparison
 import emirkuljanin.one.ring.ui.components.english
 import emirkuljanin.one.ring.ui.text.english
 import kotlinx.coroutines.CompletableDeferred

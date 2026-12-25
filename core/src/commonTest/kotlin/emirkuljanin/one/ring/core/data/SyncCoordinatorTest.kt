@@ -451,7 +451,7 @@ class SyncCoordinatorTest {
     fun progressTagsBecomeStagesAndDiagnosticsAreLogged() = runTest {
         pairWithKey()
         // The diagnostic comes last: it must not clear or change the stage.
-        core.syncStages = listOf("auth", "sync", "time_sync skipped: older firmware")
+        core.syncStages = listOf("auth", "sync", "clock not confirmed: the ring sent something else")
         core.syncGate = CompletableDeferred()
         val sync = coordinator(backgroundScope)
 
@@ -461,7 +461,7 @@ class SyncCoordinatorTest {
         assertTrue(sync.state.value.isSyncing)
         assertEquals(SyncStage.Downloading, sync.state.value.stage)
         assertEquals(12, sync.state.value.eventsSynced)
-        assertEquals(listOf("sync" to "time_sync skipped: older firmware"), log.messages.toList())
+        assertEquals(listOf("sync" to "clock not confirmed: the ring sent something else"), log.messages.toList())
         core.syncGate?.complete(Unit)
         run.await()
         assertFalse(sync.state.value.isSyncing)

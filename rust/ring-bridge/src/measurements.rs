@@ -313,6 +313,14 @@ mod tests {
         fn on_progress(&self, _: String, _: u64, _: u32) {}
     }
 
+    #[derive(Clone, Default)]
+    struct Said(Arc<Mutex<Vec<String>>>);
+    impl SyncProgressListener for Said {
+        fn on_progress(&self, stage: String, _: u64, _: u32) {
+            self.0.lock().unwrap().push(stage);
+        }
+    }
+
     async fn set(on: bool, ring: Ring) -> (Result<SwitchReport, SyncError>, Arc<Ring>) {
         let (session, ring) = session(ring);
         (session.set_measurements(KEY.into(), on).await, ring)
@@ -441,8 +449,12 @@ mod tests {
         };
         for (spo2, expected) in [(Some(1), Some(only_spo2)), (None, None)] {
             let (session, ring) = session(Ring::new(Some(0), spo2));
-            let report = session.sync(path.clone(), KEY.into(), Box::new(IgnoreProgress));
+            let said = Said::default();
+            let report = session.sync(path.clone(), KEY.into(), Box::new(said.clone()));
             assert_eq!(report.await.unwrap().measurements, expected);
+            // This ring doesn't answer the clock either.
+            let clock = "clock not confirmed: the ring didn't answer";
+            assert!(said.0.lock().unwrap().iter().any(|stage| stage == clock));
             assert!(ring.changes().is_empty());
         }
         let _ = std::fs::remove_file(db);

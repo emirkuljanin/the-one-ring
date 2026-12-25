@@ -7,7 +7,6 @@ import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
 import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
-import emirkuljanin.one.ring.ui.components.ScoreCard
 import emirkuljanin.one.ring.ui.components.english
 import emirkuljanin.one.ring.ui.components.motionCard
 import emirkuljanin.one.ring.ui.text.english

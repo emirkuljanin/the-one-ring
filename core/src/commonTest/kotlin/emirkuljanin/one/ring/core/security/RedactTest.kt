@@ -27,7 +27,8 @@ class RedactTest {
 
     @Test
     fun aFreeTextKeepsItsWordsButNothingWithADigit() {
-        assertEquals("time_sync skipped: older firmware", redactText("time_sync skipped: older firmware"))
+        val clock = "clock not confirmed: the ring sent something else"
+        assertEquals(clock, redactText(clock))
         assertEquals(
             "key #, ring # at #, got # [#]",
             redactText("key $key, ring FAKE00001234 at 00:11:22:33:44:55, got 0x2f [61, 36]"),

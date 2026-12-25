@@ -14,8 +14,6 @@ import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.core.testing.FakeSyncCoordinator
 import emirkuljanin.one.ring.ui.components.NO_NIGHTS_YET
-import emirkuljanin.one.ring.ui.components.ScoreCard
-import emirkuljanin.one.ring.ui.components.UsualComparison
 import emirkuljanin.one.ring.ui.components.english
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.today_estimated

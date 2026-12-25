@@ -277,7 +277,7 @@ class DefaultSyncCoordinator(
 
     private fun onProgress(progress: SyncProgress) {
         val stage = SyncStage.fromTag(progress.stage)
-        // Free text, such as "time_sync skipped: …", or a stage that this app doesn't know yet.
+        // Free text, such as "clock set: …", or a stage that this app doesn't know yet.
         if (stage == null) {
             log.debug("sync", progress.stage)
             return

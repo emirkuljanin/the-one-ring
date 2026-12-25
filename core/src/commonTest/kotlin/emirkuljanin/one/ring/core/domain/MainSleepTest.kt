@@ -2,7 +2,6 @@ package emirkuljanin.one.ring.core.domain
 
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.selectMainSleeps
-import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
 import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test

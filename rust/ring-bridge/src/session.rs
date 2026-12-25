@@ -16,7 +16,9 @@ use std::sync::{Arc, Mutex};
 
 use oura_link::transport::Transport;
 use oura_link::OuraClient;
+use oura_protocol::protocol::Packet;
 use oura_store::storage::Store;
+use tokio::sync::broadcast::error::TryRecvError;
 use tokio::sync::{broadcast, watch};
 
 use crate::error::{auth_failure, storage_failure, SyncError};
@@ -261,11 +263,8 @@ impl RingSession {
         // Push the phone clock so this boot logs a `time_sync` anchor: the only
         // wall-clock anchor in the event stream, retroactive for the whole boot epoch.
         progress.on_progress("time".into(), 0, 0);
-        if let Err(error) = client.sync_time_app().await {
-            progress.on_progress(format!("time_sync skipped: {error}"), 0, 0);
-            // Some firmware refuses the app-layer command; the plain one is accepted.
-            let _ = client.sync_time().await;
-        }
+        // Only for the log: without the ring's answer the sync goes on, and nothing is sent again.
+        progress.on_progress(set_clock(&client).await.into(), 0, 0);
         // Ask the ring to post-process sleep before draining. It writes bedtime periods
         // (what the summary turns into nights) only after post-processing.
         // Fire-and-forget: a refusal is not a sync failure.
@@ -344,6 +343,32 @@ impl RingSession {
             next_cursor: outcome.next_cursor,
             measurements,
         })
+    }
+}
+
+/// Sets the ring's clock to the phone's and says, for the log, whether the ring answered. Upstream throws the
+/// answer away and reports success either way.
+///
+/// The answer has tag `0x13`. Nobody has decoded what's in it (open_oura's notes), so any of them counts as a yes.
+async fn set_clock<T: Transport>(client: &OuraClient<T>) -> &'static str {
+    let mut heard = client.transport().subscribe();
+    if client.sync_time_app().await.is_err() {
+        return "clock not set: the command wasn't sent";
+    }
+    let mut anything = false;
+    loop {
+        match heard.try_recv() {
+            Ok(frame) if Packet::parse_many(&frame).iter().any(|p| p.tag == 0x13) => {
+                return "clock set: the ring confirmed it";
+            }
+            Ok(_) | Err(TryRecvError::Lagged(_)) => anything = true,
+            Err(TryRecvError::Empty | TryRecvError::Closed) => break,
+        }
+    }
+    if anything {
+        "clock not confirmed: the ring sent something else"
+    } else {
+        "clock not confirmed: the ring didn't answer"
     }
 }
 
@@ -543,6 +568,64 @@ mod tests {
             "protocol error: extended history request failed with result code 0xff"
         ));
         assert!(!is_rejected_history_cursor("BLE link lost mid-batch"));
+    }
+
+    /// Answers every command with the same frames.
+    struct ClockWriter {
+        tx: broadcast::Sender<Vec<u8>>,
+        answers: Vec<Vec<u8>>,
+        written: Mutex<Vec<Vec<u8>>>,
+    }
+    impl BleWriter for ClockWriter {
+        fn write(&self, data: Vec<u8>) {
+            self.written.lock().unwrap().push(data);
+            for answer in &self.answers {
+                let _ = self.tx.send(answer.clone());
+            }
+        }
+    }
+
+    /// What the log says about the clock when the ring answers like this.
+    async fn clock_log(answers: &[&[u8]]) -> &'static str {
+        let (tx, _) = broadcast::channel(64);
+        let writer = Arc::new(ClockWriter {
+            tx: tx.clone(),
+            answers: answers.iter().map(|a| a.to_vec()).collect(),
+            written: Mutex::default(),
+        });
+        let transport = FfiTransport {
+            tx,
+            writer: writer.clone(),
+        };
+        let client = OuraClient::new(transport).with_quiet(std::time::Duration::from_millis(20));
+        let said = set_clock(&client).await;
+        let written = writer.written.lock().unwrap();
+        let tags: Vec<u8> = written.iter().map(|w| w[0]).collect();
+        assert_eq!(
+            tags,
+            [0x12],
+            "the clock is sent once, whatever the ring says"
+        );
+        said
+    }
+
+    #[tokio::test]
+    async fn the_log_says_whether_the_ring_confirmed_the_clock() {
+        const CONFIRMED: &[u8] = &[0x13, 0x05, 0, 0, 0, 0, 0];
+        const OTHER: &[u8] = &[0x2f, 0x02, 0x2f, 0x01];
+        let yes = "clock set: the ring confirmed it";
+        assert_eq!(clock_log(&[CONFIRMED]).await, yes);
+        assert_eq!(clock_log(&[OTHER, CONFIRMED]).await, yes);
+        let together = [OTHER, CONFIRMED].concat();
+        assert_eq!(clock_log(&[&together]).await, yes);
+        assert_eq!(
+            clock_log(&[OTHER]).await,
+            "clock not confirmed: the ring sent something else"
+        );
+        assert_eq!(
+            clock_log(&[]).await,
+            "clock not confirmed: the ring didn't answer"
+        );
     }
 
     fn event_frame(tag: u8, ts: u32, payload: &[u8]) -> Vec<u8> {

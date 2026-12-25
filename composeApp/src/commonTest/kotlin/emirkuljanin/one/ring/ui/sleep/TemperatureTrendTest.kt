@@ -1,7 +1,6 @@
 package emirkuljanin.one.ring.ui.sleep
 
 import emirkuljanin.one.ring.core.domain.model.Night
-import emirkuljanin.one.ring.ui.components.UsualComparison
 import emirkuljanin.one.ring.ui.components.english
 import emirkuljanin.one.ring.ui.components.signedTenths
 import emirkuljanin.one.ring.ui.components.toTenths

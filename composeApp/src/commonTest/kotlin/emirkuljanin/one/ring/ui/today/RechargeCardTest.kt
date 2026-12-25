@@ -3,7 +3,6 @@ package emirkuljanin.one.ring.ui.today
 import emirkuljanin.one.ring.core.domain.model.Night
 import emirkuljanin.one.ring.core.domain.model.Summary
 import emirkuljanin.one.ring.core.testing.FIXTURE_TODAY
-import emirkuljanin.one.ring.ui.components.Mover
 import emirkuljanin.one.ring.ui.components.ScoreCard
 import emirkuljanin.one.ring.ui.components.english
 import emirkuljanin.one.ring.ui.text.english
