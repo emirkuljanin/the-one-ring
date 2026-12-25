@@ -63,6 +63,7 @@ import emirkuljanin.one.ring.ui.resources.pairing_unreadable_replace
 import emirkuljanin.one.ring.ui.resources.pairing_unreadable_title
 import emirkuljanin.one.ring.ui.resources.sync_now
 import emirkuljanin.one.ring.ui.resources.try_again
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.asString
 import org.jetbrains.compose.resources.stringResource
 
@@ -110,7 +111,7 @@ fun PairingScreen(
 @Composable
 fun PairingContent(state: PairingUiState, actions: PairingActions, keyCard: @Composable () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfTabBar().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(Res.string.device_pair), style = MaterialTheme.typography.headlineMedium)

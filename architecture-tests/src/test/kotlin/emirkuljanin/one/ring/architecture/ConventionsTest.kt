@@ -132,6 +132,21 @@ class ConventionsTest {
     }
 
     @Test
+    fun `every scrolling screen ends above the glass tab bar`() {
+        fun String.count(call: String) = split(call).size - 1
+        val violations = Repo.production.filter { it.unixPath.contains("/one/ring/ui/") }.mapNotNull { file ->
+            val scrolling = listOf(".verticalScroll(", "LazyColumn(").sumOf { file.text.count(it) }
+            val clear = file.text.count(".clearOfTabBar()") - file.text.count("fun Modifier.clearOfTabBar()")
+            "${file.relativePath}: $scrolling scrolling, $clear with clearOfTabBar()".takeIf { scrolling != clear }
+        }
+        assertNoViolations(
+            "the last card can be scrolled out from under the bar",
+            "compose-ui skill -> App shell",
+            violations,
+        )
+    }
+
+    @Test
     fun `the launch window has the theme's background`() {
         val palette = Repo.file("composeApp/src/commonMain/kotlin/emirkuljanin/one/ring/ui/theme/Palette.kt").readText()
         val inTheme = Regex("""\n    background = Color\(0xFF(\w{6})\)""").findAll(palette).map {

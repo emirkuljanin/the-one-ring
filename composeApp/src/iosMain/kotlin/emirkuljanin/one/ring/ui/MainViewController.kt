@@ -16,6 +16,7 @@ import emirkuljanin.one.ring.core.platform.IosPhoneNotifications
 import emirkuljanin.one.ring.core.platform.IosSecureScreen
 import emirkuljanin.one.ring.core.platform.excludeFromBackup
 import emirkuljanin.one.ring.core.security.IosKeyVault
+import emirkuljanin.one.ring.ui.shell.glassTabBar
 import emirkuljanin.one.ring.ui.theme.LocalReduceMotion
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
@@ -72,12 +73,15 @@ private fun directory(kind: NSSearchPathDirectory, child: String? = null): Strin
 
 /** iOS entry point. The SwiftUI host in iosApp/ (phase 4) wraps this view controller. */
 @Suppress("FunctionName", "unused")
-fun MainViewController(): UIViewController = ComposeUIViewController {
-    // Read again when the app comes back: iOS has the switch in its Settings and in Control Center.
-    var reduceMotion by remember { mutableStateOf(UIAccessibilityIsReduceMotionEnabled()) }
-    LifecycleResumeEffect(Unit) {
-        reduceMotion = UIAccessibilityIsReduceMotionEnabled()
-        onPauseOrDispose { }
-    }
-    CompositionLocalProvider(LocalReduceMotion provides reduceMotion) { App(container) }
-}.also { rootViewController = it }
+fun MainViewController(): UIViewController {
+    val tabBar = glassTabBar()
+    return ComposeUIViewController {
+        // Read again when the app comes back: iOS has the switch in its Settings and in Control Center.
+        var reduceMotion by remember { mutableStateOf(UIAccessibilityIsReduceMotionEnabled()) }
+        LifecycleResumeEffect(Unit) {
+            reduceMotion = UIAccessibilityIsReduceMotionEnabled()
+            onPauseOrDispose { }
+        }
+        CompositionLocalProvider(LocalReduceMotion provides reduceMotion) { App(container, tabBar) }
+    }.also { rootViewController = it }
+}

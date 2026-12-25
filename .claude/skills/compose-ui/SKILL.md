@@ -10,7 +10,8 @@ description: Building screens in The One Ring with Compose Multiplatform 1.11, c
 ## App shell (built by the first feature that adds a second screen)
 - `ui/shell/AppShell.kt`: Material3 `Scaffold` plus a `NavigationBar` with **Today · Sleep · Heart · Oxygen · Activity · Device**. It uses `org.jetbrains.androidx.navigation:navigation-compose` (catalog alias `androidx-navigation-compose`, 2.9.2) with type-safe `@Serializable` routes.
 - `CoreStatusScreen` becomes Device → Diagnostics.
-- `App(container)` hosts `AppShell`.
+- `App(container, floatingTabBar)` hosts `AppShell`. The second one is the iPhone's glass bar (`iosMain/…/ui/shell/GlassTabBar.kt`, ADR 0011); null means Material's bar.
+- **Every scrolling screen calls `.clearOfTabBar()` right after `.verticalScroll(…)`**, or its last card stays under the glass bar. A build rule checks it. For a form, `imePadding()` comes before both.
 
 ## Screen pattern (copy `ui/status/` as the template)
 ```

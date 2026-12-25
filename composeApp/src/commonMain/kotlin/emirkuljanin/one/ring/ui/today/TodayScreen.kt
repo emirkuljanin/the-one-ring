@@ -44,6 +44,7 @@ import emirkuljanin.one.ring.ui.resources.today_heart_vs_usual
 import emirkuljanin.one.ring.ui.resources.today_night_description
 import emirkuljanin.one.ring.ui.resources.today_night_summary
 import emirkuljanin.one.ring.ui.resources.today_spo2_average
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.UiText
 import emirkuljanin.one.ring.ui.text.asString
 import emirkuljanin.one.ring.ui.text.joined
@@ -100,7 +101,7 @@ fun TodayContent(
 @Composable
 private fun TodayColumn(state: TodayUiState, isDemo: Boolean, navigation: TodayNavigation, onRetry: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfTabBar().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenTitle(stringResource(Res.string.tab_today), isDemo)

@@ -1,6 +1,6 @@
 # Liquid glass on the iPhone
 
-Trello #22, 2026-12-25. An investigation only: nothing in the app changed, and nothing here was tried in our app yet.
+Trello #22, 2026-12-25. Written before anything was tried in our app. The trial worked and the owner kept the bar: see [Result](#result) and [ADR 0011](../adr/0011-glass-tab-bar.md).
 
 **Recommendation:** use Apple's real glass for the tab bar only, on iOS 26 and newer, as a native `UITabBar` on top of our shared Compose UI. Try it on the simulator first, because one question can't be answered on paper: whether our **six** tabs fit. Android and older iPhones keep today's bar.
 
@@ -51,6 +51,11 @@ If six don't fit, the choices are to move one screen (Oxygen could become part o
 A small trial on a branch: the native bar with six tabs over our Today screen with demo data, in English and Norwegian, light and dark, as screenshots from CI's simulator. The branch also has to change `ios.yml`, which takes one screenshot today and doesn't run on branch pushes: start it by hand, without the `.ipa`. The trial answers whether six tabs fit and whether our content shows through. Only then decide about the rest.
 
 The owner's iPhone needs iOS 26 or newer to show any of it.
+
+## Result
+Option A, tried on 2026-12-25 on CI's simulator (iPhone 17, iOS 26.5): all six tabs fit, in English and Norwegian, light and dark, and the page shows blurred through the bar. The owner kept it.
+
+Still to be seen on a real iPhone: tapping from tab to tab, the keyboard on "Your details" and "Import ring key", dialogs over the bar, the key screens' cover over it, and how smoothly it scrolls.
 
 ## Not checked
 - Two discussions in the Kotlin Slack archive, one Medium article and Apple's guideline pages on tab bars and materials couldn't be opened.

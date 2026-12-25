@@ -36,6 +36,7 @@ import emirkuljanin.one.ring.ui.resources.key_import_title
 import emirkuljanin.one.ring.ui.resources.key_imported
 import emirkuljanin.one.ring.ui.resources.key_replace
 import emirkuljanin.one.ring.ui.resources.ring_key
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.asString
 import org.jetbrains.compose.resources.stringResource
 
@@ -57,7 +58,12 @@ fun KeyImportContent(
     // `remember`, not `rememberSaveable`: a key must never reach Android's saved instance state.
     var typedKey by remember { mutableStateOf("") }
     Column(
-        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .clearOfTabBar()
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(Res.string.key_import_title), style = MaterialTheme.typography.headlineMedium)

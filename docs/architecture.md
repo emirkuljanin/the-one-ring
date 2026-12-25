@@ -50,6 +50,7 @@ The One Ring syncs an Oura Ring 5 directly over Bluetooth LE, with no Oura cloud
 | JSON → models | `core/.../data` |
 | Our scores | `core/.../domain/scoring` ([scores.md](scores.md)) |
 | Screens | `composeApp/.../ui/<feature>` |
+| Tab bar | `composeApp/.../ui/shell/AppShell.kt`; the iPhone's glass one in `composeApp/src/iosMain/.../ui/shell` ([ADR 0011](adr/0011-glass-tab-bar.md)) |
 | App wiring | `composeApp/.../ui/AppContainer.kt` |
 
 ## Decisions

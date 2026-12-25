@@ -33,6 +33,7 @@ import emirkuljanin.one.ring.ui.resources.sleep_bedtime
 import emirkuljanin.one.ring.ui.resources.sleep_wake_time
 import emirkuljanin.one.ring.ui.resources.tab_sleep
 import emirkuljanin.one.ring.ui.resources.today_night_summary
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.asString
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -54,7 +55,7 @@ fun SleepContent(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfTabBar().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenTitle(stringResource(Res.string.tab_sleep), isDemo)

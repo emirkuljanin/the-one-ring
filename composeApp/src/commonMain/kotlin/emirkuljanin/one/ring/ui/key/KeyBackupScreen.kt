@@ -44,6 +44,7 @@ import emirkuljanin.one.ring.ui.resources.key_not_copied
 import emirkuljanin.one.ring.ui.resources.key_saved
 import emirkuljanin.one.ring.ui.resources.key_screen_covered
 import emirkuljanin.one.ring.ui.resources.key_show
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.asString
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -73,7 +74,7 @@ fun KeyBackupContent(
     keyCard: @Composable () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfTabBar().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(Res.string.key_backup_title), style = MaterialTheme.typography.headlineMedium)
