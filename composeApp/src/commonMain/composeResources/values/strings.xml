@@ -410,6 +410,14 @@
     <string name="run_skipped_busy">Skipped: the ring link was busy</string>
     <string name="run_no_permission">Bluetooth permission missing</string>
     <string name="run_failed">Failed. Details: %1$s</string>
+    <string name="signal_title">The ring's asleep signal</string>
+    <string name="signal_hint">All nights so far, with the average heart rate and movement at those moments. For checking the time awake.</string>
+    <string name="signal_awake">Awake (%1$s)</string>
+    <string name="signal_asleep">Asleep (%1$s)</string>
+    <string name="signal_unknown">Meaning unknown (%1$s)</string>
+    <string name="signal_details">Readings: %1$s · %2$s · movement %3$s</string>
+    <string name="signal_never">Never sent</string>
+    <string name="signal_none">No readings yet</string>
 
     <!-- Your details -->
     <string name="details_title">Your details</string>

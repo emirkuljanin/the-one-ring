@@ -6,7 +6,8 @@
 //!
 //! Derived from open_health `crates/oura-summary` (`stage_nights_from_signals`, `asleep_span`)
 //! @ febcdf3, MIT, (c) 2026 Thomas Marchand. Ours: readings are matched to a night by wall
-//! clock, the ring's own asleep signal bounds the estimate, and thin data gives no estimate.
+//! clock, the ring's own asleep signal bounds the estimate and corrects its awake time
+//! (`trust_the_ring`), and thin data gives no estimate.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -32,6 +33,15 @@ const EDGE_DS: i64 = 6_000;
 const CLOCK_SLACK_S: f64 = 300.0;
 /// Readings either side that must agree before the ring's asleep signal counts as changed.
 const STATE_WINDOW: usize = 5;
+/// Further from a reading than this, the asleep signal says nothing.
+const STATE_REACH_DS: i64 = 1_800;
+/// The signal isn't perfect, so only a stretch of 5 minutes counts as awake without movement.
+const MIN_AWAKE_EPOCHS: usize = 10;
+/// Values of `sleep_state`. The ring can also send 2: nobody knows what that means, so it says
+/// neither here.
+const STATE_AWAKE: i64 = 0;
+const STATE_ASLEEP: i64 = 1;
+const LIGHT: i64 = 2;
 const AWAKE: i64 = 4;
 
 type NightKey = (i64, i64);
@@ -83,6 +93,28 @@ pub(crate) fn open(db: &Path) -> rusqlite::Result<Connection> {
         db,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
     )
+}
+
+/// How often the ring sent each value of its asleep signal, with the average heart rate and
+/// movement at those moments: what 2 means isn't known. For Diagnostics only.
+pub(crate) fn asleep_signal(db: &Path) -> rusqlite::Result<Value> {
+    let conn = open(db)?;
+    let mut stmt = conn.prepare(
+        "SELECT json_extract(decoded_json, '$.sleep_state') AS state, COUNT(*), \
+                AVG(NULLIF(json_extract(decoded_json, '$.average_hr'), 0)), \
+                AVG(json_extract(decoded_json, '$.motion_count')) \
+         FROM events WHERE tag = ?1 AND decoded_json IS NOT NULL \
+         GROUP BY state HAVING state IS NOT NULL ORDER BY state",
+    )?;
+    let rows = stmt.query_map([SLEEP_PERIOD], |r| {
+        Ok(json!({
+            "value": r.get::<_, i64>(0)?,
+            "count": r.get::<_, i64>(1)?,
+            "hr_bpm": r.get::<_, Option<f64>>(2)?,
+            "motion_count": r.get::<_, Option<f64>>(3)?,
+        }))
+    })?;
+    rows.collect()
 }
 
 struct SignalStager {
@@ -154,7 +186,7 @@ struct NightReadings {
     hr: Vec<(i64, f64)>,
     hrv: Vec<(i64, f64)>,
     motion: Vec<(i64, f64)>,
-    asleep: Vec<(i64, bool)>,
+    states: Vec<(i64, i64)>,
 }
 
 impl NightReadings {
@@ -166,7 +198,7 @@ impl NightReadings {
             hr: Vec::new(),
             hrv: Vec::new(),
             motion: Vec::new(),
-            asleep: Vec::new(),
+            states: Vec::new(),
         }
     }
 
@@ -180,20 +212,24 @@ impl NightReadings {
                 .motion
                 .extend(value["motion_seconds"].as_f64().map(|s| (ds, s))),
             _ => self
-                .asleep
-                .extend(value["sleep_state"].as_i64().map(|s| (ds, s == 1))),
+                .states
+                .extend(value["sleep_state"].as_i64().map(|state| (ds, state))),
         }
     }
 
     /// The night in the shape `build_summary` expects from a model runner.
     fn stage(&self) -> Option<Value> {
-        let (from, to) = self.sleep_window()?;
+        let states = self.states_in_bed();
+        let (from, to) = self.sleep_window(&states)?;
         if !self.has_enough(from, to) {
             return None;
         }
-        let asleep = stage_night_from_signals(from, to, &self.hr, &self.hrv, &self.motion);
+        let mut asleep = stage_night_from_signals(from, to, &self.hr, &self.hrv, &self.motion);
         if asleep.is_empty() {
             return None;
+        }
+        if self.has_asleep_signal(&states) {
+            trust_the_ring(&mut asleep, from, &states);
         }
         let epochs = ((self.end - self.start) / EPOCH_DS) as usize;
         let mut stages = vec![AWAKE; ((from - self.start) / EPOCH_DS) as usize];
@@ -216,35 +252,37 @@ impl NightReadings {
         }))
     }
 
+    fn states_in_bed(&self) -> Vec<(i64, i64)> {
+        let in_bed = self.start..=self.end;
+        let states = self.states.iter().filter(|(ds, _)| in_bed.contains(ds));
+        states.copied().collect()
+    }
+
+    /// Not when it's missing for more than a quarter of the night.
+    fn has_asleep_signal(&self, states: &[(i64, i64)]) -> bool {
+        let covered = covered_half_hours(states.iter().map(|(ds, _)| *ds), self.start, self.end);
+        covered * 4 >= half_hours(self.start, self.end) * 3
+    }
+
     /// From falling asleep to waking up, as the ring itself saw it: lying still in bed looks like
-    /// sleep to the estimate. The whole night when the ring's asleep signal is missing for more than
-    /// a quarter of it. No reading isn't "awake": a signal that starts or stops while saying asleep
-    /// leaves that side open to the start or the end of the night. `None` when the signal is there and never says asleep.
-    fn sleep_window(&self) -> Option<(i64, i64)> {
+    /// sleep to the estimate. The whole night without an asleep signal. No reading isn't "awake": a
+    /// signal that starts or stops while saying asleep leaves that side open to the start or the end
+    /// of the night. `None` when the signal is there and never says asleep.
+    fn sleep_window(&self, states: &[(i64, i64)]) -> Option<(i64, i64)> {
         let (start, end) = (self.start, self.end);
-        let states: Vec<_> = self
-            .asleep
-            .iter()
-            .filter(|(ds, _)| (start..=end).contains(ds))
-            .collect();
-        let covered = covered_half_hours(states.iter().map(|(ds, _)| *ds), start, end);
-        if covered * 4 < half_hours(start, end) * 3 {
+        if !self.has_asleep_signal(states) {
             return Some((start, end));
         }
-        let settled = |i: &usize| {
-            let near = &states
-                [i.saturating_sub(STATE_WINDOW / 2)..(i + STATE_WINDOW / 2 + 1).min(states.len())];
-            near.iter().filter(|(_, asleep)| *asleep).count() * 2 > near.len()
-        };
-        let first = (0..states.len()).find(settled)?;
-        let last = (0..states.len()).rev().find(settled)?;
+        let asleep = |i: &usize| mostly(states, *i, STATE_ASLEEP);
+        let first = (0..states.len()).find(asleep)?;
+        let last = (0..states.len()).rev().find(asleep)?;
         let from = match states[first] {
-            (_, true) if first == 0 => start,
-            (ds, _) => *ds,
+            (_, STATE_ASLEEP) if first == 0 => start,
+            (ds, _) => ds,
         };
         let to = match states[last] {
-            (_, true) if last + 1 == states.len() => end,
-            (ds, _) => *ds,
+            (_, STATE_ASLEEP) if last + 1 == states.len() => end,
+            (ds, _) => ds,
         };
         Some((from, to))
     }
@@ -255,6 +293,44 @@ impl NightReadings {
         let measured = covered_half_hours(self.hr.iter().map(|(ds, _)| *ds), from, to);
         measured * 2 >= half_hours(from, to)
             && self.motion.iter().any(|(ds, _)| (from..to).contains(ds))
+    }
+}
+
+/// Whether most of the readings around this one have this value.
+fn mostly(states: &[(i64, i64)], i: usize, wanted: i64) -> bool {
+    let half = STATE_WINDOW / 2;
+    let near = &states[i.saturating_sub(half)..(i + half + 1).min(states.len())];
+    near.iter().filter(|(_, state)| *state == wanted).count() * 2 > near.len()
+}
+
+/// The estimate only sees movement: turning over looks awake to it, and lying awake looks asleep.
+/// So where the ring says asleep, awake becomes light sleep, and a stretch the ring calls awake
+/// becomes awake. Elsewhere the estimate stays.
+fn trust_the_ring(stages: &mut [i64], from: i64, states: &[(i64, i64)]) {
+    let ring_says: Vec<Option<i64>> = (0..stages.len() as i64)
+        .map(|epoch| {
+            let middle = from + epoch * EPOCH_DS + EPOCH_DS / 2;
+            let after = states.partition_point(|(ds, _)| *ds < middle);
+            let nearest = (after.saturating_sub(1)..states.len().min(after + 1))
+                .min_by_key(|i| (states[*i].0 - middle).abs())
+                .filter(|i| (states[*i].0 - middle).abs() <= STATE_REACH_DS)?;
+            [STATE_ASLEEP, STATE_AWAKE]
+                .into_iter()
+                .find(|state| mostly(states, nearest, *state))
+        })
+        .collect();
+    let mut epoch = 0;
+    for stretch in ring_says.chunk_by(|a, b| a == b) {
+        let stages = &mut stages[epoch..epoch + stretch.len()];
+        epoch += stretch.len();
+        match stretch[0] {
+            Some(STATE_ASLEEP) => stages
+                .iter_mut()
+                .filter(|stage| **stage == AWAKE)
+                .for_each(|stage| *stage = LIGHT),
+            Some(STATE_AWAKE) if stretch.len() >= MIN_AWAKE_EPOCHS => stages.fill(AWAKE),
+            _ => {}
+        }
     }
 }
 
@@ -393,12 +469,39 @@ mod tests {
         }
 
         fn sleep_state(&self, measured: std::ops::Range<i64>, asleep: std::ops::Range<i64>) {
+            self.states(measured, |ds| asleep.contains(&ds) as i64);
+        }
+
+        fn states(&self, measured: std::ops::Range<i64>, state: impl Fn(i64) -> i64) {
             for ds in measured.step_by(EPOCH_DS as usize) {
+                let state = state(ds);
                 self.event(
                     ds,
                     SLEEP_PERIOD,
                     "sleep_period_information_2",
-                    json!({ "sleep_state": asleep.contains(&ds) as i64 }),
+                    json!({
+                        "sleep_state": state,
+                        "average_hr": if state == 2 { 0.0 } else { 70.0 - 10.0 * state as f64 },
+                        "motion_count": 4 - 4 * (state % 2),
+                    }),
+                );
+            }
+        }
+
+        /// Turning over every 20 minutes, and small movements in the last 40 minutes of sleep.
+        fn turning_over(&self) {
+            for ds in (BED..UP).step_by(EPOCH_DS as usize) {
+                let minute = (ds - BED) / MIN;
+                let seconds = match ds {
+                    _ if ds >= ASLEEP.end - 40 * MIN && minute % 5 == 0 => 3,
+                    _ if minute % 20 == 0 => 8,
+                    _ => 0,
+                };
+                self.event(
+                    ds,
+                    MOTION,
+                    "motion_event",
+                    json!({ "motion_seconds": seconds }),
                 );
             }
         }
@@ -417,6 +520,87 @@ mod tests {
 
     fn asleep_hours(night: &Value) -> f64 {
         night["metrics"]["asleep_min"].as_f64().unwrap() / 60.0
+    }
+
+    /// Minutes awake between falling asleep and waking up for good.
+    fn awake_during(night: &Value) -> f64 {
+        night["metrics"]["waso_min"].as_f64().unwrap()
+    }
+
+    #[test]
+    fn turning_over_is_not_awake_while_the_ring_says_asleep() {
+        let ring = Ring::new("turning");
+        ring.heart(BED..UP);
+        ring.turning_over();
+        ring.sleep_state(BED..UP, ASLEEP);
+        let night = ring.night();
+        assert_eq!(awake_during(&night), 0.0);
+        let hours = asleep_hours(&night);
+        assert!((7.3..=7.4).contains(&hours), "asleep {hours} h");
+
+        // Without the ring's word, or with a value nobody knows, the estimate stays.
+        let no_signal = Ring::new("turning-no-state");
+        no_signal.heart(BED..UP);
+        no_signal.turning_over();
+        assert!(awake_during(&no_signal.night()) > 20.0);
+        let unknown = Ring::new("turning-unknown");
+        unknown.heart(BED..UP);
+        unknown.turning_over();
+        let middle = BED + 2 * HOUR..BED + 5 * HOUR;
+        unknown.states(BED..UP, |ds| match ds {
+            _ if middle.contains(&ds) => 2,
+            _ => ASLEEP.contains(&ds) as i64,
+        });
+        // Nine turns, two minutes each at most.
+        let awake = awake_during(&unknown.night());
+        assert!((14.0..=18.0).contains(&awake), "awake {awake} min");
+    }
+
+    #[test]
+    fn lying_awake_counts_from_five_minutes_on() {
+        for (minutes, awake) in [(4, 0.0), (6, 6.0), (60, 60.0)] {
+            let ring = Ring::new(&format!("lying-awake-{minutes}"));
+            ring.heart(BED..UP);
+            ring.motion();
+            let from = BED + 4 * HOUR;
+            let lying_awake = from..from + minutes * MIN;
+            ring.states(BED..UP, |ds| {
+                (ASLEEP.contains(&ds) && !lying_awake.contains(&ds)) as i64
+            });
+            assert_eq!(awake_during(&ring.night()), awake, "{minutes} min");
+        }
+    }
+
+    #[test]
+    fn a_gap_in_the_asleep_signal_leaves_the_estimate() {
+        let ring = Ring::new("state-gap");
+        ring.heart(BED..UP);
+        ring.turning_over();
+        ring.sleep_state(BED..BED + 3 * HOUR, ASLEEP);
+        ring.sleep_state(BED + 4 * HOUR..UP, ASLEEP);
+        // Three movements in the hour without readings.
+        let awake = awake_during(&ring.night());
+        assert!((2.0..=5.0).contains(&awake), "awake {awake} min");
+    }
+
+    #[test]
+    fn the_asleep_signal_is_counted_per_value() {
+        let ring = Ring::new("signal-counts");
+        assert_eq!(asleep_signal(&ring.db).unwrap(), json!([]));
+        ring.states(BED..BED + 10 * EPOCH_DS, |ds| {
+            [0, 0, 1, 1, 1, 1, 1, 1, 1, 2][((ds - BED) / EPOCH_DS) as usize]
+        });
+        assert_eq!(
+            asleep_signal(&ring.db).unwrap(),
+            json!([
+                { "value": 0, "count": 2, "hr_bpm": 70.0, "motion_count": 4.0 },
+                { "value": 1, "count": 7, "hr_bpm": 60.0, "motion_count": 0.0 },
+                { "value": 2, "count": 1, "hr_bpm": null, "motion_count": 4.0 },
+            ])
+        );
+        let out = crate::queries::summary_json(ring.db.to_str().unwrap().into(), 0.0, None);
+        let summary: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(summary["asleep_signal"][1]["count"], 7);
     }
 
     #[test]

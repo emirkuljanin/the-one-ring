@@ -78,6 +78,7 @@ object SyntheticSummary {
                 put("weight_kg", person.weightKg)
             }
             putJsonObject("sleep_debt") { put("need_h", 7.9) }
+            put("asleep_signal", SyntheticAsleepSignal.json())
             putJsonObject("device") {
                 put("serial", DemoRingCore.DEMO_SERIAL)
                 put("firmware", DemoRingCore.DEMO_FIRMWARE)

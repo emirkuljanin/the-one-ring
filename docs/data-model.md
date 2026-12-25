@@ -43,6 +43,7 @@ Field names below were checked against that rev. **When you use a field not list
 | `digest`, `symptoms`, `illness`, `cardio`, `fitness` | upstream interpretations | Diagnostics only, labelled "upstream reference" ([product.md](product.md#scores)) |
 | `generated_at` | double, unix s, the "now" the summary was computed at | Battery age (`product.md`), and staleness of a cached summary |
 | `profile` | `{ sex: "F"\|"M"\|"O", age, height_m, weight_kg, ring_size }` | Who the calories were really made for. Only call them the user's when it matches `person` |
+| `asleep_signal` | array of `{ value, count, hr_bpm, motion_count }`, one per value the ring ever sent | Diagnostics → "The ring's asleep signal". Ours, not upstream's: how often each `sleep_state` came over all the data, with the average heart rate and movement count (0–119) at those moments. `hr_bpm` is null when none was measured. `null` when it can't be read |
 | `tz`, `clock` | metadata | Diagnostics |
 
 ### Night (`nights[i]`)
@@ -80,6 +81,10 @@ Field names below were checked against that rev. **When you use a field not list
 - **Estimated stages** (`rust/ring-bridge/src/staging.rs`): `build_summary` only knows the ring's own stages (`sleep_phase_data`), and a night can arrive without any. For those nights we run upstream's model-free estimate on heart rate, HRV (`hrv_event`) and movement (`motion_event`).
   - The ring's own stages always win, also when they arrive later.
   - The ring's asleep signal (`sleep_period_information_2.sleep_state`) sets when sleep starts and ends, because lying still looks like sleep to the estimate. When that signal is missing for more than a quarter of the time in bed, the whole time in bed is estimated. When it starts or stops while saying asleep, the time before or after it is estimated too: no reading isn't the same as awake. When it is there but never says asleep, there is no estimate.
+  - The same signal corrects the time awake in between, because the estimate only sees movement. Where the ring says asleep, awake becomes light sleep: turning over isn't being awake. Where it says awake for 5 minutes or longer, the whole stretch is awake, also when you lay still. Deep and REM sleep stay as estimated.
+    - A reading counts for the time within 3 minutes of it, and the majority of 5 readings decides, so a single odd one changes nothing. Where readings are missing, the estimate stays.
+    - `sleep_state` is 1 for asleep and 0 for awake. The ring can also send **2, and nobody has documented what that means**. Upstream doesn't treat it as asleep. Here it says neither: during the night the estimate stays, and before the first or after the last asleep reading it counts as awake. The counts in Diagnostics (`asleep_signal`) are there to find out.
+    - Only checked with made-up nights so far.
   - There is no estimate without movement data, or with heart rate in fewer than half of the half hours.
 - **Corrected activity** (`rust/ring-bridge/src/activity.rs`): upstream gives steps for every minute from 2.5 MET, also for tossing in bed, and adds a minute up again when the ring sends it again. We work out its totals again from the same minutes:
   - Minutes in bed give no steps, and so no distance. In bed is `start_unix` to `end_unix` of every sleep in `nights`, naps included. A trip to the bathroom at night isn't counted either.
@@ -119,9 +124,10 @@ There are also `serial`, `firmware` and MAC fields, the same as in `quick_summar
 
 | JSON | DTO | Domain model | Status |
 |---|---|---|---|
-| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile`, `profile`, `sleep_debt` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`, `caloriesFor`, `sleepNeedHours`) | built (phase 2, step 1) |
+| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile`, `profile`, `sleep_debt`, `asleep_signal` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`, `caloriesFor`, `sleepNeedHours`) | built (phase 2, step 1) |
 | `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `skin_temp`, `breath_rate`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix`, `staging_source` | `Night` (`hypnogram`, `stageMinutes`, `stagesEstimated`) | built |
 | `sleep_debt` | `SleepDebtDto`: `need_h` | `Summary.sleepNeedHours` | built |
+| `asleep_signal[]` | `AsleepSignalDto`: `value`, `count`, `hr_bpm`, `motion_count` | `AsleepSignal` | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
 | `nights[].series_t` | `NightSeriesDto`: `spo2` | `Night.spo2Curve` (`TimedValue`; `stretches()` splits it at gaps) | built |
 | `device.measuring[]` | `DeviceDto`: `measuring`; `MeasuringDto`: `feature`, `on` | `Summary.spo2MeasurementOn` | built (SpO2 only) |

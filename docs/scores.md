@@ -20,7 +20,7 @@ This page holds every metric definition, trend method and score formula the app 
 | Sleep efficiency | main sleep `nights[].efficiency` | % | |
 | Stage shares | stage minutes ÷ all staged minutes in bed, awake included | % | Stage minutes: data-model.md. Equal to upstream's `*_pct` (apart from rounding) only on a night the ring staged fully: see data-model.md, and signal-staged nights are smoothed after upstream computes its shares. Upstream's are the fallback when a night has no `stages_full` |
 | Deep sleep, REM sleep | stage minutes of the main sleep | min | Stage minutes: data-model.md. Null for a night that is only partly staged, where they would be too low |
-| Hypnogram | `nights[].stages` (display) / `stages_full` (30 s) | stage code | 1 deep, 2 light, 3 REM, 4 awake. From the ring, or else estimated from heart rate and movement (data-model.md → Estimated stages) |
+| Hypnogram | `nights[].stages` (display) / `stages_full` (30 s) | stage code | 1 deep, 2 light, 3 REM, 4 awake. From the ring, or else estimated from heart rate, movement and the ring's asleep signal (data-model.md → Estimated stages) |
 | SpO2 (night) | main sleep `nights[].spo2_mean`; curve `series_t.spo2` | % | Null when measurement is off |
 | Skin temperature | main sleep `nights[].skin_temp` | °C | Only the deviation from the baseline is shown: on its own the value reads like a fever thermometer |
 | Breathing rate | main sleep `nights[].breath_rate` | /min | |
@@ -63,7 +63,7 @@ The owner flips a score from `Proposed` to `Accepted`. Until then the app labels
 - **Confidence:** Score defaults. With all inputs, "low confidence" goes away at the ninth earlier night. Asleep time has no baseline, so it doesn't limit it.
 - **Not included:** naps, activity and SpO2.
 - **Tests:** `RechargeTest` (usual and bad night, spread, clamping, monotonicity, renormalisation, cold start, confidence, target) and `RechargeCardTest` (wording).
-- **Changelog:** 2026-12-22: first version.
+- **Changelog:** 2026-12-22: first version. 2026-12-25: in nights with estimated stages, movement while the ring says asleep no longer counts as awake, so the asleep time can be longer. The formula is the same.
 
 ### Rest (0–100). Status: Proposed
 - **Question:** how good was this night's sleep: long enough, unbroken, and with deep and REM sleep?
@@ -81,12 +81,13 @@ The owner flips a score from `Proposed` to `Accepted`. Until then the app labels
 - **Formula:** as in Recharge. With enough sleep and everything else at your usual that is **85**, and the highest possible score is 100.
 - **Minutes, not shares:** a short night loses on asleep time and usually on deep and REM too. That is intended: a share would call a four-hour night with much deep sleep a good one.
 - **Missing data:** as in Recharge. Asleep time alone (40 %) is never a score. A night that is only partly staged has no total and no efficiency, and its stage minutes are too low to compare, so it has no score.
+- **Time awake** in an estimated night follows the ring's own asleep signal (data-model.md → Estimated stages): turning over doesn't lower the efficiency, and lying awake for 5 minutes or more does.
 - **Estimated stages** count like the ring's own, but the estimate aims for a fixed share of deep sleep. So its deep minutes mostly follow the time asleep and say little about that night, and a change between the two sources can look like better or worse deep sleep. Look at this in the review after a month.
 - **Earlier nights** are scored with today's sleep need, because upstream gives only the current one.
 - **Not included:** naps, bedtime and wake time, awakenings, heart rate and HRV (those are Recharge's).
 - **Overlap:** asleep time counts in both Rest and Recharge.
 - **Tests:** `RestTest` (usual and bad night, clamping, monotonicity, missing stages, partly staged night, cold start) and `RestCardTest` (wording).
-- **Changelog:** 2026-12-22: first version.
+- **Changelog:** 2026-12-22: first version. 2026-12-25: in nights with estimated stages, movement while the ring says asleep no longer counts as awake, and a longer stretch the ring calls awake does. Earlier nights change too. The formula is the same.
 
 ### Motion (0–100). Status: Proposed
 - **Question:** how active was this day, compared with my own usual?

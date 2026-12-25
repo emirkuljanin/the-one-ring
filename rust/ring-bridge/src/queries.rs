@@ -75,6 +75,8 @@ pub fn summary_json(db_path: String, tz_offset_hours: f64, person: Option<Person
     let summary =
         crate::staging::summary_with_stages(db, tz_offset_hours).and_then(|mut summary| {
             crate::activity::correct_daily_totals(db, tz_offset_hours, &mut summary)?;
+            // Only for Diagnostics, so the rest doesn't fail with it.
+            summary["asleep_signal"] = crate::staging::asleep_signal(db).unwrap_or_default();
             Ok(summary)
         });
     let _ = use_person(db, None);

@@ -28,6 +28,8 @@ data class Summary(
     val ring: RingInfo? = null,
     /** `null` when the ring hasn't logged a level yet. */
     val battery: Battery? = null,
+    /** In order of value. A value the ring never sent is missing. */
+    val asleepSignal: List<AsleepSignal> = emptyList(),
 ) {
     /** One main sleep per wake date, oldest first (docs/scores.md → Main sleep). */
     val mainSleeps: List<Night> by lazy { selectMainSleeps(nights) }

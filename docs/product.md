@@ -86,7 +86,7 @@ Every window is in **nights** keyed by **wake date** (one main sleep per wake da
 - The night picker covers the 60 nights the summary holds. Arrows step through the nights that exist, the title opens the list, and tapping a bar of the 14-night chart picks that night. A sync moves the screen on to the new night, unless an older one is picked.
 - **Skin temperature** is only ever shown as the difference from the usual ("+0.2 °C"), never as a temperature: 34 °C would read like a fever thermometer. The headline is for the picked night, like the Rest score, and the chart marks that night. The chart shows the 30 nights up to today around 0, always covers at least ±0.5 °C so that ordinary nights look ordinary, and starts with the 6th night that has a value, because a night needs 5 before it.
 - A night that is only partly staged says so, and its time asleep and efficiency are "—": the total would be too low. In the 14-night chart its bar is an outline ("Parts missing").
-- When the ring sent no sleep stages, they are estimated from heart rate and movement (data-model.md → Estimated stages), and the Sleep screen says so under the hypnogram. Today's "last night" card has a short "Estimated". The totals and the Rest score use them like any other night.
+- When the ring sent no sleep stages, they are estimated from heart rate, movement and the ring's own asleep signal (data-model.md → Estimated stages), and the Sleep screen says so under the hypnogram. Today's "last night" card has a short "Estimated". The totals and the Rest score use them like any other night.
 - "vs usual" compares the newest night with the nights before it, as a signed difference ("+2 bpm vs usual"), never as good or bad. With fewer than 5 earlier nights it says "Not enough nights yet (3/5)".
 - **Time zone:** read once, when the app starts. After travelling, restart the app (the owner's decision, 2026-12-23: following it live isn't worth the complexity).
 - Units: bpm, ms, %, °C deviation, min/h, steps, kcal, km, MET above rest.
@@ -128,6 +128,9 @@ Defaults:
 
 ## Diagnostics: "Test connection" (Device → Diagnostics)
 Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no pairing**), then disconnect. It's safe on any ring and changes nothing on it. On a phone that isn't paired with the ring, the expected result is the link dropping or `BondRequired`. On a paired phone both are shown as problems. Agents may run it on the owner's phone when AGENTS.md "Hardware state" says the phone is attached.
+
+## Diagnostics: "The ring's asleep signal"
+How often the ring sent each value of its asleep signal (0 awake, 1 asleep, 2 unknown) over all the synced data, with the average heart rate and movement at those moments. The estimate's time awake rests on this signal (data-model.md → Estimated stages), and nobody has documented what 2 means. A value that never came says "Never sent". It comes with the summary, so it shows demo data in demo mode and needs no ring.
 
 ## Your details (Device → "Your details")
 Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for the calories (ADR 0009). All three are needed to save.

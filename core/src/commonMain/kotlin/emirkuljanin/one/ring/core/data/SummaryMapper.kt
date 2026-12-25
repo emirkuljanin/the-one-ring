@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.data.dto.NightDto
 import emirkuljanin.one.ring.core.data.dto.ProfileDto
 import emirkuljanin.one.ring.core.data.dto.SummaryDto
 import emirkuljanin.one.ring.core.domain.model.ActivityDay
+import emirkuljanin.one.ring.core.domain.model.AsleepSignal
 import emirkuljanin.one.ring.core.domain.model.CaloriesFor
 import emirkuljanin.one.ring.core.domain.model.Hypnogram
 import emirkuljanin.one.ring.core.domain.model.Night
@@ -34,6 +35,9 @@ internal fun SummaryDto.toDomain(person: Person? = null): Summary = Summary(
     sleepNeedHours = sleepDebt?.needH?.takeIf { it > 0 },
     ring = device?.ringInfo(),
     battery = device?.battery(generatedAt),
+    asleepSignal = asleepSignal.orEmpty().mapNotNull {
+        AsleepSignal(it.value ?: return@mapNotNull null, it.count ?: 0, it.hrBpm, it.motionCount)
+    },
 )
 
 private val upstreamDefault = Person(Sex.Male, ageYears = 30, weightKg = 75.0)

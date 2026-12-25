@@ -19,6 +19,8 @@ data class SummaryDto(
     @SerialName("activity_profile") val activityProfile: Map<String, List<Double?>>? = null,
     val profile: ProfileDto? = null,
     @SerialName("sleep_debt") val sleepDebt: SleepDebtDto? = null,
+    /** Ours, not upstream's: `staging.rs` in `ring-bridge`. */
+    @SerialName("asleep_signal") val asleepSignal: List<AsleepSignalDto>? = null,
 )
 
 /** One sleep period from `summary_json.nights[]`, naps included. */
@@ -98,3 +100,12 @@ data class ProfileDto(
 /** `sleep_debt`: only the personal need, never upstream's debt (docs/product.md → Scores). */
 @Serializable
 data class SleepDebtDto(@SerialName("need_h") val needH: Double? = null)
+
+/** `asleep_signal[]`: one value of the ring's asleep signal. */
+@Serializable
+data class AsleepSignalDto(
+    val value: Int? = null,
+    val count: Int? = null,
+    @SerialName("hr_bpm") val hrBpm: Double? = null,
+    @SerialName("motion_count") val motionCount: Double? = null,
+)

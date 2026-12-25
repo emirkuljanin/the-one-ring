@@ -411,6 +411,14 @@
     <string name="run_skipped_busy">Hoppet over: ringen var opptatt</string>
     <string name="run_no_permission">Appen mangler tilgang til Bluetooth</string>
     <string name="run_failed">Mislyktes. Detaljer: %1$s</string>
+    <string name="signal_title">Ringens søvnsignal</string>
+    <string name="signal_hint">Alle netter så langt, med gjennomsnittlig puls og bevegelse i de øyeblikkene. For å sjekke tiden du var våken.</string>
+    <string name="signal_awake">Våken (%1$s)</string>
+    <string name="signal_asleep">Sover (%1$s)</string>
+    <string name="signal_unknown">Ukjent betydning (%1$s)</string>
+    <string name="signal_details">Målinger: %1$s · %2$s · bevegelse %3$s</string>
+    <string name="signal_never">Aldri sendt</string>
+    <string name="signal_none">Ingen målinger ennå</string>
 
     <!-- Your details -->
     <string name="details_title">Opplysningene dine</string>

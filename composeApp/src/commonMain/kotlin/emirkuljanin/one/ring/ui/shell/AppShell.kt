@@ -58,6 +58,7 @@ import emirkuljanin.one.ring.ui.sleep.SleepScreen
 import emirkuljanin.one.ring.ui.sleep.SleepViewModel
 import emirkuljanin.one.ring.ui.spo2.Spo2Screen
 import emirkuljanin.one.ring.ui.spo2.Spo2ViewModel
+import emirkuljanin.one.ring.ui.status.AsleepSignalViewModel
 import emirkuljanin.one.ring.ui.status.ConnectionTestViewModel
 import emirkuljanin.one.ring.ui.status.CoreStatusScreen
 import emirkuljanin.one.ring.ui.status.CoreStatusViewModel
@@ -267,6 +268,7 @@ fun AppShell(container: AppContainer) {
                     viewModel { CoreStatusViewModel(container.ringCore) },
                     viewModel { SyncRunViewModel(container.settings.syncStatus, container.clock, container.timeZone) },
                     viewModel { ConnectionTestViewModel(container.blePermissions, container.connectionTester) },
+                    viewModel { AsleepSignalViewModel(container.summaryRepository) },
                 )
             }
             composable<DetailsRoute> {
