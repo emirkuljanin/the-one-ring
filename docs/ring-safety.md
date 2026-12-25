@@ -37,7 +37,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   4. `feature_status` again (0): this answer is the result, whatever step 3 said
 
   In the app it runs only from Device → "Measurements" → "Enable" or "Turn off", each behind a confirm dialog, never by itself. Every run is recorded on the phone before anything is sent (`RingSettings.lastSwitch`: on or off, and when), and a run without a record isn't sent. Importing the ring's key again, or pairing the same ring again, keeps the record; linking another ring starts without one. When the ring says that the run switched something, the record is marked as confirmed.
-- `RingSession.set_step_data(key, on)`: **tier 2**. Building it was approved on 2026-12-25, for a simulated ring only. **It has never run on the real ring, and each run there needs the owner's approval.** It works like `set_measurements`, for one feature: `real_steps` (`0x0b`). It gives up after 30 seconds.
+- `RingSession.set_step_data(key, on)`: **tier 2**. Building it was approved on 2026-12-25, for a simulated ring only. **Each run on the real ring needs the owner's approval.** The owner switched it on there on 2026-12-25, as they reported it. Off has never run there. It works like `set_measurements`, for one feature: `real_steps` (`0x0b`). It gives up after 30 seconds.
   1. `authenticate` (1)
   2. `feature_status` for the step data (0). If it can't be read, it stops here and changes nothing.
   3. `set_feature_mode(real_steps, automatic)` or `(…, off)` (2), only when it isn't in that mode yet. A Ring 5 accepted automatic (open_oura). We know of no record of switching it off again.

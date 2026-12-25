@@ -168,7 +168,7 @@ gitleaks git --staged                         # before every commit
 - **Hardware state** (as the owner reported it on 2026-12-23):
   - The ring holds **our own key**, and the official app can't reach it any more. **Never suggest a reset or another pairing as a fix**: we have no way to reset it (`docs/pairing-day.md` → "If something goes wrong").
   - The iPhone (sideloaded) and the Pixel 7 Pro (API 36.1) both hold the key. **Never uninstall the app or clear its data on either phone.** A free Apple ID's install stops opening after 7 days: install the new version over it (`docs/ios.md`).
-  - The owner switched the measurements on with "Enable". Device says "Measurements on" (2026-12-24). Running "Enable" again or "Turn off" needs its own approval (tier 2).
+  - The owner switched the measurements on with "Enable". Device says "Measurements on" (2026-12-24). Running "Enable" again or "Turn off" needs its own approval (tier 2). The same goes for the step data, which the owner switched on with "Enable" on 2026-12-25.
   - The Pixel is plugged in over USB when the owner is testing; check `adb devices` first. Running "Test connection" (tier 0) and installing a new version over the old one are allowed.
   - Every sync sets the ring's clock from the phone, so automatic date and time must stay on, on both phones. Both apps also try to sync by themselves every few hours (seen with the real ring on the Pixel on 2026-12-24, and the owner closed that check on 2026-12-25; the phone decides when). On the iPhone it hasn't worked so far (2026-12-25): Diagnostics → "Background sync on this iPhone" is there to find out why.
   - What the phones hold is now **real health data**: never pull the database, screenshots or logs with readings into the repo.
