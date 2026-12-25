@@ -11,7 +11,9 @@ This file is the single source of truth for every AI coding agent (Claude Code, 
 - **Don't ask the owner what a request means.** Resolve it with [`docs/product.md`](docs/product.md): screen specs, feature defaults and building ahead. Build it, then list your choices under "Decisions I made" in the reply.
 - **Keep the checkpoint current** (`.claude/checkpoint.md`, local, gitignored): the task, its state, the next step, blockers and open questions, under 25 lines. **Overwrite it, never append**, when a task starts, at each milestone and before you stop. Claude Code loads it at every start and after every summary; other agents read it first. Check it against `git log` and `git status`, which win. Never put a key, a serial, a device ID or health data in it.
 - **Keep the owner's Trello board current** ("The One Ring", through the Trello connector; without it, say in your reply which cards to move). The owner allowed this on 2026-12-24, for this board only.
-  - Move a card to In progress when its work starts, and to Done when it's finished and pushed. Add a card for new work or a follow-up, and look for an existing one first.
+  - Cards in To-Do can be picked up in any order, one at a time. The hard stops below still apply to them.
+  - Move a card to In progress when its work starts, and to **Testing** when it's finished and pushed, with a comment that says how to check it. Only the owner moves a card from Testing to Done, after checking it by hand.
+  - One card per feature: never add a separate card for verifying it. Add a card for new work or a follow-up, and look for an existing one first.
   - Backlog means not approved: a card is never a yes to build it or to send a ring command. The label "Needs you" marks what only the owner can do.
   - Never put a key, a serial, a device ID or health data on a card.
 - **Ask only at the hard stops** listed in `docs/product.md` → "When to ask":
@@ -168,5 +170,5 @@ gitleaks git --staged                         # before every commit
   - The iPhone (sideloaded) and the Pixel 7 Pro (API 36.1) both hold the key. **Never uninstall the app or clear its data on either phone.** A free Apple ID's install stops opening after 7 days: install the new version over it (`docs/ios.md`).
   - The owner switched the measurements on with "Enable". Device says "Measurements on" (2026-12-24). Running "Enable" again or "Turn off" needs its own approval (tier 2).
   - The Pixel is plugged in over USB when the owner is testing; check `adb devices` first. Running "Test connection" (tier 0) and installing a new version over the old one are allowed.
-  - Every sync sets the ring's clock from the phone, so automatic date and time must stay on, on both phones. Both apps also try to sync by themselves every few hours (seen once with the real ring, on the Pixel on 2026-12-24; the phone decides when).
+  - Every sync sets the ring's clock from the phone, so automatic date and time must stay on, on both phones. Both apps also try to sync by themselves every few hours (seen with the real ring on the Pixel on 2026-12-24, and the owner closed that check on 2026-12-25; the phone decides when).
   - What the phones hold is now **real health data**: never pull the database, screenshots or logs with readings into the repo.
