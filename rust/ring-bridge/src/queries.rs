@@ -62,6 +62,8 @@ fn use_person(db: &std::path::Path, person: Option<&Person>) -> Result<(), Strin
 /// that need a torch model are null: the cardiovascular-age model and activity-session
 /// classification. The field map is in docs/data-model.md.
 ///
+/// `activity_daily` is upstream's estimate with our corrections (`activity.rs`).
+///
 /// `person` is who the calories are for. The answer's `profile` says whose details were really
 /// used, so a failed write below can't pass someone else's calories off as theirs. The file is
 /// removed again right after the query, so the details don't stay behind.
@@ -69,7 +71,11 @@ fn use_person(db: &std::path::Path, person: Option<&Person>) -> Result<(), Strin
 pub fn summary_json(db_path: String, tz_offset_hours: f64, person: Option<Person>) -> String {
     let db = std::path::Path::new(&db_path);
     let _ = use_person(db, person.as_ref());
-    let summary = crate::staging::summary_with_stages(db, tz_offset_hours);
+    let summary =
+        crate::staging::summary_with_stages(db, tz_offset_hours).and_then(|mut summary| {
+            crate::activity::correct_daily_totals(db, tz_offset_hours, &mut summary)?;
+            Ok(summary)
+        });
     let _ = use_person(db, None);
     match summary {
         Ok(v) => v.to_string(),

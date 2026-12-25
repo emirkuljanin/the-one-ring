@@ -78,7 +78,7 @@ fn staged_nights(summary: &Value) -> HashSet<NightKey> {
         .collect()
 }
 
-fn open(db: &Path) -> rusqlite::Result<Connection> {
+pub(crate) fn open(db: &Path) -> rusqlite::Result<Connection> {
     Connection::open_with_flags(
         db,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,

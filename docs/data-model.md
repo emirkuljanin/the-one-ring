@@ -35,7 +35,7 @@ Field names below were checked against that rev. **When you use a field not list
 |---|---|---|
 | `nights` | array of Night (below), oldest → newest | Sleep, Heart, SpO2, Today |
 | `device` | Device object (below) | Device screen, battery |
-| `activity_daily` | object keyed by **calendar** date (local midnight to midnight, not a wake date) → `{ steps, active_kcal, total_kcal, distance_m }` | Activity, Today. **All estimates** from movement intensity (MET per minute): 105 steps a minute from 2.5 MET, 150 from 7 MET, rounded to 100; distance = steps × 0.762 m; active kcal = MET above rest × weight. `total_kcal` adds the resting calories of a whole day, also for today. Weight, age and sex come from `person`. Without it, upstream uses a 30-year-old man of 75 kg: say so next to the calories |
+| `activity_daily` | object keyed by **calendar** date (local midnight to midnight, not a wake date) → `{ steps, active_kcal, total_kcal, distance_m }` | Activity, Today. **All estimates** from movement intensity (MET per minute): 105 steps a minute from 2.5 MET, 150 from 7 MET, rounded to 100; distance = steps × 0.762 m; active kcal = MET above rest × weight. We correct upstream's totals (Corrected activity below). `total_kcal` adds the resting calories of a whole day, also for today. Weight, age and sex come from `person`. Without it, upstream uses a 30-year-old man of 75 kg: say so next to the calories |
 | `activity_profile` | object keyed by calendar date → 96 numbers | Activity: average MET above rest per quarter-hour. Activity and Today: the active hours in Motion (`docs/scores.md`). **0 also means "no data"** (ring not worn, or later than now) |
 | `activity` | array of sessions | Always empty here: classifying them needs a model we don't ship |
 | `sleep_debt` | `{ need_h, valid_days, window_days, … }` | `need_h` = personal sleep need in hours, the default target for asleep-time sub-scores (docs/scores.md) |
@@ -81,6 +81,12 @@ Field names below were checked against that rev. **When you use a field not list
   - The ring's own stages always win, also when they arrive later.
   - The ring's asleep signal (`sleep_period_information_2.sleep_state`) sets when sleep starts and ends, because lying still looks like sleep to the estimate. When that signal is missing for more than a quarter of the time in bed, the whole time in bed is estimated. When it starts or stops while saying asleep, the time before or after it is estimated too: no reading isn't the same as awake. When it is there but never says asleep, there is no estimate.
   - There is no estimate without movement data, or with heart rate in fewer than half of the half hours.
+- **Corrected activity** (`rust/ring-bridge/src/activity.rs`): upstream gives steps for every minute from 2.5 MET, also for tossing in bed, and adds a minute up again when the ring sends it again. We work out its totals again from the same minutes:
+  - Minutes in bed give no steps, and so no distance. In bed is `start_unix` to `end_unix` of every sleep in `nights`, naps included. A trip to the bathroom at night isn't counted either.
+  - Every minute counts once, for the calories too. Movement in bed does burn calories.
+  - Until the ring has sent the night's bedtime, its movement can still show up as steps.
+  - A day stays as upstream has it when we can't reproduce upstream's totals from the stored minutes.
+  - `activity_profile` isn't corrected: it shows movement, at night too.
 
 ### Device (`device`)
 

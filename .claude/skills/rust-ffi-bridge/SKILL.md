@@ -23,6 +23,7 @@ Usually not. `summary_json` already carries nights, stages, vitals, SpO2, activi
 - `error.rs`: `SyncError` (becomes Kotlin `SyncException`), and `auth_failure`, which tells a rejected key from a ring that didn't answer
 - `key.rs`: key mint, parse and hex, plus the exports `mint_key_hex` and `is_valid_key_hex`
 - `queries.rs`: synchronous read-only DB queries. JSON strings take `tz_offset_hours: f64`.
+- `staging.rs`, `activity.rs`: what `summary_json` adds to or corrects in upstream's summary (docs/data-model.md)
 - `session.rs`: `RingSession` (Object: `read_serial`, `pair`, `sync`, `cancel`, `push_frame`), `BleWriter` and `SyncProgressListener` (callback interfaces), `SyncReport`/`PairReport` (Records)
 - `measurements.rs`: `RingSession.set_measurements` (tier 2, on or off), the tier 0 read that `sync` uses, and the `Measurements` and `SwitchReport` Records
 

@@ -4,8 +4,8 @@ import kotlinx.datetime.LocalDate
 import kotlin.math.round
 
 /**
- * One calendar day of movement. Upstream estimates all of it from movement intensity: the steps aren't counted, and
- * the calories assume a standard person (docs/data-model.md → `activity_daily`).
+ * One calendar day of movement, all of it estimated from movement intensity: the steps aren't counted. Movement in bed
+ * gives calories but no steps (docs/data-model.md → Corrected activity).
  */
 data class ActivityDay(
     val date: LocalDate,

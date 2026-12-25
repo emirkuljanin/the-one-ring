@@ -25,7 +25,7 @@ This page holds every metric definition, trend method and score formula the app 
 | Skin temperature | main sleep `nights[].skin_temp` | °C | Only the deviation from the baseline is shown: on its own the value reads like a fever thermometer |
 | Breathing rate | main sleep `nights[].breath_rate` | /min | |
 | Sleep need | `sleep_debt.need_h` | h | Upstream's personal need for the newest day: the mean time asleep of the 90 days before it without outliers, naps included, kept within 7 to 9 h. 8 h until there are 14 days |
-| Steps, active kcal | `activity_daily[date]` | steps, kcal | Estimated from movement, not counted. Steps are rounded to 100 upstream. A calendar day, not a wake date |
+| Steps, active kcal | `activity_daily[date]` | steps, kcal | Estimated from movement, not counted. No steps while in bed (data-model.md → Corrected activity). Steps are rounded to 100. A calendar day, not a wake date |
 | Active hours | `activity_profile[date]`, averaged per hour | h | Hours that average at least 0.5 MET above rest: about 15 minutes of walking, or as much of something else. The threshold is ours |
 | Battery | `device.battery_pct`, `battery_history` | % | Last reading logged by the ring |
 
@@ -108,7 +108,7 @@ The owner flips a score from `Proposed` to `Accepted`. Until then the app labels
 - **Overlap:** all three come from the same movement data, so they rarely disagree by much. Calories follow the weight in "Your details", for the earlier days too, so a new weight hardly moves the score.
 - **Not included:** heart rate, workouts, and distance (it is steps × 0.762 m).
 - **Tests:** `MotionTest` (usual day, what moved it, clamping, monotonicity, a day that isn't over, ring not worn, cold start, missing hours) and `MotionCardTest` (wording).
-- **Changelog:** 2026-12-23: first version.
+- **Changelog:** 2026-12-23: first version. 2026-12-25: movement in bed no longer counts as steps. The formula is the same.
 
 ## Score defaults (use unless a score documents otherwise)
 - **Scale anchor:** a night at your usual (z = 0) scores **75**. That way "typical" reads as a good, ordinary day, not 50.
