@@ -1,8 +1,9 @@
 //! Which measurements the ring runs by itself, and switching them on and off.
 //!
 //! Daytime heart rate and SpO2 are off after a self-pairing (docs/adr/0004). The official app normally
-//! turns them on, so without it something else has to.
+//! turns them on, so without it something else has to. Step data is a switch of its own: nothing here changes both.
 
+use std::future::Future;
 use std::time::Duration;
 
 use oura_link::transport::{transact_until, Transport};
@@ -18,7 +19,7 @@ use tokio::time::timeout;
 
 use crate::error::{auth_failure, SyncError};
 use crate::key::parse_key;
-use crate::session::RingSession;
+use crate::session::{FfiTransport, RingSession};
 
 /// How long the ring may be silent before a question counts as unanswered. The same as upstream's.
 const QUIET: Duration = Duration::from_millis(1_500);
@@ -48,6 +49,15 @@ pub struct SwitchReport {
     pub changed: bool,
 }
 
+/// How switching the step data ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct StepDataReport {
+    /// What the ring said afterwards.
+    pub on: bool,
+    /// This run switched it. False when it was like that already, or the ring refused.
+    pub changed: bool,
+}
+
 #[uniffi::export(async_runtime = "tokio")]
 impl RingSession {
     /// Switches daytime heart rate and SpO2 to automatic (`on`) or off, and returns what the ring says
@@ -63,25 +73,57 @@ impl RingSession {
         key_hex: String,
         on: bool,
     ) -> Result<SwitchReport, SyncError> {
-        self.unless_stopped(async {
-            let key = parse_key(&key_hex)
-                .ok_or_else(|| SyncError::Failed("auth key must be 32 hex chars".into()))?;
-            let client = self.client();
-            let work = async {
-                client.authenticate(&key).await.map_err(auth_failure)?;
-                switch(&client, on).await
-            };
-            timeout(SWITCH_LIMIT, work)
-                .await
-                .unwrap_or_else(|_| Err(SyncError::Failed("the ring didn't answer in time".into())))
-        })
+        self.unless_stopped(limited(async {
+            switch(&self.signed_in(&key_hex).await?, on).await
+        }))
         .await
     }
+
+    /// Switches the ring's step data to automatic (`on`) or off, and returns what the ring says afterwards. Then
+    /// it records how the finger moves, as a pair of events (`0x7e` and `0x7f`) every 30 seconds. It never sends a
+    /// step count.
+    ///
+    /// **Tier 2**, with the same rules as [`Self::set_measurements`]. Ring commands sent: authenticate (tier 1),
+    /// feature status (tier 0), and set feature mode (tier 2) only when it isn't in that mode yet. Nothing is
+    /// changed when the status can't be read. Heart rate and SpO2 aren't touched.
+    pub async fn set_step_data(
+        &self,
+        key_hex: String,
+        on: bool,
+    ) -> Result<StepDataReport, SyncError> {
+        self.unless_stopped(limited(async {
+            switch_step_data(&self.signed_in(&key_hex).await?, on).await
+        }))
+        .await
+    }
+}
+
+impl RingSession {
+    async fn signed_in(&self, key_hex: &str) -> Result<OuraClient<FfiTransport>, SyncError> {
+        let key = parse_key(key_hex)
+            .ok_or_else(|| SyncError::Failed("auth key must be 32 hex chars".into()))?;
+        let client = self.client();
+        client.authenticate(&key).await.map_err(auth_failure)?;
+        Ok(client)
+    }
+}
+
+/// A whole switch, within [`SWITCH_LIMIT`].
+async fn limited<T>(work: impl Future<Output = Result<T, SyncError>>) -> Result<T, SyncError> {
+    timeout(SWITCH_LIMIT, work)
+        .await
+        .unwrap_or_else(|_| Err(SyncError::Failed("the ring didn't answer in time".into())))
 }
 
 /// For a sync, which goes on without an answer. Tier 0, but it needs an authenticated session.
 pub(crate) async fn ask<T: Transport>(client: &OuraClient<T>) -> Option<Measurements> {
     Some(Modes::read(client).await.ok()?.into())
+}
+
+/// The same for the step data.
+pub(crate) async fn ask_step_data<T: Transport>(client: &OuraClient<T>) -> Option<bool> {
+    let mode = mode(client, feature::REAL_STEPS).await.ok()?;
+    Some(mode != feature_mode::OFF)
 }
 
 /// The ring's own setting for each of them (`feature_mode`).
@@ -157,12 +199,16 @@ async fn answer<T: Transport>(
     Some(packet.payload.to_vec())
 }
 
-async fn switch<T: Transport>(client: &OuraClient<T>, on: bool) -> Result<SwitchReport, SyncError> {
-    let target = if on {
+fn target(on: bool) -> u8 {
+    if on {
         feature_mode::AUTOMATIC
     } else {
         feature_mode::OFF
-    };
+    }
+}
+
+async fn switch<T: Transport>(client: &OuraClient<T>, on: bool) -> Result<SwitchReport, SyncError> {
+    let target = target(on);
     let before = Modes::read(client).await?;
     if before.heart_rate == target && before.spo2 == target {
         return Ok(SwitchReport {
@@ -189,6 +235,26 @@ async fn switch<T: Transport>(client: &OuraClient<T>, on: bool) -> Result<Switch
     })
 }
 
+async fn switch_step_data<T: Transport>(
+    client: &OuraClient<T>,
+    on: bool,
+) -> Result<StepDataReport, SyncError> {
+    let target = target(on);
+    let before = mode(client, feature::REAL_STEPS).await?;
+    let mut after = before;
+    if before != target {
+        // Its answer doesn't matter: what counts is what the ring says below.
+        let request = req_set_feature_mode(feature::REAL_STEPS, target); // ring-safety: tier2-approved 2026-12-25
+        let _ = answer(client, &request, 0x23, feature::REAL_STEPS).await;
+        after = mode(client, feature::REAL_STEPS).await?;
+    }
+    Ok(StepDataReport {
+        // As in a sync: any mode but off still records.
+        on: after != feature_mode::OFF,
+        changed: after == target && before != target,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
@@ -202,6 +268,7 @@ mod tests {
     const KEY: &str = "0123456789abcdef0123456789abcdef";
     const HR: u8 = 0x02;
     const SPO2: u8 = 0x04;
+    const STEPS: u8 = 0x0b;
 
     /// How a scripted ring answers. `None` as a mode: it doesn't answer for that feature.
     #[derive(Default)]
@@ -255,13 +322,20 @@ mod tests {
             }
         }
 
+        /// Heart rate and SpO2 are on, so a step data run that touched them would show.
+        fn with_steps(steps: Option<u8>) -> Self {
+            let ring = Self::new(Some(1), Some(1));
+            ring.modes.lock().unwrap().insert(STEPS, steps);
+            ring
+        }
+
         fn reply(&self, request: &[u8]) -> Option<Vec<u8>> {
             let mut modes = self.modes.lock().unwrap();
             match request {
                 [0x2f, _, 0x2b, ..] => Some([&[0x2f, 0x10, 0x2c][..], &[7; 15]].concat()),
                 [0x2f, _, 0x2d, ..] => Some(vec![0x2f, 0x02, 0x2e, self.key_state?]),
                 [0x2f, _, 0x20, id] => {
-                    let mode = modes[id]?;
+                    let mode = modes.get(id).copied().flatten()?;
                     let id = self.answers_for.unwrap_or(*id);
                     Some(vec![0x2f, 0x06, 0x21, id, mode, 0, 0, 0])
                 }
@@ -455,6 +529,81 @@ mod tests {
             // This ring doesn't answer the clock either.
             let clock = "clock sent: the ring didn't answer";
             assert!(said.0.lock().unwrap().iter().any(|stage| stage == clock));
+            assert!(ring.changes().is_empty());
+        }
+        let _ = std::fs::remove_file(db);
+    }
+
+    async fn set_steps(on: bool, ring: Ring) -> (Result<StepDataReport, SyncError>, Arc<Ring>) {
+        let (session, ring) = session(ring);
+        (session.set_step_data(KEY.into(), on).await, ring)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn step_data_is_switched_alone_and_read_back() {
+        for (on, before, mode) in [(true, 0, 1), (false, 1, 0), (false, 3, 0)] {
+            let (result, ring) = set_steps(on, Ring::with_steps(Some(before))).await;
+            assert_eq!(result.unwrap(), StepDataReport { on, changed: true });
+            assert_eq!(ring.changes(), [[0x2f, 0x03, 0x22, STEPS, mode]]);
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn step_data_that_is_like_that_already_is_left_alone() {
+        for on in [true, false] {
+            let (result, ring) = set_steps(on, Ring::with_steps(Some(on.into()))).await;
+            assert_eq!(result.unwrap(), StepDataReport { on, changed: false });
+            assert!(ring.changes().is_empty());
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn refused_step_data_shows_in_the_result() {
+        for (on, before) in [(true, 0), (false, 1), (false, 3)] {
+            let mut ring = Ring::with_steps(Some(before));
+            ring.refuses = vec![STEPS];
+            let (result, _) = set_steps(on, ring).await;
+            assert_eq!(
+                result.unwrap(),
+                StepDataReport {
+                    on: !on,
+                    changed: false
+                }
+            );
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn step_data_stays_as_it_is_when_the_ring_is_unclear() {
+        let silent = Ring::with_steps(None);
+        let mut no_key = Ring::with_steps(Some(0));
+        no_key.key_state = Some(1);
+        let mut chatters = Ring::with_steps(Some(0));
+        chatters.chatters = true;
+        for ring in [silent, no_key, chatters] {
+            let (result, ring) = set_steps(true, ring).await;
+            assert!(result.is_err());
+            assert!(ring.changes().is_empty());
+        }
+
+        let (session, ring) = session(Ring::with_steps(Some(0)));
+        session.cancel("test".into());
+        let result = session.set_step_data(KEY.into(), true).await;
+        assert!(matches!(result, Err(SyncError::Interrupted { .. })));
+        assert!(ring.written.lock().unwrap().is_empty());
+    }
+
+    /// The other two answers don't depend on it, and a sync never switches it on.
+    #[tokio::test(start_paused = true)]
+    async fn a_sync_reports_step_data_or_that_the_ring_did_not_say() {
+        let db = std::env::temp_dir().join(format!("ring-bridge-steps-{}.db", std::process::id()));
+        let path = db.to_string_lossy().into_owned();
+        for (steps, expected) in [(Some(1), Some(true)), (Some(0), Some(false)), (None, None)] {
+            let (session, ring) = session(Ring::with_steps(steps));
+            let sync = session.sync(path.clone(), KEY.into(), Box::new(IgnoreProgress));
+            let report = sync.await.unwrap();
+            assert_eq!(report.step_data_on, expected);
+            assert!(report.measurements.unwrap().spo2_on);
             assert!(ring.changes().is_empty());
         }
         let _ = std::fs::remove_file(db);

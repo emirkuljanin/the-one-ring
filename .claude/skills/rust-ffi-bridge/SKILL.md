@@ -25,7 +25,7 @@ Usually not. `summary_json` already carries nights, stages, vitals, SpO2, activi
 - `queries.rs`: synchronous read-only DB queries. JSON strings take `tz_offset_hours: f64`.
 - `staging.rs`, `activity.rs`: what `summary_json` adds to or corrects in upstream's summary (docs/data-model.md). `staging.rs` also holds the count behind `asleep_signal_json`
 - `session.rs`: `RingSession` (Object: `read_serial`, `pair`, `sync`, `cancel`, `push_frame`), `BleWriter` and `SyncProgressListener` (callback interfaces), `SyncReport`/`PairReport` (Records)
-- `measurements.rs`: `RingSession.set_measurements` (tier 2, on or off), the tier 0 read that `sync` uses, and the `Measurements` and `SwitchReport` Records
+- `measurements.rs`: `RingSession.set_measurements` and `set_step_data` (tier 2, on or off), the tier 0 reads that `sync` uses, and the `Measurements`, `SwitchReport` and `StepDataReport` Records
 - `live.rs`: `RingSession.measure_live` (tier 2: up to a minute of beats, then it puts the ring's mode back) and `finish_live`, `LiveHeartRateListener` (callback interface), `LiveReport` (Record)
 
 ## Patterns

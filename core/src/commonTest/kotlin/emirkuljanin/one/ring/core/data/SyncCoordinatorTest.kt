@@ -154,6 +154,19 @@ class SyncCoordinatorTest {
         assertTrue(pairedStore.read().measurementsAsked)
     }
 
+    @Test
+    fun aSyncRemembersTheStepDataSettingAndNeverSwitchesItOn() = runTest {
+        pairWithKey()
+        coordinator(backgroundScope).syncNow(SyncTrigger.Manual)
+        assertNull(pairedStore.read().stepDataOn)
+        assertTrue(pairedStore.read().stepDataAsked)
+
+        core.syncResult = core.syncResult.copy(stepDataOn = false)
+        coordinator(backgroundScope).syncNow(SyncTrigger.Background)
+        assertEquals(false, pairedStore.read().stepDataOn)
+        assertTrue(core.stepDataCalls.isEmpty())
+    }
+
     /** Another try with the same key can't work, so the background run waits for the user. */
     @Test
     fun aRejectedKeyIsNotRetried() = runTest {

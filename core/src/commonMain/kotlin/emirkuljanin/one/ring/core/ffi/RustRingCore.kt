@@ -7,6 +7,7 @@ import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.StepDataReport
 import emirkuljanin.one.ring.core.SwitchReport
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
@@ -111,6 +112,7 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
                 inserted = report.inserted.toInt(),
                 nextCursor = report.nextCursor.toLong(),
                 measurements = report.measurements?.toCore(),
+                stepDataOn = report.stepDataOn,
             )
         }
     }
@@ -119,6 +121,12 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
         withContext(dispatcher) {
             val report = runRingSession(ring) { it.setMeasurements(keyHex, on) }
             SwitchReport(report.measurements.toCore(), report.changed)
+        }
+
+    override suspend fun setStepData(ring: ConnectedRing, keyHex: String, on: Boolean): StepDataReport =
+        withContext(dispatcher) {
+            val report = runRingSession(ring) { it.setStepData(keyHex, on) }
+            StepDataReport(report.on, report.changed)
         }
 
     override suspend fun measureLive(

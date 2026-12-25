@@ -51,6 +51,8 @@ pub struct SyncReport {
     pub next_cursor: u32,
     /// What the ring measures by itself, or `None` if it didn't say.
     pub measurements: Option<Measurements>,
+    /// Whether the ring records step data, or `None` if it didn't say.
+    pub step_data_on: Option<bool>,
 }
 
 /// What a successful [`RingSession::pair`] installed.
@@ -136,7 +138,7 @@ impl RingSession {
     ///
     /// Ring commands sent (docs/ring-safety.md, tier 1): authenticate, app-stream
     /// setup, time sync, sleep-analysis trigger, history drain (no ACK). Also tier 0 reads:
-    /// serial, firmware and the status of two measurements.
+    /// serial, firmware and the status of two measurements and the step data.
     ///
     /// The drain checkpoints its cursor after every batch, so a failed call can be
     /// retried (reconnect + call again) and resumes where it left off.
@@ -273,6 +275,7 @@ impl RingSession {
         let info = client.firmware().await.ok();
         // Only a read, for the app to say when they're off. A ring that doesn't answer still syncs.
         let measurements = measurements::ask(&client).await;
+        let step_data_on = measurements::ask_step_data(&client).await;
 
         // Mutex<Store> keeps the future Send across awaits (rusqlite's Connection is
         // !Sync) while still writing incrementally.
@@ -342,6 +345,7 @@ impl RingSession {
             inserted: inserted.into_inner(),
             next_cursor: outcome.next_cursor,
             measurements,
+            step_data_on,
         })
     }
 }

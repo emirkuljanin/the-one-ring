@@ -63,7 +63,7 @@ class MeasurementsViewModelTest {
             advanceUntilIdle()
         }
 
-    private fun TestScope.problemAfter(result: SwitchResult, on: Boolean = true): UiText? {
+    private fun TestScope.problemAfter(result: SwitchResult<Measurements>, on: Boolean = true): UiText? {
         switcher.onSwitch = { result }
         val vm = observed()
         vm.switchMeasurements(on)

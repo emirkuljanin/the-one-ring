@@ -24,6 +24,8 @@ data class SyncResult(
     val nextCursor: Long,
     /** What the ring measures by itself, or null if it didn't say. */
     val measurements: Measurements? = null,
+    /** Whether the ring records step data, or null if it didn't say. */
+    val stepDataOn: Boolean? = null,
 ) {
     override fun toString(): String =
         "SyncResult(serial=${redactSerial(serial)}, eventsSynced=$eventsSynced, inserted=$inserted)"
@@ -52,6 +54,16 @@ data class Measurements(
  */
 data class SwitchReport(
     val measurements: Measurements,
+    val changed: Boolean,
+)
+
+/**
+ * How switching the step data on or off ended.
+ * @param on what the ring said afterwards
+ * @param changed this run switched it. False when it was like that already, or the ring refused.
+ */
+data class StepDataReport(
+    val on: Boolean,
     val changed: Boolean,
 )
 

@@ -87,6 +87,14 @@ interface RingCore {
     suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport
 
     /**
+     * Switches the ring's step data [on] or off and returns what the ring says afterwards. It records how the finger
+     * moves and never counts steps itself. Daytime heart rate and SpO2 stay as they are.
+     * **Tier 2**: only `StepDataSwitcher` calls it, after the user confirmed. Running it on the real ring is a hard
+     * stop: ask the owner each time (ring-safety skill).
+     */
+    suspend fun setStepData(ring: ConnectedRing, keyHex: String, on: Boolean): StepDataReport
+
+    /**
      * Measures the pulse beat by beat, for up to 60 seconds or until [untilStopped] returns. Then it puts the ring's
      * daytime heart rate mode back as it was, and checks that. [onSignal] is called from a background thread.
      * End it with [untilStopped]: cancelling breaks off at once and puts nothing back.

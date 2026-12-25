@@ -98,6 +98,40 @@ class SettingsStoresTest {
     }
 
     @Test
+    fun stepDataBelongsToTheLinkedRing() = runTest {
+        val store = DataStorePairedRingStore(MemoryDataStore())
+        val measurements = Measurements(heartRateOn = true, spo2On = true)
+        val attempt = MeasurementSwitch(on = true, at = Instant.fromEpochSeconds(1_800_000_000))
+        store.save(ring, keyNeedsBackup = false)
+        store.saveMeasurements(ring.serial, measurements)
+        val before = store.read()
+
+        store.saveStepData("FAKE99999999", on = true)
+        assertFalse(store.saveStepDataAttempt("FAKE99999999", on = true, attempt.at))
+        assertEquals(before, store.read(), "that was another ring")
+
+        store.saveStepData(ring.serial, on = null)
+        assertEquals(before.copy(stepDataAsked = true), store.read(), "it didn't say")
+
+        assertTrue(store.saveStepDataAttempt(ring.serial, attempt.on, attempt.at))
+        assertEquals(attempt, store.read().lastStepDataSwitch)
+        store.saveStepData(ring.serial, on = true, confirmsSwitch = true)
+        val confirmed = attempt.copy(confirmed = true)
+        val on = before.copy(stepDataOn = true, stepDataAsked = true, lastStepDataSwitch = confirmed)
+        assertEquals(on, store.read(), "the measurements and their record stay as they were")
+
+        store.saveStepData(ring.serial, on = null)
+        assertEquals(on, store.read(), "an earlier answer stays")
+        store.forgetMeasurements(ring.serial)
+        assertEquals(true, store.read().stepDataOn, "a live measurement doesn't touch it")
+
+        store.save(ring, keyNeedsBackup = false)
+        assertEquals(RingSettings(ring, lastStepDataSwitch = confirmed), store.read(), "only the record")
+        store.save(ring.copy(serial = "FAKE99999999"), keyNeedsBackup = false)
+        assertNull(store.read().lastStepDataSwitch, "another ring starts without one")
+    }
+
+    @Test
     fun measurementsBelongToTheLinkedRing() = runTest {
         val store = DataStorePairedRingStore(MemoryDataStore())
         val on = Measurements(heartRateOn = true, spo2On = true)

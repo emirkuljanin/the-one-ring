@@ -4,6 +4,7 @@ import emirkuljanin.one.ring.core.LiveReport
 import emirkuljanin.one.ring.core.LiveSignal
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.StepDataReport
 import emirkuljanin.one.ring.core.SwitchReport
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
@@ -55,6 +56,9 @@ class SwitchingRingCore(
 
     override suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport =
         current().setMeasurements(ring, keyHex, on)
+
+    override suspend fun setStepData(ring: ConnectedRing, keyHex: String, on: Boolean): StepDataReport =
+        current().setStepData(ring, keyHex, on)
 
     override suspend fun measureLive(
         ring: ConnectedRing,

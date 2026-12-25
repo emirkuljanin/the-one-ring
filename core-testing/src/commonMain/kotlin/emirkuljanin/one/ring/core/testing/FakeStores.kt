@@ -8,6 +8,7 @@ import emirkuljanin.one.ring.core.data.ConnectionTester
 import emirkuljanin.one.ring.core.data.LiveHeartRateMeter
 import emirkuljanin.one.ring.core.data.LiveResult
 import emirkuljanin.one.ring.core.data.MeasurementSwitcher
+import emirkuljanin.one.ring.core.data.StepDataSwitcher
 import emirkuljanin.one.ring.core.data.SwitchResult
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.data.SyncOutcome
@@ -68,6 +69,9 @@ class FakePairedRingStore(
                 measurements = null,
                 measurementsAsked = false,
                 lastSwitch = it.lastSwitch.takeIf { _ -> it.ring?.serial == ring.serial },
+                stepDataOn = null,
+                stepDataAsked = false,
+                lastStepDataSwitch = it.lastStepDataSwitch.takeIf { _ -> it.ring?.serial == ring.serial },
             )
         }
     }
@@ -99,6 +103,22 @@ class FakePairedRingStore(
 
     override suspend fun forgetMeasurements(serial: String) = settings.update {
         if (it.ring?.serial == serial) it.copy(measurements = null, measurementsAsked = false) else it
+    }
+
+    override suspend fun saveStepDataAttempt(serial: String, on: Boolean, at: Instant): Boolean {
+        if (settings.value.ring?.serial != serial) return false
+        settings.update { it.copy(lastStepDataSwitch = MeasurementSwitch(on, at)) }
+        return true
+    }
+
+    override suspend fun saveStepData(serial: String, on: Boolean?, confirmsSwitch: Boolean) = settings.update {
+        if (it.ring?.serial != serial) return@update it
+        val last = it.lastStepDataSwitch
+        it.copy(
+            stepDataOn = on ?: it.stepDataOn,
+            stepDataAsked = true,
+            lastStepDataSwitch = if (confirmsSwitch) last?.copy(confirmed = true) else last,
+        )
     }
 }
 
@@ -210,13 +230,25 @@ class FakeLiveHeartRateMeter(
 
 /** [MeasurementSwitcher] that answers with [onSwitch] and records what it was told. */
 class FakeMeasurementSwitcher(
-    var onSwitch: suspend (Boolean) -> SwitchResult = { on ->
+    var onSwitch: suspend (Boolean) -> SwitchResult<Measurements> = { on ->
         SwitchResult.Done(Measurements(heartRateOn = on, spo2On = on))
     },
 ) : MeasurementSwitcher {
     val runs = mutableListOf<Boolean>()
 
-    override suspend fun switchTo(on: Boolean): SwitchResult {
+    override suspend fun switchTo(on: Boolean): SwitchResult<Measurements> {
+        runs += on
+        return onSwitch(on)
+    }
+}
+
+/** [StepDataSwitcher] that answers with [onSwitch] and records what it was told. */
+class FakeStepDataSwitcher(
+    var onSwitch: suspend (Boolean) -> SwitchResult<Boolean> = { on -> SwitchResult.Done(on) },
+) : StepDataSwitcher {
+    val runs = mutableListOf<Boolean>()
+
+    override suspend fun switchTo(on: Boolean): SwitchResult<Boolean> {
         runs += on
         return onSwitch(on)
     }

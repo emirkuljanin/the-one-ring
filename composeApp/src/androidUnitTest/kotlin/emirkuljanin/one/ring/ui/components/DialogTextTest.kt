@@ -16,6 +16,8 @@ import emirkuljanin.one.ring.ui.heart.live.LiveHeartRateUiState
 import emirkuljanin.one.ring.ui.measurements.MeasurementsCard
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Shown
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Status
+import emirkuljanin.one.ring.ui.measurements.StepDataCard
+import emirkuljanin.one.ring.ui.measurements.StepDataUiState
 import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import emirkuljanin.one.ring.ui.text.asUiText
@@ -52,6 +54,11 @@ class DialogTextTest {
     fun theWholeQuestionBeforeTurningMeasurementsOffCanBeRead() = assertCanBeRead("Slå av", "Slå av") {
         val on = Status.Known(on = "puls på dagtid og oksygen i blodet".asUiText(), off = null)
         MeasurementsCard(Shown("…1234", on), onSwitch = {})
+    }
+
+    @Test
+    fun theWholeQuestionBeforeEnablingStepDataCanBeRead() = assertCanBeRead("Slå på", "Slå på") {
+        StepDataCard(StepDataUiState.Shown("…1234", StepDataUiState.Status.Off), onSwitch = {})
     }
 
     private fun assertCanBeRead(button: String, confirm: String, card: @Composable () -> Unit) {

@@ -5,6 +5,7 @@ import emirkuljanin.one.ring.core.LiveSignal
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
+import emirkuljanin.one.ring.core.StepDataReport
 import emirkuljanin.one.ring.core.SwitchReport
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
@@ -74,6 +75,14 @@ class FakeRingCore(
     var onSwitch: suspend (Boolean) -> SwitchReport = { on ->
         SwitchReport(Measurements(heartRateOn = on, spo2On = on), changed = true)
     }
+
+    /** Every `setStepData` call as (ring, on). The key is recorded only as "was it non-empty". */
+    val stepDataCalls = mutableListOf<Pair<ConnectedRing, Boolean>>()
+    var lastStepDataHadKey: Boolean? = null
+        private set
+
+    /** What [setStepData] answers: return, wait or throw. */
+    var onStepData: suspend (Boolean) -> StepDataReport = { on -> StepDataReport(on, changed = true) }
 
     /** Every `measureLive` call's ring. The key is recorded only as "was it non-empty". */
     val liveCalls = mutableListOf<ConnectedRing>()
@@ -148,6 +157,12 @@ class FakeRingCore(
         switchCalls += ring to on
         lastSwitchHadKey = keyHex.isNotEmpty()
         return onSwitch(on)
+    }
+
+    override suspend fun setStepData(ring: ConnectedRing, keyHex: String, on: Boolean): StepDataReport {
+        stepDataCalls += ring to on
+        lastStepDataHadKey = keyHex.isNotEmpty()
+        return onStepData(on)
     }
 
     override suspend fun measureLive(

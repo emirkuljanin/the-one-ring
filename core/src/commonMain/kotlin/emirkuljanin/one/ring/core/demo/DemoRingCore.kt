@@ -6,6 +6,7 @@ import emirkuljanin.one.ring.core.LiveSignal
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
+import emirkuljanin.one.ring.core.StepDataReport
 import emirkuljanin.one.ring.core.SwitchReport
 import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
@@ -99,6 +100,9 @@ class DemoRingCore(
     }
 
     override suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport =
+        throw RingError.Failed("Turn off demo data first")
+
+    override suspend fun setStepData(ring: ConnectedRing, keyHex: String, on: Boolean): StepDataReport =
         throw RingError.Failed("Turn off demo data first")
 
     override suspend fun measureLive(

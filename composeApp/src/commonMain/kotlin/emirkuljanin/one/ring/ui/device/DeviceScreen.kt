@@ -41,6 +41,9 @@ import emirkuljanin.one.ring.ui.export.ExportViewModel
 import emirkuljanin.one.ring.ui.measurements.MeasurementsCard
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState
 import emirkuljanin.one.ring.ui.measurements.MeasurementsViewModel
+import emirkuljanin.one.ring.ui.measurements.StepDataCard
+import emirkuljanin.one.ring.ui.measurements.StepDataUiState
+import emirkuljanin.one.ring.ui.measurements.StepDataViewModel
 import emirkuljanin.one.ring.ui.reminders.RemindersCard
 import emirkuljanin.one.ring.ui.reminders.RemindersUiState
 import emirkuljanin.one.ring.ui.reminders.RemindersViewModel
@@ -86,6 +89,7 @@ class DeviceActions(
     val onDemoChange: (Boolean) -> Unit = {},
     val onExport: () -> Unit = {},
     val onSwitchMeasurements: (on: Boolean) -> Unit = {},
+    val onSwitchStepData: (on: Boolean) -> Unit = {},
     val onSwitchReminders: (on: Boolean) -> Unit = {},
 )
 
@@ -96,6 +100,7 @@ fun DeviceScreen(
     ringStatusViewModel: RingStatusViewModel,
     exportViewModel: ExportViewModel,
     measurementsViewModel: MeasurementsViewModel,
+    stepDataViewModel: StepDataViewModel,
     remindersViewModel: RemindersViewModel,
     navigation: DeviceNavigation,
 ) {
@@ -103,6 +108,7 @@ fun DeviceScreen(
     val ringStatus by ringStatusViewModel.state.collectAsStateWithLifecycle()
     val export by exportViewModel.state.collectAsStateWithLifecycle()
     val measurements by measurementsViewModel.state.collectAsStateWithLifecycle()
+    val stepData by stepDataViewModel.state.collectAsStateWithLifecycle()
     val reminders by remindersViewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(remindersViewModel) {
         remindersViewModel.checkAllowed() // the user may come back from the phone's settings
@@ -116,12 +122,14 @@ fun DeviceScreen(
             onDemoChange = viewModel::setDemo,
             onExport = exportViewModel::export,
             onSwitchMeasurements = measurementsViewModel::switchMeasurements,
+            onSwitchStepData = stepDataViewModel::switchStepData,
             onSwitchReminders = remindersViewModel::setOn,
         ),
         navigation = navigation,
         ringStatus = ringStatus,
         export = export,
         measurements = measurements,
+        stepData = stepData,
         reminders = reminders,
     )
 }
@@ -139,6 +147,7 @@ fun DeviceContent(
     ringStatus: RingStatusUiState = RingStatusUiState.Loading,
     export: ExportUiState = ExportUiState(),
     measurements: MeasurementsUiState = MeasurementsUiState.Hidden,
+    stepData: StepDataUiState = StepDataUiState.Hidden,
     reminders: RemindersUiState = RemindersUiState(),
 ) {
     PullToRefreshBox(
@@ -154,6 +163,7 @@ fun DeviceContent(
             RingStatusCard(ringStatus, actions.onReloadRing)
             SyncSection(state.sync, actions.onSyncNow)
             MeasurementsCard(measurements, actions.onSwitchMeasurements)
+            StepDataCard(stepData, actions.onSwitchStepData)
             RemindersCard(reminders, actions.onSwitchReminders)
             ScreenLink(stringResource(Res.string.device_pair), state.ring.pairingDetail(), navigation.onPair)
             RingKeySection(state.ring, navigation)

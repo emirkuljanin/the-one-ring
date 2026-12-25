@@ -14,6 +14,7 @@ import emirkuljanin.one.ring.core.data.DefaultHeartRateRepository
 import emirkuljanin.one.ring.core.data.DefaultLiveHeartRateMeter
 import emirkuljanin.one.ring.core.data.DefaultMeasurementSwitcher
 import emirkuljanin.one.ring.core.data.DefaultPairingRepository
+import emirkuljanin.one.ring.core.data.DefaultStepDataSwitcher
 import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
 import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
 import emirkuljanin.one.ring.core.data.HeartRateRepository
@@ -22,6 +23,8 @@ import emirkuljanin.one.ring.core.data.MeasurementSwitcher
 import emirkuljanin.one.ring.core.data.OpenSync
 import emirkuljanin.one.ring.core.data.PairingRepository
 import emirkuljanin.one.ring.core.data.ReminderPlanner
+import emirkuljanin.one.ring.core.data.RingSwitch
+import emirkuljanin.one.ring.core.data.StepDataSwitcher
 import emirkuljanin.one.ring.core.data.SummaryRepository
 import emirkuljanin.one.ring.core.data.SyncCoordinator
 import emirkuljanin.one.ring.core.demo.DemoRingCore
@@ -199,9 +202,7 @@ class AppContainer(
         pairedRingStore = settings.pairedRing,
     )
 
-    /** Device → "Measurements": enable and turn off (tier 2). Always the real core: it does nothing in demo mode. */
-    val measurementSwitcher: MeasurementSwitcher = DefaultMeasurementSwitcher(
-        realCore = realRingCore,
+    private val ringSwitch = RingSwitch(
         connector = ringConnector,
         keyVault = keyVault,
         pairedRingStore = settings.pairedRing,
@@ -209,6 +210,12 @@ class AppContainer(
         clock = clock,
         scope = appScope,
     )
+
+    /** Device → "Measurements": enable and turn off (tier 2). Always the real core: it does nothing in demo mode. */
+    val measurementSwitcher: MeasurementSwitcher = DefaultMeasurementSwitcher(realRingCore, ringSwitch)
+
+    /** Device → "Step data": the same, for what the ring records about how the finger moves (tier 2). */
+    val stepDataSwitcher: StepDataSwitcher = DefaultStepDataSwitcher(realRingCore, ringSwitch)
 
     /** Heart → "Live heart rate" (tier 2). With demo data it makes up the beats and connects to nothing. */
     val liveHeartRateMeter: LiveHeartRateMeter = DefaultLiveHeartRateMeter(

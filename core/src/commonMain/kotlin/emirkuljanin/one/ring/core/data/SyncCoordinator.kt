@@ -262,6 +262,7 @@ class DefaultSyncCoordinator(
             connector.withRing(target, isPatient) { ring ->
                 val result = ringCore.sync(ring, dbPath, key, ::onProgress)
                 quietly { pairedRingStore.saveMeasurements(paired.serial, result.measurements) }
+                quietly { pairedRingStore.saveStepData(paired.serial, result.stepDataOn) }
                 SyncOutcome.Success(result.inserted, result.eventsSynced)
             } ?: SyncOutcome.Skipped(SyncOutcome.SkipReason.Busy)
         } catch (e: TransportError) {

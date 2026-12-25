@@ -3,30 +3,19 @@ package emirkuljanin.one.ring.ui.measurements
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import emirkuljanin.one.ring.core.Measurements
-import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.MeasurementSwitcher
 import emirkuljanin.one.ring.core.data.SwitchResult
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.redactSerial
-import emirkuljanin.one.ring.core.settings.MeasurementSwitch
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.RingSettings
-import emirkuljanin.one.ring.ui.bluetooth.LINK_DROPPED
-import emirkuljanin.one.ring.ui.bluetooth.LOST_BOND
-import emirkuljanin.one.ring.ui.bluetooth.NO_RING_KEY
-import emirkuljanin.one.ring.ui.bluetooth.RING_BUSY
-import emirkuljanin.one.ring.ui.bluetooth.connectProblem
 import emirkuljanin.one.ring.ui.bluetooth.problem
-import emirkuljanin.one.ring.ui.components.shortLabel
 import emirkuljanin.one.ring.ui.components.whileOnScreen
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.measured_both
 import emirkuljanin.one.ring.ui.resources.measured_heart_rate
 import emirkuljanin.one.ring.ui.resources.measured_spo2
-import emirkuljanin.one.ring.ui.resources.measurements_last_enabled
-import emirkuljanin.one.ring.ui.resources.measurements_last_turned_off
-import emirkuljanin.one.ring.ui.resources.measurements_no_ring
 import emirkuljanin.one.ring.ui.resources.measurements_not_enabled
 import emirkuljanin.one.ring.ui.resources.measurements_not_turned_off
 import emirkuljanin.one.ring.ui.resources.measurements_tried_enabling
@@ -40,7 +29,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.ExperimentalTime
 
 /**
@@ -98,7 +86,11 @@ class MeasurementsViewModel(
             measurements != null -> MeasurementsUiState.Status.Known(
                 on = measurements.on(),
                 off = measurements.off(),
-                lastSwitch = lastSwitch?.label(),
+                lastSwitch = lastSwitch?.label(
+                    timeZone,
+                    triedEnabling = Res.string.measurements_tried_enabling,
+                    triedTurningOff = Res.string.measurements_tried_turning_off,
+                ),
                 showsResetHint = measurements.allOff && lastSwitch.let { it == null || it.at < ring.pairedAt },
                 showsLeftLive = measurements.heartRateLeftLive,
             )
@@ -107,15 +99,6 @@ class MeasurementsViewModel(
 
             else -> MeasurementsUiState.Status.NotAsked
         }
-    }
-
-    /** Only what the ring confirmed is called done: the link may have dropped before its answer. */
-    private fun MeasurementSwitch.label(): UiText {
-        val sentence = when {
-            confirmed -> if (on) Res.string.measurements_last_enabled else Res.string.measurements_last_turned_off
-            else -> if (on) Res.string.measurements_tried_enabling else Res.string.measurements_tried_turning_off
-        }
-        return uiText(sentence, at.toLocalDateTime(timeZone).date.shortLabel())
     }
 }
 
@@ -130,22 +113,14 @@ private fun names(heartRate: Boolean, spo2: Boolean): UiText? = when {
     else -> null
 }
 
-/** Fixed texts: a core message can contain the serial. */
-private fun SwitchResult.problem(on: Boolean): UiText? = when (this) {
+private fun SwitchResult<Measurements>.problem(on: Boolean): UiText? = when (this) {
     is SwitchResult.Done -> if (on) {
-        measurements.off()?.let { uiText(Res.string.measurements_not_enabled, it) }
+        now.off()?.let { uiText(Res.string.measurements_not_enabled, it) }
     } else {
         // A ring that was left live still measures, even though that isn't "on".
-        names(measurements.heartRateOn || measurements.heartRateLeftLive, measurements.spo2On)
+        names(now.heartRateOn || now.heartRateLeftLive, now.spo2On)
             ?.let { uiText(Res.string.measurements_not_turned_off, it) }
     }
 
-    is SwitchResult.Failed ->
-        if (error is RingError.Interrupted) LINK_DROPPED else connectProblem(error, refusedBond = LOST_BOND)
-
-    SwitchResult.NoKey -> NO_RING_KEY
-
-    SwitchResult.Busy -> RING_BUSY
-
-    SwitchResult.NotAvailable -> uiText(Res.string.measurements_no_ring)
+    is SwitchResult.NotDone -> problem()
 }

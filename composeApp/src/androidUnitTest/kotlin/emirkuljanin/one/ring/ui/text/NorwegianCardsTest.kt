@@ -19,12 +19,16 @@ import emirkuljanin.one.ring.ui.key.KeyImportUiState
 import emirkuljanin.one.ring.ui.measurements.MeasurementsCard
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState
 import emirkuljanin.one.ring.ui.measurements.MeasurementsUiState.Status
+import emirkuljanin.one.ring.ui.measurements.StepDataCard
+import emirkuljanin.one.ring.ui.measurements.StepDataUiState
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.measured_both
 import emirkuljanin.one.ring.ui.resources.measurements_last_enabled
 import emirkuljanin.one.ring.ui.resources.measurements_last_turned_off
 import emirkuljanin.one.ring.ui.resources.measurements_tried_enabling
 import emirkuljanin.one.ring.ui.resources.measurements_tried_turning_off
+import emirkuljanin.one.ring.ui.resources.step_data_tried_enabling
+import emirkuljanin.one.ring.ui.resources.step_data_tried_turning_off
 import emirkuljanin.one.ring.ui.testing.TestPage
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import kotlinx.datetime.LocalDate
@@ -38,7 +42,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Cards and forms in Norwegian that demo mode doesn't show: the measurements, the key warning, a saved weight. */
+/** Cards and forms in Norwegian that demo mode doesn't show: the ring's settings, the key warning, a saved weight. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = "nb-rNO-" + UiTestSupport.PIXEL_7_PRO)
@@ -72,6 +76,25 @@ class NorwegianCardsTest {
         }
 
         compose.onNodeWithText("Sist slått på ons. 23. des. fra denne telefonen.", substring = true).assertExists()
+        assertEquals(emptyList<String>(), compose.shownTexts().filter { ".." in it })
+        check()
+    }
+
+    @Test
+    fun stepData() {
+        val date = LocalDate(2026, 12, 25).shortLabel()
+        val states = StepDataUiState.Status.entries.map { StepDataUiState.Shown("…1234", it) } + listOf(
+            Res.string.step_data_tried_enabling,
+            Res.string.step_data_tried_turning_off,
+        ).map { StepDataUiState.Shown("…1234", StepDataUiState.Status.Off, lastSwitch = uiText(it, date)) }
+        compose.setContent {
+            TestPage {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    states.forEach { StepDataCard(it, onSwitch = {}) }
+                }
+            }
+        }
+
         assertEquals(emptyList<String>(), compose.shownTexts().filter { ".." in it })
         check()
     }

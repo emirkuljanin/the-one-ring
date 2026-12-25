@@ -316,6 +316,24 @@
     <string name="measurements_not_enabled">The ring didn't start measuring %1$s: put it on its charger and try again</string>
     <string name="measurements_not_turned_off">The ring didn't stop measuring %1$s: put it on its charger and try again</string>
     <string name="measurements_no_ring">No ring is linked to this phone</string>
+
+    <!-- Device: step data -->
+    <string name="step_data_title">Step data</string>
+    <string name="step_data_title_on">Step data on</string>
+    <string name="step_data_title_off">Step data off</string>
+    <string name="step_data_not_asked">Sync to see whether your ring records step data</string>
+    <string name="step_data_no_answer">Your ring didn't say whether it records step data. Put it on its charger and sync again.</string>
+    <string name="step_data_on">Your ring records how your finger moves, every 30 seconds. The app keeps it for a step count of its own later. The steps you see are still an estimate.</string>
+    <string name="step_data_off">Your ring can record how your finger moves, for a step count later. The steps you see are an estimate.</string>
+    <string name="step_data_tried_enabling">Last tried to enable it from this phone on %1$s.</string>
+    <string name="step_data_tried_turning_off">Last tried to turn it off from this phone on %1$s.</string>
+    <string name="step_data_ask_enable">Enable step data?</string>
+    <string name="step_data_ask_turn_off">Turn off step data?</string>
+    <string name="step_data_enable_detail">This changes a setting on ring %1$s: it will record how your finger moves, every 30 seconds. It may use more of the ring's battery, and a sync has more to fetch. The steps in the app stay an estimate for now. You can turn it off again here.</string>
+    <string name="step_data_turn_off_detail">This changes a setting on ring %1$s: it will stop recording how your finger moves. What is already on this phone stays, and you can enable it again here.</string>
+    <string name="step_data_not_enabled">The ring didn't start recording step data: put it on its charger and try again</string>
+    <string name="step_data_not_turned_off">The ring didn't stop recording step data: put it on its charger and try again</string>
+
     <string name="cancel">Cancel</string>
     <string name="try_again">Try again</string>
 

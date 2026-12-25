@@ -32,8 +32,8 @@ class SafetyTest {
     private val tier2Marker = "ring-safety: tier2-approved"
 
     /**
-     * Where each step to the tier 2 switch may be named, as code, method reference or property. Each step hides the
-     * one before: core call -> MeasurementSwitcher -> the ViewModel -> the card's confirm dialog.
+     * Where each step to the two tier 2 switches may be named, as code, method reference or property. Each step hides
+     * the one before: core call -> its switcher -> the ViewModel -> the card's confirm dialog.
      */
     private val switchSteps: Map<Regex, Set<String>> = mapOf(
         Regex("""\bsetMeasurements\b""") to setOf(
@@ -46,6 +46,7 @@ class SafetyTest {
         Regex("""\b\w*[mM]easurementSwitcher\b""") to setOf(
             "$CORE/RingCore.kt",
             "$CORE/data/MeasurementSwitcher.kt",
+            "$CORE/data/RingSwitch.kt",
             "$UI/AppContainer.kt",
             "$UI/shell/AppShell.kt",
             "$UI/measurements/MeasurementsViewModel.kt",
@@ -55,6 +56,26 @@ class SafetyTest {
             "$UI/device/DeviceScreen.kt",
         ),
         Regex("""\bonSwitchMeasurements\b""") to setOf("$UI/device/DeviceScreen.kt"),
+        Regex("""\bsetStepData\b""") to setOf(
+            "$CORE/RingCore.kt",
+            "$CORE/ffi/RustRingCore.kt",
+            "$CORE/demo/DemoRingCore.kt",
+            "$CORE/demo/SwitchingRingCore.kt",
+            "$CORE/data/StepDataSwitcher.kt",
+        ),
+        Regex("""\b\w*[sS]tepDataSwitcher\b""") to setOf(
+            "$CORE/RingCore.kt",
+            "$CORE/data/RingSwitch.kt",
+            "$CORE/data/StepDataSwitcher.kt",
+            "$UI/AppContainer.kt",
+            "$UI/shell/AppShell.kt",
+            "$UI/measurements/StepDataViewModel.kt",
+        ),
+        Regex("""\bswitchStepData\b""") to setOf(
+            "$UI/measurements/StepDataViewModel.kt",
+            "$UI/device/DeviceScreen.kt",
+        ),
+        Regex("""\bonSwitchStepData\b""") to setOf("$UI/device/DeviceScreen.kt"),
     )
 
     /** The same for the live measurement: core call -> LiveHeartRateMeter -> the ViewModel -> the card's dialog. */
@@ -83,6 +104,9 @@ class SafetyTest {
         "onSwitchMeasurements = measurementsViewModel::switchMeasurements",
         "MeasurementsCard(measurements, actions.onSwitchMeasurements)",
         "val onSwitchMeasurements: (on: Boolean) -> Unit",
+        "onSwitchStepData = stepDataViewModel::switchStepData",
+        "StepDataCard(stepData, actions.onSwitchStepData)",
+        "val onSwitchStepData: (on: Boolean) -> Unit",
     )
     private val destructiveKotlin = Regex("""\b(factoryReset|factory_reset|rdataClear|flightMode)\b""")
     private val pairWithNull = Regex("""\.pair\([^)]*\bnull\b""")
@@ -122,7 +146,7 @@ class SafetyTest {
 
     /** Tier 2 runs only after the user confirmed, so nothing that syncs or starts by itself may reach it. */
     @Test
-    fun `only the confirmed paths switch measurements or measure live`() {
+    fun `only the confirmed paths switch the ring's settings or measure live`() {
         val named = (switchSteps + liveSteps).flatMap { (name, files) ->
             Repo.production
                 .filter { it.relativePath !in files }
@@ -130,8 +154,9 @@ class SafetyTest {
         }
         val screen = Repo.file("$UI/device/DeviceScreen.kt").readLines()
         val elsewhere = screen
-            .filter { "witchMeasurements" in it && cardCallbacks.none { allowed -> allowed in it } }
-            .map { "DeviceScreen.kt may only hand the switch to MeasurementsCard, not: ${it.trim()}" }
+            .filter { line -> listOf("witchMeasurements", "witchStepData").any { it in line } }
+            .filter { line -> cardCallbacks.none { it in line } }
+            .map { "DeviceScreen.kt may only hand a switch to its card, not: ${it.trim()}" }
         // In the live card, only the confirm button calls it. Everything else hands it on.
         val live = Repo.file("$UI/heart/live/LiveHeartRateCard.kt").readText()
         val liveCalls = listOf("onMeasure()", "measureLiveHeartRate").mapNotNull { call ->

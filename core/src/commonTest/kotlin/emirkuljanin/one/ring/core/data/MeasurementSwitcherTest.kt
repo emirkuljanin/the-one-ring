@@ -53,14 +53,16 @@ class MeasurementSwitcherTest {
         demo: Boolean = false,
     ) = DefaultMeasurementSwitcher(
         realCore = core,
-        connector = RingConnector(transport, gate),
-        keyVault = keyVault,
-        pairedRingStore = pairedRingStore,
-        isDemo = { demo },
-        clock = object : Clock {
-            override fun now(): Instant = now
-        },
-        scope = backgroundScope,
+        ringSwitch = RingSwitch(
+            connector = RingConnector(transport, gate),
+            keyVault = keyVault,
+            pairedRingStore = pairedRingStore,
+            isDemo = { demo },
+            clock = object : Clock {
+                override fun now(): Instant = now
+            },
+            scope = backgroundScope,
+        ),
     )
 
     private fun assertNothingWasSent() {

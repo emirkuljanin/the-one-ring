@@ -53,6 +53,7 @@ import emirkuljanin.one.ring.ui.key.KeyBackupViewModel
 import emirkuljanin.one.ring.ui.key.KeyImportScreen
 import emirkuljanin.one.ring.ui.key.KeyImportViewModel
 import emirkuljanin.one.ring.ui.measurements.MeasurementsViewModel
+import emirkuljanin.one.ring.ui.measurements.StepDataViewModel
 import emirkuljanin.one.ring.ui.pairing.PairingScreen
 import emirkuljanin.one.ring.ui.pairing.PairingViewModel
 import emirkuljanin.one.ring.ui.reminders.RemindersViewModel
@@ -279,6 +280,15 @@ private fun Screens(container: AppContainer, navController: NavHostController, m
                 viewModel {
                     MeasurementsViewModel(
                         container.measurementSwitcher,
+                        container.blePermissions,
+                        container.demoMode,
+                        container.settings.pairedRing.settings,
+                        container.timeZone,
+                    )
+                },
+                viewModel {
+                    StepDataViewModel(
+                        container.stepDataSwitcher,
                         container.blePermissions,
                         container.demoMode,
                         container.settings.pairedRing.settings,

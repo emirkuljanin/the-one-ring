@@ -14,7 +14,7 @@ This page covers what this app may send to the ring, and when. The decision behi
 `pair()` installs a key with `set_auth_key`. That is safe **only** on a factory-reset ring: a provisioned ring rejects it without changing anything.
 
 ## What each `ring-bridge` call sends
-Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `RingCore.sync`, `RingCore.setMeasurements` and `RingCore.measureLive`, which call exactly the `RingSession` methods below (`core/ffi/RingSessionAdapter`). `RingCore.pair` takes a non-null key, so `pair(None)` can't be called from app code. Only `SyncCoordinator` calls `sync`, only `DefaultPairingRepository` calls `pair`, only `DefaultMeasurementSwitcher` calls `setMeasurements`, and only `DefaultLiveHeartRateMeter` calls `measureLive` (a build rule checks these two, up to their confirm dialogs). Demo mode sends nothing, with one exception: Diagnostics → "Test connection" always uses the real core and link, so it sends `read_serial` (tier 0) even in demo mode. Every link goes through `RingConnector`, one at a time.
+Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `RingCore.sync`, `RingCore.setMeasurements`, `RingCore.setStepData` and `RingCore.measureLive`, which call exactly the `RingSession` methods below (`core/ffi/RingSessionAdapter`). `RingCore.pair` takes a non-null key, so `pair(None)` can't be called from app code. Only `SyncCoordinator` calls `sync`, only `DefaultPairingRepository` calls `pair`, only `DefaultMeasurementSwitcher` calls `setMeasurements`, only `DefaultStepDataSwitcher` calls `setStepData`, and only `DefaultLiveHeartRateMeter` calls `measureLive` (a build rule checks these three, up to their confirm dialogs). Demo mode sends nothing, with one exception: Diagnostics → "Test connection" always uses the real core and link, so it sends `read_serial` (tier 0) even in demo mode. Every link goes through `RingConnector`, one at a time.
 
 - `core_version`, `rmssd`, `summary_json`, `hourly_hr_json`, `asleep_signal_json`, `quick_summary_json`, `events_json`, `database_integrity`, `backup_database`: **nothing.** These are local SQLite reads.
 - `summary_json` also hands the user's weight, age and sex to upstream in a local `profile.json`, removed after the query (ADR 0009). That isn't a profile write to the ring, which stays tier 2.
@@ -26,7 +26,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   2. `setup_app_stream`
   3. `sync_time_app`, once. Whether the ring answered (a reply with tag `0x13`) only goes to the phone's log, in debug builds. What the reply says isn't fully decoded (open_oura's notes, from a Ring 3), so it isn't proof that the ring took the time. Without an answer the sync goes on and nothing is sent again
   4. `check_sleep_analysis(false)`
-  5. `serial`, `firmware`, and `feature_status` for daytime heart rate and SpO2 (only to show whether they're on, or whether a live measurement was cut off; at most 3 seconds each, and the sync goes on without an answer). It doesn't look at the live subscription: only the next live measurement ends one that was left on
+  5. `serial`, `firmware`, and `feature_status` for daytime heart rate, SpO2 and the step data (only to show whether they're on, or whether a live measurement was cut off; at most 3 seconds each, and the sync goes on without an answer). It doesn't look at the live subscription: only the next live measurement ends one that was left on
   6. `drain_events`, plus a cursor-probe drain if needed
 
   Steps 1–4 and 6 are tier 1; step 5 is tier 0.
@@ -37,6 +37,13 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   4. `feature_status` again (0): this answer is the result, whatever step 3 said
 
   In the app it runs only from Device → "Measurements" → "Enable" or "Turn off", each behind a confirm dialog, never by itself. Every run is recorded on the phone before anything is sent (`RingSettings.lastSwitch`: on or off, and when), and a run without a record isn't sent. Importing the ring's key again, or pairing the same ring again, keeps the record; linking another ring starts without one. When the ring says that the run switched something, the record is marked as confirmed.
+- `RingSession.set_step_data(key, on)`: **tier 2**. Building it was approved on 2026-12-25, for a simulated ring only. **It has never run on the real ring, and each run there needs the owner's approval.** It works like `set_measurements`, for one feature: `real_steps` (`0x0b`). It gives up after 30 seconds.
+  1. `authenticate` (1)
+  2. `feature_status` for the step data (0). If it can't be read, it stops here and changes nothing.
+  3. `set_feature_mode(real_steps, automatic)` or `(…, off)` (2), only when it isn't in that mode yet. A Ring 5 accepted automatic (open_oura). We know of no record of switching it off again.
+  4. `feature_status` again (0): this answer is the result, whatever step 3 said
+
+  When it's on, the ring records how the finger moves, as a pair of events (`0x7e`, `0x7f`) every 30 seconds. It never sends a step count. A sync stores them in `ring.db` like every other event, and nothing in the app uses them yet. In the app it runs only from Device → "Step data" → "Enable" or "Turn off", each behind a confirm dialog, never by itself, and with the same record on the phone (`RingSettings.lastStepDataSwitch`). The measurements' buttons don't touch it, and it doesn't touch them.
 - `RingSession.measure_live(key, listener)`: **tier 2**. Building it was approved on 2026-12-25, for a simulated ring only. **It has never run on the real ring, and running it there needs the owner's approval.**
   1. `authenticate` (1) and `feature_status` for daytime heart rate (0), within 15 seconds. If the mode can't be read, it stops here and changes nothing.
   2. `live_heart_rate` (2) for 60 seconds, or until `finish_live()`: stream setup (1), then daytime heart rate's live mode and its subscription, sent again every 15 seconds.
