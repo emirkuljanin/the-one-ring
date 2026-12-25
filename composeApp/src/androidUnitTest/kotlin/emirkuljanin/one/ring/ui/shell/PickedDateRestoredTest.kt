@@ -39,6 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 class PickedDateRestoredTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private val lastNight = hasContentDescription("Last night: asleep", substring = true)
     private val restoration by lazy { StateRestorationTester(compose) }
 
     @Before
@@ -53,7 +54,7 @@ class PickedDateRestoredTest {
             val container = remember { UiTestSupport.demoContainer() }
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner) { App(container) }
         }
-        waitFor(hasContentDescription("Last night: asleep", substring = true))
+        waitFor(lastNight)
     }
 
     private fun waitFor(matcher: SemanticsMatcher) = compose.waitUntilAtLeastOneExists(matcher, timeoutMillis = 10_000)
@@ -65,8 +66,11 @@ class PickedDateRestoredTest {
         compose.onNode(hasContentDescription(description) and hasClickAction()).performClick()
     }
 
+    private fun tapCard(card: SemanticsMatcher) =
+        compose.onNode(card and hasClickAction() and !isSelectable()).performScrollTo().performClick()
+
     private fun openMotion() {
-        compose.onNode(hasText("Motion") and hasClickAction() and !isSelectable()).performScrollTo().performClick()
+        tapCard(hasText("Motion"))
         waitFor(hasText("Thu 17 Dec"))
     }
 
@@ -96,6 +100,30 @@ class PickedDateRestoredTest {
         restoration.emulateSavedInstanceStateRestore()
         waitFor(hasText("Wed 16 Dec"))
         tab("Activity").assertIsSelected()
+    }
+
+    /** A card on Today still opens what it shows, not the restored pick. */
+    @Test
+    fun aCardOnTodayForgetsTheRestoredPick() {
+        tab("Sleep").performClick()
+        tapArrow("Previous night")
+        waitFor(hasText("Night to Thu 17 Dec"))
+        tab("Today").performClick()
+        openMotion()
+        tapArrow("Previous day")
+        waitFor(hasText("Wed 16 Dec"))
+        tab("Today").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+
+        waitFor(lastNight)
+        tapCard(lastNight)
+        waitFor(hasContentDescription("Previous night"))
+        compose.onNodeWithText("Night to Thu 17 Dec").assertDoesNotExist()
+
+        tab("Today").performClick()
+        waitFor(lastNight)
+        openMotion()
+        compose.onNodeWithText("Wed 16 Dec").assertDoesNotExist()
     }
 
     @Test

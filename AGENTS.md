@@ -14,7 +14,7 @@ This file is the single source of truth for every AI coding agent (Claude Code, 
   - Cards in To-Do can be picked up in any order, one at a time. The hard stops below still apply to them.
   - Move a card to In progress when its work starts, and to **Testing** when it's finished and pushed, with a comment that says how to check it. Only the owner moves a card from Testing to Done, after checking it by hand.
   - One card per feature: never add a separate card for verifying it. Add a card for new work or a follow-up, and look for an existing one first.
-  - Backlog means not approved: a card is never a yes to build it or to send a ring command. The label "Needs you" marks what only the owner can do.
+  - A card in Backlog isn't approved: don't build it. No card, in any list, is a yes to send a ring command. The label "Needs you" marks what only the owner can do.
   - Never put a key, a serial, a device ID or health data on a card.
 - **Ask only at the hard stops** listed in `docs/product.md` → "When to ask":
   - tier 2 or 3 ring commands
@@ -163,7 +163,7 @@ gitleaks git --staged                         # before every commit
 
 ## Status (update when it changes)
 - **Phase 1 is done on Android and iOS.** `core_version()` renders on the Android emulator (2026-12-18) and on the iOS simulator in CI (2026-12-19). Both CI workflows are green.
-- **The ring is paired with both of the owner's phones** (2026-12-23, ADR 0004), and syncing works on both. The owner tested `79985a2` on both on 2026-12-24 and said it all looks good, the first real night included. **Next:** the owner picks from the Trello board.
+- **The ring is paired with both of the owner's phones** (2026-12-23, ADR 0004), and syncing works on both. The owner tested `79985a2` on both on 2026-12-24 and said it all looks good, the first real night included. **Next:** the cards in To-Do on the Trello board.
 - **Built so far:** [`docs/status.md`](docs/status.md) lists what exists and what doesn't. Read it before building a prerequisite, and update it with every feature.
 - **Hardware state** (as the owner reported it on 2026-12-23):
   - The ring holds **our own key**, and the official app can't reach it any more. **Never suggest a reset or another pairing as a fix**: we have no way to reset it (`docs/pairing-day.md` → "If something goes wrong").
