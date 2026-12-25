@@ -137,6 +137,29 @@ class AsleepSignalViewModelTest {
     }
 
     @Test
+    fun aNewerSummaryDropsACountThatIsStillRunning() = runTest(dispatcher) {
+        val repository = FakeSummaryRepository(ready(), nextRefresh = ready(generatedAtS = 1))
+        val older = CompletableDeferred<Unit>()
+        counts.gate = older
+        counts.result = Result.success(listOf(AsleepSignal(1, 7)))
+        val vm = observed(repository)
+
+        val newer = CompletableDeferred<Unit>()
+        counts.gate = newer
+        counts.result = Result.success(listOf(AsleepSignal(1, 8)))
+        repository.refresh()
+        runCurrent()
+        older.complete(Unit)
+        runCurrent()
+        assertEquals(2, counts.calls)
+        assertEquals(AsleepSignalUiState.Loading, vm.state.value)
+
+        newer.complete(Unit)
+        runCurrent()
+        assertEquals("Readings: 8 · — · movement —", vm.state.value.rows()[1].second)
+    }
+
+    @Test
     fun madeUpCountsNeverPassForRealOnes() = runTest(dispatcher) {
         counts.result = Result.success(listOf(AsleepSignal(1, 42_600)))
         isDemo = true
