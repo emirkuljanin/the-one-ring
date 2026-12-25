@@ -296,16 +296,17 @@ impl NightReadings {
     }
 }
 
-/// Whether most of the readings around this one have this value. Readings beyond a gap don't vote.
+/// Whether most of the readings around this one have this value. Readings beyond a gap don't vote,
+/// and fewer than three say nothing: a stray one would decide alone.
 fn mostly(states: &[(i64, i64)], i: usize, wanted: i64) -> bool {
     let half = STATE_WINDOW / 2;
     let around = &states[i.saturating_sub(half)..(i + half + 1).min(states.len())];
-    let near = || {
-        around
-            .iter()
-            .filter(|(ds, _)| (ds - states[i].0).abs() <= STATE_REACH_DS)
-    };
-    near().filter(|(_, state)| *state == wanted).count() * 2 > near().count()
+    let votes: Vec<i64> = around
+        .iter()
+        .filter(|(ds, _)| (ds - states[i].0).abs() <= STATE_REACH_DS)
+        .map(|(_, state)| *state)
+        .collect();
+    votes.len() > half && votes.iter().filter(|v| **v == wanted).count() * 2 > votes.len()
 }
 
 /// The estimate only sees movement: turning over looks awake to it, and lying awake looks asleep.
@@ -636,6 +637,32 @@ mod tests {
         let near_them = ((alone - BED) / EPOCH_DS) as usize;
         assert_eq!(stages[near_them - 5..near_them + 7], [AWAKE; 12]);
         assert_eq!(stages[near_them - 80], LIGHT);
+    }
+
+    #[test]
+    fn a_reading_on_its_own_says_nothing() {
+        let alone = BED + 4 * HOUR;
+        let mut states: Vec<(i64, i64)> = (BED..UP)
+            .step_by(EPOCH_DS as usize)
+            .filter(|ds| (ds - alone).abs() > 30 * MIN)
+            .map(|ds| (ds, STATE_ASLEEP))
+            .chain([(alone, STATE_AWAKE)])
+            .collect();
+        states.sort();
+        let mut stages = vec![LIGHT; ((UP - BED) / EPOCH_DS) as usize];
+        trust_the_ring(&mut stages, BED, &states);
+        assert!(stages.iter().all(|stage| *stage == LIGHT));
+
+        // Nor does it move the start of sleep: here the ring says awake until 1:00.
+        let ring = Ring::new("lone-reading");
+        ring.heart(BED..UP);
+        ring.motion();
+        ring.states(BED + MIN..BED + MIN + EPOCH_DS, |_| STATE_ASLEEP);
+        ring.sleep_state(BED + 25 * MIN..UP, BED + HOUR..ASLEEP.end);
+        let night = ring.night();
+        let stages = night["stages_full"].as_array().unwrap();
+        // The smoothing at the end can move the edge by an epoch or two.
+        assert!(stages[..118].iter().all(|stage| *stage == AWAKE));
     }
 
     #[test]
