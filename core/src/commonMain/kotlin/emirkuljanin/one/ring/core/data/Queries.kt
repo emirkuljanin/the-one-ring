@@ -12,9 +12,9 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 internal fun TimeZone.offsetHoursAt(instant: Instant): Double = offsetAt(instant).totalSeconds / SECONDS_PER_HOUR
 
-/** Upstream errors can include the DB path, so keep only the first clause. */
+/** Errors from upstream and SQLite can include the DB path, so keep only the first clause. */
 internal fun String.toQueryError(): RingError.Query =
-    RingError.Query(substringBefore(" in /").substringBefore(" — ").take(MAX_DETAIL_CHARS))
+    RingError.Query(substringBefore(" in /").substringBefore(": /").substringBefore(" — ").take(MAX_DETAIL_CHARS))
 
 private const val SECONDS_PER_HOUR = 3600.0
 private const val MAX_DETAIL_CHARS = 160

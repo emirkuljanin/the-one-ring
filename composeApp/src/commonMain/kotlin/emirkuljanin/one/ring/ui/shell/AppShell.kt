@@ -307,7 +307,13 @@ private fun Screens(container: AppContainer, navController: NavHostController, m
                 viewModel { CoreStatusViewModel(container.ringCore) },
                 viewModel { SyncRunViewModel(container.settings.syncStatus, container.clock, container.timeZone) },
                 viewModel { ConnectionTestViewModel(container.blePermissions, container.connectionTester) },
-                viewModel { AsleepSignalViewModel(container.summaryRepository) },
+                viewModel {
+                    AsleepSignalViewModel(
+                        container.summaryRepository,
+                        container.asleepSignalRepository,
+                        isDemo = { container.demoMode.value },
+                    )
+                },
             )
         }
         composable<DetailsRoute> {

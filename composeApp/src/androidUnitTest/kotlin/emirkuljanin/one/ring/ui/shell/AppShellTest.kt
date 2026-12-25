@@ -57,6 +57,7 @@ class AppShellTest {
         compose.onNodeWithText("Diagnostics").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("ring-bridge 0.1.0"), timeoutMillis = 10_000)
         compose.waitUntilAtLeastOneExists(hasText("No sync recorded"), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasText("Readings: 42,600 · 52 bpm · movement 0.6"), timeoutMillis = 10_000)
     }
 
     @Test

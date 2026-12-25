@@ -704,9 +704,13 @@ mod tests {
                 { "value": 2, "count": 1, "hr_bpm": null, "motion_count": 4.0 },
             ])
         );
-        let out = crate::queries::summary_json(ring.db.to_str().unwrap().into(), 0.0, None);
-        let summary: Value = serde_json::from_str(&out).unwrap();
-        assert_eq!(summary["asleep_signal"][1]["count"], 7);
+        let db = || ring.db.to_str().unwrap().to_string();
+        let out: Value = serde_json::from_str(&crate::queries::asleep_signal_json(db())).unwrap();
+        assert_eq!(out["values"][1]["count"], 7);
+        // It would slow down every refresh, so the summary goes without it.
+        let summary: Value =
+            serde_json::from_str(&crate::queries::summary_json(db(), 0.0, None)).unwrap();
+        assert!(summary["nights"].is_array() && summary.get("asleep_signal").is_none());
 
         // One damaged row doesn't hide the rest.
         let conn = Connection::open(&ring.db).unwrap();
@@ -716,6 +720,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(asleep_signal(&ring.db).unwrap()[0]["count"], 1);
+    }
+
+    #[test]
+    fn a_missing_database_is_an_error_and_not_no_readings() {
+        let out = crate::queries::asleep_signal_json("/no/such/ring.db".into());
+        let out: Value = serde_json::from_str(&out).unwrap();
+        assert!(out["error"].is_string() && out.get("values").is_none());
     }
 
     #[test]

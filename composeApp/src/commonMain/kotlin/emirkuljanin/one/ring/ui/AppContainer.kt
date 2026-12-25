@@ -4,8 +4,10 @@ import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.ble.RingConnector
 import emirkuljanin.one.ring.core.ble.RingTransport
 import emirkuljanin.one.ring.core.ble.UnavailableRingTransport
+import emirkuljanin.one.ring.core.data.AsleepSignalRepository
 import emirkuljanin.one.ring.core.data.ConnectionTester
 import emirkuljanin.one.ring.core.data.DataExporter
+import emirkuljanin.one.ring.core.data.DefaultAsleepSignalRepository
 import emirkuljanin.one.ring.core.data.DefaultConnectionTester
 import emirkuljanin.one.ring.core.data.DefaultDataExporter
 import emirkuljanin.one.ring.core.data.DefaultHeartRateRepository
@@ -146,6 +148,9 @@ class AppContainer(
 
     val heartRateRepository: HeartRateRepository =
         DefaultHeartRateRepository(ringCore, paths.dbPath, clock, timeZone)
+
+    /** Diagnostics → "The ring's asleep signal". */
+    val asleepSignalRepository: AsleepSignalRepository = DefaultAsleepSignalRepository(ringCore, paths.dbPath)
 
     val syncCoordinator: SyncCoordinator = DefaultSyncCoordinator(
         ringCore = ringCore,

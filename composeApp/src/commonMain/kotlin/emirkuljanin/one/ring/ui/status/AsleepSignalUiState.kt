@@ -9,7 +9,7 @@ sealed interface AsleepSignalUiState {
     /** Nothing synced, or no such readings yet. */
     data object Empty : AsleepSignalUiState
 
-    /** Not the same as no readings. When only this part failed, no other screen says so. */
+    /** Not the same as no readings. When only the counting failed, no other screen says so. */
     data object Unreadable : AsleepSignalUiState
 
     data class Content(val rows: List<Row>) : AsleepSignalUiState

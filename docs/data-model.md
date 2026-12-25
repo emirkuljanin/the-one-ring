@@ -43,7 +43,6 @@ Field names below were checked against that rev. **When you use a field not list
 | `digest`, `symptoms`, `illness`, `cardio`, `fitness` | upstream interpretations | Diagnostics only, labelled "upstream reference" ([product.md](product.md#scores)) |
 | `generated_at` | double, unix s, the "now" the summary was computed at | Battery age (`product.md`), and staleness of a cached summary |
 | `profile` | `{ sex: "F"\|"M"\|"O", age, height_m, weight_kg, ring_size }` | Who the calories were really made for. Only call them the user's when it matches `person` |
-| `asleep_signal` | array of `{ value, count, hr_bpm, motion_count }`, one per value the ring ever sent | Diagnostics → "The ring's asleep signal". Ours, not upstream's: how often each `sleep_state` came over all the data, with the average heart rate and movement count (0–119) at those moments. `hr_bpm` is null when none was measured. `null` when it can't be read, and the card then says so |
 | `tz`, `clock` | metadata | Diagnostics |
 
 ### Night (`nights[i]`)
@@ -83,7 +82,7 @@ Field names below were checked against that rev. **When you use a field not list
   - The ring's asleep signal (`sleep_period_information_2.sleep_state`) sets when sleep starts and ends, because lying still looks like sleep to the estimate. When that signal is missing for more than a quarter of the time in bed, the whole time in bed is estimated. The time before the first or after the last asleep reading is awake only when at least 3 readings close together there settle it. Otherwise it is estimated too: no reading isn't the same as awake, and neither is a stray one, whatever it says. When it is there but never says asleep, there is no estimate.
   - The same signal corrects the time awake in between, because the estimate only sees movement. Where the ring says asleep, awake becomes light sleep, because turning over isn't being awake; deep and REM sleep stay as estimated. Where it says awake for about 5 minutes or longer, the whole stretch is awake, whatever the estimate said. Without the signal for at least three quarters of the time in bed, nothing is corrected.
     - A reading counts for the time within 3 minutes of it, and the majority of 3 to 5 readings decides, none of them more than 3 minutes from the middle one, so a single odd one changes nothing. Fewer than 3 say nothing. Where readings are missing, the estimate stays.
-    - `sleep_state` is 1 for asleep and 0 for awake. The ring can also send **2, and nobody has documented what that means**. Upstream doesn't treat it as asleep. Here it says neither: during the night the estimate stays, and before the first or after the last asleep reading it counts as awake, unless it's a stray one. The counts in Diagnostics (`asleep_signal`) are there to find out.
+    - `sleep_state` is 1 for asleep and 0 for awake. The ring can also send **2, and nobody has documented what that means**. Upstream doesn't treat it as asleep. Here it says neither: during the night the estimate stays, and before the first or after the last asleep reading it counts as awake, unless it's a stray one. The counts in Diagnostics (`asleep_signal_json`) are there to find out.
     - Only checked with made-up nights so far.
   - There is no estimate without movement data, or with heart rate in fewer than half of the half hours.
 - **Corrected activity** (`rust/ring-bridge/src/activity.rs`): upstream gives steps for every minute from 2.5 MET, also for tossing in bed, and adds a minute up again when the ring sends it again. We work out its totals again from the same minutes:
@@ -113,6 +112,7 @@ There are also `serial`, `firmware` and MAC fields, the same as in `quick_summar
 | Function | Returns | Used for |
 |---|---|---|
 | `hourly_hr_json(db, tzHours: Double, days)` | `hours[]`: `{unix, ymd, hour, low, high, median, min, max, count}` per hour with beats, plus `latest`. `low` and `high` are the 5th and 95th percentile. `days` counts back from the newest reading | Heart screen, "today" bars |
+| `asleep_signal_json(db)` | `values[]`: `{value, count, hr_bpm, motion_count}`, one per value the ring ever sent. Ours, not upstream's: how often each `sleep_state` came over all the data, with the average heart rate and movement count (0–119) at those moments. `hr_bpm` is null when none was measured. It reads every such event, so it runs only while Diagnostics is open | Diagnostics → "The ring's asleep signal" |
 | `quick_summary_json(db)` | `{ serials, device{serial, hardware_id, firmware, api_version, mac, updated_unix, last_sync_unix, next_cursor}, event_counts, total_events, raw_events, decoded_events }`, fast, no history scan. **No battery** | Last sync |
 | `events_json(db, filter, limit)` | `{ counts, events }` | Diagnostics → raw event browser |
 | `backup_database(db, dest)` | `ULong` bytes (Rust `u64`; map it to `Long` in `ffi/`), throws `SyncException` | Data export ([product.md](product.md#feature-defaults)) |
@@ -124,14 +124,14 @@ There are also `serial`, `firmware` and MAC fields, the same as in `quick_summar
 
 | JSON | DTO | Domain model | Status |
 |---|---|---|---|
-| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile`, `profile`, `sleep_debt`, `asleep_signal` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`, `caloriesFor`, `sleepNeedHours`) | built (phase 2, step 1) |
+| `summary_json` (top level) | `SummaryDto`: `error`, `generated_at`, `nights`, `device`, `activity_daily`, `activity_profile`, `profile`, `sleep_debt` | `Summary` (`mainSleeps`, `lastNight`, `spo2MeasurementOn`, `activityDays`, `caloriesFor`, `sleepNeedHours`) | built (phase 2, step 1) |
 | `nights[]` | `NightDto`: `wake_ymd`, `start_unix`, `end_unix`, `in_bed_h`, `rhr`, `hrv_ms`, `spo2_mean`, `skin_temp`, `breath_rate`, `efficiency`, `deep_pct`, `light_pct`, `rem_pct`, `wake_pct`, `stages_full`, `stages_t0_unix`, `staging_source` | `Night` (`hypnogram`, `stageMinutes`, `stagesEstimated`) | built |
 | `sleep_debt` | `SleepDebtDto`: `need_h` | `Summary.sleepNeedHours` | built |
-| `asleep_signal[]` | `AsleepSignalDto`: `value`, `count`, `hr_bpm`, `motion_count` | `AsleepSignal` | built |
 | `nights[].metrics` | `NightMetricsDto`: `asleep_min` | `Night.asleepMin` | built |
 | `nights[].series_t` | `NightSeriesDto`: `spo2` | `Night.spo2Curve` (`TimedValue`; `stretches()` splits it at gaps) | built |
 | `device.measuring[]` | `DeviceDto`: `measuring`; `MeasuringDto`: `feature`, `on` | `Summary.spo2MeasurementOn` | built (SpO2 only) |
 | `device` | `DeviceDto`: `serial`, `firmware`, `total_events`, `battery_pct`, `battery_fresh_hours`, `battery_history` | `RingInfo` (the serial already shortened to "…1234") and `Battery` (`percent`, `recordedAt`, `history`) | built |
 | `profile` | `ProfileDto`: `sex`, `age`, `weight_kg` | `Summary.caloriesFor`: `User` (the person asked for), `DefaultPerson`, or `Unknown` | built |
 | `activity_daily[date]` | `ActivityDayDto`: `steps`, `active_kcal`, `total_kcal`, `distance_m` | `ActivityDay` (with `intensityByHour` from `activity_profile`: the average of four quarter-hours) | built |
+| `asleep_signal_json` | `AsleepSignalDto`: `error`, `values`; `AsleepSignalValueDto`: `value`, `count`, `hr_bpm`, `motion_count` | `AsleepSignal` | built |
 | `hourly_hr_json` | `HourlyHrDto`: `error`, `hours`; `HourDto`: `ymd`, `hour`, `low`, `high`, `median` | `HourHeartRate` | built |

@@ -34,6 +34,12 @@ interface RingCore {
     suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String
 
     /**
+     * How often the ring sent each value of its asleep signal (docs/data-model.md → Other queries), for Diagnostics.
+     * It never throws: failures come back as `{"error": "…"}`.
+     */
+    suspend fun asleepSignalJson(dbPath: String): String
+
+    /**
      * Device and data-health JSON for the Device screen and "last sync" (docs/data-model.md).
      * It never throws: failures come back as `{"error": "…"}`.
      */

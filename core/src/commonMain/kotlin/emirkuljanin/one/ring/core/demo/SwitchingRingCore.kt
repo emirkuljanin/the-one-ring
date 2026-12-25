@@ -30,6 +30,8 @@ class SwitchingRingCore(
     override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =
         current().hourlyHrJson(dbPath, tzOffsetHours, days)
 
+    override suspend fun asleepSignalJson(dbPath: String): String = current().asleepSignalJson(dbPath)
+
     override suspend fun quickSummaryJson(dbPath: String): String = current().quickSummaryJson(dbPath)
 
     override suspend fun backupDatabase(dbPath: String, destPath: String): Long =

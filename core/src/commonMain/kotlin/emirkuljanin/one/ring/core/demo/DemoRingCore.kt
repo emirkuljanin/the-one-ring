@@ -56,6 +56,8 @@ class DemoRingCore(
     override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =
         SyntheticHeartRate.json(clock.now().toLocalDateTime(timeZone))
 
+    override suspend fun asleepSignalJson(dbPath: String): String = SyntheticAsleepSignal.json()
+
     override suspend fun quickSummaryJson(dbPath: String): String {
         val lastSync = (clock.now() - DEMO_LAST_SYNC_AGE).epochSeconds
         return """{"serials":["$DEMO_SERIAL"],"device":{"serial":"$DEMO_SERIAL","firmware":"$DEMO_FIRMWARE",""" +

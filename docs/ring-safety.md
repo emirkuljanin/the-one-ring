@@ -16,7 +16,7 @@ This page covers what this app may send to the ring, and when. The decision behi
 ## What each `ring-bridge` call sends
 Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `RingCore.sync`, `RingCore.setMeasurements` and `RingCore.measureLive`, which call exactly the `RingSession` methods below (`core/ffi/RingSessionAdapter`). `RingCore.pair` takes a non-null key, so `pair(None)` can't be called from app code. Only `SyncCoordinator` calls `sync`, only `DefaultPairingRepository` calls `pair`, only `DefaultMeasurementSwitcher` calls `setMeasurements`, and only `DefaultLiveHeartRateMeter` calls `measureLive` (a build rule checks these two, up to their confirm dialogs). Demo mode sends nothing, with one exception: Diagnostics → "Test connection" always uses the real core and link, so it sends `read_serial` (tier 0) even in demo mode. Every link goes through `RingConnector`, one at a time.
 
-- `core_version`, `rmssd`, `summary_json`, `hourly_hr_json`, `quick_summary_json`, `events_json`, `database_integrity`, `backup_database`: **nothing.** These are local SQLite reads.
+- `core_version`, `rmssd`, `summary_json`, `hourly_hr_json`, `asleep_signal_json`, `quick_summary_json`, `events_json`, `database_integrity`, `backup_database`: **nothing.** These are local SQLite reads.
 - `summary_json` also hands the user's weight, age and sex to upstream in a local `profile.json`, removed after the query (ADR 0009). That isn't a profile write to the ring, which stays tier 2.
 - `mint_key_hex()`: **nothing** (a local CSPRNG).
 - `RingSession.read_serial()`: `serial` (tier 0, no auth). Safe on any ring.

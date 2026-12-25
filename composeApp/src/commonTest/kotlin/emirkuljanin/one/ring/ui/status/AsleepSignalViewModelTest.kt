@@ -5,12 +5,16 @@ import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.core.data.SummaryState
 import emirkuljanin.one.ring.core.domain.model.AsleepSignal
 import emirkuljanin.one.ring.core.domain.model.Summary
+import emirkuljanin.one.ring.core.testing.FakeAsleepSignalRepository
 import emirkuljanin.one.ring.core.testing.FakeSummaryRepository
 import emirkuljanin.one.ring.ui.text.english
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -20,8 +24,11 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class AsleepSignalViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
@@ -31,55 +38,123 @@ class AsleepSignalViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun ready(vararg signal: AsleepSignal) =
-        SummaryState.Ready(Summary(emptyList(), null, null, asleepSignal = signal.toList()), fromDemo = false)
+    private val counts = FakeAsleepSignalRepository()
 
-    private fun state(summary: SummaryState) = AsleepSignalViewModel(FakeSummaryRepository(summary)).state.value
+    /** Which source the counts are read from right now. */
+    private var isDemo = false
 
-    private fun rows(summary: SummaryState) = assertIs<AsleepSignalUiState.Content>(state(summary)).rows
-        .map { it.name.english() to it.details.english() }
+    private fun ready(fromDemo: Boolean = false, generatedAtS: Long = 0) = SummaryState.Ready(
+        Summary(emptyList(), generatedAt = Instant.fromEpochSeconds(generatedAtS)),
+        fromDemo,
+    )
+
+    private fun TestScope.observed(repository: FakeSummaryRepository): AsleepSignalViewModel {
+        val vm = AsleepSignalViewModel(repository, counts) { isDemo }
+        backgroundScope.launch { vm.state.collect {} }
+        runCurrent()
+        return vm
+    }
+
+    private fun TestScope.shown(summary: SummaryState) = observed(FakeSummaryRepository(summary)).state.value
+
+    private fun AsleepSignalUiState.rows() =
+        assertIs<AsleepSignalUiState.Content>(this).rows.map { it.name.english() to it.details.english() }
 
     @Test
-    fun everyValueHasARowAlsoOneThatNeverCame() {
+    fun everyValueHasARowAlsoOneThatNeverCame() = runTest(dispatcher) {
+        counts.result = Result.success(listOf(AsleepSignal(0, 5_200, 63.4, 6.84), AsleepSignal(1, 42_600, 52.1, 0.6)))
+
         assertEquals(
             listOf(
                 "Awake (0)" to "Readings: 5,200 · 63 bpm · movement 6.8",
                 "Asleep (1)" to "Readings: 42,600 · 52 bpm · movement 0.6",
                 "Meaning unknown (2)" to "Never sent",
             ),
-            rows(ready(AsleepSignal(0, 5_200, 63.4, 6.84), AsleepSignal(1, 42_600, 52.1, 0.6))),
+            shown(ready()).rows(),
         )
     }
 
     @Test
-    fun aMissingAverageIsADash() {
-        assertEquals("Readings: 3 · — · movement —", rows(ready(AsleepSignal(2, 3))).last().second)
+    fun aMissingAverageIsADash() = runTest(dispatcher) {
+        counts.result = Result.success(listOf(AsleepSignal(2, 3)))
+
+        assertEquals("Readings: 3 · — · movement —", shown(ready()).rows().last().second)
     }
 
     @Test
-    fun withoutReadingsItIsEmpty() {
-        assertEquals(AsleepSignalUiState.Loading, state(SummaryState.Loading))
-        assertEquals(AsleepSignalUiState.Empty, state(ready()))
-        assertEquals(AsleepSignalUiState.Empty, state(SummaryState.NoData(NoDataReason.NotSynced)))
+    fun withoutADatabaseNothingIsCounted() = runTest(dispatcher) {
+        assertEquals(AsleepSignalUiState.Loading, shown(SummaryState.Loading))
+        assertEquals(AsleepSignalUiState.Empty, shown(SummaryState.NoData(NoDataReason.NotSynced)))
+        assertEquals(AsleepSignalUiState.Unreadable, shown(SummaryState.Failed(RingError.Query("disk"))))
+        assertEquals(0, counts.calls)
     }
 
     @Test
-    fun aFailureIsNotCalledEmpty() {
-        assertEquals(AsleepSignalUiState.Unreadable, state(SummaryState.Failed(RingError.Query("disk"))))
-        val onlyThisFailed = Summary(emptyList(), null, null, asleepSignal = null)
-        assertEquals(AsleepSignalUiState.Unreadable, state(SummaryState.Ready(onlyThisFailed, fromDemo = false)))
+    fun aFailureIsNotCalledEmpty() = runTest(dispatcher) {
+        assertEquals(AsleepSignalUiState.Empty, shown(ready()))
+
+        counts.result = Result.failure(RingError.Query("disk"))
+        assertEquals(AsleepSignalUiState.Unreadable, shown(ready()))
     }
 
+    /** What the query of its own is for: a refresh costs nothing while nobody looks. */
     @Test
-    fun newDataShowsAtOnce() = runTest(dispatcher) {
-        val repository = FakeSummaryRepository(ready(), nextRefresh = ready(AsleepSignal(1, 7)))
-        val vm = AsleepSignalViewModel(repository)
-        backgroundScope.launch { vm.state.collect {} }
+    fun itOnlyCountsWhileTheCardIsOnScreen() = runTest(dispatcher) {
+        val repository = FakeSummaryRepository(ready(), nextRefresh = ready(generatedAtS = 1))
+        val vm = AsleepSignalViewModel(repository, counts) { isDemo }
+        repository.refresh()
         runCurrent()
-        assertEquals(AsleepSignalUiState.Empty, vm.state.value)
+        assertEquals(0, counts.calls)
+
+        val visit = backgroundScope.launch { vm.state.collect {} }
+        runCurrent()
+        assertEquals(1, counts.calls)
+
+        visit.cancel()
+        advanceTimeBy(1.minutes)
+        repository.nextRefresh = ready(generatedAtS = 2)
+        repository.refresh()
+        advanceTimeBy(1.minutes)
+        assertEquals(1, counts.calls)
+    }
+
+    @Test
+    fun aSyncCountsAgainAndTheOldCountsStayMeanwhile() = runTest(dispatcher) {
+        counts.result = Result.success(listOf(AsleepSignal(1, 7)))
+        val repository = FakeSummaryRepository(ready(), nextRefresh = ready(generatedAtS = 1))
+        val vm = observed(repository)
+        val gate = CompletableDeferred<Unit>()
+        counts.gate = gate
+        counts.result = Result.success(listOf(AsleepSignal(1, 8)))
 
         repository.refresh()
         runCurrent()
+        assertEquals("Readings: 7 · — · movement —", vm.state.value.rows()[1].second)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals("Readings: 8 · — · movement —", vm.state.value.rows()[1].second)
+    }
+
+    @Test
+    fun madeUpCountsNeverPassForRealOnes() = runTest(dispatcher) {
+        counts.result = Result.success(listOf(AsleepSignal(1, 42_600)))
+        isDemo = true
+        val repository = FakeSummaryRepository(ready(fromDemo = true), nextRefresh = ready(fromDemo = false))
+        val vm = observed(repository)
         assertIs<AsleepSignalUiState.Content>(vm.state.value)
+
+        isDemo = false
+        val gate = CompletableDeferred<Unit>()
+        counts.gate = gate
+        repository.refresh()
+        runCurrent()
+        assertEquals(AsleepSignalUiState.Loading, vm.state.value)
+
+        // Switched back while the real ones were read: that answer belongs to neither.
+        isDemo = true
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(AsleepSignalUiState.Loading, vm.state.value)
     }
 }

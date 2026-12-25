@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
 import emirkuljanin.one.ring.core.ffi.bindings.Measurements as FfiMeasurements
 import emirkuljanin.one.ring.core.ffi.bindings.Person as FfiPerson
 import emirkuljanin.one.ring.core.ffi.bindings.Sex as FfiSex
+import emirkuljanin.one.ring.core.ffi.bindings.asleepSignalJson as ffiAsleepSignalJson
 import emirkuljanin.one.ring.core.ffi.bindings.backupDatabase as ffiBackupDatabase
 import emirkuljanin.one.ring.core.ffi.bindings.coreVersion as ffiCoreVersion
 import emirkuljanin.one.ring.core.ffi.bindings.hourlyHrJson as ffiHourlyHrJson
@@ -51,6 +52,8 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
 
     override suspend fun hourlyHrJson(dbPath: String, tzOffsetHours: Double, days: Int): String =
         query { ffiHourlyHrJson(dbPath, tzOffsetHours, days.toUInt()) }
+
+    override suspend fun asleepSignalJson(dbPath: String): String = query { ffiAsleepSignalJson(dbPath) }
 
     override suspend fun quickSummaryJson(dbPath: String): String = query { ffiQuickSummaryJson(dbPath) }
 

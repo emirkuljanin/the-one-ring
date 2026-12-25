@@ -75,8 +75,6 @@ pub fn summary_json(db_path: String, tz_offset_hours: f64, person: Option<Person
     let summary =
         crate::staging::summary_with_stages(db, tz_offset_hours).and_then(|mut summary| {
             crate::activity::correct_daily_totals(db, tz_offset_hours, &mut summary)?;
-            // Only for Diagnostics, so the rest doesn't fail with it.
-            summary["asleep_signal"] = crate::staging::asleep_signal(db).unwrap_or_default();
             Ok(summary)
         });
     let _ = use_person(db, None);
@@ -93,6 +91,16 @@ pub fn hourly_hr_json(db_path: String, tz_offset_hours: f64, days: u32) -> Strin
     match oura_summary::hourly_hr::hourly_hr(std::path::Path::new(&db_path), tz_offset_hours, days)
     {
         Ok(v) => v.to_string(),
+        Err(e) => json!({ "error": e.to_string() }).to_string(),
+    }
+}
+
+/// How often the ring sent each value of its asleep signal, for Diagnostics (fields:
+/// docs/data-model.md). It reads every such event, so it isn't part of [`summary_json`].
+#[uniffi::export]
+pub fn asleep_signal_json(db_path: String) -> String {
+    match crate::staging::asleep_signal(std::path::Path::new(&db_path)) {
+        Ok(values) => json!({ "values": values }).to_string(),
         Err(e) => json!({ "error": e.to_string() }).to_string(),
     }
 }

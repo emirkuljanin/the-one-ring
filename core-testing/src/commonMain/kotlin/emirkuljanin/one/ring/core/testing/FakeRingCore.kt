@@ -26,6 +26,7 @@ class FakeRingCore(
     var summary: String = "{\"nights\":[]}",
     var quickSummary: String = "{\"device\":null}",
     var hourlyHr: String = "{\"hours\":[]}",
+    var asleepSignal: String = "{\"values\":[]}",
     var serial: String = "FAKE00001234",
     var syncResult: SyncResult = SyncResult(serial = "FAKE00001234", eventsSynced = 12, inserted = 10, nextCursor = 12),
     /** Thrown by [sync] instead of returning [syncResult]. */
@@ -104,6 +105,8 @@ class FakeRingCore(
         hourlyHrCalls += Triple(dbPath, tzOffsetHours, days)
         return hourlyHr
     }
+
+    override suspend fun asleepSignalJson(dbPath: String): String = asleepSignal
 
     override suspend fun quickSummaryJson(dbPath: String): String = quickSummary
 
