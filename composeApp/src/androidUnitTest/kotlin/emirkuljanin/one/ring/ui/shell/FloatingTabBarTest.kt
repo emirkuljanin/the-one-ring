@@ -1,11 +1,19 @@
 package emirkuljanin.one.ring.ui.shell
 
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -21,7 +29,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import emirkuljanin.one.ring.ui.App
 import emirkuljanin.one.ring.ui.testing.UiTestSupport
 import org.junit.Rule
@@ -78,6 +90,41 @@ class FloatingTabBarTest {
         compose.onNodeWithText("bar Device").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Last sync: 06:00 · 3 h ago"), timeoutMillis = 10_000)
         assertEquals(5, selectedTab)
+    }
+
+    @Test
+    fun anOpenKeyboardTakesThePlaceOfTheBar() {
+        compose.setContent {
+            CompositionLocalProvider(LocalTabBarSpace provides BAR) {
+                Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).clearOfTabBar()) {
+                    Spacer(Modifier.fillMaxWidth().height(2000.dp).testTag("form"))
+                }
+            }
+        }
+        assertEquals(BAR, roomUnderTheForm(), "no keyboard")
+        openKeyboard(300.dp)
+        assertEquals(300.dp, roomUnderTheForm(), "an empty strip above the keyboard")
+        openKeyboard(50.dp)
+        assertEquals(BAR, roomUnderTheForm(), "a keyboard lower than the bar")
+    }
+
+    private fun roomUnderTheForm(): Dp {
+        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        compose.waitForIdle()
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        return screen.bottom - compose.onNodeWithTag("form").getUnclippedBoundsInRoot().bottom
+    }
+
+    private fun openKeyboard(height: Dp) {
+        val pixels = with(compose.density) { height.roundToPx() }
+        val insets = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, pixels))
+            .build()
+        compose.runOnUiThread {
+            val content = compose.activity.findViewById<ViewGroup>(android.R.id.content)
+            ViewCompat.dispatchApplyWindowInsets(content.getChildAt(0), insets)
+        }
+        compose.waitForIdle()
     }
 
     private companion object {

@@ -93,7 +93,18 @@ jobs:
       - name: Launch on a simulator and take screenshots (both languages, light and dark)
         run: |
           set -e
-          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          # The newest iOS there is, and at least 26: older ones don't have the glass tab bar.
+          PHONE=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries[]
+              | (.key | capture("iOS-(?<major>[0-9]+)-(?<minor>[0-9]+)")) as $ios
+              | .value[] | select(.name | startswith("iPhone"))
+              | {udid, name, major: ($ios.major | tonumber), minor: ($ios.minor | tonumber)}
+              | select(.major >= 26)]
+            | sort_by(.major, .minor) | last // empty
+            | "\(.udid) \(.name), iOS \(.major).\(.minor)"')
+          [ -n "$PHONE" ] || { echo "No iPhone simulator with iOS 26 or newer"; exit 1; }
+          echo "Simulator: ${PHONE#* }"
+          UDID=${PHONE%% *}
           # The tests before this may have left it booted; bootstatus is the real check.
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b

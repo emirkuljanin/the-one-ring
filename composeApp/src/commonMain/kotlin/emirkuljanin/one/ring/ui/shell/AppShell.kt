@@ -151,7 +151,8 @@ fun AppShell(container: AppContainer, floatingTabBar: FloatingTabBar? = null) {
     ) { bars ->
         val floating = floatingTabBar != null
         val padding = if (floating) PaddingValues(top = bars.calculateTopPadding()) else bars
-        // Consumed, so a screen's imePadding() adds only what the keyboard covers above the tab bar.
+        // Consumed, so a screen's imePadding() adds only what the keyboard covers above Material's bar. A floating bar
+        // takes nothing here: clearOfTabBar() weighs it against the keyboard.
         val insets = Modifier.padding(padding).consumeWindowInsets(padding)
         val barSpace = if (floating) bars.calculateBottomPadding() else 0.dp
         CompositionLocalProvider(LocalTabBarSpace provides barSpace) {

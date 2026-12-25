@@ -92,7 +92,7 @@ private class TabTaps :
 @Composable
 private fun iconImage(icon: Painter): UIImage? {
     val density = LocalDensity.current
-    return remember(icon, density) { icon.toUIImage(density) }
+    return remember(icon, density.density) { icon.toUIImage(density) } // the text size doesn't change an icon
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
