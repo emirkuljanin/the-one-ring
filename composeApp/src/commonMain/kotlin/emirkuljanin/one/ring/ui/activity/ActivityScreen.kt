@@ -39,6 +39,7 @@ import emirkuljanin.one.ring.ui.resources.activity_trend_subtitle
 import emirkuljanin.one.ring.ui.resources.activity_trend_title
 import emirkuljanin.one.ring.ui.resources.retry
 import emirkuljanin.one.ring.ui.resources.tab_activity
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.asString
 import emirkuljanin.one.ring.ui.theme.LocalChartColors
 import kotlinx.datetime.LocalDate
@@ -63,7 +64,7 @@ fun ActivityContent(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfTabBar().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenTitle(stringResource(Res.string.tab_activity), isDemo)

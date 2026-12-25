@@ -31,6 +31,7 @@ import emirkuljanin.one.ring.ui.resources.metric_hrv
 import emirkuljanin.one.ring.ui.resources.metric_resting_hr
 import emirkuljanin.one.ring.ui.resources.retry
 import emirkuljanin.one.ring.ui.resources.tab_heart
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.UiText
 import emirkuljanin.one.ring.ui.text.asString
 import emirkuljanin.one.ring.ui.text.joined
@@ -47,7 +48,7 @@ fun HeartScreen(viewModel: HeartViewModel, isDemo: Boolean) {
 @Composable
 fun HeartContent(state: HeartUiState, isDemo: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfTabBar().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenTitle(stringResource(Res.string.tab_heart), isDemo)

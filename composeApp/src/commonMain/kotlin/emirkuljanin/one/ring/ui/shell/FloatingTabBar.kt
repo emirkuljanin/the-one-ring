@@ -1,0 +1,32 @@
+package emirkuljanin.one.ring.ui.shell
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+
+/** One tab, for a bar that the shell doesn't draw itself. */
+class TabBarItem(
+    val name: String,
+    val icon: ImageVector,
+)
+
+/**
+ * A tab bar that the phone draws itself and that the screens scroll under: the glass one of iOS 26. It only shows the
+ * tabs. Which one is open stays with the shared navigation. `selected` is an index in `items`, or -1 for none.
+ */
+typealias FloatingTabBar = @Composable (items: List<TabBarItem>, selected: Int, onSelect: (Int) -> Unit) -> Unit
+
+/** How much of the screen's bottom a [FloatingTabBar] covers. Zero with Material's bar, which the screens end above. */
+internal val LocalTabBarSpace = compositionLocalOf { 0.dp }
+
+/** Room at the end of a scrolling screen, so its last card can be scrolled out from under a [FloatingTabBar]. */
+@Composable
+internal fun Modifier.clearOfTabBar(): Modifier {
+    val space = LocalTabBarSpace.current
+    return padding(bottom = space).consumeWindowInsets(PaddingValues(bottom = space))
+}

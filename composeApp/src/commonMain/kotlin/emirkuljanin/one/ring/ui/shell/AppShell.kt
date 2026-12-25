@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.ui.shell
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -7,9 +8,11 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
@@ -20,6 +23,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -123,164 +127,190 @@ private val tabs = listOf(
 /** Screens that need the link to the ring themselves. A trip to the password manager must not cost them the link. */
 private val screensUsingTheRing = listOf(PairingRoute, KeyBackupRoute, KeyImportRoute)
 
-/** The bottom-nav app shell: the six tabs, and the screens opened from Device. */
+/**
+ * The bottom-nav app shell: the six tabs, and the screens opened from Device. With a [floatingTabBar] the screens go on
+ * under the bar, and each of them ends with room for it (`clearOfTabBar`).
+ */
 @Composable
-fun AppShell(container: AppContainer) {
+fun AppShell(container: AppContainer, floatingTabBar: FloatingTabBar? = null) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current = backStackEntry?.destination
-    val tabNames = tabs.map { stringResource(it.label) }
+    val selected = tabs.indexOfFirst { tab -> current?.hierarchy?.any(tab::owns) == true }
+    val items = tabs.map { TabBarItem(stringResource(it.label), it.icon) }
+    val openTab = { index: Int -> navController.openTab(tabs[index].route) }
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                tabs.forEachIndexed { index, tab ->
-                    NavigationBarItem(
-                        selected = current?.hierarchy?.any(tab::owns) == true,
-                        onClick = { navController.openTab(tab.route) },
-                        icon = { Icon(tab.icon, contentDescription = null) }, // the label names it
-                        label = { TabLabel(tabNames[index], tabNames) },
-                    )
-                }
+            if (floatingTabBar != null) {
+                floatingTabBar(items, selected, openTab)
+            } else {
+                MaterialTabBar(items, selected, openTab)
             }
         },
-    ) { padding ->
+    ) { bars ->
+        val floating = floatingTabBar != null
+        val padding = if (floating) PaddingValues(top = bars.calculateTopPadding()) else bars
         // Consumed, so a screen's imePadding() adds only what the keyboard covers above the tab bar.
         val insets = Modifier.padding(padding).consumeWindowInsets(padding)
-        NavHost(navController, startDestination = TodayRoute, modifier = insets) {
-            composable<TodayRoute> {
-                val demoMode by container.demoMode.collectAsStateWithLifecycle()
-                TodayScreen(
-                    viewModel {
-                        TodayViewModel(container.summaryRepository, container.syncCoordinator, today = container::today)
-                    },
-                    isDemo = demoMode == true,
-                    navigation = TodayNavigation(
-                        onSleep = { navController.openTabAfresh(SleepRoute) },
-                        onHeart = { navController.openTabAfresh(HeartRoute) },
-                        onSpo2 = { navController.openTabAfresh(Spo2Route) },
-                        onActivity = { navController.openTabAfresh(ActivityRoute(it?.toString())) },
-                    ),
-                )
-            }
-            composable<SleepRoute> {
-                val demoMode by container.demoMode.collectAsStateWithLifecycle()
-                SleepScreen(
-                    viewModel {
-                        SleepViewModel(
-                            container.summaryRepository,
-                            createSavedStateHandle(),
-                            container.timeZone,
-                            today = container::today,
-                        )
-                    },
-                    isDemo = demoMode == true,
-                )
-            }
-            composable<HeartRoute> {
-                val demoMode by container.demoMode.collectAsStateWithLifecycle()
-                HeartScreen(
-                    viewModel {
-                        HeartViewModel(
-                            container.summaryRepository,
-                            container.heartRateRepository,
-                            isDemo = { container.demoMode.value },
-                            today = container::today,
-                        )
-                    },
-                    isDemo = demoMode == true,
-                )
-            }
-            composable<Spo2Route> {
-                val demoMode by container.demoMode.collectAsStateWithLifecycle()
-                Spo2Screen(
-                    viewModel {
-                        Spo2ViewModel(
-                            container.summaryRepository,
-                            container.settings.pairedRing.settings,
-                            container.timeZone,
-                            today = container::today,
-                        )
-                    },
-                    isDemo = demoMode == true,
-                )
-            }
-            composable<ActivityRoute> { entry ->
-                val startOn = entry.toRoute<ActivityRoute>().day?.let(LocalDate::parse)
-                val demoMode by container.demoMode.collectAsStateWithLifecycle()
-                ActivityScreen(
-                    viewModel {
-                        ActivityViewModel(
-                            container.summaryRepository,
-                            createSavedStateHandle(),
-                            startOn,
-                            today = container::today,
-                        )
-                    },
-                    isDemo = demoMode == true,
-                )
-            }
-            composable<DeviceRoute> {
-                DeviceScreen(
-                    viewModel {
-                        DeviceViewModel(
-                            container.syncCoordinator,
-                            container.demoMode,
-                            container.settings.pairedRing,
-                            container.clock,
-                            container.timeZone,
-                        )
-                    },
-                    viewModel {
-                        RingStatusViewModel(container.summaryRepository, container.clock, container.timeZone)
-                    },
-                    viewModel {
-                        ExportViewModel(container.dataExporter, container.demoMode, container.summaryRepository.state)
-                    },
-                    viewModel {
-                        MeasurementsViewModel(
-                            container.measurementSwitcher,
-                            container.blePermissions,
-                            container.demoMode,
-                            container.settings.pairedRing.settings,
-                            container.timeZone,
-                        )
-                    },
-                    viewModel {
-                        RemindersViewModel(
-                            container.settings.reminders,
-                            container.phoneNotifications,
-                            container.appExpiresAt,
-                            container.timeZone,
-                        )
-                    },
-                    navigation = DeviceNavigation(
-                        onPair = { navController.open(PairingRoute) },
-                        onBackUpKey = { navController.open(KeyBackupRoute) },
-                        onImportKey = { navController.open(KeyImportRoute) },
-                        onDetails = { navController.open(DetailsRoute) },
-                        onDiagnostics = { navController.open(DiagnosticsRoute) },
-                    ),
-                )
-            }
-            composable<DiagnosticsRoute> {
-                CoreStatusScreen(
-                    viewModel { CoreStatusViewModel(container.ringCore) },
-                    viewModel { SyncRunViewModel(container.settings.syncStatus, container.clock, container.timeZone) },
-                    viewModel { ConnectionTestViewModel(container.blePermissions, container.connectionTester) },
-                    viewModel { AsleepSignalViewModel(container.summaryRepository) },
-                )
-            }
-            composable<DetailsRoute> {
-                DetailsScreen(
-                    viewModel { DetailsViewModel(container.settings.userDetails, container::today) },
-                    onDone = navController::backToDevice,
-                )
-            }
-            keyAndPairingScreens(container, navController)
+        val barSpace = if (floating) bars.calculateBottomPadding() else 0.dp
+        CompositionLocalProvider(LocalTabBarSpace provides barSpace) {
+            Screens(container, navController, insets)
         }
         SyncWhenOpened(container.openSync, navController)
         PlanRemindersWhenOpened(container.reminderPlanner)
+    }
+}
+
+/** Every screen of the app, one at a time. */
+@Composable
+private fun Screens(container: AppContainer, navController: NavHostController, modifier: Modifier) {
+    NavHost(navController, startDestination = TodayRoute, modifier = modifier) {
+        composable<TodayRoute> {
+            val demoMode by container.demoMode.collectAsStateWithLifecycle()
+            TodayScreen(
+                viewModel {
+                    TodayViewModel(container.summaryRepository, container.syncCoordinator, today = container::today)
+                },
+                isDemo = demoMode == true,
+                navigation = TodayNavigation(
+                    onSleep = { navController.openTabAfresh(SleepRoute) },
+                    onHeart = { navController.openTabAfresh(HeartRoute) },
+                    onSpo2 = { navController.openTabAfresh(Spo2Route) },
+                    onActivity = { navController.openTabAfresh(ActivityRoute(it?.toString())) },
+                ),
+            )
+        }
+        composable<SleepRoute> {
+            val demoMode by container.demoMode.collectAsStateWithLifecycle()
+            SleepScreen(
+                viewModel {
+                    SleepViewModel(
+                        container.summaryRepository,
+                        createSavedStateHandle(),
+                        container.timeZone,
+                        today = container::today,
+                    )
+                },
+                isDemo = demoMode == true,
+            )
+        }
+        composable<HeartRoute> {
+            val demoMode by container.demoMode.collectAsStateWithLifecycle()
+            HeartScreen(
+                viewModel {
+                    HeartViewModel(
+                        container.summaryRepository,
+                        container.heartRateRepository,
+                        isDemo = { container.demoMode.value },
+                        today = container::today,
+                    )
+                },
+                isDemo = demoMode == true,
+            )
+        }
+        composable<Spo2Route> {
+            val demoMode by container.demoMode.collectAsStateWithLifecycle()
+            Spo2Screen(
+                viewModel {
+                    Spo2ViewModel(
+                        container.summaryRepository,
+                        container.settings.pairedRing.settings,
+                        container.timeZone,
+                        today = container::today,
+                    )
+                },
+                isDemo = demoMode == true,
+            )
+        }
+        composable<ActivityRoute> { entry ->
+            val startOn = entry.toRoute<ActivityRoute>().day?.let(LocalDate::parse)
+            val demoMode by container.demoMode.collectAsStateWithLifecycle()
+            ActivityScreen(
+                viewModel {
+                    ActivityViewModel(
+                        container.summaryRepository,
+                        createSavedStateHandle(),
+                        startOn,
+                        today = container::today,
+                    )
+                },
+                isDemo = demoMode == true,
+            )
+        }
+        composable<DeviceRoute> {
+            DeviceScreen(
+                viewModel {
+                    DeviceViewModel(
+                        container.syncCoordinator,
+                        container.demoMode,
+                        container.settings.pairedRing,
+                        container.clock,
+                        container.timeZone,
+                    )
+                },
+                viewModel {
+                    RingStatusViewModel(container.summaryRepository, container.clock, container.timeZone)
+                },
+                viewModel {
+                    ExportViewModel(container.dataExporter, container.demoMode, container.summaryRepository.state)
+                },
+                viewModel {
+                    MeasurementsViewModel(
+                        container.measurementSwitcher,
+                        container.blePermissions,
+                        container.demoMode,
+                        container.settings.pairedRing.settings,
+                        container.timeZone,
+                    )
+                },
+                viewModel {
+                    RemindersViewModel(
+                        container.settings.reminders,
+                        container.phoneNotifications,
+                        container.appExpiresAt,
+                        container.timeZone,
+                    )
+                },
+                navigation = DeviceNavigation(
+                    onPair = { navController.open(PairingRoute) },
+                    onBackUpKey = { navController.open(KeyBackupRoute) },
+                    onImportKey = { navController.open(KeyImportRoute) },
+                    onDetails = { navController.open(DetailsRoute) },
+                    onDiagnostics = { navController.open(DiagnosticsRoute) },
+                ),
+            )
+        }
+        composable<DiagnosticsRoute> {
+            CoreStatusScreen(
+                viewModel { CoreStatusViewModel(container.ringCore) },
+                viewModel { SyncRunViewModel(container.settings.syncStatus, container.clock, container.timeZone) },
+                viewModel { ConnectionTestViewModel(container.blePermissions, container.connectionTester) },
+                viewModel { AsleepSignalViewModel(container.summaryRepository) },
+            )
+        }
+        composable<DetailsRoute> {
+            DetailsScreen(
+                viewModel { DetailsViewModel(container.settings.userDetails, container::today) },
+                onDone = navController::backToDevice,
+            )
+        }
+        keyAndPairingScreens(container, navController)
+    }
+}
+
+@Composable
+private fun MaterialTabBar(items: List<TabBarItem>, selected: Int, onSelect: (Int) -> Unit) {
+    val names = items.map { it.name }
+    NavigationBar {
+        items.forEachIndexed { index, item ->
+            NavigationBarItem(
+                selected = index == selected,
+                onClick = { onSelect(index) },
+                icon = { Icon(item.icon, contentDescription = null) }, // the label names it
+                label = { TabLabel(item.name, names) },
+            )
+        }
     }
 }
 

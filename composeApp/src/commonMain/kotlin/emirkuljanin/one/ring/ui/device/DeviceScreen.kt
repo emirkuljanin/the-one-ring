@@ -66,6 +66,7 @@ import emirkuljanin.one.ring.ui.resources.tab_device
 import emirkuljanin.one.ring.ui.ring.RingStatusCard
 import emirkuljanin.one.ring.ui.ring.RingStatusUiState
 import emirkuljanin.one.ring.ui.ring.RingStatusViewModel
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.asString
 import org.jetbrains.compose.resources.stringResource
 
@@ -146,7 +147,7 @@ fun DeviceContent(
         modifier = Modifier.fillMaxSize(),
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfTabBar().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ScreenTitle(stringResource(Res.string.tab_device), state.isDemo)

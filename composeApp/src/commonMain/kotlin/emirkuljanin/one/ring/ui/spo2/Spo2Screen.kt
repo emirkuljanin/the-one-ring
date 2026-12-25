@@ -28,6 +28,7 @@ import emirkuljanin.one.ring.ui.resources.retry
 import emirkuljanin.one.ring.ui.resources.spo2_night_subtitle
 import emirkuljanin.one.ring.ui.resources.spo2_trend_subtitle
 import emirkuljanin.one.ring.ui.resources.spo2_trend_title
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.asString
 import org.jetbrains.compose.resources.stringResource
 
@@ -42,7 +43,7 @@ fun Spo2Screen(viewModel: Spo2ViewModel, isDemo: Boolean) {
 @Composable
 fun Spo2Content(state: Spo2UiState, isDemo: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfTabBar().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenTitle(stringResource(Res.string.metric_spo2), isDemo)

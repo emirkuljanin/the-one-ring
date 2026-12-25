@@ -10,6 +10,7 @@ import emirkuljanin.one.ring.core.platform.IosPhoneNotifications
 import emirkuljanin.one.ring.core.platform.IosSecureScreen
 import emirkuljanin.one.ring.core.platform.excludeFromBackup
 import emirkuljanin.one.ring.core.security.IosKeyVault
+import emirkuljanin.one.ring.ui.shell.glassTabBar
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
@@ -64,4 +65,7 @@ private fun directory(kind: NSSearchPathDirectory, child: String? = null): Strin
 
 /** iOS entry point. The SwiftUI host in iosApp/ (phase 4) wraps this view controller. */
 @Suppress("FunctionName", "unused")
-fun MainViewController(): UIViewController = ComposeUIViewController { App(container) }.also { rootViewController = it }
+fun MainViewController(): UIViewController {
+    val tabBar = glassTabBar()
+    return ComposeUIViewController { App(container, tabBar) }.also { rootViewController = it }
+}

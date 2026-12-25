@@ -23,6 +23,7 @@ import emirkuljanin.one.ring.ui.resources.app_name
 import emirkuljanin.one.ring.ui.resources.core_reachable
 import emirkuljanin.one.ring.ui.resources.core_unreachable
 import emirkuljanin.one.ring.ui.resources.retry
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import org.jetbrains.compose.resources.stringResource
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
@@ -54,7 +55,9 @@ fun CoreStatusContent(
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).safeContentPadding().padding(24.dp),
+            modifier = Modifier.verticalScroll(
+                rememberScrollState(),
+            ).clearOfTabBar().safeContentPadding().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

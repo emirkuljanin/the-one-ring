@@ -48,6 +48,7 @@ import emirkuljanin.one.ring.ui.resources.details_title
 import emirkuljanin.one.ring.ui.resources.details_unspecified
 import emirkuljanin.one.ring.ui.resources.details_weight
 import emirkuljanin.one.ring.ui.resources.number_decimal
+import emirkuljanin.one.ring.ui.shell.clearOfTabBar
 import emirkuljanin.one.ring.ui.text.UiText
 import emirkuljanin.one.ring.ui.text.asString
 import org.jetbrains.compose.resources.StringResource
@@ -88,6 +89,7 @@ fun DetailsContent(state: DetailsUiState, actions: DetailsActions) {
             .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
             .imePadding()
             .verticalScroll(rememberScrollState())
+            .clearOfTabBar()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

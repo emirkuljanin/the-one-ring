@@ -1,6 +1,6 @@
 # Liquid glass on the iPhone
 
-Trello #22, 2026-12-25. An investigation only: nothing in the app changed, and nothing here was tried in our app yet.
+Trello #22, 2026-12-25. Written before anything was tried in our app. The branch `trial/liquid-glass-bar` tries it.
 
 **Recommendation:** use Apple's real glass for the tab bar only, on iOS 26 and newer, as a native `UITabBar` on top of our shared Compose UI. Try it on the simulator first, because one question can't be answered on paper: whether our **six** tabs fit. Android and older iPhones keep today's bar.
 
@@ -48,7 +48,7 @@ Apple's guideline is at most five tabs on an iPhone (quoted by [SAP][sap]; we co
 If six don't fit, the choices are to move one screen (Oxygen could become part of Heart, for example) or to keep today's bar. That would be the owner's decision, because it changes the app on both platforms.
 
 ## Next step
-A small trial on a branch: the native bar with six tabs over our Today screen with demo data, in English and Norwegian, light and dark, as screenshots from CI's simulator. The branch also has to change `ios.yml`, which takes one screenshot today and doesn't run on branch pushes: start it by hand, without the `.ipa`. The trial answers whether six tabs fit and whether our content shows through. Only then decide about the rest.
+A small trial on a branch (built on `trial/liquid-glass-bar`, waiting for its screenshots): the native bar with six tabs over our Today screen with demo data, in English and Norwegian, light and dark, as screenshots from CI's simulator. The branch also has to change `ios.yml`, which takes one screenshot today and doesn't run on branch pushes: start it by hand, without the `.ipa`. The trial answers whether six tabs fit and whether our content shows through. Only then decide about the rest.
 
 The owner's iPhone needs iOS 26 or newer to show any of it.
 
