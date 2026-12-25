@@ -53,7 +53,7 @@ Decided: **(d)**. See Updates.
 - **One phone.** The app's checklist no longer asks for two phones. The [setup guide](../setup.md) keeps the rule that every phone bonds before the ring gets its key.
 
 ## Updates (2026-12-25)
-- **The tier 2 commands so far.** `ring-bridge` exports three: `set_measurements`, `measure_live` and `set_step_data`. [`docs/ring-safety.md`](../ring-safety.md) says what each one sends and what the owner approved. Decision 2 doesn't change. It says "once", and in practice that means that the user confirms every run, and that each kind of run on the real ring needs the owner's approval first.
+- **The tier 2 commands so far.** `ring-bridge` exports three: `set_measurements`, `measure_live` and `set_step_data`. [`docs/ring-safety.md`](../ring-safety.md) says what each one sends and what the owner approved. Decision 2 doesn't change. The user confirms every run in the app, and every run on the real ring needs the owner's approval first: one approval covers one run.
 
 ## Consequences
 - Normal sync and display never require a dangerous command.
