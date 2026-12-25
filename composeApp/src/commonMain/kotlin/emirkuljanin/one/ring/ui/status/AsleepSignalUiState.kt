@@ -6,8 +6,11 @@ import emirkuljanin.one.ring.ui.text.UiText
 sealed interface AsleepSignalUiState {
     data object Loading : AsleepSignalUiState
 
-    /** Nothing synced, no such readings yet, or the data can't be read (the other tabs say why). */
+    /** Nothing synced, or no such readings yet. */
     data object Empty : AsleepSignalUiState
+
+    /** Not the same as no readings. When only this part failed, no other screen says so. */
+    data object Unreadable : AsleepSignalUiState
 
     data class Content(val rows: List<Row>) : AsleepSignalUiState
 

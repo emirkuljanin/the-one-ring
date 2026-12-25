@@ -103,7 +103,7 @@ pub(crate) fn asleep_signal(db: &Path) -> rusqlite::Result<Value> {
         "SELECT json_extract(decoded_json, '$.sleep_state') AS state, COUNT(*), \
                 AVG(NULLIF(json_extract(decoded_json, '$.average_hr'), 0)), \
                 AVG(json_extract(decoded_json, '$.motion_count')) \
-         FROM events WHERE tag = ?1 AND decoded_json IS NOT NULL \
+         FROM events WHERE tag = ?1 AND decoded_json IS NOT NULL AND json_valid(decoded_json) \
          GROUP BY state HAVING state IS NOT NULL ORDER BY state",
     )?;
     let rows = stmt.query_map([SLEEP_PERIOD], |r| {
@@ -296,11 +296,16 @@ impl NightReadings {
     }
 }
 
-/// Whether most of the readings around this one have this value.
+/// Whether most of the readings around this one have this value. Readings beyond a gap don't vote.
 fn mostly(states: &[(i64, i64)], i: usize, wanted: i64) -> bool {
     let half = STATE_WINDOW / 2;
-    let near = &states[i.saturating_sub(half)..(i + half + 1).min(states.len())];
-    near.iter().filter(|(_, state)| *state == wanted).count() * 2 > near.len()
+    let around = &states[i.saturating_sub(half)..(i + half + 1).min(states.len())];
+    let near = || {
+        around
+            .iter()
+            .filter(|(ds, _)| (ds - states[i].0).abs() <= STATE_REACH_DS)
+    };
+    near().filter(|(_, state)| *state == wanted).count() * 2 > near().count()
 }
 
 /// The estimate only sees movement: turning over looks awake to it, and lying awake looks asleep.
@@ -473,7 +478,16 @@ mod tests {
         }
 
         fn states(&self, measured: std::ops::Range<i64>, state: impl Fn(i64) -> i64) {
-            for ds in measured.step_by(EPOCH_DS as usize) {
+            self.states_every(EPOCH_DS, measured, state);
+        }
+
+        fn states_every(
+            &self,
+            step_ds: i64,
+            measured: std::ops::Range<i64>,
+            state: impl Fn(i64) -> i64,
+        ) {
+            for ds in measured.step_by(step_ds as usize) {
                 let state = state(ds);
                 self.event(
                     ds,
@@ -571,6 +585,59 @@ mod tests {
         }
     }
 
+    /// The ring sends a reading about every 36 s, so the limit isn't exact.
+    #[test]
+    fn at_the_rings_own_pace_the_limit_is_about_five_minutes() {
+        for (minutes, awake) in [(4, 0.0..=0.0), (6, 5.5..=6.5)] {
+            let ring = Ring::new(&format!("own-pace-{minutes}"));
+            ring.heart(BED..UP);
+            ring.motion();
+            let from = BED + 4 * HOUR;
+            let lying_awake = from..from + minutes * MIN;
+            ring.states_every(360, BED..UP, |ds| {
+                (ASLEEP.contains(&ds) && !lying_awake.contains(&ds)) as i64
+            });
+            let counted = awake_during(&ring.night());
+            assert!(
+                awake.contains(&counted),
+                "{minutes} min awake, counted {counted}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_thin_asleep_signal_corrects_nothing() {
+        let estimate = Ring::new("thin-none");
+        let thin = Ring::new("thin-signal");
+        for ring in [&estimate, &thin] {
+            ring.heart(BED..UP);
+            ring.turning_over();
+        }
+        // 5 of the 9 hours: less than three quarters.
+        thin.sleep_state(BED..BED + 5 * HOUR, ASLEEP);
+        let awake = awake_during(&estimate.night());
+        assert!(awake > 20.0);
+        assert_eq!(awake_during(&thin.night()), awake);
+    }
+
+    #[test]
+    fn readings_beyond_a_gap_do_not_vote() {
+        // Two readings say awake, half an hour from any other.
+        let alone = BED + 4 * HOUR;
+        let mut states: Vec<(i64, i64)> = (BED..UP)
+            .step_by(EPOCH_DS as usize)
+            .filter(|ds| (ds - alone).abs() > 30 * MIN)
+            .map(|ds| (ds, STATE_ASLEEP))
+            .chain([(alone, STATE_AWAKE), (alone + EPOCH_DS, STATE_AWAKE)])
+            .collect();
+        states.sort();
+        let mut stages = vec![AWAKE; ((UP - BED) / EPOCH_DS) as usize];
+        trust_the_ring(&mut stages, BED, &states);
+        let near_them = ((alone - BED) / EPOCH_DS) as usize;
+        assert_eq!(stages[near_them - 5..near_them + 7], [AWAKE; 12]);
+        assert_eq!(stages[near_them - 80], LIGHT);
+    }
+
     #[test]
     fn a_gap_in_the_asleep_signal_leaves_the_estimate() {
         let ring = Ring::new("state-gap");
@@ -601,6 +668,15 @@ mod tests {
         let out = crate::queries::summary_json(ring.db.to_str().unwrap().into(), 0.0, None);
         let summary: Value = serde_json::from_str(&out).unwrap();
         assert_eq!(summary["asleep_signal"][1]["count"], 7);
+
+        // One damaged row doesn't hide the rest.
+        let conn = Connection::open(&ring.db).unwrap();
+        conn.execute(
+            "UPDATE events SET decoded_json = '{' WHERE ring_timestamp = ?1",
+            [BED],
+        )
+        .unwrap();
+        assert_eq!(asleep_signal(&ring.db).unwrap()[0]["count"], 1);
     }
 
     #[test]

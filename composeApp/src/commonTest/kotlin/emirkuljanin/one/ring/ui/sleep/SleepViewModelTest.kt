@@ -314,7 +314,7 @@ class SleepViewModelTest {
 
         val estimated = content(listOf(nights.last().copy(stagesEstimated = true))).night
         assertEquals(
-            "Estimated from heart rate and movement: the ring sent no sleep stages",
+            "Estimated from heart rate, movement and the ring's asleep signal: it sent no sleep stages",
             estimated.note?.english(),
         )
         assertEquals(ringStaged.asleep, estimated.asleep)

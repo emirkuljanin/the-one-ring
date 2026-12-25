@@ -47,6 +47,13 @@ class AsleepSignalCardTest {
     }
 
     @Test
+    fun aFailureSaysSo() {
+        show(AsleepSignalUiState.Unreadable)
+
+        compose.onNodeWithText("Couldn't read the readings").assertIsDisplayed()
+    }
+
+    @Test
     fun withoutReadingsItSaysSo() {
         show(AsleepSignalUiState.Empty)
 

@@ -42,17 +42,17 @@ class AsleepSignalViewModel(summaryRepository: SummaryRepository) : ViewModel() 
 
 private fun SummaryState.toAsleepSignalUiState(): AsleepSignalUiState = when (this) {
     SummaryState.Loading -> AsleepSignalUiState.Loading
+    is SummaryState.NoData -> AsleepSignalUiState.Empty
+    is SummaryState.Failed -> AsleepSignalUiState.Unreadable
+    is SummaryState.Ready -> summary.asleepSignal?.toUiState() ?: AsleepSignalUiState.Unreadable
+}
 
-    is SummaryState.NoData, is SummaryState.Failed -> AsleepSignalUiState.Empty
-
-    is SummaryState.Ready -> if (summary.asleepSignal.isEmpty()) {
-        AsleepSignalUiState.Empty
-    } else {
-        // A value that never came gets a row too: that is what we want to know about 2.
-        AsleepSignalUiState.Content(
-            values.map { value -> (summary.asleepSignal.find { it.value == value } ?: AsleepSignal(value, 0)).toRow() },
-        )
-    }
+private fun List<AsleepSignal>.toUiState(): AsleepSignalUiState {
+    if (isEmpty()) return AsleepSignalUiState.Empty
+    // A value that never came gets a row too: that is what we want to know about 2.
+    return AsleepSignalUiState.Content(
+        values.map { value -> (find { it.value == value } ?: AsleepSignal(value, 0)).toRow() },
+    )
 }
 
 private fun AsleepSignal.toRow() = AsleepSignalUiState.Row(

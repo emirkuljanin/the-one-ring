@@ -130,7 +130,7 @@ Defaults:
 Connect, subscribe and call `RingSession.read_serial()` (**tier 0, no auth, no pairing**), then disconnect. It's safe on any ring and changes nothing on it. On a phone that isn't paired with the ring, the expected result is the link dropping or `BondRequired`. On a paired phone both are shown as problems. Agents may run it on the owner's phone when AGENTS.md "Hardware state" says the phone is attached.
 
 ## Diagnostics: "The ring's asleep signal"
-How often the ring sent each value of its asleep signal (0 awake, 1 asleep, 2 unknown) over all the synced data, with the average heart rate and movement at those moments. The estimate's time awake rests on this signal (data-model.md → Estimated stages), and nobody has documented what 2 means. A value that never came says "Never sent". It comes with the summary, so it shows demo data in demo mode and needs no ring.
+How often the ring sent each value of its asleep signal (0 awake, 1 asleep, 2 unknown) over all the synced data, with the average heart rate and movement at those moments. The estimate's time awake rests on this signal (data-model.md → Estimated stages), and nobody has documented what 2 means. A value that never came says "Never sent". When the data can't be read, the card says that instead of "No readings yet". It comes with the summary, so it shows demo data in demo mode and needs no ring.
 
 ## Your details (Device → "Your details")
 Weight (kg, 30–250, "72.5" or "72,5"), birth year (ages 10–110) and sex, for the calories (ADR 0009). All three are needed to save.

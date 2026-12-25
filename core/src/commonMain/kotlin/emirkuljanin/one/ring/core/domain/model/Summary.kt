@@ -28,8 +28,8 @@ data class Summary(
     val ring: RingInfo? = null,
     /** `null` when the ring hasn't logged a level yet. */
     val battery: Battery? = null,
-    /** In order of value. A value the ring never sent is missing. */
-    val asleepSignal: List<AsleepSignal> = emptyList(),
+    /** In order of value. A value the ring never sent is missing. `null` when it couldn't be read. */
+    val asleepSignal: List<AsleepSignal>? = null,
 ) {
     /** One main sleep per wake date, oldest first (docs/scores.md → Main sleep). */
     val mainSleeps: List<Night> by lazy { selectMainSleeps(nights) }
@@ -67,7 +67,7 @@ data class Night(
     val spo2Curve: List<TimedValue> = emptyList(),
     val skinTemperatureC: Double? = null,
     val breathsPerMin: Double? = null,
-    /** The ring sent no stages: they are estimated from heart rate and movement. */
+    /** The ring sent no stages: they are estimated from heart rate, movement and its asleep signal. */
     val stagesEstimated: Boolean = false,
 ) {
     /** From bedtime to wake time. [inBedHours] is rounded to 0.1 h, so it only fills in when a time is missing. */

@@ -35,7 +35,7 @@ internal fun SummaryDto.toDomain(person: Person? = null): Summary = Summary(
     sleepNeedHours = sleepDebt?.needH?.takeIf { it > 0 },
     ring = device?.ringInfo(),
     battery = device?.battery(generatedAt),
-    asleepSignal = asleepSignal.orEmpty().mapNotNull {
+    asleepSignal = asleepSignal?.mapNotNull {
         AsleepSignal(it.value ?: return@mapNotNull null, it.count ?: 0, it.hrBpm, it.motionCount)
     },
 )

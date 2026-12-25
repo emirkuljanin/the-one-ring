@@ -141,7 +141,7 @@
     <string name="sleep_no_stages">No sleep stages for this night</string>
     <string name="sleep_no_hypnogram">No stages over time for this night</string>
     <string name="sleep_parts_unknown">Parts of this night have no sleep stage</string>
-    <string name="sleep_stages_estimated">Estimated from heart rate and movement: the ring sent no sleep stages</string>
+    <string name="sleep_stages_estimated">Estimated from heart rate, movement and the ring's asleep signal: it sent no sleep stages</string>
     <string name="sleep_hypnogram_description">Sleep stages from %1$s to %2$s: %3$s</string>
     <string name="sleep_trend_title">Last %1$s nights</string>
     <string name="sleep_trend_subtitle">Hours asleep, by stage</string>
@@ -418,6 +418,7 @@
     <string name="signal_details">Readings: %1$s · %2$s · movement %3$s</string>
     <string name="signal_never">Never sent</string>
     <string name="signal_none">No readings yet</string>
+    <string name="signal_unreadable">Couldn't read the readings</string>
 
     <!-- Your details -->
     <string name="details_title">Your details</string>

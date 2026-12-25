@@ -61,7 +61,13 @@ class AsleepSignalViewModelTest {
         assertEquals(AsleepSignalUiState.Loading, state(SummaryState.Loading))
         assertEquals(AsleepSignalUiState.Empty, state(ready()))
         assertEquals(AsleepSignalUiState.Empty, state(SummaryState.NoData(NoDataReason.NotSynced)))
-        assertEquals(AsleepSignalUiState.Empty, state(SummaryState.Failed(RingError.Query("disk"))))
+    }
+
+    @Test
+    fun aFailureIsNotCalledEmpty() {
+        assertEquals(AsleepSignalUiState.Unreadable, state(SummaryState.Failed(RingError.Query("disk"))))
+        val onlyThisFailed = Summary(emptyList(), null, null, asleepSignal = null)
+        assertEquals(AsleepSignalUiState.Unreadable, state(SummaryState.Ready(onlyThisFailed, fromDemo = false)))
     }
 
     @Test

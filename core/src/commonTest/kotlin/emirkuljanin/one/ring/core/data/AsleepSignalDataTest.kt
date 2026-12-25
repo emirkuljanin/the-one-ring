@@ -5,6 +5,7 @@ import emirkuljanin.one.ring.core.domain.model.AsleepSignal
 import emirkuljanin.one.ring.core.testing.syntheticSummaryJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class AsleepSignalDataTest {
     private fun signal(json: String) = JsonFormat.decodeFromString<SummaryDto>(json).toDomain().asleepSignal
@@ -23,11 +24,12 @@ class AsleepSignalDataTest {
     }
 
     @Test
-    fun withoutItThereIsNone() {
-        assertEquals(emptyList(), signal("""{"nights":[]}"""))
-        assertEquals(emptyList(), signal("""{"nights":[],"asleep_signal":null}"""))
+    fun noReadingsAndUnreadableAreNotTheSame() {
+        assertEquals(emptyList(), signal("""{"nights":[],"asleep_signal":[]}"""))
+        assertNull(signal("""{"nights":[],"asleep_signal":null}"""))
+        assertNull(signal("""{"nights":[]}"""))
     }
 
     @Test
-    fun demoDataHasIt() = assertEquals(listOf(0, 1), signal(syntheticSummaryJson()).map { it.value })
+    fun demoDataHasIt() = assertEquals(listOf(0, 1), signal(syntheticSummaryJson())?.map { it.value })
 }

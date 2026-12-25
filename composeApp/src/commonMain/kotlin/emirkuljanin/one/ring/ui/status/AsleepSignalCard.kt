@@ -14,6 +14,7 @@ import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.signal_hint
 import emirkuljanin.one.ring.ui.resources.signal_none
 import emirkuljanin.one.ring.ui.resources.signal_title
+import emirkuljanin.one.ring.ui.resources.signal_unreadable
 import emirkuljanin.one.ring.ui.text.asString
 import org.jetbrains.compose.resources.stringResource
 
@@ -28,6 +29,11 @@ fun AsleepSignalCard(state: AsleepSignalUiState) {
 
                 AsleepSignalUiState.Empty -> Text(
                     stringResource(Res.string.signal_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+
+                AsleepSignalUiState.Unreadable -> Text(
+                    stringResource(Res.string.signal_unreadable),
                     style = MaterialTheme.typography.bodyMedium,
                 )
 
