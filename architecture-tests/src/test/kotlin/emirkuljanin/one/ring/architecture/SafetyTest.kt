@@ -181,21 +181,26 @@ class SafetyTest {
             "StepDataCard.kt" to Regex("""onConfirm = \{\s*asking = null\s*onSwitch\(asked\)"""),
             "SwitchDialog.kt" to Regex("""confirmButton = \{\s*TextButton\(onClick = onConfirm\)"""),
         )
-        // How often each file may name the call: in the dialog, once as the parameter and once in the button.
-        val calls = mapOf("MeasurementsCard.kt" to 1, "StepDataCard.kt" to 1, "SwitchDialog.kt" to 2)
-        val violations = confirmed.flatMap { (name, confirm) ->
-            val text = Repo.file("$UI/measurements/$name").readText()
-            val call = if (name == "SwitchDialog.kt") "onConfirm" else "onSwitch("
-            val count = text.split(call).size - 1
-            listOfNotNull(
-                "$name names $call $count times, not ${calls[name]}".takeIf { count != calls[name] },
-                "$name: $call must be in the dialog's confirm button".takeUnless { confirm.containsMatchIn(text) },
-            )
+        // How often each file names the callback, KDoc included. Handing it to anything else, such as a toggle,
+        // changes the count.
+        val names = listOf(
+            Triple("MeasurementsCard.kt", "onSwitch", 5),
+            Triple("MeasurementsCard.kt", "onConfirm", 3),
+            Triple("StepDataCard.kt", "onSwitch", 5),
+            Triple("SwitchDialog.kt", "onConfirm", 2),
+        )
+        fun text(name: String) = Repo.file("$UI/measurements/$name").readText()
+        val elsewhere = names.mapNotNull { (name, callback, expected) ->
+            val count = Regex("\\b$callback\\b").findAll(text(name)).count()
+            "$name names $callback $count times, not $expected: only the confirm button may use it"
+                .takeIf { count != expected }
         }
+        val unconfirmed = confirmed.filterNot { (name, confirm) -> confirm.containsMatchIn(text(name)) }
+            .map { (name, _) -> "$name: the switch must be in the dialog's confirm button" }
         assertNoViolations(
             "tier 2 never runs unconfirmed: only the dialog's confirm button may switch a ring setting",
             "docs/ring-safety.md; ring-safety skill",
-            violations,
+            elsewhere + unconfirmed,
         )
     }
 

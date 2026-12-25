@@ -247,6 +247,10 @@ async fn switch_step_data<T: Transport>(
         let _ = answer(client, &request, 0x23, feature::REAL_STEPS).await;
         after = mode(client, feature::REAL_STEPS).await?;
     }
+    // Neither on nor off: "not on" would pass for a ring that did as it was told.
+    if !on && after != target && after != feature_mode::AUTOMATIC {
+        return Err(SyncError::Failed("the ring didn't switch off".into()));
+    }
     Ok(StepDataReport {
         on: after == feature_mode::AUTOMATIC,
         changed: after == target && before != target,
@@ -569,6 +573,15 @@ mod tests {
                 }
             );
         }
+    }
+
+    /// It isn't on, but it didn't do as it was told either.
+    #[tokio::test(start_paused = true)]
+    async fn step_data_left_in_an_unknown_mode_is_no_success() {
+        let mut ring = Ring::with_steps(Some(3));
+        ring.refuses = vec![STEPS];
+        let (result, _) = set_steps(false, ring).await;
+        assert!(matches!(result, Err(SyncError::Failed(_))));
     }
 
     #[tokio::test(start_paused = true)]

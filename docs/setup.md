@@ -76,7 +76,7 @@ Don't take a screenshot of the key, and don't send it to anyone. That includes c
 - [ ] Tap "Sync now". The first sync brings little, because the ring was just erased.
 - [ ] Device now says "Measurements off": a ring doesn't measure daytime heart rate and blood oxygen by itself after a reset. "Enable" switches them on. It changes a setting on the ring and uses more of its battery.
 - [ ] Sync once more. It should say "Measurements on".
-- The "Step data" card below it has its own "Enable". You can leave it off: the app doesn't use that data yet, and switching it on hasn't been tried on a real ring.
+- The "Step data" card below it has its own "Enable". You can leave it off: the app doesn't use that data yet, and switching it on hasn't been tried with this app on a real ring yet.
 - [ ] Optional: Device → "Your details", for calories that fit you.
 
 ## 7. The first night

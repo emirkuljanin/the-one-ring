@@ -41,7 +41,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   1. `authenticate` (1)
   2. `feature_status` for the step data (0). If it can't be read, it stops here and changes nothing.
   3. `set_feature_mode(real_steps, automatic)` or `(…, off)` (2), only when it isn't in that mode yet. A Ring 5 accepted automatic (open_oura). We know of no record of switching it off again.
-  4. `feature_status` again (0): this answer is the result, whatever step 3 said
+  4. `feature_status` again (0): this answer is the result, whatever step 3 said. A ring that was told "off" and is in any other mode afterwards is an error, unless it says automatic, which the app shows as still on
 
   When it's on, the ring records how the finger moves, as pairs of events (`0x7e`, `0x7f`). open_oura's tools split each pair into three 10-second parts, so we expect one about every 30 seconds, but haven't seen it on our ring. It never sends a step count. Only automatic counts as "on" in the app: what the ring records in its other modes isn't known. A sync stores them in `ring.db` like every other event, and nothing in the app uses them yet. In the app it runs only from Device → "Step data" → "Enable" or "Turn off", each behind a confirm dialog, never by itself, and with the same record on the phone (`RingSettings.lastStepDataSwitch`). The measurements' buttons don't touch it, and it doesn't touch them.
 - `RingSession.measure_live(key, listener)`: **tier 2**. Building it was approved on 2026-12-25, for a simulated ring only. **It has never run on the real ring, and running it there needs the owner's approval.**
