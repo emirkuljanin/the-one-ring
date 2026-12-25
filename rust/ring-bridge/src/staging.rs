@@ -277,15 +277,15 @@ impl NightReadings {
         let asleep = |i: &usize| mostly(states, *i, STATE_ASLEEP);
         let first = (0..states.len()).find(asleep)?;
         let last = (0..states.len()).rev().find(asleep)?;
-        // None of the readings beyond these two is mostly asleep, so one with enough votes says "not
-        // asleep". A reading or two beyond a gap have too few.
-        let settled = |i: usize| votes(states, i).is_some();
-        let from = if (0..first).any(settled) {
+        // None of the readings beyond these two is mostly asleep, so enough of them close together
+        // say "not asleep". The readings of the sleep itself don't vote on what came beyond it.
+        let settled = |edge: &[(i64, i64)]| (0..edge.len()).any(|i| votes(edge, i).is_some());
+        let from = if settled(&states[..first]) {
             states[first].0
         } else {
             start
         };
-        let to = if (last + 1..states.len()).any(settled) {
+        let to = if settled(&states[last + 1..]) {
             states[last].0
         } else {
             end
@@ -844,13 +844,16 @@ mod tests {
             assert!((7.9..=8.4).contains(&hours), "{name}: asleep {hours} h");
         }
 
-        // The stray one can also be the last before the gap.
-        let before = Ring::new("stray-before-the-gap");
-        before.heart(BED..UP);
-        before.motion();
-        before.sleep_state(BED..BED + 7 * HOUR, ASLEEP.start..BED + 7 * HOUR - EPOCH_DS);
-        let hours = asleep_hours(&before.night());
-        assert!((7.9..=8.4).contains(&hours), "asleep {hours} h");
+        // They can also be the last before the gap.
+        for count in [1, 2] {
+            let before = Ring::new(&format!("{count}-before-the-gap"));
+            before.heart(BED..UP);
+            before.motion();
+            let wakes = BED + 7 * HOUR - count * EPOCH_DS;
+            before.sleep_state(BED..BED + 7 * HOUR, ASLEEP.start..wakes);
+            let hours = asleep_hours(&before.night());
+            assert!((7.9..=8.4).contains(&hours), "{count}: asleep {hours} h");
+        }
 
         // The same at the start: one awake reading, then none for an hour.
         let start = Ring::new("stray-at-the-start");
@@ -862,14 +865,16 @@ mod tests {
         let stages = night["stages_full"].as_array().unwrap();
         assert!(stages[90..120].iter().any(|code| *code != AWAKE));
 
-        // Three close together do settle it: awake at the end.
-        let awake = Ring::new("three-awake");
-        awake.heart(BED..UP);
-        awake.motion();
-        awake.sleep_state(BED..BED + 7 * HOUR, ASLEEP);
-        awake.states(UP - 2 * MIN..UP - 2 * MIN + 3 * EPOCH_DS, |_| STATE_AWAKE);
-        let hours = asleep_hours(&awake.night());
-        assert!((6.0..=6.7).contains(&hours), "asleep {hours} h");
+        // Three close together do settle it: not asleep at the end, also with the unknown value.
+        for (name, state) in [("three-awake", STATE_AWAKE), ("three-unknown", 2)] {
+            let over = Ring::new(name);
+            over.heart(BED..UP);
+            over.motion();
+            over.sleep_state(BED..BED + 7 * HOUR, ASLEEP);
+            over.states(UP - 2 * MIN..UP - 2 * MIN + 3 * EPOCH_DS, |_| state);
+            let hours = asleep_hours(&over.night());
+            assert!((6.0..=6.7).contains(&hours), "{name}: asleep {hours} h");
+        }
     }
 
     #[test]
