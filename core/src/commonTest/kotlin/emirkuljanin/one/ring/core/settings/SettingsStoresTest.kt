@@ -2,6 +2,7 @@ package emirkuljanin.one.ring.core.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -261,6 +262,28 @@ class SettingsStoresTest {
         val noPermission = run(6, SyncTrigger.Background, Kind.PermissionMissing)
         store.record(noPermission)
         assertEquals(noPermission, store.lastFailedBackground.first())
+    }
+
+    /** Both phones keep records under these names, so a renamed one would lose them. */
+    @Test
+    fun whatAnOlderVersionSavedAboutTheSwitchesIsStillThere() = runTest {
+        val older = MemoryDataStore()
+        older.edit {
+            it[stringPreferencesKey("serial")] = "TEST0000"
+            it[stringPreferencesKey("peripheral_id")] = "00:00:00:00:00:01"
+            it[longPreferencesKey("paired_at_unix")] = 5
+            it[booleanPreferencesKey("measurement_switch_on")] = true
+            it[longPreferencesKey("measurement_switch_at_unix")] = 7
+            it[booleanPreferencesKey("measurement_switch_confirmed")] = true
+            it[booleanPreferencesKey("step_data_switch_on")] = false
+            it[longPreferencesKey("step_data_switch_at_unix")] = 8
+        }
+        val settings = DataStorePairedRingStore(older).settings.first()
+        assertEquals(MeasurementSwitch(true, Instant.fromEpochSeconds(7), confirmed = true), settings.lastSwitch)
+        assertEquals(
+            MeasurementSwitch(false, Instant.fromEpochSeconds(8), confirmed = false),
+            settings.lastStepDataSwitch,
+        )
     }
 
     /** The versions before the background lines kept only the last run. */

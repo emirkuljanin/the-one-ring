@@ -46,7 +46,6 @@ class SafetyTest {
         Regex("""\b\w*[mM]easurementSwitcher\b""") to setOf(
             "$CORE/RingCore.kt",
             "$CORE/data/MeasurementSwitcher.kt",
-            "$CORE/data/RingSwitch.kt",
             "$UI/AppContainer.kt",
             "$UI/shell/AppShell.kt",
             "$UI/measurements/MeasurementsViewModel.kt",
@@ -65,7 +64,6 @@ class SafetyTest {
         ),
         Regex("""\b\w*[sS]tepDataSwitcher\b""") to setOf(
             "$CORE/RingCore.kt",
-            "$CORE/data/RingSwitch.kt",
             "$CORE/data/StepDataSwitcher.kt",
             "$UI/AppContainer.kt",
             "$UI/shell/AppShell.kt",
@@ -170,6 +168,34 @@ class SafetyTest {
             "tier 2 never runs unattended: only the card's confirm dialog may start it",
             "docs/ring-safety.md; ring-safety skill",
             named + elsewhere + liveCalls + unconfirmed,
+        )
+    }
+
+    /** The last step of [switchSteps]: a card's button only opens the dialog, and the dialog's button switches. */
+    @Test
+    fun `only the confirm button of a switch card changes the ring`() {
+        val confirmed = mapOf(
+            "MeasurementsCard.kt" to Regex(
+                """ConfirmSwitch\([^{]*\{ asking = null \}\) \{\s*asking = null\s*onSwitch\(on\)""",
+            ),
+            "StepDataCard.kt" to Regex("""onConfirm = \{\s*asking = null\s*onSwitch\(asked\)"""),
+            "SwitchDialog.kt" to Regex("""confirmButton = \{\s*TextButton\(onClick = onConfirm\)"""),
+        )
+        // How often each file may name the call: in the dialog, once as the parameter and once in the button.
+        val calls = mapOf("MeasurementsCard.kt" to 1, "StepDataCard.kt" to 1, "SwitchDialog.kt" to 2)
+        val violations = confirmed.flatMap { (name, confirm) ->
+            val text = Repo.file("$UI/measurements/$name").readText()
+            val call = if (name == "SwitchDialog.kt") "onConfirm" else "onSwitch("
+            val count = text.split(call).size - 1
+            listOfNotNull(
+                "$name names $call $count times, not ${calls[name]}".takeIf { count != calls[name] },
+                "$name: $call must be in the dialog's confirm button".takeUnless { confirm.containsMatchIn(text) },
+            )
+        }
+        assertNoViolations(
+            "tier 2 never runs unconfirmed: only the dialog's confirm button may switch a ring setting",
+            "docs/ring-safety.md; ring-safety skill",
+            violations,
         )
     }
 

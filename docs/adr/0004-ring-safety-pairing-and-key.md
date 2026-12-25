@@ -52,6 +52,9 @@ Decided: **(d)**. See Updates.
 - **Uninstalling on the iPhone.** The Consequences say that uninstalling wipes Keychain data. In fact entries often survive it, and [Apple guarantees neither](https://developer.apple.com/forums/thread/36442). The decision doesn't change: count on the key being gone, so the backup step stays mandatory.
 - **One phone.** The app's checklist no longer asks for two phones. The [setup guide](../setup.md) keeps the rule that every phone bonds before the ring gets its key.
 
+## Updates (2026-12-25)
+- **The tier 2 commands so far.** `ring-bridge` exports three: `set_measurements`, `measure_live` and `set_step_data`. [`docs/ring-safety.md`](../ring-safety.md) says what each one sends and what the owner approved. Decision 2 doesn't change. It says "once", and in practice that means that the user confirms every run, and that each kind of run on the real ring needs the owner's approval first.
+
 ## Consequences
 - Normal sync and display never require a dangerous command.
 - Tier 2 and 3 actions are always visible and confirmed by the user.

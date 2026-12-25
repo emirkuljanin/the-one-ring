@@ -252,7 +252,7 @@ The ring can do more that could be switched on and off like the measurements (th
 
 | Feature | What it would give | What is known (open_oura) |
 |---|---|---|
-| **Steps from the ring's step data** | A step count of our own instead of today's estimate from movement. The switch is built, the formula isn't | A Ring 5 accepted switching it on. It sends movement features every 30 seconds, never a count |
+| **Steps from the ring's step data** | A step count of our own instead of today's estimate from movement. The switch is built, the formula isn't | A Ring 5 accepted switching it on. It sends movement features, about every 30 seconds, never a count |
 | **Workout heart rate** | Denser heart rate and movement during exercise | A Ring 5 accepted switching it on; it needs the ring's step data on first |
 | **Raw optical signal** | The unprocessed pulse wave, only useful for our own analysis | A Ring 5 accepted switching it on; the most data by far, so probably hard on the battery |
 

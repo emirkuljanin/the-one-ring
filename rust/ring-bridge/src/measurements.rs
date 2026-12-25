@@ -80,8 +80,7 @@ impl RingSession {
     }
 
     /// Switches the ring's step data to automatic (`on`) or off, and returns what the ring says afterwards. Then
-    /// it records how the finger moves, as a pair of events (`0x7e` and `0x7f`) every 30 seconds. It never sends a
-    /// step count.
+    /// it records how the finger moves, as pairs of events (`0x7e` and `0x7f`). It never sends a step count.
     ///
     /// **Tier 2**, with the same rules as [`Self::set_measurements`]. Ring commands sent: authenticate (tier 1),
     /// feature status (tier 0), and set feature mode (tier 2) only when it isn't in that mode yet. Nothing is
@@ -120,10 +119,10 @@ pub(crate) async fn ask<T: Transport>(client: &OuraClient<T>) -> Option<Measurem
     Some(Modes::read(client).await.ok()?.into())
 }
 
-/// The same for the step data.
+/// The same for the step data. Only automatic is "on": nobody has seen what the other modes record.
 pub(crate) async fn ask_step_data<T: Transport>(client: &OuraClient<T>) -> Option<bool> {
     let mode = mode(client, feature::REAL_STEPS).await.ok()?;
-    Some(mode != feature_mode::OFF)
+    Some(mode == feature_mode::AUTOMATIC)
 }
 
 /// The ring's own setting for each of them (`feature_mode`).
@@ -249,8 +248,7 @@ async fn switch_step_data<T: Transport>(
         after = mode(client, feature::REAL_STEPS).await?;
     }
     Ok(StepDataReport {
-        // As in a sync: any mode but off still records.
-        on: after != feature_mode::OFF,
+        on: after == feature_mode::AUTOMATIC,
         changed: after == target && before != target,
     })
 }
@@ -559,7 +557,7 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn refused_step_data_shows_in_the_result() {
-        for (on, before) in [(true, 0), (false, 1), (false, 3)] {
+        for (on, before) in [(true, 0), (false, 1), (true, 3)] {
             let mut ring = Ring::with_steps(Some(before));
             ring.refuses = vec![STEPS];
             let (result, _) = set_steps(on, ring).await;
@@ -598,7 +596,13 @@ mod tests {
     async fn a_sync_reports_step_data_or_that_the_ring_did_not_say() {
         let db = std::env::temp_dir().join(format!("ring-bridge-steps-{}.db", std::process::id()));
         let path = db.to_string_lossy().into_owned();
-        for (steps, expected) in [(Some(1), Some(true)), (Some(0), Some(false)), (None, None)] {
+        let answers = [
+            (Some(1), Some(true)),
+            (Some(0), Some(false)),
+            (Some(3), Some(false)),
+            (None, None),
+        ];
+        for (steps, expected) in answers {
             let (session, ring) = session(Ring::with_steps(steps));
             let sync = session.sync(path.clone(), KEY.into(), Box::new(IgnoreProgress));
             let report = sync.await.unwrap();

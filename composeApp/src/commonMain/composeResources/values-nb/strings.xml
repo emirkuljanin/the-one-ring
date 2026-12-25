@@ -324,13 +324,13 @@
     <string name="step_data_title_off">Skrittdata av</string>
     <string name="step_data_not_asked">Synkroniser for å se om ringen registrerer skrittdata</string>
     <string name="step_data_no_answer">Ringen svarte ikke på om den registrerer skrittdata. Legg den på laderen og synkroniser igjen.</string>
-    <string name="step_data_on">Ringen registrerer hvordan fingeren beveger seg, hvert 30. sekund. Appen tar vare på det for å telle skritt selv senere. Skrittene du ser, er fortsatt et anslag.</string>
+    <string name="step_data_on">Ringen registrerer hvordan fingeren beveger seg, omtrent hvert 30. sekund. Appen tar vare på det for å telle skritt selv senere. Skrittene du ser, er fortsatt et anslag.</string>
     <string name="step_data_off">Ringen kan registrere hvordan fingeren beveger seg, for å telle skritt senere. Skrittene du ser, er et anslag.</string>
     <string name="step_data_tried_enabling">Sist forsøkt slått på %1$s fra denne telefonen.</string>
     <string name="step_data_tried_turning_off">Sist forsøkt slått av %1$s fra denne telefonen.</string>
     <string name="step_data_ask_enable">Slå på skrittdata?</string>
     <string name="step_data_ask_turn_off">Slå av skrittdata?</string>
-    <string name="step_data_enable_detail">Dette endrer en innstilling på ringen %1$s: den registrerer hvordan fingeren beveger seg, hvert 30. sekund. Den kan bruke mer batteri, og en synkronisering har mer å hente. Skrittene i appen er fortsatt et anslag inntil videre. Du kan slå det av igjen her.</string>
+    <string name="step_data_enable_detail">Dette endrer en innstilling på ringen %1$s: den registrerer hvordan fingeren beveger seg, omtrent hvert 30. sekund. Den kan bruke mer batteri, og en synkronisering har mer å hente. Skrittene i appen er fortsatt et anslag inntil videre. Du kan slå det av igjen her.</string>
     <string name="step_data_turn_off_detail">Dette endrer en innstilling på ringen %1$s: den slutter å registrere hvordan fingeren beveger seg. Det som allerede er på denne telefonen, blir værende, og du kan slå det på igjen her.</string>
     <string name="step_data_not_enabled">Ringen begynte ikke å registrere skrittdata: legg den på laderen og prøv igjen</string>
     <string name="step_data_not_turned_off">Ringen sluttet ikke å registrere skrittdata: legg den på laderen og prøv igjen</string>

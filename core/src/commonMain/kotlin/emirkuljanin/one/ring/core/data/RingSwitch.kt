@@ -13,7 +13,7 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** How a run of [MeasurementSwitcher] or [StepDataSwitcher] ended. */
+/** How switching one of the ring's settings on or off ended. */
 sealed interface SwitchResult<out T> {
     /** The ring answered, and [now] is what it says afterwards. It can still have refused. */
     data class Done<T>(val now: T) : SwitchResult<T>

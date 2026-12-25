@@ -35,7 +35,7 @@ import kotlin.time.ExperimentalTime
  * - [sync] ignores the link: it walks the stages `auth → setup → time → sync` with short
  *   delays and returns a synthetic result.
  * - [measureLive] ignores the link too and makes up a calm pulse that breathes.
- * - [pair], [setMeasurements] and [backupDatabase] aren't available in demo mode.
+ * - [pair], [setMeasurements], [setStepData] and [backupDatabase] aren't available in demo mode.
  * - [coreVersion], [mintKeyHex] and [isValidKeyHex] still ask the real core, so Device →
  *   Diagnostics keeps proving the Rust bridge works.
  */

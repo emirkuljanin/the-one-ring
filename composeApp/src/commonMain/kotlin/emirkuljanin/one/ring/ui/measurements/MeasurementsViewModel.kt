@@ -6,11 +6,9 @@ import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.data.MeasurementSwitcher
 import emirkuljanin.one.ring.core.data.SwitchResult
 import emirkuljanin.one.ring.core.platform.BlePermissions
-import emirkuljanin.one.ring.core.platform.PermissionResult
 import emirkuljanin.one.ring.core.security.redactSerial
 import emirkuljanin.one.ring.core.settings.PairedRing
 import emirkuljanin.one.ring.core.settings.RingSettings
-import emirkuljanin.one.ring.ui.bluetooth.problem
 import emirkuljanin.one.ring.ui.components.whileOnScreen
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.measured_both
@@ -23,11 +21,9 @@ import emirkuljanin.one.ring.ui.resources.measurements_tried_turning_off
 import emirkuljanin.one.ring.ui.text.UiText
 import emirkuljanin.one.ring.ui.text.uiText
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlin.time.ExperimentalTime
 
@@ -40,21 +36,14 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalTime::class)
 class MeasurementsViewModel(
     private val switcher: MeasurementSwitcher,
-    private val permissions: BlePermissions,
+    permissions: BlePermissions,
     demoMode: StateFlow<Boolean?>,
     settings: Flow<RingSettings>,
     private val timeZone: TimeZone,
 ) : ViewModel() {
-    /** @param on what the ring was told, or null before the first time */
-    private data class Run(
-        val on: Boolean? = null,
-        val isSwitching: Boolean = false,
-        val problem: UiText? = null,
-    )
+    private val run = SwitchRun(viewModelScope, permissions)
 
-    private val run = MutableStateFlow(Run())
-
-    val state: StateFlow<MeasurementsUiState> = combine(demoMode, settings, run) { isDemo, settings, run ->
+    val state: StateFlow<MeasurementsUiState> = combine(demoMode, settings, run.state) { isDemo, settings, run ->
         val ring = settings.ring
         if (isDemo != false || ring == null) return@combine MeasurementsUiState.Hidden
         val isDone = settings.measurements?.let { if (run.on == true) it.allOn else it.allOff } == true
@@ -68,17 +57,7 @@ class MeasurementsViewModel(
         .stateIn(viewModelScope, whileOnScreen, MeasurementsUiState.Hidden)
 
     /** The user confirmed. */
-    fun switchMeasurements(on: Boolean) {
-        if (run.value.isSwitching) return
-        run.value = Run(on, isSwitching = true)
-        viewModelScope.launch {
-            val problem = when (val permission = permissions.ensureGranted()) {
-                PermissionResult.Granted -> switcher.switchTo(on).problem(on)
-                else -> permission.problem()
-            }
-            run.value = Run(on, problem = problem)
-        }
-    }
+    fun switchMeasurements(on: Boolean) = run.start(on) { switcher.switchTo(on).problem(on) }
 
     private fun RingSettings.status(ring: PairedRing): MeasurementsUiState.Status {
         val measurements = measurements
