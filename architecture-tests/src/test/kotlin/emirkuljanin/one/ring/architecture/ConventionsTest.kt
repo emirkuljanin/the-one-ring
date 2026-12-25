@@ -134,10 +134,16 @@ class ConventionsTest {
     @Test
     fun `every scrolling screen ends above the glass tab bar`() {
         fun String.count(call: String) = split(call).size - 1
-        val violations = Repo.production.filter { it.unixPath.contains("/one/ring/ui/") }.mapNotNull { file ->
-            val scrolling = listOf(".verticalScroll(", "LazyColumn(").sumOf { file.text.count(it) }
+        val lazy = Regex("""\bLazy(Column|VerticalGrid|VerticalStaggeredGrid)\b""")
+        val violations = Repo.production.filter { it.unixPath.contains("/one/ring/ui/") }.flatMap { file ->
+            val scrolling = file.text.count(".verticalScroll(")
             val clear = file.text.count(".clearOfTabBar()") - file.text.count("fun Modifier.clearOfTabBar()")
-            "${file.relativePath}: $scrolling scrolling, $clear with clearOfTabBar()".takeIf { scrolling != clear }
+            listOfNotNull(
+                "${file.relativePath}: $scrolling scrolling, $clear with clearOfTabBar()".takeIf { scrolling != clear },
+                lazy.find(file.text)?.let {
+                    "${file.relativePath}: ${it.value} needs the room in its contentPadding: add that first"
+                },
+            )
         }
         assertNoViolations(
             "the last card can be scrolled out from under the bar",

@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
@@ -46,11 +47,14 @@ import kotlin.math.roundToInt
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The iPhone's glass bar can't run here, so a plain row stands in for it. This checks what the shell does with it. */
+/**
+ * The iPhone's glass bar can't run here, so a plain row stands in for it. This checks what the shell does with it.
+ * The screen is a short one: a page that fits above the bar would end above it in any case.
+ */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = UiTestSupport.PIXEL_7_PRO)
+@Config(sdk = [UiTestSupport.SCREENSHOT_SDK], qualifiers = "w411dp-h480dp-xxhdpi")
 class FloatingTabBarTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -74,11 +78,11 @@ class FloatingTabBarTest {
     fun everyTabGoesOnUnderTheBarAndEndsAboveIt() {
         openApp()
         assertEndsAboveTheBar("Today")
-        // A text of the filled screen: a loading one is too short to tell.
+        // Texts that only the filled screens have: a loading one is too short to tell.
         mapOf(
             "Sleep" to "Skin temperature",
-            "Heart" to "Live heart rate",
-            "Oxygen" to "Blood oxygen",
+            "Heart" to "Nightly average (RMSSD), in ms",
+            "Oxygen" to "Average of each night, in %",
             "Activity" to "Motion",
             "Device" to "Diagnostics",
         ).forEach { (tab, text) ->
@@ -131,6 +135,8 @@ class FloatingTabBarTest {
         val page = compose.onNode(hasScrollAction())
         val pageEnd = page.getUnclippedBoundsInRoot().bottom
         assertEquals(compose.onRoot().getUnclippedBoundsInRoot().bottom, pageEnd, "$screen: nothing behind the glass")
+        val scroll = page.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue(scroll.maxValue() > 0f, "$screen fits on the screen, so this can't tell where it ends")
 
         page.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
         compose.waitForIdle()
