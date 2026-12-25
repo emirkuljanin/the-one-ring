@@ -45,7 +45,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
 
   A link that breaks during step 2 leaves the ring as it is: whether it leaves live mode by itself isn't known. The app then asks for a sync, whose step 5 reads the mode. It runs only from Heart → "Live heart rate", behind a confirm dialog, never by itself. Stopped before step 2, it sends nothing more. It changes nothing for good, so the phone keeps no record of a run. But when step 3 couldn't confirm the mode, or the link broke during step 2, the phone forgets what the last sync said about the measurements, so Device asks for a sync instead of saying "Measurements on".
 
-  The questions and commands about a feature in steps 1 and 3 end on their own answer and get 3 seconds at most each: a ring that keeps sending heartbeats never falls silent, and upstream's own questions wait for that. The key check in step 1 is upstream's own, so it has only the limit of 15 seconds for the whole step.
+  The question about the feature in steps 1 and 3 ends on its own answer and gets 3 seconds at most. The commands in step 3 don't wait for a reply: the question after them checks the result. That matters because a ring that keeps sending heartbeats never falls silent, and upstream's own questions wait for that. The key check in step 1 is upstream's own, so it has only the limit of 15 seconds for the whole step.
 
 ## Auth key rules
 - `pair()` returns the only copy. Persist it to `KeyVault` before doing anything else, then show the one-time backup screen.
