@@ -103,6 +103,9 @@ interface PairedRingStore {
      * @param confirmsSwitch this answer shows that the attempt saved before it switched something
      */
     suspend fun saveMeasurements(serial: String, measurements: Measurements?, confirmsSwitch: Boolean = false)
+
+    /** What the ring with this [serial] said may not be true any more: unknown until it's asked again. */
+    suspend fun forgetMeasurements(serial: String)
 }
 
 /** [PairedRingStore] in a DataStore Preferences file. */
@@ -125,10 +128,7 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
                 it[PERIPHERAL_ID] = ring.peripheralId
                 it[PAIRED_AT] = ring.pairedAt.epochSeconds
                 it[NEEDS_BACKUP] = keyNeedsBackup
-                it.remove(HEART_RATE_ON)
-                it.remove(SPO2_ON)
-                it.remove(HEART_RATE_LEFT_LIVE)
-                it.remove(ASKED)
+                MEASURED.forEach { key -> it.remove(key) }
             }
         }
     }
@@ -170,8 +170,20 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
         }
     }
 
+    override suspend fun forgetMeasurements(serial: String) {
+        settingsAccess {
+            store.edit { if (it[SERIAL] == serial) MEASURED.forEach { key -> it.remove(key) } }
+        }
+    }
+
     private fun toSettings(prefs: Preferences) = RingSettings(
-        ring = toRing(prefs),
+        ring = prefs[SERIAL]?.let { serial ->
+            PairedRing(
+                serial = serial,
+                peripheralId = prefs[PERIPHERAL_ID].orEmpty(),
+                pairedAt = Instant.fromEpochSeconds(prefs[PAIRED_AT] ?: 0),
+            )
+        },
         demoOverride = prefs[DEMO],
         keyNeedsBackup = prefs[NEEDS_BACKUP] == true,
         measurements = toMeasurements(prefs),
@@ -191,15 +203,6 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
         return Measurements(heartRateOn, spo2On, heartRateLeftLive = prefs[HEART_RATE_LEFT_LIVE] == true)
     }
 
-    private fun toRing(prefs: Preferences): PairedRing? {
-        val serial = prefs[SERIAL] ?: return null
-        return PairedRing(
-            serial = serial,
-            peripheralId = prefs[PERIPHERAL_ID].orEmpty(),
-            pairedAt = Instant.fromEpochSeconds(prefs[PAIRED_AT] ?: 0),
-        )
-    }
-
     private companion object {
         val SERIAL = stringPreferencesKey("serial")
         val PERIPHERAL_ID = stringPreferencesKey("peripheral_id")
@@ -210,6 +213,7 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
         val SPO2_ON = booleanPreferencesKey("spo2_on")
         val HEART_RATE_LEFT_LIVE = booleanPreferencesKey("heart_rate_left_live")
         val ASKED = booleanPreferencesKey("measurements_asked")
+        val MEASURED = listOf(HEART_RATE_ON, SPO2_ON, HEART_RATE_LEFT_LIVE, ASKED)
         val SWITCH_ON = booleanPreferencesKey("measurement_switch_on")
         val SWITCH_AT = longPreferencesKey("measurement_switch_at_unix")
         val SWITCH_CONFIRMED = booleanPreferencesKey("measurement_switch_confirmed")

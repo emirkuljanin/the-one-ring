@@ -132,6 +132,11 @@ class SettingsStoresTest {
         assertEquals(off, store.read().measurements, "it was put back")
         store.saveMeasurements(ring.serial, leftLive)
 
+        store.forgetMeasurements("FAKE99999999")
+        assertEquals(leftLive, store.read().measurements, "that was another ring")
+        store.forgetMeasurements(ring.serial)
+        assertEquals(RingSettings(ring, null, true, lastSwitch = enabled), store.read(), "as if it was never asked")
+
         store.saveSwitchAttempt(ring.serial, on = false, attempt.at)
         assertEquals(attempt.copy(on = false), store.read().lastSwitch, "a new attempt isn't confirmed yet")
 

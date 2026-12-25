@@ -129,6 +129,7 @@ private fun MeasurementsUiState.Status.title(): StringResource = when (this) {
 
     is MeasurementsUiState.Status.Known -> when {
         off == null -> Res.string.measurements_title_on
+        on == null && showsLeftLive -> Res.string.measurements_title
         on == null -> Res.string.measurements_title_off
         else -> Res.string.measurements_title_partly
     }

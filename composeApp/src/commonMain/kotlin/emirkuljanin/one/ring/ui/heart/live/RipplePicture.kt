@@ -62,7 +62,7 @@ internal sealed interface Ripples {
      * @param progress 0 when they leave the centre, 1 at rest
      */
     data class Settled(
-        val strengths: List<Float>,
+        val strengths: List<Float?>,
         val progress: () -> Float,
     ) : Ripples
 }
@@ -117,7 +117,7 @@ private fun DrawScope.drawMoving(ripples: Ripples.Moving, color: Color): Float {
         )
     }
     val last = ripples.beats.lastOrNull()
-    return if (last == null) {
+    return if (last == null || ripples.beats.isPulseLost(now)) {
         SEARCH_SWELL * (1 + sin(now.inSeconds() * 2 * PI.toFloat() / SEARCH_BREATH_S)) / 2
     } else {
         exp(-SWELL_FADES * (now - last.at).inSeconds().coerceAtLeast(0f))
@@ -129,6 +129,7 @@ private fun DrawScope.drawSettled(ripples: Ripples.Settled, color: Color) {
     val progress = ripples.progress()
     val gap = (OUTERMOST_RING - CIRCLE) / ripples.strengths.size.coerceAtLeast(1)
     ripples.strengths.forEachIndexed { index, strength ->
+        if (strength == null) return@forEachIndexed
         val outward = (index + 1f) / ripples.strengths.size
         drawCircle(
             color.copy(alpha = progress * (1 - RING_FADES * outward)),

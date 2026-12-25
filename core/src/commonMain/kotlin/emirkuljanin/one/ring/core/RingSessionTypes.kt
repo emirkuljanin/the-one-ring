@@ -40,7 +40,9 @@ data class Measurements(
     val heartRateLeftLive: Boolean = false,
 ) {
     val allOn: Boolean get() = heartRateOn && spo2On
-    val allOff: Boolean get() = !heartRateOn && !spo2On
+
+    /** A ring that was left live still measures. */
+    val allOff: Boolean get() = !heartRateOn && !heartRateLeftLive && !spo2On
 }
 
 /**

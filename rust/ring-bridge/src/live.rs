@@ -15,7 +15,7 @@ use oura_protocol::protocol::{
     req_set_feature_mode,         // ring-safety: tier2-approved 2026-12-25
     req_set_feature_subscription, // ring-safety: tier2-approved 2026-12-25
 };
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 
 use crate::error::{auth_failure, SyncError};
 use crate::key::parse_key;
@@ -25,13 +25,13 @@ use crate::session::RingSession;
 /// How long it listens for beats, unless [`RingSession::finish_live`] ends it.
 const LISTEN: Duration = Duration::from_secs(60);
 
-/// The key check and one question. Every frame restarts the wait for one reply, so without this a ring that keeps
-/// sending something else could hold it up.
+/// The key check and one question. Every frame restarts the key check's wait for a reply, so without this a ring
+/// that keeps sending something else could hold it up.
 const START_LIMIT: Duration = Duration::from_secs(15);
 
-/// Putting the mode back, all tries together: each takes about 1.5 seconds.
-const PUT_BACK_LIMIT: Duration = Duration::from_secs(12);
+/// With one question per try (`ANSWER_LIMIT`, 3 seconds) and the pauses, all tries together take 11 seconds at most.
 const PUT_BACK_TRIES: u32 = 3;
+const BETWEEN_TRIES: Duration = Duration::from_secs(1);
 
 /// Receives a live measurement as it happens. Called from Rust worker threads, so it must be thread-safe and must
 /// not block for long.
@@ -118,22 +118,22 @@ fn mode_to_return_to(before: u8) -> u8 {
 /// True once the ring says that it's in `mode` and no longer sends every beat.
 async fn put_back<T: Transport>(client: &OuraClient<T>, mode: u8) -> bool {
     let no_beats = req_set_feature_subscription(feature::DAYTIME_HR, OFF); // ring-safety: tier2-approved 2026-12-25
-    let work = async {
-        for _ in 0..PUT_BACK_TRIES {
-            // Written without waiting for a reply: while beats keep coming, a wait for silence never ends.
-            let ring = client.transport();
-            let mode_back = req_set_feature_mode(feature::DAYTIME_HR, mode); // ring-safety: tier2-approved 2026-12-25
-            let _ = ring.write(&mode_back).await;
-            let _ = ring.write(&no_beats).await;
-            if let Ok(now) = status(client, feature::DAYTIME_HR).await {
-                if now.mode == mode && now.subscription != LATEST {
-                    return true;
-                }
+    let mode_back = req_set_feature_mode(feature::DAYTIME_HR, mode); // ring-safety: tier2-approved 2026-12-25
+    for attempt in 0..PUT_BACK_TRIES {
+        if attempt > 0 {
+            sleep(BETWEEN_TRIES).await;
+        }
+        // The replies don't matter: what counts is what the ring says below.
+        let ring = client.transport();
+        let _ = ring.write(&mode_back).await;
+        let _ = ring.write(&no_beats).await;
+        if let Ok(now) = status(client, feature::DAYTIME_HR).await {
+            if now.mode == mode && now.subscription != LATEST {
+                return true;
             }
         }
-        false
-    };
-    timeout(PUT_BACK_LIMIT, work).await.unwrap_or(false)
+    }
+    false
 }
 
 #[cfg(test)]
@@ -166,8 +166,10 @@ mod tests {
         key_state: u8,
         /// Says nothing about its mode.
         silent: bool,
-        /// Refuses to leave live mode this many times.
-        stubborn: Mutex<u32>,
+        /// Refuses this many commands to stop, for the mode and the subscription each. It keeps beating meanwhile.
+        stubborn: [Mutex<u32>; 2],
+        /// Also sends something unrelated every second.
+        chatters: bool,
         session: OnceLock<Weak<RingSession>>,
     }
 
@@ -180,7 +182,8 @@ mod tests {
                 }),
                 key_state: 0,
                 silent: false,
-                stubborn: Mutex::new(0),
+                stubborn: Default::default(),
+                chatters: false,
                 session: OnceLock::new(),
             }
         }
@@ -202,20 +205,28 @@ mod tests {
                     state.subscription,
                 ]),
                 [0x2f, _, 0x22, HR, mode] => {
-                    let mut stubborn = self.stubborn.lock().unwrap();
-                    if *mode != LIVE && *stubborn > 0 {
-                        *stubborn -= 1;
+                    if *mode != LIVE && self.refuses(0) {
                         return Some(vec![0x2f, 0x03, 0x23, HR, 0x02]);
                     }
                     state.mode = *mode;
                     Some(vec![0x2f, 0x03, 0x23, HR, 0x00])
                 }
                 [0x2f, _, 0x26, HR, subscription] => {
+                    if *subscription == OFF && self.refuses(1) {
+                        return Some(vec![0x2f, 0x03, 0x27, HR, 0x02]);
+                    }
                     state.subscription = *subscription;
                     Some(vec![0x2f, 0x03, 0x27, HR, 0x00])
                 }
                 _ => None,
             }
+        }
+
+        fn refuses(&self, what: usize) -> bool {
+            let mut left = self.stubborn[what].lock().unwrap();
+            let refuses = *left > 0;
+            *left = left.saturating_sub(1);
+            refuses
         }
 
         fn is_live(&self) -> bool {
@@ -303,6 +314,15 @@ mod tests {
             let session = RingSession::new(Box::new(Writer(ring.clone())));
             ring.session.set(Arc::downgrade(&session)).unwrap();
             heard.session.set(Arc::downgrade(&session)).unwrap();
+            if ring.chatters {
+                let session = session.clone();
+                tokio::spawn(async move {
+                    loop {
+                        session.push_frame(vec![0x42, 0x00]);
+                        sleep(Duration::from_secs(1)).await;
+                    }
+                });
+            }
             Self {
                 session,
                 ring,
@@ -381,12 +401,28 @@ mod tests {
         assert!(run.ring.changes().is_empty());
     }
 
-    /// Left there by a run that lost its link.
+    /// Left there by a run that lost its link: subscribed, it sends beats before anything was asked.
     #[tokio::test(start_paused = true)]
     async fn a_ring_already_in_live_mode_goes_to_automatic() {
-        let run = Run::new(Ring::new(LIVE), Heard::default());
+        for subscription in [OFF, 2] {
+            let ring = Ring::new(LIVE);
+            ring.state.lock().unwrap().subscription = subscription;
+            let run = Run::new(ring, Heard::default());
+            assert_eq!(run.measure().await.unwrap(), PUT_BACK);
+            assert_eq!(run.ring.mode(), (AUTOMATIC, 0));
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn other_frames_never_hide_that_the_ring_is_back() {
+        let mut ring = Ring::new(AUTOMATIC);
+        ring.chatters = true;
+        let heard = Heard {
+            stop_at: Some(1),
+            ..Heard::default()
+        };
+        let run = Run::new(ring, heard);
         assert_eq!(run.measure().await.unwrap(), PUT_BACK);
-        assert_eq!(run.ring.mode(), (AUTOMATIC, 0));
     }
 
     #[tokio::test(start_paused = true)]
@@ -397,10 +433,14 @@ mod tests {
                 ..Heard::default()
             };
             let mut ring = Ring::new(AUTOMATIC);
-            ring.stubborn = Mutex::new(refusals);
+            ring.stubborn = [Mutex::new(refusals), Mutex::new(refusals)];
             let run = Run::new(ring, heard);
+            let start = Instant::now();
 
             assert_eq!(run.measure().await.unwrap(), LiveReport { put_back });
+
+            let seconds = start.elapsed().as_secs();
+            assert!((2..12).contains(&seconds), "tries are apart: {seconds}");
 
             let tries = run
                 .ring

@@ -2,11 +2,13 @@ package emirkuljanin.one.ring.ui.measurements
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -137,10 +139,12 @@ class MeasurementsCardTest {
     @Test
     fun aLiveMeasurementThatWasCutOffIsExplained() {
         val cutOff = Status.Known("blood oxygen".asUiText(), "daytime heart rate".asUiText(), showsLeftLive = true)
-        show(off.copy(status = cutOff))
-        compose.onNodeWithText("still set to a live measurement that was cut off", substring = true)
-            .assertIsDisplayed()
-        compose.onNodeWithText("Enable").assertIsDisplayed()
+        show(off.copy(status = cutOff), off.copy(status = Status.Known(null, both.asUiText(), showsLeftLive = true)))
+        for (text in listOf("still set to a live measurement that was cut off", "Enable")) {
+            compose.onAllNodesWithText(text, substring = true).assertCountEquals(2)
+        }
+        compose.onNodeWithText("Measurements partly on").assertIsDisplayed()
+        compose.onNodeWithText("Measurements").assertIsDisplayed() // not "off": it measures
     }
 
     private companion object {

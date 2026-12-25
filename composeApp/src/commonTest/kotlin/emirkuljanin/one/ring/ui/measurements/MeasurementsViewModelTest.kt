@@ -118,6 +118,18 @@ class MeasurementsViewModelTest {
         assertEquals("daytime heart rate", status.off?.english(), "so Enable is offered")
     }
 
+    /** With nothing else on, it still isn't "off": the ring sends every heartbeat. */
+    @Test
+    fun aRingLeftLiveIsNeverOff() = runTest(dispatcher) {
+        val leftLive = Measurements(heartRateOn = false, spo2On = false, heartRateLeftLive = true)
+        store.saveMeasurements(serial, leftLive)
+        assertFalse(observed().known().showsResetHint)
+        assertEquals(
+            "The ring didn't stop measuring daytime heart rate: put it on its charger and try again",
+            problemAfter(SwitchResult.Done(leftLive), on = false)?.english(),
+        )
+    }
+
     @Test
     fun aSwitchRunsOnceAndShowsTheLocalDate() = runTest(dispatcher) {
         store.saveMeasurements(serial, off)

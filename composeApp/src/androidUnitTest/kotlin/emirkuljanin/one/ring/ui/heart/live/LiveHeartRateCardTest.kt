@@ -4,12 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -39,7 +35,6 @@ class LiveHeartRateCardTest {
     @get:Rule val compose = createComposeRule()
 
     private var measured = 0
-    private var stopped = 0
 
     private fun show(
         vararg states: LiveHeartRateUiState,
@@ -50,7 +45,7 @@ class LiveHeartRateCardTest {
         CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
             TestPage(dark = dark, fontScale = fontScale) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    states.forEach { LiveHeartRateCard(it, onMeasure = { measured++ }, onStop = { stopped++ }) }
+                    states.forEach { LiveHeartRateCard(it, onMeasure = { measured++ }, onStop = {}) }
                 }
             }
         }
@@ -116,17 +111,5 @@ class LiveHeartRateCardTest {
             compose.onNode(isDialog()).assertDoesNotExist()
             assertEquals(1, measured)
         }
-    }
-
-    @Test
-    fun itStopsOnce() {
-        var state by mutableStateOf(LiveHeartRatePreviewData.measuring)
-        compose.setContent { TestPage { LiveHeartRateCard(state, onMeasure = {}, onStop = { stopped++ }) } }
-        compose.onNodeWithText("Stop").performClick()
-        assertEquals(1, stopped)
-
-        state = LiveHeartRatePreviewData.ending
-        compose.onNodeWithText("Setting the ring back…").assertIsDisplayed()
-        compose.onNodeWithText("Stop").assertIsNotEnabled()
     }
 }

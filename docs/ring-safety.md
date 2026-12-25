@@ -26,7 +26,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   2. `setup_app_stream`
   3. `sync_time_app`, falling back to `sync_time`
   4. `check_sleep_analysis(false)`
-  5. `serial`, `firmware`, and `feature_status` for daytime heart rate and SpO2 (only to show whether they're on, or whether a live measurement was cut off; at most 8 seconds, and the sync goes on without an answer)
+  5. `serial`, `firmware`, and `feature_status` for daytime heart rate and SpO2 (only to show whether they're on, or whether a live measurement was cut off; at most 3 seconds each, and the sync goes on without an answer). It doesn't look at the live subscription: only the next live measurement ends one that was left on
   6. `drain_events`, plus a cursor-probe drain if needed
 
   Steps 1–4 and 6 are tier 1; step 5 is tier 0.
@@ -40,9 +40,12 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
 - `RingSession.measure_live(key, listener)`: **tier 2**. Building it was approved on 2026-12-25, for a simulated ring only. **It has never run on the real ring, and running it there needs the owner's approval.**
   1. `authenticate` (1) and `feature_status` for daytime heart rate (0), within 15 seconds. If the mode can't be read, it stops here and changes nothing.
   2. `live_heart_rate` (2) for 60 seconds, or until `finish_live()`: stream setup (1), then daytime heart rate's live mode and its subscription, sent again every 15 seconds.
-  3. The mode from step 1 and no subscription (2), then `feature_status` (0) to check it: up to 3 tries in 12 seconds. A ring that was already in live mode, left there by a run that was cut off, goes to automatic.
+     When the 60 seconds are over, upstream itself first writes automatic and no subscription (2). So a ring that was off is on automatic for a moment, until step 3.
+  3. The mode from step 1 and no subscription (2), then `feature_status` (0) to check it: up to 3 tries, a second apart, 11 seconds at most. A ring that was already in live mode, left there by a run that was cut off, goes to automatic.
 
-  A link that breaks during step 2 leaves the ring as it is: whether it leaves live mode by itself isn't known. The app then asks for a sync, whose step 5 reads the mode. It runs only from Heart → "Live heart rate", behind a confirm dialog, never by itself. It changes nothing for good, so the phone keeps no record of a run.
+  A link that breaks during step 2 leaves the ring as it is: whether it leaves live mode by itself isn't known. The app then asks for a sync, whose step 5 reads the mode. It runs only from Heart → "Live heart rate", behind a confirm dialog, never by itself. Stopped before step 2, it sends nothing more. It changes nothing for good, so the phone keeps no record of a run. But when step 3 couldn't confirm the mode, or the link broke during step 2, the phone forgets what the last sync said about the measurements, so Device asks for a sync instead of saying "Measurements on".
+
+  Every question ends on its own answer and gets 3 seconds at most: a ring that keeps sending heartbeats never falls silent, and upstream's own questions wait for that.
 
 ## Auth key rules
 - `pair()` returns the only copy. Persist it to `KeyVault` before doing anything else, then show the one-time backup screen.

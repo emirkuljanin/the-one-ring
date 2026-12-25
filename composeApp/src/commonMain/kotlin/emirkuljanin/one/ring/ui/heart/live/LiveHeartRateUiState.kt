@@ -34,13 +34,14 @@ sealed interface LiveHeartRateUiState {
     ) : LiveHeartRateUiState
 
     /**
-     * @param rings one per few seconds, from first to last: 0 for the slowest pulse of the measurement, up to 1
+     * @param rings one per few seconds, from first to last: 0 for the slowest pulse of the measurement, up to 1. Null
+     *   leaves a place empty: too few beats
      * @param measuredAt "14:32"
      */
     data class Result(
         val ring: String,
         val pulse: LivePulse,
-        val rings: List<Float>,
+        val rings: List<Float?>,
         val measuredAt: String,
         val problem: UiText? = null,
     ) : LiveHeartRateUiState

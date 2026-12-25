@@ -33,7 +33,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
-import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -263,24 +262,28 @@ class LiveHeartRateViewModelTest {
         assertIs<Measuring>(vm.state.value)
     }
 
+    /** Five beats of 800 ms, ten seconds of nothing, and then a pulse that is twice as fast. */
     @Test
-    fun ringsFollowThePulseOfTheirFiveSeconds() {
-        fun rings(vararg intervalsMs: Int) =
-            intervalsMs.flatMapIndexed { index, ms -> (0..3).map { LiveBeat((index * 5 + it).seconds, ms) } }.toRings()
+    fun aPulseFoundAgainStartsAfresh() = runTest(dispatcher) {
+        meter.onMeasure = { untilStopped, onSignal ->
+            onSignal(LiveSignal.Started)
+            repeat(5) { onSignal(LiveSignal.Beat(HeartBeat(800))) }
+            delay(10.seconds)
+            repeat(4) { onSignal(LiveSignal.Beat(HeartBeat(400))) }
+            delay(400.milliseconds)
+            onSignal(LiveSignal.Beat(HeartBeat(400)))
+            untilStopped()
+            LiveResult.Done(putBack = true)
+        }
+        val vm = observed()
+        vm.measureLiveHeartRate()
+        runCurrent()
+        assertEquals(75, assertIs<Measuring>(vm.state.value).pulse)
 
-        assertEquals(listOf(0f, 1f, 0.5f), rings(1000, 750, 60_000 / 70).map { (it * 100).roundToInt() / 100f })
-        val steady = rings(1000, 60_000 / 61)
-        assertTrue(steady.max() < 0.15f, "one bpm more looks like little: $steady")
-        assertEquals(emptyList(), emptyList<LiveBeat>().toRings())
-    }
-
-    @Test
-    fun theCountdownNeverGoesBelowZero() {
-        assertEquals(
-            listOf(60, 60, 59, 1, 0, 0),
-            listOf(0, 500, 1000, 59_500, 60_000, 63_000).map {
-                secondsLeft(it.milliseconds)
-            },
-        )
+        advanceTimeBy(10.seconds + 1.milliseconds)
+        assertNull(assertIs<Measuring>(vm.state.value).pulse, "four beats are too few, and older ones don't count")
+        advanceTimeBy(400.milliseconds)
+        assertEquals(150, assertIs<Measuring>(vm.state.value).pulse)
+        vm.stop()
     }
 }

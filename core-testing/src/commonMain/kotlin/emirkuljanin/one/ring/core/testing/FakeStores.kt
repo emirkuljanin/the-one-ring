@@ -96,6 +96,10 @@ class FakePairedRingStore(
             )
         }
     }
+
+    override suspend fun forgetMeasurements(serial: String) = settings.update {
+        if (it.ring?.serial == serial) it.copy(measurements = null, measurementsAsked = false) else it
+    }
 }
 
 /** In-memory [UserDetailsStore]. [problem] makes every one-off read and write fail. */

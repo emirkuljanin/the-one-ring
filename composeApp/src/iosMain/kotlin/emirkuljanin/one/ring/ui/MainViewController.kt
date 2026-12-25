@@ -1,7 +1,12 @@
 package emirkuljanin.one.ring.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeUIViewController
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import emirkuljanin.one.ring.core.ble.IosBluetooth
 import emirkuljanin.one.ring.core.ble.IosRingTransport
 import emirkuljanin.one.ring.core.log.IosLog
@@ -68,5 +73,11 @@ private fun directory(kind: NSSearchPathDirectory, child: String? = null): Strin
 /** iOS entry point. The SwiftUI host in iosApp/ (phase 4) wraps this view controller. */
 @Suppress("FunctionName", "unused")
 fun MainViewController(): UIViewController = ComposeUIViewController {
-    CompositionLocalProvider(LocalReduceMotion provides UIAccessibilityIsReduceMotionEnabled()) { App(container) }
+    // Read again when the app comes back: iOS has the switch in its Settings and in Control Center.
+    var reduceMotion by remember { mutableStateOf(UIAccessibilityIsReduceMotionEnabled()) }
+    LifecycleResumeEffect(Unit) {
+        reduceMotion = UIAccessibilityIsReduceMotionEnabled()
+        onPauseOrDispose { }
+    }
+    CompositionLocalProvider(LocalReduceMotion provides reduceMotion) { App(container) }
 }.also { rootViewController = it }

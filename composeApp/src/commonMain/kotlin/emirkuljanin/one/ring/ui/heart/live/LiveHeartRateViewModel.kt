@@ -79,7 +79,7 @@ class LiveHeartRateViewModel(
 
         data class Finished(
             val pulse: LivePulse,
-            val rings: List<Float>,
+            val rings: List<Float?>,
             val measuredAt: String,
             val problem: UiText?,
         ) : Phase
@@ -148,7 +148,7 @@ class LiveHeartRateViewModel(
 
     private fun Phase.Running.with(beat: HeartBeat, startedAt: TimeMark): Phase.Running {
         val beats = beats + LiveBeat(startedAt.elapsedNow(), beat.intervalMs)
-        return copy(beats = beats, pulse = beats.heartBeats().pulseNow())
+        return copy(beats = beats, pulse = beats.sinceLastGap().heartBeats().pulseNow())
     }
 
     private fun Phase.Running.after(result: LiveResult?, permission: PermissionResult): Phase {

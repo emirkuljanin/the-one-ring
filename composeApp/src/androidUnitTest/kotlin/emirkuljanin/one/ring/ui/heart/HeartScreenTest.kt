@@ -1,5 +1,9 @@
 package emirkuljanin.one.ring.ui.heart
 
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -90,5 +94,22 @@ class HeartScreenTest {
         compose.onNodeWithText("Retry").performClick()
         assertEquals(1, retries)
         capture()
+    }
+
+    /** Also on the first day, and when the history can't be read: it needs none. */
+    @Test
+    fun theLiveCardIsThereInEveryState() {
+        compose.mainClock.autoAdvance = false // the spinner never stops
+        var state by mutableStateOf<HeartUiState>(HeartUiState.Loading)
+        compose.setContent {
+            TestPage { HeartContent(state, isDemo = true, onRetry = {}, live = { Text("live card") }) }
+        }
+        val states =
+            listOf(HeartUiState.Loading, HeartPreviewData.empty, HeartPreviewData.error, HeartPreviewData.content)
+        for (each in states) {
+            state = each
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithText("live card").assertIsDisplayed()
+        }
     }
 }

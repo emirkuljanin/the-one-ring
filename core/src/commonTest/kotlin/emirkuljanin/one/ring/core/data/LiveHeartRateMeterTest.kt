@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.core.data
 import emirkuljanin.one.ring.core.HeartBeat
 import emirkuljanin.one.ring.core.LiveReport
 import emirkuljanin.one.ring.core.LiveSignal
+import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.ble.ConnectedRing
 import emirkuljanin.one.ring.core.ble.RingConnector
@@ -30,7 +31,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -123,6 +126,52 @@ class LiveHeartRateMeterTest {
 
         assertTrue(isPutBack)
         assertTrue(ring.closed)
+    }
+
+    /** A connection can take half a minute. Nobody should wait for one without a use, or find the ring busy. */
+    @Test
+    fun stoppingWhileConnectingFreesTheLink() = runTest {
+        transport.connectTime = 30.seconds
+        val stop = CompletableDeferred<Unit>()
+        val stopped = async { meter().measure(stop::await, signals::add) }
+        runCurrent()
+        assertTrue(gate.isBusy)
+        stop.complete(Unit)
+        runCurrent()
+        assertEquals(LiveResult.Done(putBack = true), stopped.await())
+        assertFalse(gate.isBusy)
+
+        val screen = launch { meter().run() }
+        runCurrent()
+        screen.cancel()
+        runCurrent()
+        assertFalse(gate.isBusy, "leaving the screen does the same")
+
+        assertEquals(2, transport.connectTargets.size)
+        assertTrue(core.liveCalls.isEmpty())
+        assertTrue(signals.isEmpty())
+    }
+
+    /** The ring may still be in live mode then, so "Measurements on" from the last sync may be wrong. */
+    @Test
+    fun anUnconfirmedEndForgetsWhatTheRingMeasured() = runTest {
+        val on = Measurements(heartRateOn = true, spo2On = true)
+        suspend fun known(end: () -> LiveReport, isStarted: Boolean = true): Measurements? {
+            store.saveMeasurements(paired.serial, on)
+            core.onMeasureLive = { _, onSignal ->
+                if (isStarted) onSignal(LiveSignal.Started)
+                end()
+            }
+            meter().run()
+            return store.read().measurements
+        }
+        val dropped = { throw RingError.Interrupted("link dropped") }
+
+        assertNull(known({ LiveReport(putBack = false) }))
+        assertNull(known(dropped))
+        assertFalse(store.read().measurementsAsked, "so the card asks for a sync")
+        assertEquals(on, known({ LiveReport(putBack = true) }))
+        assertEquals(on, known(dropped, isStarted = false), "the ring was never told")
     }
 
     @Test

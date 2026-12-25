@@ -28,6 +28,9 @@ internal object LiveHeartRatePreviewData {
     val measuring: LiveHeartRateUiState = beats(until = 38.seconds).let {
         Measuring(StoppedClock(38.seconds), it, it.heartBeats().pulseNow())
     }
+
+    /** No beat for the last ten seconds. */
+    val lost: LiveHeartRateUiState = (measuring as Measuring).copy(startedAt = StoppedClock(48.seconds))
     val ending: LiveHeartRateUiState = (measuring as Measuring).copy(isEnding = true)
     val result: LiveHeartRateUiState = result(problem = false)
     val notPutBack: LiveHeartRateUiState = result(problem = true)

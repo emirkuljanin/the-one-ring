@@ -5,22 +5,29 @@
 
 use std::time::Duration;
 
-use oura_link::client::FeatureStatus;
-use oura_link::transport::Transport;
+use oura_link::transport::{transact_until, Transport};
 use oura_link::OuraClient;
-use oura_protocol::protocol::{feature, feature_mode};
+use oura_protocol::protocol::{
+    feature,
+    feature_mode,
+    req_feature_status,
+    req_set_feature_mode, // ring-safety: tier2-approved 2026-12-23
+    Packet,
+};
 use tokio::time::timeout;
 
 use crate::error::{auth_failure, SyncError};
 use crate::key::parse_key;
 use crate::session::RingSession;
 
-/// How long a sync waits for the two answers. Every frame restarts the wait for one reply, so without
-/// this a ring that keeps sending something else could hold up the sync. Two slow but valid answers
-/// take almost 6 seconds.
-const ASK_LIMIT: Duration = Duration::from_secs(8);
+/// How long the ring may be silent before a question counts as unanswered. The same as upstream's.
+const QUIET: Duration = Duration::from_millis(1_500);
 
-/// The same for a whole switch: normally about ten short exchanges.
+/// The most time one question gets. Every frame restarts [`QUIET`], so without this a ring that keeps sending
+/// something else, like a heartbeat every second, would hold it up forever.
+pub(crate) const ANSWER_LIMIT: Duration = Duration::from_secs(3);
+
+/// The same for a whole switch, the key check included: normally about ten short exchanges.
 const SWITCH_LIMIT: Duration = Duration::from_secs(30);
 
 /// What the ring says it measures by itself, in the background.
@@ -74,8 +81,7 @@ impl RingSession {
 
 /// For a sync, which goes on without an answer. Tier 0, but it needs an authenticated session.
 pub(crate) async fn ask<T: Transport>(client: &OuraClient<T>) -> Option<Measurements> {
-    let modes = timeout(ASK_LIMIT, Modes::read(client)).await.ok()?.ok()?;
-    Some(modes.into())
+    Some(Modes::read(client).await.ok()?.into())
 }
 
 /// The ring's own setting for each of them (`feature_mode`).
@@ -108,23 +114,47 @@ async fn mode<T: Transport>(client: &OuraClient<T>, id: u8) -> Result<u8, SyncEr
     Ok(status(client, id).await?.mode)
 }
 
+/// What the ring says about one feature.
+pub(crate) struct Status {
+    pub(crate) mode: u8,
+    pub(crate) subscription: u8,
+}
+
 /// Tier 0, but it needs an authenticated session.
 pub(crate) async fn status<T: Transport>(
     client: &OuraClient<T>,
     id: u8,
-) -> Result<FeatureStatus, SyncError> {
-    let status = client
-        .feature_status(id)
-        .await
-        .map_err(|e| SyncError::Failed(format!("reading feature {id:#04x}: {e}")))?;
-    // A late answer to an earlier question must not pass for this one.
-    if status.feature != id {
-        return Err(SyncError::Failed(format!(
-            "asked for feature {id:#04x}, got {:#04x}",
-            status.feature
-        )));
+) -> Result<Status, SyncError> {
+    let answer = answer(client, &req_feature_status(id), 0x21, id).await;
+    // Tag, feature, mode, status, state, subscription.
+    match answer.as_deref() {
+        Some([_, _, mode, _, _, subscription, ..]) => Ok(Status {
+            mode: *mode,
+            subscription: *subscription,
+        }),
+        _ => Err(SyncError::Failed(format!(
+            "reading feature {id:#04x}: no answer"
+        ))),
     }
-    Ok(status)
+}
+
+/// Sends `request` and waits for the answer with this tag and feature. It ends on that answer: upstream's own
+/// questions wait for silence, which never comes while the ring sends heartbeats. An answer about another
+/// feature, like a late one to an earlier question, never passes for this one.
+async fn answer<T: Transport>(
+    client: &OuraClient<T>,
+    request: &[u8],
+    tag: u8,
+    id: u8,
+) -> Option<Vec<u8>> {
+    let find = |frame: &[u8]| {
+        let mut packets = Packet::parse_many(frame).into_iter();
+        packets.find(|p| p.ext_tag() == Some(tag) && p.payload.get(1) == Some(&id))
+    };
+    let exchange = transact_until(client.transport(), request, QUIET, |f| find(f).is_some());
+    let frames = timeout(ANSWER_LIMIT, exchange).await.ok()?.ok()?;
+    let packet = frames.iter().find_map(|f| find(f))?;
+    Some(packet.payload.to_vec())
 }
 
 async fn switch<T: Transport>(client: &OuraClient<T>, on: bool) -> Result<SwitchReport, SyncError> {
@@ -147,7 +177,8 @@ async fn switch<T: Transport>(client: &OuraClient<T>, on: bool) -> Result<Switch
     for (id, mode) in measurements {
         if mode != target {
             // A refusal is no reason to skip the other one: what counts is what the ring says below.
-            let _ = client.set_feature_mode(id, target).await; // ring-safety: tier2-approved 2026-12-23
+            let request = req_set_feature_mode(id, target); // ring-safety: tier2-approved 2026-12-23
+            let _ = answer(client, &request, 0x23, id).await;
         }
     }
     let after = Modes::read(client).await?;
@@ -460,6 +491,27 @@ mod tests {
         let report = timeout(minute, sync).await.unwrap().unwrap();
         assert_eq!(report.measurements, None);
         let _ = std::fs::remove_file(db);
+    }
+
+    /// Left live and subscribed by a run that lost its link: a heartbeat every 0.8 seconds, all the time.
+    #[tokio::test(start_paused = true)]
+    async fn heartbeats_in_between_hold_nothing_up() {
+        let (session, ring) = session(Ring::new(Some(3), Some(1)));
+        let beating = session.clone();
+        tokio::spawn(async move {
+            loop {
+                beating.push_frame(vec![0x2f, 0x0f, 0x28, HR, 0, 0, 0, 0, 0x20, 0x13]);
+                sleep(Duration::from_millis(800)).await;
+            }
+        });
+
+        let client = session.client();
+        client.authenticate(&[7; 16]).await.unwrap();
+        assert!(ask(&client).await.unwrap().heart_rate_live);
+
+        let result = session.set_measurements(KEY.into(), true).await;
+        assert_eq!(result.unwrap(), report(true, true, true));
+        assert_eq!(ring.changes(), [[0x2f, 0x03, 0x22, HR, 1]]);
     }
 
     #[tokio::test(start_paused = true)]

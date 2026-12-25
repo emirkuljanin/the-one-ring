@@ -135,7 +135,9 @@ private fun SwitchResult.problem(on: Boolean): UiText? = when (this) {
     is SwitchResult.Done -> if (on) {
         measurements.off()?.let { uiText(Res.string.measurements_not_enabled, it) }
     } else {
-        measurements.on()?.let { uiText(Res.string.measurements_not_turned_off, it) }
+        // A ring that was left live still measures, even though that isn't "on".
+        names(measurements.heartRateOn || measurements.heartRateLeftLive, measurements.spo2On)
+            ?.let { uiText(Res.string.measurements_not_turned_off, it) }
     }
 
     is SwitchResult.Failed ->

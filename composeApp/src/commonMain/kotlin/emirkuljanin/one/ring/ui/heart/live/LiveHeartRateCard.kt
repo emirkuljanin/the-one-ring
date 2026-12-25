@@ -99,17 +99,19 @@ private fun MeasuringCard(state: LiveHeartRateUiState.Measuring, onStop: () -> U
     val elapsed = elapsedSince(state.startedAt, everyFrame = !isStill)
     val left by remember(state.startedAt) { derivedStateOf { secondsLeft(elapsed.value) } }
     val isEnding = state.isEnding || left == 0
+    val isLost by remember(state.beats) { derivedStateOf { state.beats.isPulseLost(elapsed.value) } }
+    val pulse = state.pulse.takeUnless { isLost && !isEnding }
     Title(if (isEnding) null else stringResource(Res.string.live_seconds_left, left))
     RipplePicture(
-        state.pulse?.toString() ?: NO_PULSE,
+        pulse?.toString() ?: NO_PULSE,
         stringResource(Res.string.live_unit),
-        state.pulse?.let { stringResource(Res.string.live_pulse_description, it) },
+        pulse?.let { stringResource(Res.string.live_pulse_description, it) },
         if (isStill) Ripples.None else Ripples.Moving(state.beats) { elapsed.value },
     )
     Status(
         when {
             isEnding -> stringResource(Res.string.live_ending)
-            state.pulse == null -> stringResource(Res.string.live_searching)
+            pulse == null -> stringResource(Res.string.live_searching)
             else -> ""
         },
     )
