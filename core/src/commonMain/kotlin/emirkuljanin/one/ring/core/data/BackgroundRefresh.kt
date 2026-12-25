@@ -1,6 +1,8 @@
 package emirkuljanin.one.ring.core.data
 
+import emirkuljanin.one.ring.core.settings.BackgroundWakeStore
 import emirkuljanin.one.ring.core.settings.SyncTrigger
+import emirkuljanin.one.ring.core.settings.WakeAnswer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -19,14 +21,17 @@ import kotlin.time.Instant
  *
  * @param lastRingSyncAt `SyncStatusStore.lastRingSyncAt`.
  * @param planReminders `ReminderPlanner.planNow`: iOS pauses the app right after a run, maybe before the usual plan.
- * @param askFor asks iOS for a run, not before this long from now. It replaces the request before it.
+ * @param askFor asks iOS for a run, not before this long from now, and returns its answer. It replaces the request
+ *   before it.
+ * @param wakes keeps what iOS answered and when it started a run, for Diagnostics.
  */
 @OptIn(ExperimentalTime::class)
 class BackgroundRefresh(
     private val syncCoordinator: SyncCoordinator,
     private val lastRingSyncAt: Flow<Instant?>,
     private val planReminders: suspend () -> Unit,
-    private val askFor: (Duration) -> Unit,
+    private val askFor: (Duration) -> WakeAnswer,
+    private val wakes: BackgroundWakeStore,
     private val clock: Clock,
 ) {
     /**
@@ -35,9 +40,11 @@ class BackgroundRefresh(
      * @return whether it went well, for iOS.
      */
     suspend fun run(): Boolean {
-        askFor(NEXT_AFTER) // first, in case iOS ends the app before this is over
+        val answer = askFor(NEXT_AFTER) // first, in case iOS ends the app before this is over
         var trySoon = true
         try {
+            wakes.woken(clock.now())
+            wakes.asked(clock.now(), answer)
             val outcome = syncWhenFree()
             trySoon = outcome is SyncOutcome.Failed && outcome.retryable
             planReminders()
@@ -64,7 +71,8 @@ class BackgroundRefresh(
     suspend fun onAppLeft() {
         val lastSync = lastRingSyncAt.first()
         val wait = if (lastSync == null) AGAIN_AFTER else lastSync + NEXT_AFTER - clock.now()
-        askFor(wait.coerceIn(AGAIN_AFTER, NEXT_AFTER))
+        val answer = askFor(wait.coerceIn(AGAIN_AFTER, NEXT_AFTER))
+        wakes.asked(clock.now(), answer)
     }
 
     companion object {

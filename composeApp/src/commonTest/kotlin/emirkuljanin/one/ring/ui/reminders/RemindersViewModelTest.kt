@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -39,7 +40,9 @@ class RemindersViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.observed(expiresAt: Instant? = null) =
-        RemindersViewModel(store, notifications, expiresAt, TimeZone.UTC).also { vm ->
+        RemindersViewModel(store, notifications, expiresAt, TimeZone.UTC, today = {
+            LocalDate(2026, 12, 17)
+        }).also { vm ->
             backgroundScope.launch { vm.state.collect {} }
             vm.checkAllowed()
             advanceUntilIdle()
@@ -118,6 +121,16 @@ class RemindersViewModelTest {
         val vm = observed(Instant.parse("2026-12-24T13:05:09Z"))
         assertEquals(
             "The app opens until Thu 24 Dec at 13:05. Before then, install it again over this one.",
+            vm.state.value.expiry?.english(),
+        )
+    }
+
+    /** A paid membership's install opens for a year: without the year, that date looks like today's. */
+    @Test
+    fun aDateInAnotherYearSaysWhichYear() = runTest(dispatcher) {
+        val vm = observed(Instant.parse("2027-12-17T13:05:09Z"))
+        assertEquals(
+            "The app opens until Fri 17 Dec 2027 at 13:05. Before then, install it again over this one.",
             vm.state.value.expiry?.english(),
         )
     }

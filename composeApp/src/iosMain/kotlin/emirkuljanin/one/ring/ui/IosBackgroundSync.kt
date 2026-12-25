@@ -1,12 +1,19 @@
 package emirkuljanin.one.ring.ui
 
 import emirkuljanin.one.ring.core.data.BackgroundRefresh
+import emirkuljanin.one.ring.core.settings.WakeAnswer
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import kotlinx.coroutines.launch
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
 import platform.BackgroundTasks.BGTask
 import platform.BackgroundTasks.BGTaskScheduler
 import platform.Foundation.NSDate
+import platform.Foundation.NSError
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.dateWithTimeIntervalSinceNow
@@ -26,6 +33,7 @@ private val refresh by lazy {
         lastRingSyncAt = container.settings.syncStatus.lastRingSyncAt,
         planReminders = container.reminderPlanner::planNow,
         askFor = ::askForSync,
+        wakes = container.settings.backgroundWakes,
         clock = container.clock,
     )
 }
@@ -61,10 +69,24 @@ private fun runSync(task: BGTask) {
     run.invokeOnCompletion { task.setTaskCompletedWithSuccess(wentWell) }
 }
 
+// BGTaskSchedulerErrorCode, from Apple's BGTaskScheduler.h.
+private const val UNAVAILABLE = 1L
+private const val NOT_PERMITTED = 3L
+
 /** iOS keeps one request per identifier. It refuses all of them when the user has turned background refresh off. */
 @OptIn(ExperimentalForeignApi::class)
-private fun askForSync(wait: Duration) {
+private fun askForSync(wait: Duration): WakeAnswer {
     val request = BGAppRefreshTaskRequest(SYNC_TASK)
     request.earliestBeginDate = NSDate.dateWithTimeIntervalSinceNow(wait.toDouble(DurationUnit.SECONDS))
-    BGTaskScheduler.sharedScheduler.submitTaskRequest(request, error = null)
+    // Objective-C gives the reason through a pointer, which needs a place in memory: memScoped frees it.
+    return memScoped {
+        val error = alloc<ObjCObjectVar<NSError?>>()
+        val isAccepted = BGTaskScheduler.sharedScheduler.submitTaskRequest(request, error.ptr)
+        when {
+            isAccepted -> WakeAnswer.Accepted
+            error.value?.code == UNAVAILABLE -> WakeAnswer.Unavailable
+            error.value?.code == NOT_PERMITTED -> WakeAnswer.NotPermitted
+            else -> WakeAnswer.Refused
+        }
+    }
 }

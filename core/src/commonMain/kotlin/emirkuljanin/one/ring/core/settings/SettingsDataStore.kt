@@ -40,6 +40,8 @@ class SettingsStores(
     val syncStatus: SyncStatusStore = DataStoreSyncStatusStore(settingsDataStore(settingsDir, "sync_status", scope))
     val userDetails: UserDetailsStore = DataStoreUserDetailsStore(settingsDataStore(settingsDir, "user_details", scope))
     val reminders: ReminderStore = DataStoreReminderStore(settingsDataStore(settingsDir, "reminders", scope))
+    val backgroundWakes: BackgroundWakeStore =
+        DataStoreBackgroundWakeStore(settingsDataStore(settingsDir, "background_wakes", scope))
 }
 
 /**

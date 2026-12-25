@@ -87,14 +87,14 @@ iOS builds need macOS and Xcode. CI builds the iOS app on every push that can ch
 
 ## Roadmap
 1. ✅ **Foundation:** Kotlin calls the Rust core on Android and iOS.
-2. ✅ **Ring connection:** Bluetooth, pairing, sync by hand, when the app is opened and in the background, and switching the heart rate and SpO2 measurements on and off. A real Ring 5 is paired with an iPhone and a Pixel at the same time, and both have synced with it. Not yet seen with the real ring: a night with the ring's own sleep stages, and the syncs that start by themselves, apart from one background sync on the Pixel.
+2. ✅ **Ring connection:** Bluetooth, pairing, sync by hand, when the app is opened and in the background, and switching the heart rate and SpO2 measurements on and off. A real Ring 5 is paired with an iPhone and a Pixel at the same time, and both have synced with it. Not yet seen: a night with the ring's own sleep stages, the sync on opening the app, and a background sync on the iPhone. The Pixel has done one.
 3. ✅ **Screens:** Today, Sleep, Heart, Blood oxygen, Activity and Device are built, plus data export, in light and dark.
 4. ✅ **iOS:** CI builds the whole app, runs the shared tests and checks that it starts on a simulator. It also runs on a real iPhone, which is paired and syncs. Data export and the protection of the ring's key are checked there too.
 5. **Scores and polish:** all three scores are in beta until they have seen a month of real data.
 6. **Easier for new users** ([details](docs/product.md#later-easier-for-new-users)):
    - ✅ Translations: English (default) and Norwegian (bokmål), with every text in translation files ([ADR 0010](docs/adr/0010-translations.md)).
    - ✅ A name for SpO2 that needs no explaining: "Blood oxygen".
-   - ✅ Reminders: a notification when no sync has worked for about two days, and on an iPhone before the app has to be renewed. New, and not tried on a real phone yet.
+   - ✅ Reminders: a notification when no sync has worked for about two days, and on an iPhone before the app has to be renewed.
    - ✅ A [setup guide](docs/setup.md) for people with one phone, Android or iPhone.
 7. **Later, maybe:** a step count from the ring's own step data (switching that data on is built, but not tried on a real ring yet), and other ring features the app could switch on and off: workout heart rate and the raw optical signal ([details](docs/product.md#later-other-ring-features)).
 

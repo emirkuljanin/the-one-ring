@@ -33,13 +33,16 @@ fun CoreStatusScreen(
     syncRun: SyncRunViewModel,
     connectionTest: ConnectionTestViewModel,
     asleepSignal: AsleepSignalViewModel,
+    backgroundWake: BackgroundWakeViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val run by syncRun.state.collectAsStateWithLifecycle()
     val test by connectionTest.state.collectAsStateWithLifecycle()
     val signal by asleepSignal.state.collectAsStateWithLifecycle()
+    val wake by backgroundWake.state.collectAsStateWithLifecycle()
     CoreStatusContent(state = state, onRetry = viewModel::refresh) {
         SyncRunCard(run)
+        BackgroundWakeCard(wake)
         ConnectionTestCard(test, onRun = connectionTest::run)
         AsleepSignalCard(signal)
     }

@@ -70,6 +70,7 @@ import emirkuljanin.one.ring.ui.sleep.SleepViewModel
 import emirkuljanin.one.ring.ui.spo2.Spo2Screen
 import emirkuljanin.one.ring.ui.spo2.Spo2ViewModel
 import emirkuljanin.one.ring.ui.status.AsleepSignalViewModel
+import emirkuljanin.one.ring.ui.status.BackgroundWakeViewModel
 import emirkuljanin.one.ring.ui.status.ConnectionTestViewModel
 import emirkuljanin.one.ring.ui.status.CoreStatusScreen
 import emirkuljanin.one.ring.ui.status.CoreStatusViewModel
@@ -301,6 +302,7 @@ private fun Screens(container: AppContainer, navController: NavHostController, m
                         container.phoneNotifications,
                         container.appExpiresAt,
                         container.timeZone,
+                        container::today,
                     )
                 },
                 navigation = DeviceNavigation(
@@ -322,6 +324,14 @@ private fun Screens(container: AppContainer, navController: NavHostController, m
                         container.summaryRepository,
                         container.asleepSignalRepository,
                         isDemo = { container.demoMode.value },
+                    )
+                },
+                viewModel {
+                    BackgroundWakeViewModel(
+                        container.settings.backgroundWakes,
+                        container.backgroundRefreshSetting,
+                        container.clock,
+                        container.timeZone,
                     )
                 },
             )

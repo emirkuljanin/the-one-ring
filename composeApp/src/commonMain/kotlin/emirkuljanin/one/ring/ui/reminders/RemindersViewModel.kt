@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.ExperimentalTime
@@ -37,6 +38,7 @@ class RemindersViewModel(
     private val notifications: PhoneNotifications,
     appExpiresAt: Instant?,
     timeZone: TimeZone,
+    today: () -> LocalDate,
 ) : ViewModel() {
     /**
      * @property isRefused the user wanted them on, and the phone said no. The switch stays off, so this says why.
@@ -51,7 +53,7 @@ class RemindersViewModel(
     private val phone = MutableStateFlow(Phone())
 
     private val expiry: UiText? = appExpiresAt?.let {
-        val date = it.toLocalDateTime(timeZone).date.shortLabel()
+        val date = it.toLocalDateTime(timeZone).date.shortLabel(today())
         uiText(Res.string.reminders_expiry, date, clockLabel(it.epochSeconds, timeZone))
     }
 

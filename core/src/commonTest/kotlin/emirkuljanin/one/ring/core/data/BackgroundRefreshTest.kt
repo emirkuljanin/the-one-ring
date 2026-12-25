@@ -3,7 +3,10 @@ package emirkuljanin.one.ring.core.data
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.BackgroundRefresh.Companion.AGAIN_AFTER
 import emirkuljanin.one.ring.core.data.BackgroundRefresh.Companion.NEXT_AFTER
+import emirkuljanin.one.ring.core.settings.BackgroundWakes
 import emirkuljanin.one.ring.core.settings.SyncTrigger
+import emirkuljanin.one.ring.core.settings.WakeAnswer
+import emirkuljanin.one.ring.core.testing.FakeBackgroundWakeStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -50,11 +53,18 @@ class BackgroundRefreshTest {
         }
     }
 
+    private val wakes = FakeBackgroundWakeStore()
+    private var answer = WakeAnswer.Accepted
+
     private val refresh = BackgroundRefresh(
         syncCoordinator = coordinator,
         lastRingSyncAt = lastRingSyncAt,
         planReminders = { events += REMINDERS },
-        askFor = { events += it },
+        askFor = {
+            events += it
+            answer
+        },
+        wakes = wakes,
         clock = clock,
     )
 
@@ -161,6 +171,26 @@ class BackgroundRefreshTest {
 
             assertEquals(listOf<Any>(wait), events, "$lastSync")
         }
+    }
+
+    /** Diagnostics tells "iOS never started one" from "it started, and iOS ended it early". */
+    @Test
+    fun aRunThatIosEndsIsStillKnownToHaveStarted() = runTest {
+        hangs = true
+        val run = launch { refresh.run() }
+        runCurrent()
+        run.cancelAndJoin()
+
+        assertEquals(BackgroundWakes(askedAt = now, WakeAnswer.Accepted, wokenAt = now), wakes.wakes.value)
+    }
+
+    @Test
+    fun aRefusalIsKept() = runTest {
+        answer = WakeAnswer.NotPermitted
+
+        refresh.onAppLeft()
+
+        assertEquals(BackgroundWakes(askedAt = now, WakeAnswer.NotPermitted, wokenAt = null), wakes.wakes.value)
     }
 
     private companion object {

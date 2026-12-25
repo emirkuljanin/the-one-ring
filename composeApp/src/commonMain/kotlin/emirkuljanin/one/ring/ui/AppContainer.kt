@@ -34,6 +34,7 @@ import emirkuljanin.one.ring.core.ffi.RustRingCore
 import emirkuljanin.one.ring.core.log.PhoneLog
 import emirkuljanin.one.ring.core.log.appLog
 import emirkuljanin.one.ring.core.platform.AppPaths
+import emirkuljanin.one.ring.core.platform.BackgroundRefreshSetting
 import emirkuljanin.one.ring.core.platform.BlePermissions
 import emirkuljanin.one.ring.core.platform.FileExporter
 import emirkuljanin.one.ring.core.platform.PhoneNotifications
@@ -96,6 +97,7 @@ import kotlin.time.Instant
  * @param backgroundPatience how long a background sync goes on trying to reach the ring. Zero, so one try, on iOS,
  *   where one try already takes all the time a run gets.
  * @param phoneNotifications plans the reminders: `AndroidPhoneNotifications` or `IosPhoneNotifications`.
+ * @param backgroundRefreshSetting `IosBackgroundRefreshSetting`. Android has no such setting and leaves it out.
  * @param phoneLog the phone's log: `AndroidLog` or `IosLog`. Only debug builds write to it, through `appLog`.
  */
 @Suppress("LongParameterList") // one per platform seam, always passed by name
@@ -113,6 +115,7 @@ class AppContainer(
     val secureScreen: SecureScreen = UnavailableSecureScreen(),
     fileExporter: FileExporter = UnavailableFileExporter(),
     val phoneNotifications: PhoneNotifications = UnavailablePhoneNotifications(),
+    val backgroundRefreshSetting: BackgroundRefreshSetting = BackgroundRefreshSetting { null },
     backgroundPatience: Duration = Duration.ZERO,
     phoneLog: PhoneLog = PhoneLog { _, _ -> },
 ) {

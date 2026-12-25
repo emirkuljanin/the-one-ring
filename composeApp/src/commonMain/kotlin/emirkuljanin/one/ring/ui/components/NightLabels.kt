@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.ui.components
 import emirkuljanin.one.ring.core.data.NoDataReason
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.date_short
+import emirkuljanin.one.ring.ui.resources.date_with_year
 import emirkuljanin.one.ring.ui.resources.last_night
 import emirkuljanin.one.ring.ui.resources.month_apr
 import emirkuljanin.one.ring.ui.resources.month_aug
@@ -72,6 +73,13 @@ internal fun percentLabel(percent: Double?): UiText =
 /** "Sun 14 Dec", without platform date formatters. */
 internal fun LocalDate.shortLabel(): UiText =
     uiText(Res.string.date_short, uiText(dayOfWeek.shortName), day, uiText(month.shortName))
+
+/** [shortLabel], with the year unless it's this one: a date a year ahead would look like today. */
+internal fun LocalDate.shortLabel(today: LocalDate): UiText = if (year == today.year) {
+    shortLabel()
+} else {
+    uiText(Res.string.date_with_year, uiText(dayOfWeek.shortName), day, uiText(month.shortName), year)
+}
 
 private val DayOfWeek.shortName: StringResource
     get() = when (this) {

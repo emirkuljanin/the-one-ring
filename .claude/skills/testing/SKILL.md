@@ -105,5 +105,5 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 iOS picks the time, and without a Mac nothing can force a run. So this takes a day or two:
 1. Settings → General → Background App Refresh is on, also for The One Ring. Demo data is off, and the phone is linked with the ring.
 2. Open the app, let it sync, and go to the Home Screen. Don't swipe the app away. Keep the ring near the phone.
-3. After several hours, open the app: Diagnostics → "Last background sync" says when one ran and how it ended. If iOS ended the app in the middle of a sync, that sync isn't listed.
+3. After several hours, open the app: Diagnostics → "Last background sync" says when one ran and how it ended. If iOS ended the app in the middle of a sync, that sync isn't listed, but the card "Background sync on this iPhone" still says when it started. If none ran, that card says why (`docs/ios.md` → Background sync).
 4. Start a sync and lock the phone: it should end as a success, not as "stopped" or "Failed".

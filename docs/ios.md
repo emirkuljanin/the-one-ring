@@ -29,16 +29,24 @@ Paid route (Apple Developer Program, $99/year; switch to it if the 7-day expiry 
 
 - **Renew it:** install the newest `.ipa` **over** the old app, with the same Apple ID and the same app ID (bundle ID). If anything asks you to delete the old app first, stop.
 - **Let Sideloadly do it:** turn on its automatic refresh when you install. For a refresh without a cable, also turn on Wi-Fi sync for the iPhone in iTunes. The PC must be on, with the iPhone on the same Wi-Fi and its [screen on](https://sideloadly.io/faq). We haven't seen it work yet, so keep a weekly reminder.
-- **The app can remind you:** Device → "Reminders" shows when this install stops opening, and sends a notification about two days before. This is new and not tried on a real iPhone yet: if the card shows no date, the app couldn't read it, and there is no such reminder. After renewing, open the app once. Until then the old reminder can still come.
+- **The app can remind you:** Device → "Reminders" shows when this install stops opening, and sends a notification about two days before. The date comes from the signing, so an install signed with a paid membership can show one a year away. If the card shows no date, the app couldn't read it, and there is no such reminder. After renewing, open the app once. Until then the old reminder can still come.
 - **Turn off "Offload Unused Apps"** in the iPhone's App Store settings. Offloading removes an app but [keeps its data](https://support.apple.com/en-us/108429). We don't know whether iOS does it to sideloaded apps.
 - **Changing the Apple ID, or moving to a paid account or TestFlight, is a risk for the key:** iOS may treat the app as another one that can't read the old app's key or data. Check the saved key first, import it in the new app, and keep the old app until the new one has synced.
 - **The ring stores [up to three days](https://support.ouraring.com/hc/en-us/articles/360025428394)** by Oura's own account. An expired app that isn't renewed in that time probably leaves a gap, unless another paired phone syncs.
 
 ## Background sync
-The app asks iOS to wake it every few hours for a sync ([how it works](product.md)). iOS decides if and when, and we haven't seen it on a real iPhone yet. To give it a chance:
+The app asks iOS to wake it every few hours for a sync ([how it works](product.md)). iOS decides if and when. It hasn't worked on the owner's iPhone so far (2026-12-25), and we don't know why yet. To give it a chance:
 - Keep **Settings → General → Background App Refresh** on, for the iPhone and for The One Ring. [Low Power Mode](https://support.apple.com/en-us/101604) turns it off.
 - **Don't swipe the app away** in the app switcher. iOS then [doesn't run it in the background](https://developer.apple.com/forums/thread/721584) until you open it again. Going to the Home Screen or locking the phone is fine.
 - **To see if it worked:** Device → Diagnostics → "Last background sync" says when one last ran and how it ended. "Last failed background sync" appears below it if an earlier one failed. If iOS ended the app in the middle of a sync, that sync isn't listed.
+- **If it didn't:** the card below it, "Background sync on this iPhone", says what stands in the way. Leave the app for a few hours, open it, and read the card:
+
+  | The card says | What it means |
+  |---|---|
+  | Background App Refresh is off, or Low Power Mode is on | Change that in the iPhone's Settings first |
+  | iOS refused | iOS doesn't let this install do it, whatever you wait for |
+  | iOS accepted, but hasn't started one yet | Nothing is wrong in the app's request. iOS hasn't chosen a moment, and it does so less for an app it sees little of |
+  | iOS started one, but "Last background sync" is older or empty | It ran, and iOS ended it before the sync was over |
 
 ## The app icon
 `docs/images/app-icon.svg` is the source. Android repeats its paths as vector drawables. iOS needs a picture: `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, 1024 × 1024 without transparency. Xcode makes the other sizes from it. A build rule (`AppIconTest`) compares Android's shapes with the source, and the picture in one spot of every part. A small shift can slip past that, so always render the picture again.

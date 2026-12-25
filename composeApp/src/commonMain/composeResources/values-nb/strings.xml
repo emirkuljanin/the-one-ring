@@ -17,6 +17,7 @@
     <string name="unit_celsius">%1$s °C</string>
     <string name="unit_a_minute">%1$s per minutt</string>
     <string name="date_short">%1$s %2$s. %3$s</string>
+    <string name="date_with_year">%1$s %2$s. %3$s %4$s</string>
     <string name="weekday_mon">man.</string>
     <string name="weekday_tue">tir.</string>
     <string name="weekday_wed">ons.</string>
@@ -451,6 +452,19 @@
     <string name="run_skipped_busy">Hoppet over: ringen var opptatt</string>
     <string name="run_no_permission">Appen mangler tilgang til Bluetooth</string>
     <string name="run_failed">Mislyktes. Detaljer: %1$s</string>
+    <string name="wake_title">Synkronisering i bakgrunnen på denne iPhonen</string>
+    <string name="wake_on">Bakgrunnsoppdatering er på</string>
+    <string name="wake_off">Bakgrunnsoppdatering er av for denne appen. Slå det på i Innstillinger på iPhonen.</string>
+    <string name="wake_restricted">Denne iPhonen tillater ikke bakgrunnsoppdatering for denne appen</string>
+    <string name="wake_low_power">Strømsparing er på, så iOS starter ikke synkronisering i bakgrunnen</string>
+    <string name="wake_asked">Ba sist iOS om en synkronisering: %1$s</string>
+    <string name="wake_never_asked">Har ikke bedt iOS om en synkronisering ennå. Appen gjør det når du forlater den.</string>
+    <string name="wake_accepted">iOS godtok det og bestemmer når den starter</string>
+    <string name="wake_not_permitted">iOS avslo: denne installasjonen får ikke synkronisere i bakgrunnen</string>
+    <string name="wake_unavailable">iOS avslo: synkronisering i bakgrunnen er ikke tilgjengelig for appen nå</string>
+    <string name="wake_refused">iOS avslo, uten en grunn vi kjenner</string>
+    <string name="wake_ran">iOS startet sist en: %1$s</string>
+    <string name="wake_never_ran">iOS har ikke startet en ennå</string>
     <string name="signal_title">Ringens søvnsignal</string>
     <string name="signal_hint">Alle netter så langt, med gjennomsnittlig puls og bevegelse i de øyeblikkene. For å sjekke tiden du var våken.</string>
     <string name="signal_awake">Våken (%1$s)</string>

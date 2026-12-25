@@ -356,6 +356,24 @@ class SettingsStoresTest {
     }
 
     @Test
+    fun backgroundWakesKeepTheLastRequestAndTheLastRunApart() = runTest {
+        val disk = MemoryDataStore()
+        val store = DataStoreBackgroundWakeStore(disk)
+        assertEquals(BackgroundWakes(), store.wakes.first())
+
+        store.woken(Instant.fromEpochSeconds(1))
+        store.asked(Instant.fromEpochSeconds(2), WakeAnswer.Unavailable)
+        store.asked(Instant.fromEpochSeconds(3), WakeAnswer.Accepted)
+        val latest = BackgroundWakes(Instant.fromEpochSeconds(3), WakeAnswer.Accepted, Instant.fromEpochSeconds(1))
+        assertEquals(latest, store.wakes.first())
+
+        disk.broken = true
+        store.woken(Instant.fromEpochSeconds(4)) // a full disk mustn't stop the sync that comes next
+        disk.broken = false
+        assertEquals(latest, store.wakes.first())
+    }
+
+    @Test
     fun settingsThatCannotBeReadLookEmptyUntilTheyCan() = runTest {
         val disk = MemoryDataStore()
         val store = DataStorePairedRingStore(disk)

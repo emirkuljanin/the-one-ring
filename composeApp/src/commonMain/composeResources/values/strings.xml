@@ -16,6 +16,7 @@
     <string name="unit_celsius">%1$s °C</string>
     <string name="unit_a_minute">%1$s a minute</string>
     <string name="date_short">%1$s %2$s %3$s</string>
+    <string name="date_with_year">%1$s %2$s %3$s %4$s</string>
     <string name="weekday_mon">Mon</string>
     <string name="weekday_tue">Tue</string>
     <string name="weekday_wed">Wed</string>
@@ -450,6 +451,19 @@
     <string name="run_skipped_busy">Skipped: the ring link was busy</string>
     <string name="run_no_permission">Bluetooth permission missing</string>
     <string name="run_failed">Failed. Details: %1$s</string>
+    <string name="wake_title">Background sync on this iPhone</string>
+    <string name="wake_on">Background App Refresh is on</string>
+    <string name="wake_off">Background App Refresh is off for this app. Switch it on in the iPhone's Settings.</string>
+    <string name="wake_restricted">This iPhone doesn't allow Background App Refresh for this app</string>
+    <string name="wake_low_power">Low Power Mode is on, so iOS doesn't start background syncs</string>
+    <string name="wake_asked">Last asked iOS for a sync: %1$s</string>
+    <string name="wake_never_asked">Not asked iOS for a sync yet. The app asks when you leave it.</string>
+    <string name="wake_accepted">iOS accepted, and decides when to start it</string>
+    <string name="wake_not_permitted">iOS refused: this install isn't allowed to sync in the background</string>
+    <string name="wake_unavailable">iOS refused: background syncs aren't available to this app now</string>
+    <string name="wake_refused">iOS refused, without a reason we know</string>
+    <string name="wake_ran">iOS last started one: %1$s</string>
+    <string name="wake_never_ran">iOS hasn't started one yet</string>
     <string name="signal_title">The ring's asleep signal</string>
     <string name="signal_hint">All nights so far, with the average heart rate and movement at those moments. For checking the time awake.</string>
     <string name="signal_awake">Awake (%1$s)</string>
