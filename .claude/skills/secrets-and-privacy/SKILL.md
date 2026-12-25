@@ -35,9 +35,9 @@ interface KeyVault {                       // core commonMain, security/
 - **Auto Backup:** Android's cloud backup. `allowBackup="false"`. On iOS, `excludeFromBackup` keeps Application Support (DB and settings) out of iCloud and computer backups. Turning backups on, on either, needs an ADR and exclusion rules.
 
 ## Logging
-- Logger: the `core/…/log/Log.kt` interface, with `AndroidLog` (logcat) and `IosLog` (`NSLog`). Classes take a `Log`, and `AppContainer` passes them the one from `appLog()`. It logs nothing in release builds, and puts every message through `redactText()`. Never use the phone's log directly: the build rejects it.
-- Read it on Android with `adb logcat -s OneRing.sync` (`OneRing.` plus the tag).
-- `security/Redact.kt` provides `redactKey()` (`<key>`), `redactId()` (keeps the last 2 bytes), `redactSerial()` (keeps the last 4) and `redactText()` (free text: every word with a digit becomes `#`).
+- Logger: the `core/…/log/Log.kt` interface, and `PhoneLog` for the phone's own log: `AndroidLog` (logcat) and `IosLog` (`NSLog`). Classes take a `Log`, and `AppContainer` passes them the one from `appLog()`, the only code that writes to a `PhoneLog`. It logs nothing in release builds, and puts every message through `redactText()`. Never use the phone's log directly: the build rejects it.
+- Read it on Android with `adb logcat -s OneRing.sync` (`OneRing.` plus the tag). The iPhone app is a release build, so it logs nothing: look at the problem on the Pixel.
+- `security/Redact.kt` provides `redactKey()` (`<key>`), `redactId()` (keeps the last 2 bytes), `redactSerial()` (keeps the last 4) and `redactText()` (free text: rows of hex groups and every other word with a digit become `#`; a single letters-only byte stays).
 - Never log frame payloads or raw JSON: once the ring is paired, they are real health data. `AppContainer.isDebug` comes from `BuildConfig.DEBUG` on Android and `Platform.isDebugBinary` on iOS.
 - Rust errors never include the key (enforced in `ring-bridge`).
 

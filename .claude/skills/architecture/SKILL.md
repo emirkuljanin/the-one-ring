@@ -25,7 +25,7 @@ emirkuljanin.one.ring.core
 ├─ ffi/                 RustRingCore, RingSessionAdapter, mappers. The ONLY importer of ffi.bindings
 ├─ ble/                 RingTransport, ConnectedRing (+ androidMain/iosMain implementations)
 ├─ security/            KeyVault (+ implementations), Redact.kt
-├─ log/                 Log interface, appLog() (debug builds only, redacted), NoLog (+ AndroidLog, IosLog)
+├─ log/                 Log interface, appLog() (debug builds only, redacted), NoLog, PhoneLog (+ AndroidLog, IosLog)
 ├─ settings/            DataStore Preferences under AppPaths.settingsDir:
 │                       PairedRingStore (serial, peripheral ID, pairedAt, demo toggle),
 │                       SyncStatusStore (last sync outcome + time, background runs)

@@ -25,7 +25,7 @@ import emirkuljanin.one.ring.core.demo.SwitchingRingCore
 import emirkuljanin.one.ring.core.demo.awaitKnown
 import emirkuljanin.one.ring.core.ffi.RustRingCore
 import emirkuljanin.one.ring.core.log.Log
-import emirkuljanin.one.ring.core.log.NoLog
+import emirkuljanin.one.ring.core.log.PhoneLog
 import emirkuljanin.one.ring.core.log.appLog
 import emirkuljanin.one.ring.core.platform.AppPaths
 import emirkuljanin.one.ring.core.platform.BlePermissions
@@ -108,7 +108,7 @@ class AppContainer(
     fileExporter: FileExporter = UnavailableFileExporter(),
     val phoneNotifications: PhoneNotifications = UnavailablePhoneNotifications(),
     backgroundPatience: Duration = Duration.ZERO,
-    phoneLog: Log = NoLog,
+    phoneLog: PhoneLog = PhoneLog { _, _ -> },
 ) {
     /** Lives as long as the process: syncs and DataStore writes outlive any one screen. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

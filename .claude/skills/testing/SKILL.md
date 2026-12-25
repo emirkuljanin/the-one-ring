@@ -72,13 +72,13 @@ Take screenshots with the Bash tool: `adb exec-out screencap -p > <scratchpad>/s
 Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fail or skipped.
 1. Ring on the charger, the official Oura app uninstalled, phone Bluetooth on. The phone's date and time are right and set automatically: every sync, background ones included, sets the ring's clock from them.
 2. Install the new version **over** the old one (`installDebug`). **Never uninstall the app or clear its data:** the phone holds the ring's key and real data. The BLE permission is still granted.
-3. Connect: services discovered, all four notify characteristics subscribed (debug log).
+3. Connect: services discovered, all four notify characteristics subscribed. The app doesn't log this: Diagnostics → "Test connection" shows whether the ring answers.
 4. (Done on 2026-12-23. **Don't repeat it:** the ring has its key.) `pair()`: key stored in `KeyVault`, the backup screen shown with FLAG_SECURE, the ring remembered in `PairedRingStore`.
 5. Sync: stages auth → setup → time → sync, event count rises, the second sync is incremental.
 6. Kill the app mid-sync, then sync again: it resumes, with no duplicate events.
 7. Summary screens render. Empty panels are explained (measurement off, not enough nights).
 8. After the first sync, Device says "Measurements off". "Enable" (tier 2) needs the owner's yes on that day (`ring-safety` skill). Afterwards it says "Measurements on", and still does after the next sync. "Turn off" needs its own yes, and is worth trying once: no one is known to have done it on a Ring 5.
-9. Logs contain no key, no full peripheral ID and no payload dumps (release build).
+9. `adb logcat -s OneRing.sync` (debug build) shows no key, no peripheral ID, no numbers and no payload dumps. No lines at all is normal. A release build logs nothing.
 
 ## iPhone key protection checklist
 (The owner checked the covers, pasting, filling and the expiring copy on 2026-12-24. Repeat it when the key screens change.) No ring needed for 1 to 4: "Import ring key" is protected too. Never do this with a real key on screen while recording.

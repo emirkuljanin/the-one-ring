@@ -29,10 +29,28 @@ class RedactTest {
     fun aFreeTextKeepsItsWordsButNothingWithADigit() {
         assertEquals("time_sync skipped: older firmware", redactText("time_sync skipped: older firmware"))
         assertEquals(
-            "key #, ring # at #:#:#:#:#:#, got # [#, #]",
+            "key #, ring # at #, got # [#]",
             redactText("key $key, ring FAKE00001234 at 00:11:22:33:44:55, got 0x2f [61, 36]"),
         )
         assertEquals("temperature #.#", redactText("temperature 36.5"))
-        assertEquals(200, redactText("a".repeat(1000)).length)
+    }
+
+    @Test
+    fun hexGroupsAreHiddenEvenWithoutADigit() {
+        assertEquals("ring # left", redactText("ring A4:C1:DE:AD:BE:EF left"))
+        assertEquals("ring # left", redactText("ring FACEBEEF-CAFE-4ABC-ABCD-FEEDFACECAFE left"))
+        assertEquals("got [#]", redactText("got [ab, cd, 2f, FF]"))
+        assertEquals("frame #", redactText("frame aa fe 12 cd ef"))
+        assertEquals("a bad reply: no data", redactText("a bad reply: no data"))
+    }
+
+    @Test
+    fun aLongTextIsCutWithoutLeavingHalfAKey() {
+        assertEquals(200, redactText("so ".repeat(1000)).length)
+        val lettersFirst = "abcdefabcdef" + key
+        val shown = redactText("#".repeat(193) + " " + lettersFirst)
+        assertFalse("abc" in shown, shown)
+        // The front shrinks to one "#", so the end of what is read is shown.
+        assertEquals("# ", redactText("7".repeat(993) + " " + lettersFirst))
     }
 }

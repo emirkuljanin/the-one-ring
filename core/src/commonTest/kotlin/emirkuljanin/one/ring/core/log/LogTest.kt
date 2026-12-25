@@ -1,11 +1,11 @@
 package emirkuljanin.one.ring.core.log
 
-import emirkuljanin.one.ring.core.testing.FakeLog
+import emirkuljanin.one.ring.core.testing.FakePhoneLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class LogTest {
-    private val phoneLog = FakeLog()
+    private val phoneLog = FakePhoneLog()
 
     @Test
     fun debugBuildsLogWithoutTheNumbers() {

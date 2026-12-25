@@ -106,8 +106,9 @@ class ConventionsTest {
             .flatMap { file ->
                 buildList {
                     if (Regex("""\bprintln\(""").containsMatchIn(file.text)) add("${file.relativePath} calls println")
-                    for (phoneLog in listOf("android.util.Log", "platform.Foundation.NSLog")) {
-                        if (phoneLog in file.text) add("${file.relativePath} uses $phoneLog")
+                    // The name alone: a wildcard import never spells out where NSLog comes from.
+                    for (phoneLog in listOf("""\bandroid\.util\.Log\b""", """\bNSLogv?\b""")) {
+                        Regex(phoneLog).find(file.text)?.let { add("${file.relativePath} uses ${it.value}") }
                     }
                 }
             }
