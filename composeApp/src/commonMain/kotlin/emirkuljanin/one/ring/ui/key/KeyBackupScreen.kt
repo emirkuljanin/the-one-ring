@@ -58,7 +58,8 @@ fun KeyBackupScreen(
     onDone: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Switching tabs keeps the ViewModel, so onCleared wouldn't be enough. A rotation asks again too.
+    // Switching tabs keeps the ViewModel, so onCleared wouldn't be enough. On Android, turning the phone asks again
+    // too; an iPhone keeps showing it.
     DisposableEffect(viewModel) { onDispose(viewModel::hide) }
     KeyBackupContent(state, onShow = viewModel::show, onDone = onDone) {
         KeyBackupCard(ticket::peek, secureScreen, onSaved = viewModel::saved)

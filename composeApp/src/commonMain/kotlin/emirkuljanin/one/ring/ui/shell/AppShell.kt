@@ -1,8 +1,10 @@
 package emirkuljanin.one.ring.ui.shell
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -153,7 +155,7 @@ fun AppShell(container: AppContainer, floatingTabBar: FloatingTabBar? = null) {
             if (floatingTabBar != null) {
                 floatingTabBar(items, selected, openTab)
             } else {
-                MaterialTabBar(items, selected, openTab)
+                MaterialTabBar(items, selected, openTab, barsAndNotch)
             }
         },
     ) { bars ->
@@ -319,9 +321,9 @@ private fun Screens(container: AppContainer, navController: NavHostController, m
 }
 
 @Composable
-private fun MaterialTabBar(items: List<TabBarItem>, selected: Int, onSelect: (Int) -> Unit) {
+private fun MaterialTabBar(items: List<TabBarItem>, selected: Int, onSelect: (Int) -> Unit, insets: WindowInsets) {
     val names = items.map { it.name }
-    NavigationBar {
+    NavigationBar(windowInsets = insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)) {
         items.forEachIndexed { index, item ->
             NavigationBarItem(
                 selected = index == selected,

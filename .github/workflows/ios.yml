@@ -134,7 +134,6 @@ jobs:
           /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" \
             -c "Add :UISupportedInterfaceOrientations array" \
             -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationLandscapeRight" "$COPY/Info.plist"
-          codesign --force --sign - --preserve-metadata=entitlements "$COPY" # its Info.plist changed
           xcrun simctl install "$UDID" "$COPY"
           picture "$LANGUAGE" ios-simulator-landscape
           sips --rotate 270 artifacts/ios-simulator-landscape.png # the picture is of the upright phone
