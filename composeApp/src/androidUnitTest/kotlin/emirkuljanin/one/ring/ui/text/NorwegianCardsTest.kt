@@ -12,6 +12,8 @@ import emirkuljanin.one.ring.ui.components.shortLabel
 import emirkuljanin.one.ring.ui.details.DetailsActions
 import emirkuljanin.one.ring.ui.details.DetailsContent
 import emirkuljanin.one.ring.ui.details.DetailsPreviewData
+import emirkuljanin.one.ring.ui.heart.live.LiveHeartRateCard
+import emirkuljanin.one.ring.ui.heart.live.LiveHeartRatePreviewData
 import emirkuljanin.one.ring.ui.key.KeyImportContent
 import emirkuljanin.one.ring.ui.key.KeyImportUiState
 import emirkuljanin.one.ring.ui.measurements.MeasurementsCard
@@ -71,6 +73,19 @@ class NorwegianCardsTest {
 
         compose.onNodeWithText("Sist slått på ons. 23. des. fra denne telefonen.", substring = true).assertExists()
         assertEquals(emptyList<String>(), compose.shownTexts().filter { ".." in it })
+        check()
+    }
+
+    @Test
+    fun liveHeartRate() {
+        compose.setContent {
+            TestPage {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LiveHeartRateCard(LiveHeartRatePreviewData.measuring, onMeasure = {}, onStop = {})
+                    LiveHeartRateCard(LiveHeartRatePreviewData.notPutBack, onMeasure = {}, onStop = {})
+                }
+            }
+        }
         check()
     }
 

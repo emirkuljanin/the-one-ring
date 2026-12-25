@@ -8,13 +8,13 @@ This page covers what this app may send to the ring, and when. The decision behi
 |---|---|---|---|
 | **0, read-only** | Reads state; the ring is unchanged | `serial` (no auth needed); `firmware`, `battery`, `hardware_id`, `capabilities`, `feature_status`, `feature_latest`, `rdata_state` (these need auth) | Free to use, but anything that needs auth runs only inside a `RingSession` method that authenticates first |
 | **1, benign state** | Normal sync housekeeping | `authenticate`, `setup_app_stream`, `sync_time(_app)`, `check_sleep_analysis`, `drain_events` (asks the ring to make its newest events readable, then reads the history from our own position; it sends no acknowledgement) | Only inside `RingSession` methods. Manual, pull-to-refresh, app-opened and unattended background syncs are all allowed |
-| **2, configuration** | Changes what or how the ring measures | `set_feature_mode`, `set_feature_subscription`, `set_feature_parameters`, `set_capture_modes`, profile writes, `exercise_start/stop`, `rdata_configure/stop` | Export only with explicit user approval in chat. In the app, only behind a confirm dialog. Run once and log it |
+| **2, configuration** | Changes what or how the ring measures | `set_feature_mode`, `set_feature_subscription`, `live_heart_rate`, `set_feature_parameters`, `set_capture_modes`, profile writes, `exercise_start/stop`, `rdata_configure/stop` | Export only with explicit user approval in chat. In the app, only behind a confirm dialog. Run once and log it |
 | **3, destructive / irreversible** | Erases data or bricks the link | factory reset (`1a 00`), DFU, firmware update, flight mode, soft reset, `rdata_clear`, `set_auth_key` on a provisioned ring | **Never.** Not exported from `ring-bridge`. Adding one needs a new ADR and the user's explicit go-ahead |
 
 `pair()` installs a key with `set_auth_key`. That is safe **only** on a factory-reset ring: a provisioned ring rejects it without changing anything.
 
 ## What each `ring-bridge` call sends
-Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `RingCore.sync` and `RingCore.setMeasurements`, which call exactly the `RingSession` methods below (`core/ffi/RingSessionAdapter`). `RingCore.pair` takes a non-null key, so `pair(None)` can't be called from app code. Only `SyncCoordinator` calls `sync`, only `DefaultPairingRepository` calls `pair`, and only `DefaultMeasurementSwitcher` calls `setMeasurements` (a build rule checks that one, up to the confirm dialog). Demo mode sends nothing, with one exception: Diagnostics → "Test connection" always uses the real core and link, so it sends `read_serial` (tier 0) even in demo mode. Every link goes through `RingConnector`, one at a time.
+Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `RingCore.sync`, `RingCore.setMeasurements` and `RingCore.measureLive`, which call exactly the `RingSession` methods below (`core/ffi/RingSessionAdapter`). `RingCore.pair` takes a non-null key, so `pair(None)` can't be called from app code. Only `SyncCoordinator` calls `sync`, only `DefaultPairingRepository` calls `pair`, only `DefaultMeasurementSwitcher` calls `setMeasurements`, and only `DefaultLiveHeartRateMeter` calls `measureLive` (a build rule checks these two, up to their confirm dialogs). Demo mode sends nothing, with one exception: Diagnostics → "Test connection" always uses the real core and link, so it sends `read_serial` (tier 0) even in demo mode. Every link goes through `RingConnector`, one at a time.
 
 - `core_version`, `rmssd`, `summary_json`, `hourly_hr_json`, `quick_summary_json`, `events_json`, `database_integrity`, `backup_database`: **nothing.** These are local SQLite reads.
 - `summary_json` also hands the user's weight, age and sex to upstream in a local `profile.json`, removed after the query (ADR 0009). That isn't a profile write to the ring, which stays tier 2.
@@ -26,17 +26,23 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
   2. `setup_app_stream`
   3. `sync_time_app`, falling back to `sync_time`
   4. `check_sleep_analysis(false)`
-  5. `serial`, `firmware`, and `feature_status` for daytime heart rate and SpO2 (only to show whether they're on; at most 8 seconds, and the sync goes on without an answer)
+  5. `serial`, `firmware`, and `feature_status` for daytime heart rate and SpO2 (only to show whether they're on, or whether a live measurement was cut off; at most 8 seconds, and the sync goes on without an answer)
   6. `drain_events`, plus a cursor-probe drain if needed
 
   Steps 1–4 and 6 are tier 1; step 5 is tier 0.
-- `RingSession.set_measurements(key, on)`: **tier 2**, the only one. Adding it was approved on 2026-12-23, first for switching on and then for off, for fakes only. The owner approved and ran "Enable" on the real ring once (2026-12-23), and Device says "Measurements on" since. "Turn off" has never run there. **Each further run needs the owner's approval.** It gives up after 30 seconds.
+- `RingSession.set_measurements(key, on)`: **tier 2**. Adding it was approved on 2026-12-23, first for switching on and then for off, for fakes only. The owner approved and ran "Enable" on the real ring once (2026-12-23), and Device says "Measurements on" since. "Turn off" has never run there. **Each further run needs the owner's approval.** It gives up after 30 seconds.
   1. `authenticate` (1)
   2. `feature_status` for daytime heart rate and SpO2 (0). If either can't be read, it stops here and changes nothing.
   3. `set_feature_mode(…, automatic)` or `(…, off)` (2), only for a measurement that isn't in that mode yet. Automatic is the mode the official app uses. Off was seen working for daytime heart rate on a Ring 3 (open_oura). We know of no record of it for SpO2, or for either on a Ring 5.
   4. `feature_status` again (0): this answer is the result, whatever step 3 said
 
   In the app it runs only from Device → "Measurements" → "Enable" or "Turn off", each behind a confirm dialog, never by itself. Every run is recorded on the phone before anything is sent (`RingSettings.lastSwitch`: on or off, and when), and a run without a record isn't sent. Importing the ring's key again, or pairing the same ring again, keeps the record; linking another ring starts without one. When the ring says that the run switched something, the record is marked as confirmed.
+- `RingSession.measure_live(key, listener)`: **tier 2**. Building it was approved on 2026-12-25, for a simulated ring only. **It has never run on the real ring, and running it there needs the owner's approval.**
+  1. `authenticate` (1) and `feature_status` for daytime heart rate (0), within 15 seconds. If the mode can't be read, it stops here and changes nothing.
+  2. `live_heart_rate` (2) for 60 seconds, or until `finish_live()`: stream setup (1), then daytime heart rate's live mode and its subscription, sent again every 15 seconds.
+  3. The mode from step 1 and no subscription (2), then `feature_status` (0) to check it: up to 3 tries in 12 seconds. A ring that was already in live mode, left there by a run that was cut off, goes to automatic.
+
+  A link that breaks during step 2 leaves the ring as it is: whether it leaves live mode by itself isn't known. The app then asks for a sync, whose step 5 reads the mode. It runs only from Heart → "Live heart rate", behind a confirm dialog, never by itself. It changes nothing for good, so the phone keeps no record of a run.
 
 ## Auth key rules
 - `pair()` returns the only copy. Persist it to `KeyVault` before doing anything else, then show the one-time backup screen.

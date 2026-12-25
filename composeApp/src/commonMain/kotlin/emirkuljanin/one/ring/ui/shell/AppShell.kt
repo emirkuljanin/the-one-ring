@@ -38,6 +38,7 @@ import emirkuljanin.one.ring.ui.device.DeviceViewModel
 import emirkuljanin.one.ring.ui.export.ExportViewModel
 import emirkuljanin.one.ring.ui.heart.HeartScreen
 import emirkuljanin.one.ring.ui.heart.HeartViewModel
+import emirkuljanin.one.ring.ui.heart.live.LiveHeartRateViewModel
 import emirkuljanin.one.ring.ui.key.KeyBackupScreen
 import emirkuljanin.one.ring.ui.key.KeyBackupViewModel
 import emirkuljanin.one.ring.ui.key.KeyImportScreen
@@ -186,6 +187,16 @@ fun AppShell(container: AppContainer) {
                             container.heartRateRepository,
                             isDemo = { container.demoMode.value },
                             today = container::today,
+                        )
+                    },
+                    viewModel {
+                        LiveHeartRateViewModel(
+                            container.liveHeartRateMeter,
+                            container.blePermissions,
+                            container.demoMode,
+                            container.settings.pairedRing.settings,
+                            container.clock,
+                            container.timeZone,
                         )
                     },
                     isDemo = demoMode == true,

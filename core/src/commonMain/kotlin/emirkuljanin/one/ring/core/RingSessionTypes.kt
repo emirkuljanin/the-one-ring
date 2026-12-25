@@ -29,10 +29,15 @@ data class SyncResult(
         "SyncResult(serial=${redactSerial(serial)}, eventsSynced=$eventsSynced, inserted=$inserted)"
 }
 
-/** What the ring says it measures by itself. Both are off after a self-pairing (ADR 0004). */
+/**
+ * What the ring says it measures by itself. Both are off after a self-pairing (ADR 0004).
+ * @param heartRateLeftLive a live measurement lost its link before it could put the mode back. Then [heartRateOn] is
+ *   false.
+ */
 data class Measurements(
     val heartRateOn: Boolean,
     val spo2On: Boolean,
+    val heartRateLeftLive: Boolean = false,
 ) {
     val allOn: Boolean get() = heartRateOn && spo2On
     val allOff: Boolean get() = !heartRateOn && !spo2On
@@ -47,6 +52,23 @@ data class SwitchReport(
     val measurements: Measurements,
     val changed: Boolean,
 )
+
+/** What a running [RingCore.measureLive] reports. */
+sealed interface LiveSignal {
+    /** The ring was told to measure. The first beats take some seconds. */
+    data object Started : LiveSignal
+
+    data class Beat(val beat: HeartBeat) : LiveSignal
+}
+
+/** @param intervalMs the time since the beat before it */
+data class HeartBeat(val intervalMs: Int)
+
+/**
+ * How a live measurement ended.
+ * @param putBack the ring confirmed that it's back in the mode it had before
+ */
+data class LiveReport(val putBack: Boolean)
 
 /**
  * Progress from a running sync. [stage] is the core's short tag ("auth", "setup", "time",

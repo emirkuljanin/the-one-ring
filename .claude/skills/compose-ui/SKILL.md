@@ -60,7 +60,7 @@ Charts take plain models (`List<ChartPoint?>`, ranges, labels), never DTOs. Labe
 - Emulator checks: run debug builds in demo mode (`docs/product.md`) and screenshot each state you can reach. Loading, Error and Empty are covered by previews.
 
 ## Theme
-- **Gold is for what can be tapped or is selected, blue is for data**, and everything else is a warm neutral (`docs/product.md` → Colours).
+- **Gold is for what can be tapped or is selected, blue is for data**, and everything else is a warm neutral (`docs/product.md` → Colours, with its one exception).
 - `ui/theme/Palette.kt` holds every colour, for light and dark. Screens take them from `MaterialTheme.colorScheme` and charts from `LocalChartColors.current` (`series`, `selection`, `stages`). A build rule rejects a colour written anywhere else, named ones such as `Color.Red` included. The picked day in a chart gets a `primary` frame and label: the pale `selection` fill alone is too faint to show it.
 - `PaletteTest` calculates the contrast and how far apart the stages are, also when colour-blind. After changing a colour, run it, re-record the screenshots and look at them in light and dark.
 - The Android launch window repeats the theme's background in `androidApp/src/main/res/values*/colors.xml`. A build rule keeps them equal.
@@ -68,6 +68,7 @@ Charts take plain models (`List<ChartPoint?>`, ranges, labels), never DTOs. Labe
 - Type, spacing and shapes are Material's defaults.
 
 ## Accessibility and polish
+- An animation that doesn't stop by itself checks `prefersNoMotion()` (`ui/theme/Motion.kt`) and has a still version. Read the time only while drawing, so a frame doesn't recompose (`ui/heart/live/RipplePicture.kt`).
 - Touch targets of at least 48 dp, contrast-checked colours, content descriptions on icons and charts.
 - The layout must survive the largest font scale.
 - Edge-to-edge: use Scaffold insets or `safeContentPadding()`.

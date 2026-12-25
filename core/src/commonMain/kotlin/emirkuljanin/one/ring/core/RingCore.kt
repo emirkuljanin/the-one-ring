@@ -79,4 +79,18 @@ interface RingCore {
      * hard stop: ask the owner each time (ring-safety skill).
      */
     suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport
+
+    /**
+     * Measures the pulse beat by beat, for up to 60 seconds or until [untilStopped] returns. Then it puts the ring's
+     * daytime heart rate mode back as it was, and checks that. [onSignal] is called from a background thread.
+     * End it with [untilStopped]: cancelling breaks off at once and puts nothing back.
+     * **Tier 2**: only `LiveHeartRateMeter` calls it, after the user confirmed. Running it on the real ring is a
+     * hard stop: ask the owner (ring-safety skill).
+     */
+    suspend fun measureLive(
+        ring: ConnectedRing,
+        keyHex: String,
+        untilStopped: suspend () -> Unit,
+        onSignal: (LiveSignal) -> Unit,
+    ): LiveReport
 }

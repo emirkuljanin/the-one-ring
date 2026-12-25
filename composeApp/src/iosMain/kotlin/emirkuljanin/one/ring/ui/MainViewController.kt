@@ -1,5 +1,6 @@
 package emirkuljanin.one.ring.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.window.ComposeUIViewController
 import emirkuljanin.one.ring.core.ble.IosBluetooth
 import emirkuljanin.one.ring.core.ble.IosRingTransport
@@ -10,6 +11,7 @@ import emirkuljanin.one.ring.core.platform.IosPhoneNotifications
 import emirkuljanin.one.ring.core.platform.IosSecureScreen
 import emirkuljanin.one.ring.core.platform.excludeFromBackup
 import emirkuljanin.one.ring.core.security.IosKeyVault
+import emirkuljanin.one.ring.ui.theme.LocalReduceMotion
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
@@ -17,6 +19,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIViewController
 import kotlin.experimental.ExperimentalNativeApi
 
@@ -64,4 +67,6 @@ private fun directory(kind: NSSearchPathDirectory, child: String? = null): Strin
 
 /** iOS entry point. The SwiftUI host in iosApp/ (phase 4) wraps this view controller. */
 @Suppress("FunctionName", "unused")
-fun MainViewController(): UIViewController = ComposeUIViewController { App(container) }.also { rootViewController = it }
+fun MainViewController(): UIViewController = ComposeUIViewController {
+    CompositionLocalProvider(LocalReduceMotion provides UIAccessibilityIsReduceMotionEnabled()) { App(container) }
+}.also { rootViewController = it }

@@ -1,9 +1,12 @@
 package emirkuljanin.one.ring.core.testing
 
+import emirkuljanin.one.ring.core.LiveSignal
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.data.ConnectionTestResult
 import emirkuljanin.one.ring.core.data.ConnectionTester
+import emirkuljanin.one.ring.core.data.LiveHeartRateMeter
+import emirkuljanin.one.ring.core.data.LiveResult
 import emirkuljanin.one.ring.core.data.MeasurementSwitcher
 import emirkuljanin.one.ring.core.data.SwitchResult
 import emirkuljanin.one.ring.core.data.SyncCoordinator
@@ -181,6 +184,23 @@ class FakeConnectionTester(var result: ConnectionTestResult = ConnectionTestResu
     override suspend fun run(): ConnectionTestResult {
         runs++
         return result
+    }
+}
+
+/** [LiveHeartRateMeter] that does what [onMeasure] says and counts the runs. Without it, it waits to be stopped. */
+class FakeLiveHeartRateMeter(
+    var onMeasure: suspend (suspend () -> Unit, (LiveSignal) -> Unit) -> LiveResult = { untilStopped, onSignal ->
+        onSignal(LiveSignal.Started)
+        untilStopped()
+        LiveResult.Done(putBack = true)
+    },
+) : LiveHeartRateMeter {
+    var runs = 0
+        private set
+
+    override suspend fun measure(untilStopped: suspend () -> Unit, onSignal: (LiveSignal) -> Unit): LiveResult {
+        runs++
+        return onMeasure(untilStopped, onSignal)
     }
 }
 

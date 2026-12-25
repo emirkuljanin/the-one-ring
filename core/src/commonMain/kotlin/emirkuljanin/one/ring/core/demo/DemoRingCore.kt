@@ -1,5 +1,8 @@
 package emirkuljanin.one.ring.core.demo
 
+import emirkuljanin.one.ring.core.HeartBeat
+import emirkuljanin.one.ring.core.LiveReport
+import emirkuljanin.one.ring.core.LiveSignal
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.RingError
@@ -8,15 +11,21 @@ import emirkuljanin.one.ring.core.SyncProgress
 import emirkuljanin.one.ring.core.SyncResult
 import emirkuljanin.one.ring.core.ble.ConnectedRing
 import emirkuljanin.one.ring.core.domain.model.Person
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
 /**
@@ -25,6 +34,7 @@ import kotlin.time.ExperimentalTime
  *   emulator, in previews and in the iOS CI screenshot, without a ring.
  * - [sync] ignores the link: it walks the stages `auth → setup → time → sync` with short
  *   delays and returns a synthetic result.
+ * - [measureLive] ignores the link too and makes up a calm pulse that breathes.
  * - [pair], [setMeasurements] and [backupDatabase] aren't available in demo mode.
  * - [coreVersion], [mintKeyHex] and [isValidKeyHex] still ask the real core, so Device →
  *   Diagnostics keeps proving the Rust bridge works.
@@ -90,6 +100,44 @@ class DemoRingCore(
     override suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport =
         throw RingError.Failed("Turn off demo data first")
 
+    override suspend fun measureLive(
+        ring: ConnectedRing,
+        keyHex: String,
+        untilStopped: suspend () -> Unit,
+        onSignal: (LiveSignal) -> Unit,
+    ): LiveReport {
+        delay(STEP)
+        onSignal(LiveSignal.Started)
+        coroutineScope {
+            val beats = launch {
+                delay(DEMO_FIRST_BEAT)
+                var at = DEMO_FIRST_BEAT
+                while (true) {
+                    val interval = demoInterval(at)
+                    delay(interval)
+                    at += interval
+                    if (at > LIVE_DURATION) break
+                    onSignal(LiveSignal.Beat(HeartBeat(interval.inWholeMilliseconds.toInt())))
+                }
+            }
+            val stopping = launch {
+                untilStopped()
+                beats.cancel()
+            }
+            beats.join()
+            stopping.cancel()
+        }
+        delay(STEP)
+        return LiveReport(putBack = true)
+    }
+
+    /** Around 64 bpm: a little faster while breathing in, and slowly calming down. */
+    private fun demoInterval(at: Duration): Duration {
+        val seconds = at.inWholeMilliseconds / 1000.0
+        val breath = sin(seconds * 2 * PI / DEMO_BREATH_S) * DEMO_BREATH_MS
+        return (DEMO_INTERVAL_MS + breath + seconds).toInt().milliseconds
+    }
+
     companion object {
         const val DEMO_SERIAL = "DEMO00000001"
         internal const val DEMO_FIRMWARE = "1.0.0-demo"
@@ -98,6 +146,11 @@ class DemoRingCore(
         private const val BATCHES = 4
         private const val BYTES_PER_BATCH = 4096L
         private val STEP = 350.milliseconds
+        private val LIVE_DURATION = 60.seconds
+        private val DEMO_FIRST_BEAT = 3.seconds
+        private const val DEMO_INTERVAL_MS = 910
+        private const val DEMO_BREATH_MS = 55
+        private const val DEMO_BREATH_S = 5
         private val DEMO_LAST_SYNC_AGE = 3.hours
     }
 }

@@ -1,5 +1,7 @@
 package emirkuljanin.one.ring.core.testing
 
+import emirkuljanin.one.ring.core.LiveReport
+import emirkuljanin.one.ring.core.LiveSignal
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
@@ -72,6 +74,18 @@ class FakeRingCore(
         SwitchReport(Measurements(heartRateOn = on, spo2On = on), changed = true)
     }
 
+    /** Every `measureLive` call's ring. The key is recorded only as "was it non-empty". */
+    val liveCalls = mutableListOf<ConnectedRing>()
+    var lastLiveHadKey: Boolean? = null
+        private set
+
+    /** What [measureLive] does with its `untilStopped` and `onSignal`: report, wait, return or throw. */
+    var onMeasureLive: suspend (suspend () -> Unit, (LiveSignal) -> Unit) -> LiveReport = { untilStopped, onSignal ->
+        onSignal(LiveSignal.Started)
+        untilStopped()
+        LiveReport(putBack = true)
+    }
+
     /** When set, [sync] suspends until it's completed (to test joining a running sync). */
     var syncGate: CompletableDeferred<Unit>? = null
 
@@ -131,6 +145,17 @@ class FakeRingCore(
         switchCalls += ring to on
         lastSwitchHadKey = keyHex.isNotEmpty()
         return onSwitch(on)
+    }
+
+    override suspend fun measureLive(
+        ring: ConnectedRing,
+        keyHex: String,
+        untilStopped: suspend () -> Unit,
+        onSignal: (LiveSignal) -> Unit,
+    ): LiveReport {
+        liveCalls += ring
+        lastLiveHadKey = keyHex.isNotEmpty()
+        return onMeasureLive(untilStopped, onSignal)
     }
 
     companion object {

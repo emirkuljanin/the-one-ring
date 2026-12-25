@@ -3,6 +3,7 @@ package emirkuljanin.one.ring.core.data
 import emirkuljanin.one.ring.core.RingError
 import emirkuljanin.one.ring.core.ble.TransportError
 import emirkuljanin.one.ring.core.ble.toRingError
+import emirkuljanin.one.ring.core.security.KeyVault
 import kotlinx.coroutines.CancellationException
 
 /** Runs [block] and turns every exception except cancellation into a result: callers only handle results. */
@@ -30,4 +31,13 @@ internal suspend fun quietly(block: suspend () -> Unit) {
     } catch (_: Exception) {
         // Nothing to do: the outcome itself is known.
     }
+}
+
+/** The key, or null when there is none or it can't be read. Keep it in a local variable (ring-safety skill). */
+internal suspend fun KeyVault.loadReadable(serial: String): String? = try {
+    load(serial)
+} catch (_: RingError.Failed) { // KeyVault's "there is an entry, but it can't be read"
+    null
+} catch (_: RingError.Interrupted) { // means a dropped link everywhere else
+    throw RingError.Internal("the phone's key storage didn't respond")
 }

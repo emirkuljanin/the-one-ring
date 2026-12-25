@@ -11,6 +11,7 @@
 //! - [`session`]: [`session::RingSession`], the async pair/sync driver over a
 //!   platform-provided BLE transport ([`session::BleWriter`] + `push_frame`).
 //! - [`measurements`]: what the ring measures by itself, and switching it on (tier 2).
+//! - [`live`]: the pulse right now, beat by beat (tier 2).
 //! - [`key`]: auth-key minting and hex parsing.
 //! - [`error`]: the error type surfaced to Kotlin.
 //!
@@ -23,6 +24,7 @@ uniffi::setup_scaffolding!();
 mod activity;
 pub mod error;
 pub mod key;
+pub mod live;
 pub mod measurements;
 pub mod queries;
 pub mod session;

@@ -111,6 +111,14 @@ class MeasurementsViewModelTest {
     }
 
     @Test
+    fun aCutOffLiveMeasurementShowsAndCanBePutBack() = runTest(dispatcher) {
+        store.saveMeasurements(serial, Measurements(heartRateOn = false, spo2On = true, heartRateLeftLive = true))
+        val status = observed().known()
+        assertTrue(status.showsLeftLive)
+        assertEquals("daytime heart rate", status.off?.english(), "so Enable is offered")
+    }
+
+    @Test
     fun aSwitchRunsOnceAndShowsTheLocalDate() = runTest(dispatcher) {
         store.saveMeasurements(serial, off)
         val answer = CompletableDeferred<Unit>()

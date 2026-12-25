@@ -1,5 +1,7 @@
 package emirkuljanin.one.ring.core.demo
 
+import emirkuljanin.one.ring.core.LiveReport
+import emirkuljanin.one.ring.core.LiveSignal
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
 import emirkuljanin.one.ring.core.SwitchReport
@@ -51,4 +53,11 @@ class SwitchingRingCore(
 
     override suspend fun setMeasurements(ring: ConnectedRing, keyHex: String, on: Boolean): SwitchReport =
         current().setMeasurements(ring, keyHex, on)
+
+    override suspend fun measureLive(
+        ring: ConnectedRing,
+        keyHex: String,
+        untilStopped: suspend () -> Unit,
+        onSignal: (LiveSignal) -> Unit,
+    ): LiveReport = current().measureLive(ring, keyHex, untilStopped, onSignal)
 }

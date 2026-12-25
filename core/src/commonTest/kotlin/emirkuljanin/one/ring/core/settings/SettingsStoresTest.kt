@@ -125,6 +125,13 @@ class SettingsStoresTest {
         store.saveMeasurements(ring.serial, null)
         assertEquals(off, store.read().measurements, "an earlier answer stays")
 
+        val leftLive = off.copy(heartRateLeftLive = true)
+        store.saveMeasurements(ring.serial, leftLive)
+        assertEquals(leftLive, store.read().measurements)
+        store.saveMeasurements(ring.serial, off)
+        assertEquals(off, store.read().measurements, "it was put back")
+        store.saveMeasurements(ring.serial, leftLive)
+
         store.saveSwitchAttempt(ring.serial, on = false, attempt.at)
         assertEquals(attempt.copy(on = false), store.read().lastSwitch, "a new attempt isn't confirmed yet")
 

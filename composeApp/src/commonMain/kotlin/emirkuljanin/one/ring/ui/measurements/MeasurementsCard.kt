@@ -27,6 +27,7 @@ import emirkuljanin.one.ring.ui.resources.measurements_ask_turn_off
 import emirkuljanin.one.ring.ui.resources.measurements_asking
 import emirkuljanin.one.ring.ui.resources.measurements_enable
 import emirkuljanin.one.ring.ui.resources.measurements_enable_detail
+import emirkuljanin.one.ring.ui.resources.measurements_left_live
 import emirkuljanin.one.ring.ui.resources.measurements_no_answer
 import emirkuljanin.one.ring.ui.resources.measurements_not_asked
 import emirkuljanin.one.ring.ui.resources.measurements_off
@@ -141,6 +142,7 @@ private fun MeasurementsUiState.Status.detail(): UiText = when (this) {
     is MeasurementsUiState.Status.Known -> listOfNotNull(
         on?.let { uiText(Res.string.measurements_on, it) },
         off?.let { uiText(Res.string.measurements_off, it) },
+        uiText(Res.string.measurements_left_live).takeIf { showsLeftLive },
         uiText(Res.string.measurements_reset_hint).takeIf { showsResetHint },
         lastSwitch,
     ).joined(" ")

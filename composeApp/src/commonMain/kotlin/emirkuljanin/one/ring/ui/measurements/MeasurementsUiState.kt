@@ -28,12 +28,14 @@ sealed interface MeasurementsUiState {
          * @param off what it doesn't
          * @param lastSwitch "Last enabled from this phone on Tue 22 Dec", or null when this phone never tried
          * @param showsResetHint both are off, and this phone hasn't switched them since the ring was paired
+         * @param showsLeftLive a live heart rate measurement was cut off before it could put the ring's setting back
          */
         data class Known(
             val on: UiText?,
             val off: UiText?,
             val lastSwitch: UiText? = null,
             val showsResetHint: Boolean = false,
+            val showsLeftLive: Boolean = false,
         ) : Status
     }
 }

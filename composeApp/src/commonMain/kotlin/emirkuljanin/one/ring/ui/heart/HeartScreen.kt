@@ -22,6 +22,8 @@ import emirkuljanin.one.ring.ui.components.ChartTitle
 import emirkuljanin.one.ring.ui.components.MetricTrend
 import emirkuljanin.one.ring.ui.components.ScreenTitle
 import emirkuljanin.one.ring.ui.components.TrendChart
+import emirkuljanin.one.ring.ui.heart.live.LiveHeartRateCard
+import emirkuljanin.one.ring.ui.heart.live.LiveHeartRateViewModel
 import emirkuljanin.one.ring.ui.resources.Res
 import emirkuljanin.one.ring.ui.resources.heart_hrv_subtitle
 import emirkuljanin.one.ring.ui.resources.heart_resting_subtitle
@@ -38,19 +40,29 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Stateful entry: collects the ViewModel's state and forwards events. */
 @Composable
-fun HeartScreen(viewModel: HeartViewModel, isDemo: Boolean) {
+fun HeartScreen(viewModel: HeartViewModel, liveViewModel: LiveHeartRateViewModel, isDemo: Boolean) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HeartContent(state, isDemo, onRetry = viewModel::retry)
+    HeartContent(state, isDemo, onRetry = viewModel::retry, live = { LiveHeartRateCard(liveViewModel) })
 }
 
-/** Stateless content: previewable from [HeartPreviewData]. */
+/**
+ * Stateless content: previewable from [HeartPreviewData].
+ * @param live the "Live heart rate" card. It needs no stored data, so it's there in every state.
+ */
 @Composable
-fun HeartContent(state: HeartUiState, isDemo: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun HeartContent(
+    state: HeartUiState,
+    isDemo: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    live: @Composable () -> Unit = {},
+) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenTitle(stringResource(Res.string.tab_heart), isDemo)
+        live()
         when (state) {
             HeartUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 

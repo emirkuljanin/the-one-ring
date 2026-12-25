@@ -49,15 +49,6 @@ class MeasurementsCardTest {
         }
     }
 
-    private fun tap(text: String, inDialog: Boolean = false) {
-        val node = if (inDialog) {
-            compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
-        } else {
-            compose.onNodeWithText(text)
-        }
-        node.performClick()
-    }
-
     private fun showEveryState(dark: Boolean) {
         compose.mainClock.autoAdvance = false // the spinner never stops
         show(
@@ -98,6 +89,10 @@ class MeasurementsCardTest {
 
     /** The dialog names both, even when the last sync found only one off: the ring may have changed since. */
     private fun asksFirst(state: Shown, button: String, expected: Boolean, dark: Boolean) {
+        fun tap(text: String, inDialog: Boolean = false) {
+            val place = if (inDialog) hasAnyAncestor(isDialog()) else hasAnyAncestor(isDialog()).not()
+            compose.onNode(hasText(text) and place).performClick()
+        }
         show(state, dark = dark)
 
         tap(button)
@@ -137,6 +132,15 @@ class MeasurementsCardTest {
         show(on)
         compose.onNodeWithText("Turn off").assertIsDisplayed()
         compose.onNodeWithText("Enable").assertDoesNotExist()
+    }
+
+    @Test
+    fun aLiveMeasurementThatWasCutOffIsExplained() {
+        val cutOff = Status.Known("blood oxygen".asUiText(), "daytime heart rate".asUiText(), showsLeftLive = true)
+        show(off.copy(status = cutOff))
+        compose.onNodeWithText("still set to a live measurement that was cut off", substring = true)
+            .assertIsDisplayed()
+        compose.onNodeWithText("Enable").assertIsDisplayed()
     }
 
     private companion object {

@@ -165,6 +165,27 @@
     <string name="heart_today_empty">No heart rate for today yet: sync your ring</string>
     <string name="heart_today_failed">Couldn't read today's heart rate</string>
     <string name="heart_today_description">Heart rate today by the hour: %1$s with data, from %2$s to %3$s bpm</string>
+    <string name="live_title">Live heart rate</string>
+    <string name="live_subtitle">Your pulse right now, beat by beat, for up to a minute. Keep the ring on your finger.</string>
+    <string name="live_measure">Measure now</string>
+    <string name="live_again">Measure again</string>
+    <string name="live_stop">Stop</string>
+    <string name="live_ask">Measure your heart rate now?</string>
+    <string name="live_ask_detail">This changes a setting on ring %1$s for up to a minute, so that it sends every heartbeat. Then the app puts it back as it was. Stay on this screen, keep your hand still and the phone close.</string>
+    <string name="live_ask_confirm">Measure</string>
+    <string name="live_connecting">Connecting to the ring…</string>
+    <string name="live_searching">Finding your pulse: keep your hand still</string>
+    <string name="live_ending">Setting the ring back…</string>
+    <string name="live_seconds_left">%1$s s left</string>
+    <string name="live_unit">bpm</string>
+    <string name="live_average">average</string>
+    <string name="live_range">Lowest %1$s · highest %2$s</string>
+    <string name="live_measured_at">Measured at %1$s</string>
+    <string name="live_pulse_description">Heart rate now: %1$s bpm</string>
+    <string name="live_result_description">Average heart rate: %1$s bpm</string>
+    <string name="live_too_few">Too few heartbeats to measure. Check that the ring sits snugly, keep your hand still and try again.</string>
+    <string name="live_no_contact">Couldn't reach the ring. Hold the phone close to it and try again. If that doesn't help, put the ring on its charger for a moment first.</string>
+    <string name="live_not_put_back">The app couldn't check that the ring is back to its usual setting. Sync it: Measurements on the Device tab then shows how it is.</string>
 
     <!-- Blood oxygen (SpO2 in the code and docs) -->
     <string name="spo2_night_subtitle">Measured while you slept, in&#160;%. Also called SpO2.</string>
@@ -280,6 +301,7 @@
     <string name="measurements_on">Your ring measures %1$s by itself.</string>
     <string name="measurements_off">Not measuring by itself: %1$s.</string>
     <string name="measurements_reset_hint">A ring starts like this after a reset.</string>
+    <string name="measurements_left_live">Heart rate is still set to a live measurement that was cut off.</string>
     <string name="measurements_last_enabled">Last enabled from this phone on %1$s.</string>
     <string name="measurements_last_turned_off">Last turned off from this phone on %1$s.</string>
     <string name="measurements_tried_enabling">Last tried to enable them from this phone on %1$s.</string>

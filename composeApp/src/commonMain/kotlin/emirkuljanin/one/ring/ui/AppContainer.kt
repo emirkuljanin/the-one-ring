@@ -9,11 +9,13 @@ import emirkuljanin.one.ring.core.data.DataExporter
 import emirkuljanin.one.ring.core.data.DefaultConnectionTester
 import emirkuljanin.one.ring.core.data.DefaultDataExporter
 import emirkuljanin.one.ring.core.data.DefaultHeartRateRepository
+import emirkuljanin.one.ring.core.data.DefaultLiveHeartRateMeter
 import emirkuljanin.one.ring.core.data.DefaultMeasurementSwitcher
 import emirkuljanin.one.ring.core.data.DefaultPairingRepository
 import emirkuljanin.one.ring.core.data.DefaultSummaryRepository
 import emirkuljanin.one.ring.core.data.DefaultSyncCoordinator
 import emirkuljanin.one.ring.core.data.HeartRateRepository
+import emirkuljanin.one.ring.core.data.LiveHeartRateMeter
 import emirkuljanin.one.ring.core.data.MeasurementSwitcher
 import emirkuljanin.one.ring.core.data.OpenSync
 import emirkuljanin.one.ring.core.data.PairingRepository
@@ -201,6 +203,16 @@ class AppContainer(
         pairedRingStore = settings.pairedRing,
         isDemo = { demoMode.awaitKnown() },
         clock = clock,
+        scope = appScope,
+    )
+
+    /** Heart → "Live heart rate" (tier 2). With demo data it makes up the beats and connects to nothing. */
+    val liveHeartRateMeter: LiveHeartRateMeter = DefaultLiveHeartRateMeter(
+        ringCore = ringCore,
+        connector = ringConnector,
+        keyVault = keyVault,
+        pairedRingStore = settings.pairedRing,
+        isDemo = { demoMode.awaitKnown() },
         scope = appScope,
     )
 

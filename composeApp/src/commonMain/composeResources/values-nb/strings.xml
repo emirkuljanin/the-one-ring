@@ -166,6 +166,27 @@
     <string name="heart_today_empty">Ingen puls for i dag ennå: synkroniser ringen</string>
     <string name="heart_today_failed">Kunne ikke lese dagens puls</string>
     <string name="heart_today_description">Pulsen i dag, time for time: %1$s med data, fra %2$s til %3$s slag/min</string>
+    <string name="live_title">Puls akkurat nå</string>
+    <string name="live_subtitle">Pulsen din akkurat nå, slag for slag, i opptil ett minutt. Ha ringen på fingeren.</string>
+    <string name="live_measure">Mål nå</string>
+    <string name="live_again">Mål igjen</string>
+    <string name="live_stop">Stopp</string>
+    <string name="live_ask">Måle pulsen nå?</string>
+    <string name="live_ask_detail">Dette endrer en innstilling på ringen %1$s i opptil ett minutt, slik at den sender hvert hjerteslag. Deretter setter appen den tilbake slik den var. Bli på denne siden, hold hånden i ro og telefonen i nærheten.</string>
+    <string name="live_ask_confirm">Mål</string>
+    <string name="live_connecting">Kobler til ringen…</string>
+    <string name="live_searching">Finner pulsen din: hold hånden i ro</string>
+    <string name="live_ending">Setter ringen tilbake…</string>
+    <string name="live_seconds_left">%1$s s igjen</string>
+    <string name="live_unit">slag/min</string>
+    <string name="live_average">snitt</string>
+    <string name="live_range">Lavest %1$s · høyest %2$s</string>
+    <string name="live_measured_at">Målt kl. %1$s</string>
+    <string name="live_pulse_description">Pulsen nå: %1$s slag/min</string>
+    <string name="live_result_description">Gjennomsnittlig puls: %1$s slag/min</string>
+    <string name="live_too_few">For få hjerteslag til å måle pulsen. Sjekk at ringen sitter godt, hold hånden i ro og prøv igjen.</string>
+    <string name="live_no_contact">Fikk ikke kontakt med ringen. Hold telefonen nær den og prøv igjen. Hvis det ikke hjelper, legg ringen på laderen et øyeblikk først.</string>
+    <string name="live_not_put_back">Appen fikk ikke sjekket at ringen er tilbake i vanlig innstilling. Synkroniser den: da viser Målinger på Enhet-fanen hvordan den står.</string>
 
     <!-- Blood oxygen (SpO2 in the code and docs) -->
     <string name="spo2_night_subtitle">Målt mens du sov, i&#160;%. Kalles også SpO2.</string>
@@ -281,6 +302,7 @@
     <string name="measurements_on">Ringen måler %1$s av seg selv.</string>
     <string name="measurements_off">Måler ikke av seg selv: %1$s.</string>
     <string name="measurements_reset_hint">Slik er en ring etter en tilbakestilling.</string>
+    <string name="measurements_left_live">Pulsen står fortsatt på en direktemåling som ble avbrutt.</string>
     <string name="measurements_last_enabled">Sist slått på %1$s fra denne telefonen.</string>
     <string name="measurements_last_turned_off">Sist slått av %1$s fra denne telefonen.</string>
     <string name="measurements_tried_enabling">Sist forsøkt slått på %1$s fra denne telefonen.</string>

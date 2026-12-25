@@ -80,6 +80,8 @@ impl std::fmt::Debug for PairReport {
 #[derive(uniffi::Object)]
 pub struct RingSession {
     stop: watch::Sender<Option<String>>,
+    /// Set by `finish_live` (live.rs).
+    pub(crate) finish: watch::Sender<bool>,
     tx: broadcast::Sender<Vec<u8>>,
     writer: Arc<dyn BleWriter>,
 }
@@ -107,8 +109,10 @@ impl RingSession {
     pub fn new(writer: Box<dyn BleWriter>) -> Arc<Self> {
         let (tx, _) = broadcast::channel(8192);
         let (stop, _) = watch::channel(None);
+        let (finish, _) = watch::channel(false);
         Arc::new(Self {
             stop,
+            finish,
             tx,
             writer: Arc::from(writer),
         })

@@ -1,5 +1,8 @@
 package emirkuljanin.one.ring.core.ffi
 
+import emirkuljanin.one.ring.core.HeartBeat
+import emirkuljanin.one.ring.core.LiveReport
+import emirkuljanin.one.ring.core.LiveSignal
 import emirkuljanin.one.ring.core.Measurements
 import emirkuljanin.one.ring.core.PairResult
 import emirkuljanin.one.ring.core.RingCore
@@ -11,10 +14,14 @@ import emirkuljanin.one.ring.core.ble.ConnectedRing
 import emirkuljanin.one.ring.core.domain.model.Person
 import emirkuljanin.one.ring.core.domain.model.Sex
 import emirkuljanin.one.ring.core.ffi.bindings.InternalException
+import emirkuljanin.one.ring.core.ffi.bindings.LiveHeartRateListener
 import emirkuljanin.one.ring.core.ffi.bindings.SyncException
 import emirkuljanin.one.ring.core.ffi.bindings.SyncProgressListener
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import emirkuljanin.one.ring.core.ffi.bindings.Measurements as FfiMeasurements
 import emirkuljanin.one.ring.core.ffi.bindings.Person as FfiPerson
@@ -111,7 +118,45 @@ class RustRingCore(private val dispatcher: CoroutineDispatcher = Dispatchers.Def
             SwitchReport(report.measurements.toCore(), report.changed)
         }
 
-    private fun FfiMeasurements.toCore() = Measurements(heartRateOn = heartRateOn, spo2On = spo2On)
+    override suspend fun measureLive(
+        ring: ConnectedRing,
+        keyHex: String,
+        untilStopped: suspend () -> Unit,
+        onSignal: (LiveSignal) -> Unit,
+    ): LiveReport = withContext(dispatcher) {
+        val listener = object : LiveHeartRateListener {
+            override fun onStarted() = report(LiveSignal.Started)
+
+            // Rust also gives the pulse this one interval makes. The app averages over several.
+            override fun onBeat(bpm: UShort, intervalMs: UShort) =
+                report(LiveSignal.Beat(HeartBeat(intervalMs.toInt())))
+
+            // Called from Rust worker threads, like the sync's progress: an exception must never reach Rust.
+            @Suppress("TooGenericExceptionCaught")
+            private fun report(signal: LiveSignal) {
+                try {
+                    onSignal(signal)
+                } catch (_: Exception) {
+                    // Ignored on purpose: a beat that can't be shown must not end the measurement.
+                }
+            }
+        }
+        runRingSession(ring) { session ->
+            coroutineScope {
+                // UNDISPATCHED: if it was stopped while the link was made, the ring isn't told to measure at all.
+                val stopping = launch(start = CoroutineStart.UNDISPATCHED) {
+                    untilStopped()
+                    session.finishLive()
+                }
+                val report = session.measureLive(keyHex, listener)
+                stopping.cancel()
+                LiveReport(report.putBack)
+            }
+        }
+    }
+
+    private fun FfiMeasurements.toCore() =
+        Measurements(heartRateOn = heartRateOn, spo2On = spo2On, heartRateLeftLive = heartRateLive)
 
     private fun Person.toBinding() = FfiPerson(
         sex = when (sex) {

@@ -100,6 +100,7 @@ class MeasurementsViewModel(
                 off = measurements.off(),
                 lastSwitch = lastSwitch?.label(),
                 showsResetHint = measurements.allOff && lastSwitch.let { it == null || it.at < ring.pairedAt },
+                showsLeftLive = measurements.heartRateLeftLive,
             )
 
             measurementsAsked -> MeasurementsUiState.Status.NoAnswer

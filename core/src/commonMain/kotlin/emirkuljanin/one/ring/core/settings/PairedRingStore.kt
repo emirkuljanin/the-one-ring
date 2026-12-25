@@ -127,6 +127,7 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
                 it[NEEDS_BACKUP] = keyNeedsBackup
                 it.remove(HEART_RATE_ON)
                 it.remove(SPO2_ON)
+                it.remove(HEART_RATE_LEFT_LIVE)
                 it.remove(ASKED)
             }
         }
@@ -162,6 +163,7 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
                 if (measurements != null) {
                     it[HEART_RATE_ON] = measurements.heartRateOn
                     it[SPO2_ON] = measurements.spo2On
+                    it[HEART_RATE_LEFT_LIVE] = measurements.heartRateLeftLive
                 }
                 if (confirmsSwitch) it[SWITCH_CONFIRMED] = true
             }
@@ -185,7 +187,8 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
 
     private fun toMeasurements(prefs: Preferences): Measurements? {
         val heartRateOn = prefs[HEART_RATE_ON] ?: return null
-        return Measurements(heartRateOn, spo2On = prefs[SPO2_ON] ?: return null)
+        val spo2On = prefs[SPO2_ON] ?: return null
+        return Measurements(heartRateOn, spo2On, heartRateLeftLive = prefs[HEART_RATE_LEFT_LIVE] == true)
     }
 
     private fun toRing(prefs: Preferences): PairedRing? {
@@ -205,6 +208,7 @@ internal class DataStorePairedRingStore(private val store: DataStore<Preferences
         val NEEDS_BACKUP = booleanPreferencesKey("key_needs_backup")
         val HEART_RATE_ON = booleanPreferencesKey("heart_rate_on")
         val SPO2_ON = booleanPreferencesKey("spo2_on")
+        val HEART_RATE_LEFT_LIVE = booleanPreferencesKey("heart_rate_left_live")
         val ASKED = booleanPreferencesKey("measurements_asked")
         val SWITCH_ON = booleanPreferencesKey("measurement_switch_on")
         val SWITCH_AT = longPreferencesKey("measurement_switch_at_unix")

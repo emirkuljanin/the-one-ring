@@ -27,6 +27,7 @@ class SafetyTest {
         "set_capture_modes",
         "exercise_start",
         "rdata_configure",
+        "live_heart_rate",
     )
     private val tier2Marker = "ring-safety: tier2-approved"
 
@@ -54,6 +55,29 @@ class SafetyTest {
             "$UI/device/DeviceScreen.kt",
         ),
         Regex("""\bonSwitchMeasurements\b""") to setOf("$UI/device/DeviceScreen.kt"),
+    )
+
+    /** The same for the live measurement: core call -> LiveHeartRateMeter -> the ViewModel -> the card's dialog. */
+    private val liveSteps: Map<Regex, Set<String>> = mapOf(
+        Regex("""\bmeasureLive\b""") to setOf(
+            "$CORE/RingCore.kt",
+            "$CORE/RingSessionTypes.kt",
+            "$CORE/ffi/RustRingCore.kt",
+            "$CORE/demo/DemoRingCore.kt",
+            "$CORE/demo/SwitchingRingCore.kt",
+            "$CORE/data/LiveHeartRateMeter.kt",
+        ),
+        Regex("""\b\w*[lL]iveHeartRateMeter\b""") to setOf(
+            "$CORE/RingCore.kt",
+            "$CORE/data/LiveHeartRateMeter.kt",
+            "$UI/AppContainer.kt",
+            "$UI/shell/AppShell.kt",
+            "$UI/heart/live/LiveHeartRateViewModel.kt",
+        ),
+        Regex("""\bmeasureLiveHeartRate\b""") to setOf(
+            "$UI/heart/live/LiveHeartRateViewModel.kt",
+            "$UI/heart/live/LiveHeartRateCard.kt",
+        ),
     )
     private val cardCallbacks = listOf(
         "onSwitchMeasurements = measurementsViewModel::switchMeasurements",
@@ -98,8 +122,8 @@ class SafetyTest {
 
     /** Tier 2 runs only after the user confirmed, so nothing that syncs or starts by itself may reach it. */
     @Test
-    fun `only the confirmed path switches measurements on or off`() {
-        val named = switchSteps.flatMap { (name, files) ->
+    fun `only the confirmed paths switch measurements or measure live`() {
+        val named = (switchSteps + liveSteps).flatMap { (name, files) ->
             Repo.production
                 .filter { it.relativePath !in files }
                 .mapNotNull { file -> name.find(file.text)?.let { "${file.relativePath} uses ${it.value}" } }
@@ -108,10 +132,19 @@ class SafetyTest {
         val elsewhere = screen
             .filter { "witchMeasurements" in it && cardCallbacks.none { allowed -> allowed in it } }
             .map { "DeviceScreen.kt may only hand the switch to MeasurementsCard, not: ${it.trim()}" }
+        // In the live card, only the confirm button calls it. Everything else hands it on.
+        val live = Repo.file("$UI/heart/live/LiveHeartRateCard.kt").readText()
+        val liveCalls = listOf("onMeasure()", "measureLiveHeartRate").mapNotNull { call ->
+            val count = live.split(call).size - 1
+            "LiveHeartRateCard.kt names $call $count times, not once".takeIf { count != 1 }
+        }
+        val confirms = Regex("""confirmButton = \{\s*TextButton\(\s*onClick = \{\s*isAsking = false\s*onMeasure\(\)""")
+        val unconfirmed = listOf("LiveHeartRateCard.kt: onMeasure() must be in the dialog's confirm button")
+            .filterNot { confirms.containsMatchIn(live) }
         assertNoViolations(
             "tier 2 never runs unattended: only the card's confirm dialog may start it",
             "docs/ring-safety.md; ring-safety skill",
-            named + elsewhere,
+            named + elsewhere + liveCalls + unconfirmed,
         )
     }
 

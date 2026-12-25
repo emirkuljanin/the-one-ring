@@ -9,7 +9,7 @@ The full table is in `docs/ring-safety.md`, and the decisions are in ADR 0004. T
 
 ## Hard stops: ask the owner in chat first, every time
 - Any **tier 3** action: factory reset (`1a 00`), DFU, firmware, flight mode, soft reset, `rdata_clear`. These are not exported. Exporting one needs a new ADR **and** the owner's go-ahead.
-- Any **tier 2** action: features (`set_feature_mode` and others), capture modes, profile writes, exercise start/stop, rdata configure. Ask before exporting it, and again before running it on the real ring. The only one exported is `set_measurements` (heart rate and SpO2, on or off; adding both was approved on 2026-12-23): **running either on the ring still needs a yes**, also when the owner taps "Enable" or "Turn off" at your suggestion.
+- Any **tier 2** action: features (`set_feature_mode` and others), capture modes, profile writes, exercise start/stop, rdata configure. Ask before exporting it, and again before running it on the real ring. Two are exported. `measure_live` (live heart rate; building it was approved on 2026-12-25 for a simulated ring only) has never run on the real ring: **running it there needs a yes**. The other is `set_measurements` (heart rate and SpO2, on or off; adding both was approved on 2026-12-23): **running either on the ring still needs a yes**, also when the owner taps "Enable" or "Turn off" at your suggestion.
 - Any **real `pair()`**. The first one was on 2026-12-23 (AGENTS.md → Hardware state). The ring now holds our key and refuses another, so never suggest pairing it again or resetting it.
 
 Approval wording (one action, its target and its effect, in plain words):

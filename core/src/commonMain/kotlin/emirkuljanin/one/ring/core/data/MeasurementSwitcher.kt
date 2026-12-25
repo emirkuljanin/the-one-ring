@@ -63,13 +63,7 @@ class DefaultMeasurementSwitcher(
 
     private suspend fun switch(ring: PairedRing, on: Boolean): SwitchResult {
         // Only ever a local variable (ring-safety skill).
-        val key = try {
-            keyVault.load(ring.serial)
-        } catch (_: RingError.Failed) { // KeyVault's "there is an entry, but it can't be read"
-            null
-        } catch (_: RingError.Interrupted) { // means a dropped link everywhere else
-            throw RingError.Internal("the phone's key storage didn't respond")
-        } ?: return SwitchResult.NoKey
+        val key = keyVault.loadReadable(ring.serial) ?: return SwitchResult.NoKey
         return connector.withRing(RingTarget.Remembered(ring.peripheralId)) { link ->
             // First, and not quietly: a link that drops halfway may have changed the ring, so no run without a record.
             if (!pairedRingStore.saveSwitchAttempt(ring.serial, on, clock.now())) {

@@ -15,6 +15,7 @@ This page holds every metric definition, trend method and score formula the app 
 | Resting HR | main sleep `nights[].rhr` | bpm | Lowest overnight HR |
 | HRV | main sleep `nights[].hrv_ms` | ms | Overnight mean RMSSD |
 | Hourly heart rate | `hourly_hr_json.hours[]`: `low`, `high`, `median` | bpm | Per hour of the local clock, today only. The bar runs from the 5th to the 95th percentile, so one misread beat is not "the peak". Hours without a measurement are gaps |
+| Live heart rate | the time between heartbeats, sent by the ring during the measurement (not stored) | bpm | Now: over the last 5 beats, because a single interval changes with every breath. Average: all beats ÷ the sum of their intervals. Lowest and highest: of any 5 beats in a row. No number with fewer than 5 beats |
 | Asleep time | main sleep `nights[].metrics.asleep_min` | min | Totals and scores use this. Stacked stage bars use stage minutes (data-model.md), so a bar's height can differ by a few minutes. For a partly staged night the stage minutes are too low: its bar is marked, and left out of the range |
 | Time in bed | main sleep `end_unix − start_unix` | min | So it matches the bedtime and wake time on screen. `in_bed_h` (rounded to 0.1 h) picks the main sleep, and fills in when a time is missing |
 | Sleep efficiency | main sleep `nights[].efficiency` | % | |

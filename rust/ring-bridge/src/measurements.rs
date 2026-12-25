@@ -5,6 +5,7 @@
 
 use std::time::Duration;
 
+use oura_link::client::FeatureStatus;
 use oura_link::transport::Transport;
 use oura_link::OuraClient;
 use oura_protocol::protocol::{feature, feature_mode};
@@ -26,6 +27,8 @@ const SWITCH_LIMIT: Duration = Duration::from_secs(30);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct Measurements {
     pub heart_rate_on: bool,
+    /// Left in the mode of a live measurement (live.rs) that lost its link. Then `heart_rate_on` is false.
+    pub heart_rate_live: bool,
     pub spo2_on: bool,
 }
 
@@ -95,12 +98,21 @@ impl From<Modes> for Measurements {
     fn from(modes: Modes) -> Self {
         Self {
             heart_rate_on: modes.heart_rate == feature_mode::AUTOMATIC,
+            heart_rate_live: modes.heart_rate == feature_mode::CONNECTED_LIVE,
             spo2_on: modes.spo2 == feature_mode::AUTOMATIC,
         }
     }
 }
 
 async fn mode<T: Transport>(client: &OuraClient<T>, id: u8) -> Result<u8, SyncError> {
+    Ok(status(client, id).await?.mode)
+}
+
+/// Tier 0, but it needs an authenticated session.
+pub(crate) async fn status<T: Transport>(
+    client: &OuraClient<T>,
+    id: u8,
+) -> Result<FeatureStatus, SyncError> {
     let status = client
         .feature_status(id)
         .await
@@ -112,7 +124,7 @@ async fn mode<T: Transport>(client: &OuraClient<T>, id: u8) -> Result<u8, SyncEr
             status.feature
         )));
     }
-    Ok(status.mode)
+    Ok(status)
 }
 
 async fn switch<T: Transport>(client: &OuraClient<T>, on: bool) -> Result<SwitchReport, SyncError> {
@@ -283,6 +295,7 @@ mod tests {
         SwitchReport {
             measurements: Measurements {
                 heart_rate_on,
+                heart_rate_live: false,
                 spo2_on,
             },
             changed,
@@ -392,6 +405,7 @@ mod tests {
         let path = db.to_string_lossy().into_owned();
         let only_spo2 = Measurements {
             heart_rate_on: false,
+            heart_rate_live: false,
             spo2_on: true,
         };
         for (spo2, expected) in [(Some(1), Some(only_spo2)), (None, None)] {
@@ -401,6 +415,16 @@ mod tests {
             assert!(ring.changes().is_empty());
         }
         let _ = std::fs::remove_file(db);
+    }
+
+    /// Asked by the next sync after a live measurement lost its link.
+    #[tokio::test(start_paused = true)]
+    async fn a_ring_left_in_live_mode_says_so() {
+        let (session, _) = session(Ring::new(Some(3), Some(1)));
+        let client = session.client();
+        client.authenticate(&[7; 16]).await.unwrap();
+        let answer = ask(&client).await.unwrap();
+        assert!(answer.heart_rate_live && !answer.heart_rate_on && answer.spo2_on);
     }
 
     /// Upstream waits 1.5 seconds for each answer.
