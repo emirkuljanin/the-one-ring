@@ -276,13 +276,18 @@ impl NightReadings {
         let asleep = |i: &usize| mostly(states, *i, STATE_ASLEEP);
         let first = (0..states.len()).find(asleep)?;
         let last = (0..states.len()).rev().find(asleep)?;
-        let from = match states[first] {
-            (_, STATE_ASLEEP) if first == 0 => start,
-            (ds, _) => ds,
+        // A reading or two beyond a gap can't settle anything, but they don't say "awake" either.
+        let only_asleep =
+            |edge: &[(i64, i64)]| edge.iter().all(|(_, state)| *state == STATE_ASLEEP);
+        let from = if only_asleep(&states[..=first]) {
+            start
+        } else {
+            states[first].0
         };
-        let to = match states[last] {
-            (_, STATE_ASLEEP) if last + 1 == states.len() => end,
-            (ds, _) => ds,
+        let to = if only_asleep(&states[last..]) {
+            end
+        } else {
+            states[last].0
         };
         Some((from, to))
     }
@@ -791,6 +796,28 @@ mod tests {
         awake.sleep_state(BED..BED + 7 * HOUR, BED + 40 * MIN..BED + 6 * HOUR);
         let hours = asleep_hours(&awake.night());
         assert!((5.0..=5.4).contains(&hours), "asleep {hours} h");
+    }
+
+    #[test]
+    fn a_gap_before_a_last_asleep_reading_is_not_time_awake() {
+        // Two hours without readings at the end of the night, then two more that say asleep.
+        let end = Ring::new("gap-at-the-end");
+        end.heart(BED..UP);
+        end.motion();
+        end.sleep_state(BED..BED + 7 * HOUR, ASLEEP);
+        end.states(UP - 2 * MIN..UP - MIN, |_| STATE_ASLEEP);
+        let hours = asleep_hours(&end.night());
+        assert!((7.9..=8.4).contains(&hours), "asleep {hours} h");
+
+        // One reading that says asleep, then none for an hour.
+        let start = Ring::new("gap-at-the-start");
+        start.heart(BED..UP);
+        start.motion();
+        start.states(BED + MIN..BED + MIN + EPOCH_DS, |_| STATE_ASLEEP);
+        start.sleep_state(BED + HOUR..UP, ASLEEP);
+        let night = start.night();
+        let stages = night["stages_full"].as_array().unwrap();
+        assert!(stages[90..120].iter().any(|code| *code != AWAKE));
     }
 
     #[test]
