@@ -265,9 +265,10 @@ impl NightReadings {
     }
 
     /// From falling asleep to waking up, as the ring itself saw it: lying still in bed looks like
-    /// sleep to the estimate. The whole night without an asleep signal. No reading isn't "awake": a
-    /// signal that starts or stops while saying asleep leaves that side open to the start or the end
-    /// of the night. `None` when the signal is there and never says asleep.
+    /// sleep to the estimate. The whole night without an asleep signal. No reading isn't "awake", and
+    /// nor is a stray one: unless enough readings beyond the sleep settle that it was over, that
+    /// side stays open to the start or the end of the night. `None` when the signal is there and
+    /// never says asleep.
     fn sleep_window(&self, states: &[(i64, i64)]) -> Option<(i64, i64)> {
         let (start, end) = (self.start, self.end);
         if !self.has_asleep_signal(states) {
@@ -276,18 +277,18 @@ impl NightReadings {
         let asleep = |i: &usize| mostly(states, *i, STATE_ASLEEP);
         let first = (0..states.len()).find(asleep)?;
         let last = (0..states.len()).rev().find(asleep)?;
-        // A reading or two beyond a gap can't settle anything, but they don't say "awake" either.
-        let only_asleep =
-            |edge: &[(i64, i64)]| edge.iter().all(|(_, state)| *state == STATE_ASLEEP);
-        let from = if only_asleep(&states[..=first]) {
-            start
-        } else {
+        // None of the readings beyond these two is mostly asleep, so one with enough votes says "not
+        // asleep". A reading or two beyond a gap have too few.
+        let settled = |i: usize| votes(states, i).is_some();
+        let from = if (0..first).any(settled) {
             states[first].0
-        };
-        let to = if only_asleep(&states[last..]) {
-            end
         } else {
+            start
+        };
+        let to = if (last + 1..states.len()).any(settled) {
             states[last].0
+        } else {
+            end
         };
         Some((from, to))
     }
@@ -301,9 +302,9 @@ impl NightReadings {
     }
 }
 
-/// Whether most of the readings around this one have this value. Readings beyond a gap don't vote,
-/// and fewer than three say nothing: a stray one would decide alone.
-fn mostly(states: &[(i64, i64)], i: usize, wanted: i64) -> bool {
+/// The values of the readings around this one. Readings beyond a gap don't vote, and fewer than
+/// three say nothing: a stray one would decide alone.
+fn votes(states: &[(i64, i64)], i: usize) -> Option<Vec<i64>> {
     let half = STATE_WINDOW / 2;
     let around = &states[i.saturating_sub(half)..(i + half + 1).min(states.len())];
     let votes: Vec<i64> = around
@@ -311,7 +312,13 @@ fn mostly(states: &[(i64, i64)], i: usize, wanted: i64) -> bool {
         .filter(|(ds, _)| (ds - states[i].0).abs() <= STATE_REACH_DS)
         .map(|(_, state)| *state)
         .collect();
-    votes.len() > half && votes.iter().filter(|v| **v == wanted).count() * 2 > votes.len()
+    (votes.len() > half).then_some(votes)
+}
+
+/// Whether most of the readings around this one have this value.
+fn mostly(states: &[(i64, i64)], i: usize, wanted: i64) -> bool {
+    votes(states, i)
+        .is_some_and(|votes| votes.iter().filter(|vote| **vote == wanted).count() * 2 > votes.len())
 }
 
 /// The estimate only sees movement: turning over looks awake to it, and lying awake looks asleep.
@@ -818,6 +825,51 @@ mod tests {
         let night = start.night();
         let stages = night["stages_full"].as_array().unwrap();
         assert!(stages[90..120].iter().any(|code| *code != AWAKE));
+    }
+
+    #[test]
+    fn a_stray_awake_reading_next_to_a_gap_does_not_make_the_gap_awake() {
+        // Two hours without readings at the end, with one or two that don't say asleep after them.
+        for (name, state, count) in [
+            ("stray-awake", STATE_AWAKE, 1),
+            ("two-awake", STATE_AWAKE, 2),
+            ("stray-unknown", 2, 1),
+        ] {
+            let end = Ring::new(name);
+            end.heart(BED..UP);
+            end.motion();
+            end.sleep_state(BED..BED + 7 * HOUR, ASLEEP);
+            end.states(UP - 2 * MIN..UP - 2 * MIN + count * EPOCH_DS, |_| state);
+            let hours = asleep_hours(&end.night());
+            assert!((7.9..=8.4).contains(&hours), "{name}: asleep {hours} h");
+        }
+
+        // The stray one can also be the last before the gap.
+        let before = Ring::new("stray-before-the-gap");
+        before.heart(BED..UP);
+        before.motion();
+        before.sleep_state(BED..BED + 7 * HOUR, ASLEEP.start..BED + 7 * HOUR - EPOCH_DS);
+        let hours = asleep_hours(&before.night());
+        assert!((7.9..=8.4).contains(&hours), "asleep {hours} h");
+
+        // The same at the start: one awake reading, then none for an hour.
+        let start = Ring::new("stray-at-the-start");
+        start.heart(BED..UP);
+        start.motion();
+        start.states(BED + MIN..BED + MIN + EPOCH_DS, |_| STATE_AWAKE);
+        start.sleep_state(BED + HOUR..UP, ASLEEP);
+        let night = start.night();
+        let stages = night["stages_full"].as_array().unwrap();
+        assert!(stages[90..120].iter().any(|code| *code != AWAKE));
+
+        // Three close together do settle it: awake at the end.
+        let awake = Ring::new("three-awake");
+        awake.heart(BED..UP);
+        awake.motion();
+        awake.sleep_state(BED..BED + 7 * HOUR, ASLEEP);
+        awake.states(UP - 2 * MIN..UP - 2 * MIN + 3 * EPOCH_DS, |_| STATE_AWAKE);
+        let hours = asleep_hours(&awake.night());
+        assert!((6.0..=6.7).contains(&hours), "asleep {hours} h");
     }
 
     #[test]
