@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import emirkuljanin.one.ring.ui.components.DialogText
 import emirkuljanin.one.ring.ui.components.ProblemText
 import emirkuljanin.one.ring.ui.components.SecondaryButton
 import emirkuljanin.one.ring.ui.components.WorkingRow
@@ -108,7 +109,7 @@ private fun ConfirmSwitch(on: Boolean, ring: String, onDismiss: () -> Unit, onCo
             Text(stringResource(if (on) Res.string.measurements_ask_enable else Res.string.measurements_ask_turn_off))
         },
         text = {
-            Text(
+            DialogText(
                 stringResource(
                     if (on) Res.string.measurements_enable_detail else Res.string.measurements_turn_off_detail,
                     ring,

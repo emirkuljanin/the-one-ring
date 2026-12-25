@@ -26,7 +26,10 @@ targets:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, nb]
         UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         CADisableMinimumFrameDurationOnPhone: true
         # Background sync (docs/product.md). fetch: iOS may wake the app for one. bluetooth-central: the link to the
         # ring also works then, and while the phone is locked. The identifier is SYNC_TASK in IosBackgroundSync.kt.

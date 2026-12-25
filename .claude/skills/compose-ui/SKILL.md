@@ -12,6 +12,7 @@ description: Building screens in The One Ring with Compose Multiplatform 1.11, c
 - `CoreStatusScreen` becomes Device → Diagnostics.
 - `App(container, floatingTabBar)` hosts `AppShell`. The second one is the iPhone's glass bar (`iosMain/…/ui/shell/GlassTabBar.kt`, ADR 0011); null means Material's bar.
 - **Every scrolling screen calls `.clearOfTabBar()` right after `.verticalScroll(…)`**, or its last card stays under the glass bar. A build rule checks it. For a form, `imePadding()` comes before both. The rule refuses a `LazyColumn` for now: it needs the room in its `contentPadding`, and nothing offers that yet.
+- **The app turns to landscape.** `AppShell` keeps pages clear of the notch. A dialog's text goes in `DialogText`, which scrolls on a low screen.
 
 ## Screen pattern (copy `ui/status/` as the template)
 ```

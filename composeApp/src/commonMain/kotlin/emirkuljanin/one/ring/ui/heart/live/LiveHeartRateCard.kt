@@ -23,6 +23,7 @@ import androidx.compose.ui.keepScreenOn
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import emirkuljanin.one.ring.ui.components.ChartCard
+import emirkuljanin.one.ring.ui.components.DialogText
 import emirkuljanin.one.ring.ui.components.ProblemText
 import emirkuljanin.one.ring.ui.components.SecondaryButton
 import emirkuljanin.one.ring.ui.resources.Res
@@ -155,7 +156,7 @@ private fun MeasureButton(label: String, ring: String, onMeasure: () -> Unit, mo
     AlertDialog(
         onDismissRequest = { isAsking = false },
         title = { Text(stringResource(Res.string.live_ask)) },
-        text = { Text(stringResource(Res.string.live_ask_detail, ring)) },
+        text = { DialogText(stringResource(Res.string.live_ask_detail, ring)) },
         confirmButton = {
             TextButton(
                 onClick = {

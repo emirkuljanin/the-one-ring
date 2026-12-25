@@ -62,6 +62,7 @@ Features often depend on work that isn't built yet. [`status.md`](status.md) lis
 - Bottom navigation (JetBrains `navigation-compose`, in the catalog) with the destinations **Today · Sleep · Heart · Oxygen · Activity · Device**.
 - The first feature that adds a second screen creates this shell.
 - On iPhones with iOS 26 or newer the bar is Apple's own, made of glass, and the pages scroll under it ([ADR 0011](adr/0011-glass-tab-bar.md)). Android and older iPhones have Material's bar, and the pages end above it. The tabs are the same.
+- The app turns with the phone, on Android and iPhone (not upside down). Pages and bar stay clear of the notch. There is no separate landscape layout: a page is wider and scrolls more. A dialog's text scrolls where the screen is too low for it (`DialogText`).
 - The phase 1 `CoreStatusScreen` moves to Device → "Diagnostics". The Device tab has a Diagnostics row at the bottom.
 - Pull-to-refresh (which runs a sync) is on **Today** and **Device**. Other screens refresh from the same shared sync state.
 

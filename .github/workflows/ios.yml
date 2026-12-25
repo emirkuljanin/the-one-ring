@@ -90,7 +90,7 @@ jobs:
       - name: Check that the app has its texts in every language
         run: bash .github/check-ios-texts.sh build/ios-sim
 
-      - name: Launch on a simulator and take screenshots (both languages, light and dark)
+      - name: Launch on a simulator and take screenshots (both languages, light and dark, landscape)
         run: |
           set -e
           # The newest iOS there is, and at least 26: older ones don't have the glass tab bar.
@@ -111,16 +111,33 @@ jobs:
           APP=$(find build/ios-sim -name 'TheOneRing.app' -type d | head -1)
           xcrun simctl install "$UDID" "$APP"
           mkdir -p artifacts
+          picture() { # language, file name
+            xcrun simctl launch --terminate-running-process "$UDID" emirkuljanin.one.ring -AppleLanguages "($1)"
+            sleep 20
+            xcrun simctl io "$UDID" screenshot "artifacts/$2.png"
+            # Fail if the app crashed after launch.
+            xcrun simctl spawn "$UDID" launchctl list | grep -q "emirkuljanin.one.ring" || { echo "App is not running (crashed?)"; exit 1; }
+          }
           for LOOK in light dark; do
             xcrun simctl ui "$UDID" appearance "$LOOK"
             for LANGUAGE in en nb; do
-              xcrun simctl launch --terminate-running-process "$UDID" emirkuljanin.one.ring -AppleLanguages "($LANGUAGE)"
-              sleep 20
-              xcrun simctl io "$UDID" screenshot "artifacts/ios-simulator-$LANGUAGE-$LOOK.png"
-              # Fail if the app crashed after launch.
-              xcrun simctl spawn "$UDID" launchctl list | grep -q "emirkuljanin.one.ring" || { echo "App is not running (crashed?)"; exit 1; }
+              picture "$LANGUAGE" "ios-simulator-$LANGUAGE-$LOOK"
             done
           done
+          # A script can't turn a simulator. So the app must say that it can turn, and a copy that knows only
+          # landscape shows what it looks like (the last language and look from above).
+          SIDES=$(/usr/libexec/PlistBuddy -c "Print :UISupportedInterfaceOrientations" "$APP/Info.plist")
+          echo "$SIDES" | grep -q LandscapeLeft && echo "$SIDES" | grep -q LandscapeRight || { echo "The app can't turn: $SIDES"; exit 1; }
+          mkdir -p build/ios-landscape
+          cp -R "$APP" build/ios-landscape/
+          COPY=build/ios-landscape/TheOneRing.app
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" \
+            -c "Add :UISupportedInterfaceOrientations array" \
+            -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationLandscapeRight" "$COPY/Info.plist"
+          codesign --force --sign - --preserve-metadata=entitlements "$COPY" # its Info.plist changed
+          xcrun simctl install "$UDID" "$COPY"
+          picture "$LANGUAGE" ios-simulator-landscape
+          sips --rotate 270 artifacts/ios-simulator-landscape.png # the picture is of the upright phone
 
       - name: Build an unsigned device .ipa
         if: inputs.ipa

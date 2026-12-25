@@ -1,8 +1,11 @@
 package emirkuljanin.one.ring.ui.shell
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -141,7 +144,11 @@ fun AppShell(container: AppContainer, floatingTabBar: FloatingTabBar? = null) {
     val items = tabs.map { TabBarItem(stringResource(it.label), it.icon) }
     val openTab = { index: Int -> navController.openTab(tabs[index].route) }
 
+    // In landscape the notch is at a side, and an iPhone reports it on both.
+    val barsAndNotch = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
     Scaffold(
+        contentWindowInsets = barsAndNotch,
         bottomBar = {
             if (floatingTabBar != null) {
                 floatingTabBar(items, selected, openTab)
@@ -151,7 +158,7 @@ fun AppShell(container: AppContainer, floatingTabBar: FloatingTabBar? = null) {
         },
     ) { bars ->
         val floating = floatingTabBar != null
-        val padding = if (floating) PaddingValues(top = bars.calculateTopPadding()) else bars
+        val padding = if (floating) bars.withoutBottom() else bars
         // Consumed, so a screen's imePadding() adds only what the keyboard covers above Material's bar. A floating bar
         // takes nothing here: clearOfTabBar() weighs it against the keyboard.
         val insets = Modifier.padding(padding).consumeWindowInsets(padding)

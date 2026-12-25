@@ -22,6 +22,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
@@ -125,10 +126,38 @@ class FloatingTabBarTest {
             }
         }
         assertEquals(BAR, roomUnderTheForm(), "no keyboard")
-        openKeyboard(300.dp)
+        showInsets(WindowInsetsCompat.Type.ime(), bottom = 300.dp)
         assertEquals(300.dp, roomUnderTheForm(), "an empty strip above the keyboard")
-        openKeyboard(50.dp)
+        showInsets(WindowInsetsCompat.Type.ime(), bottom = 50.dp)
         assertEquals(BAR, roomUnderTheForm(), "a keyboard lower than the bar")
+    }
+
+    /** An iPhone in landscape reports the notch's width on both sides, and nothing at the top. */
+    @Test
+    fun thePageStaysClearOfTheNotch() {
+        openApp()
+        showInsets(WindowInsetsCompat.Type.displayCutout(), left = NOTCH, right = NOTCH)
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        val page = compose.onNode(hasScrollAction()).getUnclippedBoundsInRoot()
+        assertEquals(NOTCH, page.left)
+        assertEquals(NOTCH, screen.right - page.right)
+        assertEquals(screen.bottom, page.bottom, "nothing behind the glass")
+    }
+
+    @Test
+    fun withMaterialsBarThePageAndTheTabsStayClearOfTheNotch() {
+        compose.setContent { App(UiTestSupport.demoContainer()) }
+        compose.waitUntilAtLeastOneExists(hasText("Last night"), timeoutMillis = 10_000)
+        showInsets(WindowInsetsCompat.Type.displayCutout(), left = NOTCH, right = NOTCH)
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        val page = compose.onNode(hasScrollAction()).getUnclippedBoundsInRoot()
+        val tabs = compose.onAllNodes(isSelectable()).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(NOTCH, page.left)
+        assertEquals(NOTCH, screen.right - page.right)
+        with(compose.density) {
+            assertTrue(tabs.first().left >= NOTCH.toPx(), "the first tab is under the notch")
+            assertTrue(tabs.last().right <= (screen.right - NOTCH).toPx(), "the last tab is under the notch")
+        }
     }
 
     private fun assertEndsAboveTheBar(screen: String) {
@@ -152,11 +181,9 @@ class FloatingTabBarTest {
         return screen.bottom - compose.onNodeWithTag("form").getUnclippedBoundsInRoot().bottom
     }
 
-    private fun openKeyboard(height: Dp) {
-        val pixels = with(compose.density) { height.roundToPx() }
-        val insets = WindowInsetsCompat.Builder()
-            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, pixels))
-            .build()
+    private fun showInsets(type: Int, left: Dp = 0.dp, right: Dp = 0.dp, bottom: Dp = 0.dp) {
+        val sizes = with(compose.density) { Insets.of(left.roundToPx(), 0, right.roundToPx(), bottom.roundToPx()) }
+        val insets = WindowInsetsCompat.Builder().setInsets(type, sizes).build()
         compose.runOnUiThread {
             val content = compose.activity.findViewById<ViewGroup>(android.R.id.content)
             ViewCompat.dispatchApplyWindowInsets(content.getChildAt(0), insets)
@@ -166,5 +193,6 @@ class FloatingTabBarTest {
 
     private companion object {
         val BAR = 90.dp
+        val NOTCH = 60.dp
     }
 }

@@ -5,7 +5,7 @@ The iOS app is built on GitHub's macOS runners (`.github/workflows/ios.yml`, ADR
 ## What CI produces
 Every push to `main` that can change the app runs one job (docs, skills and scripts alone don't start it):
 - **Shared tests** on the iOS simulator (`:core:iosSimulatorArm64Test`, which includes `core/src/iosTest`, and `:composeApp:iosSimulatorArm64Test`).
-- **A simulator build** of the host app. CI generates the project from `iosApp/project.yml` with XcodeGen, then launches the app on an iPhone simulator with the newest iOS there (at least 26) and saves four screenshots (English and Norwegian, light and dark). The job fails if the app has no icon or crashes on launch. The screenshots and the icon as Xcode built it are in the run's **Artifacts** → `ios-build` (kept for 14 days).
+- **A simulator build** of the host app. CI generates the project from `iosApp/project.yml` with XcodeGen, then launches the app on an iPhone simulator with the newest iOS there (at least 26) and saves five screenshots: English and Norwegian, light and dark, and one in landscape. A script can't turn a simulator, so that one is of a copy of the app that only knows landscape. The job fails if the app has no icon, can't turn, or crashes on launch. The screenshots and the icon as Xcode built it are in the run's **Artifacts** → `ios-build` (kept for 14 days).
 
 Only when you ask for it, because it takes about 25 more minutes of Mac time:
 - **`TheOneRing-unsigned.ipa`**, an unsigned release build for the iPhone, in the same artifact. A release build writes nothing to the phone's log. Start it on GitHub: **Actions → ios → Run workflow**, or with `gh workflow run ios.yml`.

@@ -14,7 +14,7 @@ From iOS 26 Apple's bars are made of "liquid glass": the page shows through them
 - **CI takes its pictures on iOS 26 or newer**, and fails without such a simulator: on an older one the bar wouldn't be there.
 
 ## Consequences
-- Roborazzi can't see the bar. `FloatingTabBarTest` checks the shell with a stand-in, and CI's four screenshots (both languages, light and dark) show the real one.
+- Roborazzi can't see the bar. `FloatingTabBarTest` checks the shell with a stand-in, and CI's screenshots (both languages, light and dark, and one in landscape) show the real one.
 - The tab icons are drawn once more as images for UIKit.
 - `placedAsOverlay` is experimental in Compose Multiplatform 1.11: look at the bar after an upgrade.
 - Apple's guideline is at most five tabs. Our six fit on the simulator's iPhone in both languages; a seventh needs another look.
