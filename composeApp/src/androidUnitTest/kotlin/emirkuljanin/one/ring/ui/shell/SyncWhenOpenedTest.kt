@@ -5,6 +5,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,6 +27,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,7 +73,7 @@ class SyncWhenOpenedTest {
         compose.waitForIdle()
     }
 
-    /** Like turning the phone, or coming back after Android ended the app: the screen is restored. */
+    /** The screen is restored after turning the phone (same [container]) or after Android ended the app (a new one). */
     private fun restoreAfterFiveMinutes(container: AppContainer) {
         passed += 5.minutes
         compose.activityRule.scenario.recreate()
@@ -95,13 +98,23 @@ class SyncWhenOpenedTest {
                 keyNeedsBackup = false,
             )
             more(before)
-            checkNotNull(before.appScope.coroutineContext[Job]).cancelAndJoin()
+            end(before)
         }
+    }
+
+    /** Lets go of the settings files, as when Android ends the app. */
+    private suspend fun end(container: AppContainer) =
+        checkNotNull(container.appScope.coroutineContext[Job]).cancelAndJoin()
+
+    private fun goBack() {
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
     }
 
     @Test
     fun openingTheAppAndComingBackSyncButNotOnThePairingScreen() {
-        val container = UiTestSupport.demoContainer(pairedPaths(), clock = clock, keyVault = vault)
+        val paths = pairedPaths()
+        val container = UiTestSupport.demoContainer(paths, clock = clock, keyVault = vault)
         show(container)
         compose.waitUntil(10_000) { syncs.size == 1 }
 
@@ -111,13 +124,50 @@ class SyncWhenOpenedTest {
         leaveAndReturn()
         restoreAfterFiveMinutes(container)
         compose.waitUntilAtLeastOneExists(hasText("Find my ring"), timeoutMillis = 10_000)
+        runBlocking { end(container) }
+        val restarted = UiTestSupport.demoContainer(paths, clock = clock, keyVault = vault)
+        restoreAfterFiveMinutes(restarted)
+        compose.waitUntilAtLeastOneExists(hasText("Find my ring"), timeoutMillis = 10_000)
+        assertTrue(restarted.openSync.screenNeedsRing.value)
 
-        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        goBack()
         compose.waitUntilAtLeastOneExists(hasText("Sync now"), timeoutMillis = 10_000)
         leaveAndReturn()
 
-        compose.waitUntil(10_000) { 15.minutes in syncs }
-        assertEquals("the pairing screen needs the ring for itself", listOf(Duration.ZERO, 15.minutes), syncs.toList())
+        compose.waitUntil(10_000) { 20.minutes in syncs }
+        assertEquals("the pairing screen needs the ring for itself", listOf(Duration.ZERO, 20.minutes), syncs.toList())
+    }
+
+    @Test
+    fun pairingAndTheKeyScreensNeedTheRing() {
+        val container = UiTestSupport.demoContainer(pairedPaths(), clock = clock, keyVault = vault)
+        val openSync = container.openSync
+        show(container)
+        compose.onNode(hasText("Device") and hasClickAction()).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Back up") and isEnabled(), timeoutMillis = 10_000)
+
+        for (button in listOf("Pair ring", "Back up", "Import")) {
+            compose.onNodeWithText(button).performScrollTo().performClick()
+            compose.waitForIdle()
+            assertTrue(button, openSync.screenNeedsRing.value)
+            goBack()
+            assertFalse(button, openSync.screenNeedsRing.value)
+        }
+    }
+
+    /** Android opened the app on top of itself, on Today, and that one was closed again. */
+    @Test
+    fun comingBackLooksAtTheOpenScreenAgain() {
+        val container = UiTestSupport.demoContainer(pairedPaths(), clock = clock, keyVault = vault)
+        show(container)
+        compose.onNode(hasText("Device") and hasClickAction()).performClick()
+        compose.onNodeWithText("Pair ring").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        container.openSync.onScreenShown(needsRing = false)
+        leaveAndReturn()
+
+        assertTrue(container.openSync.screenNeedsRing.value)
     }
 
     @Test
