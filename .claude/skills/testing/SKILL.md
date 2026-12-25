@@ -79,7 +79,7 @@ Run it only when AGENTS.md "Hardware state" allows. Report each step as pass, fa
 7. Summary screens render. Empty panels are explained (measurement off, not enough nights).
 8. After the first sync, Device says "Measurements off". "Enable" (tier 2) needs the owner's yes on that day (`ring-safety` skill). Afterwards it says "Measurements on", and still does after the next sync. "Turn off" needs its own yes, and is worth trying once: no one is known to have done it on a Ring 5.
 9. Live heart rate (tier 2) needs the owner's yes on that day. With the ring on a finger: beats arrive, "Stop" ends it, and after a sync Device still says "Measurements on" with no word about a live measurement. Then once more, leaving the app halfway.
-10. `adb logcat -s OneRing.sync` (debug build) shows no key, no peripheral ID, no numbers and no payload dumps. No lines at all is normal. A release build logs nothing.
+10. `adb logcat -s OneRing.sync` (debug build) shows no key, no peripheral ID, no numbers and no payload dumps. A real sync writes one line about the clock ("clock sent: …"): note which one. A demo sync writes none. A release build logs nothing.
 
 ## iPhone key protection checklist
 (The owner checked the covers, pasting, filling and the expiring copy on 2026-12-24. Repeat it when the key screens change.) No ring needed for 1 to 4: "Import ring key" is protected too. Never do this with a real key on screen while recording.

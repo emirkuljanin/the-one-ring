@@ -24,7 +24,7 @@ Kotlin reaches the ring only through `RingCore.readSerial`, `RingCore.pair`, `Ri
 - `RingSession.sync(db, key, progress)`:
   1. `authenticate`
   2. `setup_app_stream`
-  3. `sync_time_app`, once. Whether the ring confirmed it (a reply with tag `0x13`) only goes to the phone's log, in debug builds. Without a confirmation the sync goes on and nothing is sent again
+  3. `sync_time_app`, once. Whether the ring answered (a reply with tag `0x13`) only goes to the phone's log, in debug builds. What the reply says isn't fully decoded (open_oura's notes, from a Ring 3), so it isn't proof that the ring took the time. Without an answer the sync goes on and nothing is sent again
   4. `check_sleep_analysis(false)`
   5. `serial`, `firmware`, and `feature_status` for daytime heart rate and SpO2 (only to show whether they're on, or whether a live measurement was cut off; at most 3 seconds each, and the sync goes on without an answer). It doesn't look at the live subscription: only the next live measurement ends one that was left on
   6. `drain_events`, plus a cursor-probe drain if needed

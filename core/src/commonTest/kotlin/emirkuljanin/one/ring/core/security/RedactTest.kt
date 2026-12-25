@@ -27,7 +27,7 @@ class RedactTest {
 
     @Test
     fun aFreeTextKeepsItsWordsButNothingWithADigit() {
-        val clock = "clock not confirmed: the ring sent something else"
+        val clock = "clock sent: the ring sent something else"
         assertEquals(clock, redactText(clock))
         assertEquals(
             "key #, ring # at #, got # [#]",

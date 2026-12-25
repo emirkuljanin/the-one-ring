@@ -453,7 +453,7 @@ mod tests {
             let report = session.sync(path.clone(), KEY.into(), Box::new(said.clone()));
             assert_eq!(report.await.unwrap().measurements, expected);
             // This ring doesn't answer the clock either.
-            let clock = "clock not confirmed: the ring didn't answer";
+            let clock = "clock sent: the ring didn't answer";
             assert!(said.0.lock().unwrap().iter().any(|stage| stage == clock));
             assert!(ring.changes().is_empty());
         }

@@ -349,9 +349,12 @@ impl RingSession {
 /// Sets the ring's clock to the phone's and says, for the log, whether the ring answered. Upstream throws the
 /// answer away and reports success either way.
 ///
-/// The answer has tag `0x13`. Nobody has decoded what's in it (open_oura's notes), so any of them counts as a yes.
+/// The answer has tag `0x13`. What's in it isn't fully decoded (open_oura's notes, from a Ring 3), so this can't
+/// tell a yes from a no.
 async fn set_clock<T: Transport>(client: &OuraClient<T>) -> &'static str {
     let mut heard = client.transport().subscribe();
+    // Never with our transport: its write always says yes. If the phone can't send, the app ends the whole
+    // session instead (RingSessionAdapter.kt).
     if client.sync_time_app().await.is_err() {
         return "clock not set: the command wasn't sent";
     }
@@ -359,16 +362,16 @@ async fn set_clock<T: Transport>(client: &OuraClient<T>) -> &'static str {
     loop {
         match heard.try_recv() {
             Ok(frame) if Packet::parse_many(&frame).iter().any(|p| p.tag == 0x13) => {
-                return "clock set: the ring confirmed it";
+                return "clock sent: the ring answered";
             }
             Ok(_) | Err(TryRecvError::Lagged(_)) => anything = true,
             Err(TryRecvError::Empty | TryRecvError::Closed) => break,
         }
     }
     if anything {
-        "clock not confirmed: the ring sent something else"
+        "clock sent: the ring sent something else"
     } else {
-        "clock not confirmed: the ring didn't answer"
+        "clock sent: the ring didn't answer"
     }
 }
 
@@ -610,22 +613,19 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_log_says_whether_the_ring_confirmed_the_clock() {
-        const CONFIRMED: &[u8] = &[0x13, 0x05, 0, 0, 0, 0, 0];
+    async fn the_log_says_whether_the_ring_answered_the_clock() {
+        const ANSWER: &[u8] = &[0x13, 0x05, 0, 0, 0, 0, 0];
         const OTHER: &[u8] = &[0x2f, 0x02, 0x2f, 0x01];
-        let yes = "clock set: the ring confirmed it";
-        assert_eq!(clock_log(&[CONFIRMED]).await, yes);
-        assert_eq!(clock_log(&[OTHER, CONFIRMED]).await, yes);
-        let together = [OTHER, CONFIRMED].concat();
+        let yes = "clock sent: the ring answered";
+        assert_eq!(clock_log(&[ANSWER]).await, yes);
+        assert_eq!(clock_log(&[OTHER, ANSWER]).await, yes);
+        let together = [OTHER, ANSWER].concat();
         assert_eq!(clock_log(&[&together]).await, yes);
         assert_eq!(
             clock_log(&[OTHER]).await,
-            "clock not confirmed: the ring sent something else"
+            "clock sent: the ring sent something else"
         );
-        assert_eq!(
-            clock_log(&[]).await,
-            "clock not confirmed: the ring didn't answer"
-        );
+        assert_eq!(clock_log(&[]).await, "clock sent: the ring didn't answer");
     }
 
     fn event_frame(tag: u8, ts: u32, payload: &[u8]) -> Vec<u8> {
