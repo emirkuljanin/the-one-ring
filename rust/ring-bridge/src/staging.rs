@@ -865,6 +865,15 @@ mod tests {
         let stages = night["stages_full"].as_array().unwrap();
         assert!(stages[90..120].iter().any(|code| *code != AWAKE));
 
+        // Or two, right before the sleep.
+        let start = Ring::new("two-after-the-gap");
+        start.heart(BED..UP);
+        start.motion();
+        start.sleep_state(BED + HOUR..UP, BED + HOUR + 2 * EPOCH_DS..ASLEEP.end);
+        let night = start.night();
+        let stages = night["stages_full"].as_array().unwrap();
+        assert!(stages[90..120].iter().any(|code| *code != AWAKE));
+
         // Three close together do settle it: not asleep at the end, also with the unknown value.
         for (name, state) in [("three-awake", STATE_AWAKE), ("three-unknown", 2)] {
             let over = Ring::new(name);
